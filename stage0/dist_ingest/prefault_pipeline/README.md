@@ -22,9 +22,11 @@ received/published.
 
 - `memfd_create` + `ftruncate` + `mmap(PROT_READ|PROT_WRITE, MAP_SHARED)`.
 - One shared mapping; slots page-aligned; 2 MiB slots default; configurable.
-- **Guaranteed alignment**: oversize reserve then carve + `munmap` slack;
-  validated (`map_base_alignment`); not assumed; 2 MiB slot ≠ 2 MiB hugepage
-  (actual `move_pages` observation; THP shmem recorded; not claimed).
+- **Guaranteed alignment**: reserve **anonymous `PROT_NONE`** oversized range;
+  `MAP_FIXED|MAP_SHARED` memfd at **file offset zero** into aligned addr;
+  prefix/suffix kept; slot 0 == memfd offset 0; no tail beyond `ftruncate`;
+  no partial unmap; validated (`map_base_alignment`); not assumed; 2 MiB
+  slot ≠ 2 MiB hugepage (actual `move_pages`; THP shmem; not claimed).
 - Total backing bounded `num_nodes × slots_per_node × slot_size` (+ staging
   + bookkeeping, reported); no unbounded future; overflow/dims rejected;
   sparse physical node IDs; not `0..N-1`.
@@ -107,7 +109,7 @@ isolated sanitizer artifacts (don't clobber `all`).
 ```bash
 python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline
 ```
-39 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
+61 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
 no stale gen, no publish-before-copy, empty/small/exact/partial final,
 many wraps, partial reads, EINTR, burst/gap, sparse multi-node,
 consumer delay, lazy/serial/pipeline, reclamation, all failure seams,

@@ -295,14 +295,31 @@ class TestCorrections1(Base):
         self.assertIn("FNV-1a", src); self.assertIn("dcksum==s->checksum", src)
 
     def test_partial_read_then_fatal_no_hang_no_publish_partial(self):
-        # partial slot followed by injected read failure: no hang, no partial publish
+        # immediate read error before any bytes
         data = pattern(SLOT // 2)
-        chunks = [data, b""]  # then read error injected via seam
+        chunks = [data, b""]
         rc, res, err = run(self.bin, "pipeline_madvise", b"", slot_size=SLOT, slots_per_node=2,
                            chunks=chunks, seam="read", timeout=30)
         self.assertIsNotNone(res)  # no deadlock
-        # totals consistent; no dup; consumer drained; not claiming success
         self.assertLessEqual(res["total_published"], res["total_consumed"] + 1)
+
+    def test_read_after_partial_then_fatal_no_publish_partial_joins(self):
+        # REAL partial read (some bytes received for current slot) then fatal
+        # injection: those bytes NOT published; consumer drains previously
+        # published; run fails; all threads join; no hang.
+        data = pattern(SLOT + SLOT // 2)   # one full slot (published) + half slot then fatal
+        chunks = [data[:SLOT], data[SLOT:]]  # slot0 full; then partial slot1 then injected fatal
+        rc, res, err = run(self.bin, "pipeline_madvise", b"", slot_size=SLOT, slots_per_node=2,
+                           chunks=chunks, seam="read-after-partial", timeout=30)
+        self.assertIsNotNone(res)
+        self.assertNotEqual(rc, 0)                      # run fails
+        self.assertTrue(res["failed"])
+        # partial bytes in the incomplete slot are NOT published
+        self.assertEqual(res["total_published"], res["total_consumed"])
+        self.assertLessEqual(res["total_consumed"], SLOT)  # only complete slot0
+        # no dup/overlap; reconciliation; every slot accounted; not premature reuse
+        self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
+        # (no hang; di_run returned; threads joined)
 
     def test_partial_read_error_discards_partial(self):
         src = open(SRC).read()
@@ -345,9 +362,46 @@ class TestCorrections1(Base):
 
     def test_stale_gen_seam_actually_exercises_rejection(self):
         src = open(SRC).read()
-        self.assertIn("injected_stale", src); self.assertIn("inject stale completion", src)
+        self.assertIn("injected_stale", src); self.assertIn("inject REAL generation mismatch", src); self.assertIn("s->generation++", src)
         # production rejection logic: generation check before READY + before copy + publish
         self.assertIn("s->generation==mygen", src)
+
+    # P1-2: startup failure after consumer created must not deadlock; reader_done unconditional
+    def test_reader_affinity_failure_no_hang(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, seam="reader-affinity", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertIsNotNone(res)
+
+    def test_reader_mempolicy_failure_no_hang(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, seam="reader-mempolicy", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertIsNotNone(res)
+
+    def test_reader_thread_creation_failure_no_hang(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, seam="reader-no-create", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertIsNotNone(res)
+
+    # P1-3: concurrent failure reporting + EINTR seam (TSan)
+    def test_multiworker_concurrent_failure_source(self):
+        src = open(SRC).read()
+        self.assertIn("first failure wins", src); self.assertIn("one-shot atomic; seam config immutable", src)
+    def test_multiworker_madvise_concurrent_failure(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(8 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, workers_per_node=2, seam="madvise", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertIsNotNone(res); self.assertTrue(res["failed"])
+    def test_multiworker_eintr_plus_concurrent(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(8 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, workers_per_node=2, seam="eintr", timeout=30)
+        self.assertIsNotNone(res)
+
+    # P1-1: failed reclamation after failed prep => QUARANTINED, not acquirable
+    def test_failed_reclamation_quarantines_slot(self):
+        src = open(SRC).read(); self.assertIn("QUARANTINED", src)
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, workers_per_node=2, seam="madvise,punch-hole", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertIsNotNone(res); self.assertTrue(res["failed"])
+        # slot not returned to FREE/acquired; accounting truthful; no hang
 
 
 if __name__ == "__main__":

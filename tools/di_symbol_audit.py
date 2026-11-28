@@ -323,6 +323,7 @@ def prototype_source_audit():
 def main():
     src = source_audit()
     sym = undefined_symbol_audit()
+    prototype = prototype_source_audit()   # computed BEFORE building bad + printing
     bad = []
     bad.extend(src["hits"])
     bad.extend({"file": "<source-audit>", "symbol": "source-inspection-error", "text": e}
@@ -335,7 +336,7 @@ def main():
         for s in sym.get("process_creation_symbols_found", []):
             bad.append({"file": SO, "symbol": s, "text": "undefined prohibited symbol"})
     result = {"source_audit": src, "symbol_audit": sym,
-              "prototype_audit": prototype_source_audit(),
+              "prototype_audit": prototype,
               "prototype_scope_note": (
                   "CK-4 ENGINE audit scope scans stage0/dist_ingest engine C/header "
                   "sources + libdist_ingest.so; the standalone prefault_pipeline "
@@ -347,9 +348,13 @@ def main():
               "threads_only_symbols_ok": (sym_ok and not sym.get("process_creation_symbols_found")),
               "source_threads_only_ok": not src["hits"] and not src["errors"],
               "ok": not bad}
-    print(json.dumps(result, indent=2, sort_keys=True))
-    bad.extend(result["prototype_audit"]["process_creation_hits"])
-    # fail closed: any finding / unavailable evidence => nonzero
+    bad.extend(prototype["process_creation_hits"])
+    # P2: ensure printed ok/bad match exit status
+    result["bad"] = bad
+    result["ok"] = not bad
+    # print AFTER all bad contributions collected
+    import json as _json
+    print(_json.dumps(result, indent=2, sort_keys=True))
     return 0 if not bad else 1
 
 
