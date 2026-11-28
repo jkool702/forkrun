@@ -349,6 +349,10 @@ def main():
               "source_threads_only_ok": not src["hits"] and not src["errors"],
               "ok": not bad}
     bad.extend(prototype["process_creation_hits"])
+    # P2: prototype audit UNAVAILABLE (dir missing) => fail closed, not silently ok
+    if not prototype.get("available"):
+        bad.append({"file": "prefault_pipeline", "symbol": "prototype-audit-unavailable",
+                    "text": "prototype source could not be inspected"})
     # P2: ensure printed ok/bad match exit status
     result["bad"] = bad
     result["ok"] = not bad

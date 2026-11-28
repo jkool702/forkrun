@@ -88,9 +88,9 @@ shmem THP + map stats. `madvise()==0` ≠ proven placement/throughput.
 
 ## Failure injection seams (`--seam`)
 `no-worker-create`, `affinity`, `mempolicy`, `madvise`, `partial-prep`,
-`punch-hole`, `consumer`, `read`, `read-eintr`, `eintr`, `empty-eof`,
+`punch-hole`, `consumer`, `read`, `read-eintr`, `eintr`, `read-after-partial`, `empty-eof`,
 `shutdown-prep`, `shutdown-reader-input`, `shutdown-reader-slot`,
-`stale-gen`. No failed/partial prep → READY; no publish before copy; no
+`stale-gen`, `reader-affinity`, `reader-mempolicy`, `reader-no-create`. No failed/partial prep → READY; no publish before copy; no
 recycle before consumer+reclaim; no stale-gen effect; shutdown joins all;
 no deadlock/unbounded; truthful result; no silent drop/dup; no silent
 reclaim fallback.
