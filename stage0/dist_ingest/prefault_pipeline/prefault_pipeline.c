@@ -140,6 +140,7 @@ typedef struct {
     pthread_t consumer_tid; pthread_t reader_tid;
     atomic_int stop; atomic_int failed; atomic_int shutting_down; atomic_int reader_done; atomic_int eintr_injected;
     int failed_errno; char fail_msg[256];
+    int cleanup_errno; char cleanup_msg[256]; /* P2: secondary reclamation/cleanup error preserved separately */
     pthread_mutex_t mu; pthread_cond_t cv_ready; pthread_cond_t cv_free; pthread_cond_t cv_pub; pthread_cond_t cv_done;
     /* actual input accounting (separate from reserved/preparing) */
     atomic_ullong total_received, total_copied, total_published, total_consumed;
@@ -159,6 +160,7 @@ typedef struct {
     interval_t *prep_iv; size_t prep_iv_n, prep_iv_cap;
     interval_t *wait_iv; size_t wait_iv_n, wait_iv_cap;
     atomic_ullong reader_minflt, reader_majflt; atomic_ullong checksum_ns;
+    _Atomic int reader_selected_cpu;
     /* round-robin */
     atomic_int rr;
     /* consumer ordering queue (published list) */
@@ -181,6 +183,13 @@ static int seam_has(engine_t *e, const char *name){
     }
     return 0;
 }
+static void record_cleanup_error(engine_t *e, int err, const char *msg){
+    /* P2: preserve secondary reclamation/cleanup error separately; primary intact */
+    pthread_mutex_lock(&e->mu);
+    e->cleanup_errno = err; snprintf(e->cleanup_msg, sizeof e->cleanup_msg, "%s", msg);
+    pthread_mutex_unlock(&e->mu);
+}
+
 static void engine_fail(engine_t *e, int err, const char *msg){
     /* P1: first-failure recording is single-writer (mutex-protected); concurrent
        workers can't corrupt failed_errno/fail_msg; atomic `failed` + `stop`. */
@@ -232,6 +241,7 @@ static int discover_online_nodes(int *out,int max){
 /* pin current thread to first allowed CPU on `node` */
 static _Atomic int g_effective_policy[MAX_NODES]; /* 0=unknown,MPOL_PREFERRED=1,MPOL_BIND=2 */
 static cpu_set_t g_original_cpuset; static int g_original_cpuset_known=0; /* full allowed mask BEFORE any pinning */
+static _Atomic int g_prep_selected_cpu[4096];
 
 static int pin_to_node(int node, int *chosen_cpu){
     char path[256], buf[8192];
@@ -250,11 +260,11 @@ static int pin_to_node(int node, int *chosen_cpu){
     cpu_set_t set; CPU_ZERO(&set);
     int allowed_any=0;
     /* intersect with process affinity */
-    /* P1-1: use ORIGINAL allowed CPU mask captured before ANY pinning,
-       NOT current (possibly already-restricted) affinity. */
+    /* P1-1: use ORIGINAL allowed CPU mask captured before ANY pinning.
+       Fail-closed: original mask must have been captured successfully. */
     cpu_set_t cur;
-    if(g_original_cpuset_known){ cur=g_original_cpuset; }
-    else { CPU_ZERO(&cur); sched_getaffinity(0,sizeof cur,&cur); }
+    if(!g_original_cpuset_known) return EPERM;
+    cur=g_original_cpuset;
     int chosen=-1;
     for(int i=0;i<nl;i++){ if(CPU_ISSET(list[i],&cur)){ chosen=list[i]; break; } }
     /* P1: NO fallback to a CPU on another node; fail-closed. single CPU on node. */
@@ -316,13 +326,14 @@ static void *prep_worker(void *arg){
     /* node assigned via thread-specific... pass node in a small struct */
     return NULL;
 }
-typedef struct { engine_t *e; int node; int worker_idx; } prep_arg_t;
+typedef struct { engine_t *e; int node; int worker_idx; int selected_cpu; } prep_arg_t;
 
 static void *prep_thread(void *arg){
     prep_arg_t *pa=arg; engine_t *e=pa->e; int node=pa->node;
     int chosen=-1;
     if(seam_has(e,"affinity")){ engine_fail(e,EPERM,"injected affinity failure"); free(pa); return NULL; }
     int prc=pin_to_node(node,&chosen);
+    if(prc==0){ pa->selected_cpu=chosen; atomic_store(&g_prep_selected_cpu[pa->worker_idx & 4095], chosen); }
     if(prc!=0){ engine_fail(e,prc,"preparation worker CPU affinity failure"); free(pa); return NULL; }
     if(seam_has(e,"mempolicy")){ engine_fail(e,EPERM,"injected mempolicy failure"); free(pa); return NULL; }
     int mrc=set_thread_policy_node(node);
@@ -408,7 +419,7 @@ static void *prep_thread(void *arg){
                     SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED);
                 }
                 pthread_mutex_unlock(&e->mu);
-                if(prc!=0){ engine_fail(e,prc,"reclamation after preparation failure"); }
+                if(prc!=0){ record_cleanup_error(e,prc,"reclamation after preparation failure"); engine_fail(e,prc,"reclamation after preparation failure"); }
             } else pthread_mutex_unlock(&e->mu);
             atomic_fetch_add(&e->node_stat[node].prep_fail,1);
             engine_fail(e, perrno?perrno:EIO, "MADV_POPULATE_WRITE/preparation failure");
@@ -429,8 +440,13 @@ static void *prep_thread(void *arg){
         } else if(still){
             SLOT_TRANSITION_CHECKED(s,PREPARING,RECLAIMING);SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); s->generation++; pthread_cond_broadcast(&e->cv_free);
         } else if(injected_stale){
-            /* injected stale completion rejected (gen mismatch); revert to FREE; no stale effect */
-            SLOT_TRANSITION_CHECKED(s,PREPARING,RECLAIMING);SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); pthread_cond_broadcast(&e->cv_free);
+            /* injected stale completion rejected; reclaim populated slot; bounded; no indefinite wait; no stale effect. */
+            SLOT_TRANSITION_CHECKED(s,PREPARING,RECLAIMING);
+            int sprc=0; if(seam_has(e,"punch-hole")) sprc=EIO; else if(fallocate(e->memfd, FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE,(off_t)s->offset,(off_t)s->capacity)!=0) sprc=errno;
+            pthread_mutex_unlock(&e->mu);
+            engine_fail(e, EIO, "injected stale-generation completion rejected");
+            pthread_mutex_lock(&e->mu);
+            if(sprc==0){ SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); s->generation++; pthread_cond_broadcast(&e->cv_free); } else SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED);
         } else { /* stale completion; rejected */ }
         pthread_mutex_unlock(&e->mu);
     }
@@ -465,12 +481,12 @@ static void *consumer_thread(void *arg){
         atomic_fetch_add(&e->total_consumed, s->valid_len);
         atomic_fetch_add(&e->slots_completed,1);
         atomic_fetch_add(&e->node_stat[s->node].bytes, s->valid_len);
-        pthread_mutex_lock(&e->mu); s->state=CONSUMED; s->reclaim_start_ns=now_ns(); s->state=RECLAIMING; pthread_mutex_unlock(&e->mu);
+        pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,PUBLISHED,CONSUMED); s->reclaim_start_ns=now_ns(); SLOT_TRANSITION_CHECKED(s,CONSUMED,RECLAIMING); pthread_mutex_unlock(&e->mu);
         size_t off=s->offset, len=s->capacity; int prc=0;
         if(seam_has(e,"punch-hole")){ prc=EIO; }
         else { if(fallocate(e->memfd, FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE,(off_t)off,(off_t)len)!=0) prc=errno; }
-        if(prc!=0){ pthread_mutex_lock(&e->mu); s->reclaim_end_ns=now_ns(); s->state=QUARANTINED; pthread_mutex_unlock(&e->mu); engine_fail(e,prc,"reclamation/hole-punch failure (no silent fallback)"); return NULL; }
-        pthread_mutex_lock(&e->mu); s->reclaim_end_ns=now_ns(); s->valid_len=0; s->input_off=0; s->prep_ok=0; s->prepared_before_assign=0; s->state=FREE; s->generation++;
+        if(prc!=0){ pthread_mutex_lock(&e->mu); s->reclaim_end_ns=now_ns(); SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED); pthread_mutex_unlock(&e->mu); engine_fail(e,prc,"reclamation/hole-punch failure (no silent fallback)"); return NULL; }
+        pthread_mutex_lock(&e->mu); s->reclaim_end_ns=now_ns(); s->valid_len=0; s->input_off=0; s->prep_ok=0; s->prepared_before_assign=0; SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); s->generation++;
         pthread_cond_broadcast(&e->cv_free); pthread_cond_broadcast(&e->cv_done); pthread_mutex_unlock(&e->mu);
     }
     return NULL;
@@ -502,7 +518,7 @@ static int reader_read_full(engine_t *e, unsigned char *buf, size_t want, size_t
         if(!(pfd.revents & (POLLIN|POLLHUP))){ if(pfd.revents&POLLERR){*got_out=done;return EIO;} continue; }
         ssize_t r;
         if(seam_has(e,"read")){ r=-1; errno=EIO; }
-        else if(seam_has(e,"read-after-partial") && done>0){ r=-1; errno=EIO; } /* fatal AFTER current read received some bytes */
+        else if(seam_has(e,"read-after-partial") && done>0 && atomic_load(&e->total_received) >= e->slot_size){ r=-1; errno=EIO; } /* fatal AFTER current read got bytes AND a preceding complete slot */
         else if(seam_has(e,"eintr") && done==0 && want>0 && !atomic_exchange(&e->eintr_injected,1)){ r=-1; errno=EINTR; } /* one-shot atomic; seam config immutable */
         else { r=read(STDIN_FILENO, buf+done, want-done); }
         if(r<0){ if(errno==EINTR) continue; *got_out=done; return errno; }
@@ -551,7 +567,7 @@ static void *reader_thread(void *arg){
 
         /* P1-4: node-local copy + per-slot placement parity across modes:
            pin reader CPU to slot's node AND set per-thread node policy; checked. */
-        { int arc=pin_to_node(snode,NULL); if(arc!=0){ engine_fail(e,arc,"reader per-slot CPU affinity failure"); break; } }
+        { int schosen=-1; int arc=pin_to_node(snode,&schosen); if(arc!=0){ engine_fail(e,arc,"reader per-slot CPU affinity failure"); break; } e->reader_selected_cpu=schosen; }
         { int mrc=set_thread_policy_node(snode); if(mrc!=0){ engine_fail(e,mrc,"reader per-slot memory-policy setup failure"); break; } }
         if(e->mode==1){
             /* synchronous MADV control: policy + MADV_POPULATE_WRITE on calling
@@ -564,13 +580,13 @@ static void *reader_thread(void *arg){
                 /* failed MADV_POPULATE_WRITE can leave some pages populated;
                    quarantine + reclaim before reuse; NOT silently FREE. */
                 engine_fail(e,errno?errno:EIO, injected?"injected serial MADV failure":"serial_madvise: MADV_POPULATE_WRITE failure");
-                pthread_mutex_lock(&e->mu); s->state=RECLAIMING; pthread_mutex_unlock(&e->mu);
+                pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,ASSIGNED,RECLAIMING); pthread_mutex_unlock(&e->mu);
                 int prc=0; if(fallocate(e->memfd, FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE,(off_t)soff,(off_t)slot_size)!=0) prc=errno;
                 pthread_mutex_lock(&e->mu);
-                if(prc==0){ s->state=FREE; s->generation++; s->prep_ok=0; s->prepared_before_assign=0; pthread_cond_broadcast(&e->cv_free); }
-                else { s->state=QUARANTINED; /* reclamation failed; not acquirable; no FREE broadcast */ }
+                if(prc==0){ SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); s->generation++; s->prep_ok=0; s->prepared_before_assign=0; pthread_cond_broadcast(&e->cv_free); }
+                else { SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED); /* reclamation failed; not acquirable; no FREE broadcast */ }
                 pthread_mutex_unlock(&e->mu);
-                if(prc!=0){ engine_fail(e,prc,"reclamation after serial prep failure"); }
+                if(prc!=0){ record_cleanup_error(e,prc,"reclamation after serial prep failure"); engine_fail(e,prc,"reclamation after serial prep failure"); }
                 break;
             }
             atomic_fetch_add(&e->prepare_busy_ns[snode], p1-p0);
@@ -605,27 +621,27 @@ static void *reader_thread(void *arg){
         if(read_err){
             /* P1: on fatal read error, do NOT publish partial; discard +
                safely reclaim; break. Consumer drains published. */
-            pthread_mutex_lock(&e->mu); s->state=RECLAIMING; pthread_mutex_unlock(&e->mu);
+            pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,ASSIGNED,RECLAIMING); pthread_mutex_unlock(&e->mu);
             int prc=0; if(!seam_has(e,"punch-hole")){ if(fallocate(e->memfd, FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE,(off_t)soff,(off_t)slot_size)!=0) prc=errno; } else prc=EIO;
             pthread_mutex_lock(&e->mu);
             s->valid_len=0;
-            if(prc==0){ s->state=FREE; s->generation++; pthread_cond_broadcast(&e->cv_free); }
-            else { s->state=QUARANTINED; /* failed reclaim; not acquirable; no broadcast */ }
+            if(prc==0){ SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); s->generation++; pthread_cond_broadcast(&e->cv_free); }
+            else { SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED); /* failed reclaim; not acquirable; no broadcast */ }
             pthread_mutex_unlock(&e->mu);
-            if(prc!=0){ engine_fail(e,prc,"reclamation after read error"); }
+            if(prc!=0){ record_cleanup_error(e,prc,"reclamation after read error"); engine_fail(e,prc,"reclamation after read error"); }
             break;
         }
         if(total==0){
             /* empty final read must NOT publish a zero-byte data slot */
             if(local_eof) eof=1;
             /* reclaim empty slot without publishing; P2: do NOT ignore fallocate failure */
-            pthread_mutex_lock(&e->mu); s->state=RECLAIMING; pthread_mutex_unlock(&e->mu);
+            pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,ASSIGNED,RECLAIMING); pthread_mutex_unlock(&e->mu);
             int prc=0;
             if(seam_has(e,"punch-hole")) prc=EIO;
             else if(fallocate(e->memfd, FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE,(off_t)soff,(off_t)slot_size)!=0) prc=errno;
             pthread_mutex_lock(&e->mu);
-            if(prc==0){ s->state=FREE; s->generation++; pthread_cond_broadcast(&e->cv_free); }  /* broadcast ONLY after success */
-            else { s->state=QUARANTINED; /* failed reclaim; not acquirable; no broadcast */ }
+            if(prc==0){ SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); s->generation++; pthread_cond_broadcast(&e->cv_free); }  /* broadcast ONLY after success */
+            else { SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED); /* failed reclaim; not acquirable; no broadcast */ }
             pthread_mutex_unlock(&e->mu);
             if(prc!=0){ engine_fail(e,prc,"reclamation/hole-punch failure on empty slot (no silent fallback)"); eof=1; }
             if(local_eof) eof=1; break;
@@ -643,7 +659,7 @@ static void *reader_thread(void *arg){
         s->input_off=input_off_assign; s->valid_len=total;
 
         /* ---- explicit memcpy staging -> destination; measure faults around copy ---- */
-        pthread_mutex_lock(&e->mu); s->state=COPYING; s->copy_start_ns=now_ns(); pthread_mutex_unlock(&e->mu);
+        pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,ASSIGNED,COPYING); s->copy_start_ns=now_ns(); pthread_mutex_unlock(&e->mu);
         /* independent input-side per-slot checksum (NOT counted in copy_ns/faults) */
         uint64_t k0=now_ns();
         uint64_t cksum=14695981039346656037ULL; for(size_t k=0;k<total;k++){ cksum^=staging[k]; cksum*=1099511628211ULL; } s->checksum=cksum;
@@ -672,7 +688,7 @@ static void *reader_thread(void *arg){
         pthread_mutex_lock(&e->mu);
         gen_ok = (s->generation==mygen) && (s->state==COPYING);
         if(gen_ok){
-            s->state=PUBLISHED; s->publish_ns=now_ns();
+            SLOT_TRANSITION_CHECKED(s,COPYING,PUBLISHED); s->publish_ns=now_ns();
             /* enqueue ordered publish */
             e->pub_q[(e->pub_head + e->pub_n) % e->pub_cap]=s; e->pub_n++;
             atomic_fetch_add(&e->total_published, total);
@@ -821,6 +837,7 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
     fprintf(out,"{\n");
     fprintf(out," \"mode\": \"%s\",\n", mode_name);
     fprintf(out," \"rc\": %d, \"failed\": %d, \"failed_errno\": %d, \"fail_msg\": \"%s\",\n", rc, atomic_load(&e->failed), e->failed_errno, e->fail_msg);
+    fprintf(out," \"cleanup_errno\": %d, \"cleanup_msg\": \"%s\",\n", e->cleanup_errno, e->cleanup_msg);
     fprintf(out," \"slot_size\": %zu, \"slots_per_node\": %d, \"num_nodes\": %d, \"num_slots\": %d,\n", e->slot_size, e->slots_per_node, e->num_nodes, e->num_slots);
     fprintf(out," \"total_reserved_capacity\": %zu, \"map_len\": %zu, \"map_base_alignment\": %zu,\n", e->total_capacity, e->map_len, e->map_align);
     fprintf(out," \"page_size\": %ld, \"memfd\": %d,\n", sysconf(_SC_PAGESIZE), e->memfd);
@@ -831,8 +848,8 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
         (unsigned long long)total_received,(unsigned long long)total_copied,(unsigned long long)total_published,(unsigned long long)total_consumed);
     /* P2: actual reserved/preparing (not full ring); bytes + slots; total_reserved_capacity (bounded) separate; not duplicated */
     { int actual=0; for(int i=0;i<e->num_slots;i++){ slot_state_t st=e->slots[i].state; if(st==RESERVED||st==PREPARING||st==ASSIGNED||st==COPYING) actual++; }
-      fprintf(out," \"total_reserved\": %d, \"reserved_preparing_capacity\": %zu, \"total_reserved_capacity\": %zu, \"slots_reserved_or_preparing\": %d, \"slots_total_capacity\": %zu,\n",
-          actual, (size_t)actual*e->slot_size, e->total_capacity, actual, e->total_capacity); }
+      fprintf(out," \"total_reserved\": %d, \"reserved_preparing_capacity\": %zu, \"slots_reserved_or_preparing\": %d,\n",
+          actual, (size_t)actual*e->slot_size, actual); }
     fprintf(out," \"wall_seconds\": %.9f, \"effective_ingest_bytes_per_sec\": %.3f, \"slots_completed\": %llu,\n", wall, bps, (unsigned long long)atomic_load(&e->slots_completed));
     /* overlap */
     fprintf(out," \"input_wait_ns\": %llu, \"slot_wait_ns\": %llu, \"copy_ns\": %llu,\n",

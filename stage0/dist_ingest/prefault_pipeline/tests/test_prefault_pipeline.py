@@ -316,7 +316,11 @@ class TestCorrections1(Base):
         self.assertTrue(res["failed"])
         # partial bytes in the incomplete slot are NOT published
         self.assertEqual(res["total_published"], res["total_consumed"])
-        self.assertLessEqual(res["total_consumed"], SLOT)  # only complete slot0
+        # P1: preceding COMPLETE slot fully processed + reconciled; not vacuous
+        self.assertEqual(res["total_received"], SLOT, "first slot fully received")
+        self.assertEqual(res["total_copied"], SLOT, "first slot fully copied")
+        self.assertEqual(res["total_published"], SLOT, "first slot published")
+        self.assertEqual(res["total_consumed"], SLOT, "first slot consumed")
         # no dup/overlap; reconciliation; every slot accounted; not premature reuse
         self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
         # (no hang; di_run returned; threads joined)
@@ -403,6 +407,13 @@ class TestCorrections1(Base):
         self.assertNotEqual(rc, 0); self.assertIsNotNone(res); self.assertTrue(res["failed"])
         # slot not returned to FREE/acquired; accounting truthful; no hang
 
+    def test_stale_gen_seam_bounded_no_hang(self):
+        # P2: one-shot real stale-generation injection; bounded; no indefinite wait
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, seam="stale-gen", timeout=30)
+        self.assertIsNotNone(res)  # no hang
+        # no stale effect; slots accounted; (fails bounded OR recovers safely)
+        self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
 
 if __name__ == "__main__":
     unittest.main()
