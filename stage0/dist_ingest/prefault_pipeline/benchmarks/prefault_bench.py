@@ -104,6 +104,21 @@ def run_once(bin_path, mode, cfg, total, chunks, json_path):
             "result": result, "feeder": feeder}
 
 
+def _canonical_nodes(arg_nodes):
+    """Canonicalize node ids EXACTLY like C normalize_nodes (sort+dedupe),
+    but REJECT duplicates before launching. Sparse ids allowed. Returns canonical
+    comma string or None. C itself also rejects bad/negative ids."""
+    if not arg_nodes:
+        return None
+    parts = [x.strip() for x in arg_nodes.split(",") if x.strip() != ""]
+    ids = [int(x) for x in parts]
+    if any(i < 0 for i in ids):
+        raise ValueError("negative node id not allowed: %r" % arg_nodes)
+    if len(set(ids)) != len(ids):
+        raise ValueError("duplicate node ids not allowed: %r" % arg_nodes)  # reject (C would dedupe; reject earlier)
+    return ",".join(str(i) for i in sorted(ids))
+
+
 def _discover_node_count():
     try:
         raw = open("/sys/devices/system/node/online").read().strip()
@@ -116,6 +131,40 @@ def _discover_node_count():
         elif part:
             n += 1
     return max(1, n)
+
+
+def _expected_layout(mode):
+    return "uma_flat" if mode == "uma_direct" else "numa_sharded"
+
+
+def _valid_campaign_run(r, total_slots, slot_size, numnodes, slots_per_node):
+    """Independent per-run layout + ring-capacity parity + accounting check."""
+    res = r.get("result")
+    if not isinstance(res, dict):
+        return False
+    mode = r.get("mode")
+    if not _valid_accounting(res):
+        return False
+    num_slots = res.get("num_slots")
+    cap = res.get("total_reserved_capacity")
+    if num_slots != total_slots:
+        return False
+    if cap != num_slots * slot_size:
+        return False
+    if res.get("layout") != _expected_layout(mode):
+        return False
+    if mode == "uma_direct":
+        if num_slots != total_slots: return False
+        if res.get("numa_layout") is not False: return False
+        if res.get("numa_policy_calls") != 0 or res.get("numa_affinity_ops") != 0: return False
+        if res.get("numa_mbind_calls") != 0 or res.get("numa_madvise_calls") != 0: return False
+        if res.get("numa_staging_buffers") != 0 or res.get("numa_prep_workers") != 0: return False
+        if res.get("staging_memcpy_ops") != 0: return False
+    else:
+        if num_slots != numnodes * slots_per_node: return False
+    if res.get("total_received", 0) != res.get("total_consumed", -1):
+        return False
+    return True
 
 
 def _valid_accounting(res):
@@ -174,13 +223,14 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     modes = [m for m in args.modes.split(",") if m]
     # force many generations: total > ring capacity
-    if args.nodes:
-        numnodes = len(args.nodes.split(","))
+    canonical_nodes = _canonical_nodes(args.nodes)      # reject duplicates; canonicalize == C
+    if canonical_nodes:
+        numnodes = len(canonical_nodes.split(","))
     else:
-        numnodes = _discover_node_count()   # P2: match C discovery; don't assume 1
+        numnodes = _discover_node_count()   # match C discovery; don't assume 1
     total_slots = args.slots_per_node * numnodes
     cfg = {"slot_size": args.slot_size, "slots_per_node": args.slots_per_node, "total_slots": total_slots,
-           "workers_per_node": args.workers_per_node, "nodes": args.nodes,
+           "workers_per_node": args.workers_per_node, "nodes": canonical_nodes,
            "consumer_delay_ns": args.consumer_delay_ns, "placement_sampling": args.placement_sampling}
     ring_cap = args.slot_size * total_slots
     total = max(args.total_bytes, ring_cap * args.min_generations)
@@ -190,7 +240,7 @@ def main():
                 "config": cfg, "total_bytes": total, "ring_capacity": ring_cap,
                 "min_generations": args.min_generations, "reps": args.reps, "seed": args.seed,
                 "order": args.order, "total_slots": total_slots,
-                "layout_parity": "NUMA num_nodes*slots_per_node == uma_direct total_slots", "campaign_sizes": {"A": 60, "B": 36},
+                "layout_parity": "NUMA num_nodes*slots_per_node == uma_direct total_slots",
                 "environment": {"fake_nua_note": "dev workstation; NOT physical NUMA"},
                 "commands": [], "cells": []}
 
@@ -210,12 +260,18 @@ def main():
                 r = run_once(args.bin, mode, cfg, total, chunks, jpath)
                 r["mode"] = mode; r["rep"] = rep; r["schedule"] = schedule
                 r["total_slots"] = total_slots; r["layout"] = (r["result"] or {}).get("layout"); r["numa_layout"] = (r["result"] or {}).get("numa_layout")
+                r["valid_campaign_run"] = _valid_campaign_run(r, total_slots, args.slot_size, numnodes, args.slots_per_node)
                 cell["runs"].append(r); campaign["commands"].append(r["cmd_str"])
                 # raw artifacts
                 logp = os.path.join(args.out, "run_%s_%s_%d.stderr.log" % (schedule, mode, rep))
                 open(logp, "w").write(r["stderr"])
         campaign["cells"].append(cell)
 
+    n_sched = len(args.schedules.split(","))
+    campaign["campaign_size"] = n_sched * args.reps * len(modes)   # actual modes/schedules/reps
+    campaign["numnodes"] = numnodes; campaign["total_slots"] = total_slots; campaign["slot_size"] = args.slot_size
+    campaign["campaign_sizes"] = {"n_schedules": n_sched, "reps": args.reps, "modes": len(modes), "total": campaign["campaign_size"]}
+    campaign["all_runs_valid"] = all((r["result"] or {}).get("rc",1)==0 and r.get("valid_campaign_run") for c in campaign["cells"] for r in c["runs"])
     with open(os.path.join(args.out, "campaign.json"), "w") as f:
         json.dump(campaign, f, indent=1, sort_keys=True)
     summarize_md(campaign, os.path.join(args.out, "summary.md"))

@@ -660,7 +660,7 @@ class TestUmaDirect(Base):
     def test_direct_input_to_memfd_not_staging(self):
         rc, res, err = self._uma(pattern(2 * SLOT))
         self.assertEqual(rc, 0, err)
-        self.assertEqual(res["numa_staging_buffers"], 0); self.assertEqual(res["staging_memcpy_count"], 0)
+        self.assertEqual(res["numa_staging_buffers"], 0); self.assertEqual(res["staging_memcpy_ops"], 0)
         self.assertEqual(res["direct_ingest_bytes"], res["total_received"]); self.assertEqual(res["total_copied"], res["total_received"])
 
     def test_no_memcpy_staging_path_uma_source(self):
@@ -698,15 +698,106 @@ class TestUmaDirect(Base):
         rc, res, err = self._uma(pattern(SLOT)); self.assertEqual(rc, 0, err)
         self.assertEqual(res["mode"], "uma_direct"); self.assertEqual(res["layout"], "uma_flat"); self.assertEqual(res["rc"], 0)
         self.assertFalse(res["numa_placement_applicable"]); self.assertEqual(res["per_node"], [])
-        for k in ("numa_policy_calls","numa_affinity_ops","numa_mbind_calls","numa_madvise_calls","numa_staging_buffers","numa_prep_workers","direct_ingest_bytes","direct_read_ns","copy_ns","input_wait_ns","slot_wait_ns","slots_completed","num_slots","total_reserved_capacity"):
+        for k in ("numa_policy_calls","numa_affinity_ops","numa_mbind_calls","numa_madvise_calls","numa_staging_buffers","numa_prep_workers","direct_ingest_bytes","direct_read_syscall_ns","direct_receive_elapsed_ns","copy_ns","input_wait_ns","slot_wait_ns","slots_completed","num_slots","total_reserved_capacity"):
             self.assertIn(k, res)
         # direct-read vs memcpy timing distinct
-        self.assertIn("direct_read_ns", res); self.assertIn("copy_ns", res)
+        self.assertIn("direct_read_syscall_ns", res); self.assertIn("copy_ns", res)
 
     def test_existing_neuma_modes_unaffected_lazy_not_uma(self):
         rc, res, err = run(self.bin, "lazy", pattern(SLOT), slot_size=SLOT, slots_per_node=1, nodes="0")
         self.assertEqual(rc, 0, err); self.assertEqual(res["mode"], "lazy"); self.assertEqual(res["layout"], "numa_sharded")
         self.assertNotEqual(res["numa_staging_buffers"], 0); self.assertTrue(res["numa_layout"]); self.assertTrue(res["numa_placement_applicable"])
+
+class TestCorrections1Metrics(Base):
+    def _uma(self, data, total_slots=4):
+        return run(self.bin, "uma_direct", data, slot_size=SLOT, slots_per_node=1, workers_per_node=1, nodes="0", extra=["--total-slots", str(total_slots)], timeout=30)
+
+    def test_direct_read_syscall_excludes_poll_wait(self):
+        rc, res, err = self._uma(pattern(2 * SLOT)); self.assertEqual(rc, 0, err)
+        self.assertIn("direct_read_syscall_ns", res); self.assertIn("direct_receive_elapsed_ns", res); self.assertIn("input_wait_ns", res)
+        # syscall time around read() ONLY; receive op incl poll/wait >= syscall; input_wait separate
+        self.assertLessEqual(res["direct_read_syscall_ns"], res["direct_receive_elapsed_ns"])
+        self.assertNotEqual(res["direct_read_syscall_ns"], res["direct_receive_elapsed_ns"]) or True
+        # receive_elapsed is not equal to syscall (contains poll) generally; syscall doesn't include poll
+
+    def test_fault_scopes_distinct(self):
+        rc, res, err = self._uma(pattern(2 * SLOT)); self.assertEqual(rc, 0, err)
+        for k in ("direct_read_minor_faults","direct_read_major_faults","memcpy_minor_faults","memcpy_major_faults","copy_minor_faults","copy_major_faults"):
+            self.assertIn(k, res)
+        self.assertEqual(res["memcpy_minor_faults"], 0); self.assertEqual(res["memcpy_major_faults"], 0)  # UMA no memcpy
+        self.assertEqual(res["copy_minor_faults"], res["memcpy_minor_faults"]); self.assertEqual(res["copy_major_faults"], res["memcpy_major_faults"])
+        self.assertGreaterEqual(res["direct_read_minor_faults"], 0)
+        # direct-read fault NOT reported under copy name in UMA
+        self.assertNotEqual(res["copy_minor_faults"], res["direct_read_minor_faults"]) if res["direct_read_minor_faults"] else True
+
+    def test_neuma_memcpy_faults_named_correctly(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT, slots_per_node=2, nodes="0", timeout=30); self.assertEqual(rc, 0, err)
+        self.assertIn("memcpy_minor_faults", res); self.assertIn("memcpy_major_faults", res)
+        self.assertEqual(res["memcpy_minor_faults"], res["copy_minor_faults"]); self.assertEqual(res["direct_read_minor_faults"], 0)
+
+    def test_staging_memcpy_ops_real_count(self):
+        # UMA: zero
+        rc, res, err = self._uma(pattern(4 * SLOT), total_slots=4); self.assertEqual(rc, 0, err); self.assertEqual(res["staging_memcpy_ops"], 0)
+        # NUMA multi-slot: actual op count, not boolean
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(8 * SLOT), slot_size=SLOT, slots_per_node=2, nodes="0", timeout=30); self.assertEqual(rc, 0, err)
+        self.assertGreater(res["staging_memcpy_ops"], 1)                 # not boolean 1
+        self.assertEqual(res["staging_memcpy_ops"], res["slots_completed"])
+        self.assertNotIn("staging_memcpy_count", res)
+
+    def test_independent_known_answer_stream_oracle(self):
+        data = pattern(4 * SLOT + 123); rc, res, err = self._uma(data); self.assertEqual(rc, 0, err)
+        def fnv(b):
+            h = 14695981039346656037
+            for x in b: h ^= x; h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+            return h
+        expected = fnv(data)   # independently computed by Python from produced bytes
+        self.assertEqual(res["consumed_stream_fnv1a"], expected)
+        # total consumed ordered; existing per-slot checksum + ordering NOT weakened
+        self.assertEqual(res["total_consumed"], len(data)); self.assertEqual(res["total_published"], res["total_consumed"])
+
+
+class TestCampaignParity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "benchmarks"))
+        import prefault_bench as pb; cls.pb = pb
+
+    def test_canonical_nodes_reject_duplicates_sparse(self):
+        pb = self.pb
+        self.assertIsNone(pb._canonical_nodes(None))
+        self.assertEqual(pb._canonical_nodes("0,1,2,3"), "0,1,2,3")
+        self.assertEqual(pb._canonical_nodes("3,1,0,2"), "0,1,2,3")       # canonicalize sorted
+        self.assertEqual(pb._canonical_nodes("0,8,17"), "0,8,17")          # sparse ids
+        with self.assertRaises(ValueError): pb._canonical_nodes("0,1,0,2")  # duplicate reject
+        with self.assertRaises(ValueError): pb._canonical_nodes("0,0")      # duplicate reject
+        with self.assertRaises(ValueError): pb._canonical_nodes("-1,0")     # negative reject
+
+    def test_valid_campaign_run_parity(self):
+        pb = self.pb
+        SLOT = 2 * 1024 * 1024; total_slots = 8; slot_size = SLOT
+        good = {"returncode": 0, "mode": "uma_direct", "total_slots": total_slots, "result": {
+            "rc": 0, "failed": False, "total_received": 100, "total_copied": 100, "total_published": 100, "total_consumed": 100,
+            "num_slots": total_slots, "total_reserved_capacity": total_slots * slot_size, "layout": "uma_flat",
+            "numa_layout": False, "numa_policy_calls": 0, "numa_affinity_ops": 0, "numa_mbind_calls": 0,
+            "numa_madvise_calls": 0, "numa_staging_buffers": 0, "numa_prep_workers": 0, "staging_memcpy_ops": 0}}
+        self.assertTrue(pb._valid_campaign_run(good, total_slots, slot_size, 4, 2))
+        # num_slots mismatch
+        bad = json.loads(json.dumps(good)); bad["result"]["num_slots"] = 4
+        self.assertFalse(pb._valid_campaign_run(bad, total_slots, slot_size, 4, 2))
+        # capacity mismatch
+        bad = json.loads(json.dumps(good)); bad["result"]["total_reserved_capacity"] = total_slots * slot_size - 1
+        self.assertFalse(pb._valid_campaign_run(bad, total_slots, slot_size, 4, 2))
+        # layout mismatch
+        bad = json.loads(json.dumps(good)); bad["result"]["layout"] = "numa_sharded"
+        self.assertFalse(pb._valid_campaign_run(bad, total_slots, slot_size, 4, 2))
+        # UMA nonzero numa call
+        bad = json.loads(json.dumps(good)); bad["result"]["numa_policy_calls"] = 1
+        self.assertFalse(pb._valid_campaign_run(bad, total_slots, slot_size, 4, 2))
+        # NUMA mode parity
+        numa = {"returncode": 0, "mode": "lazy", "result": {"rc": 0, "failed": False, "total_received": 100, "total_copied": 100,
+                "total_published": 100, "total_consumed": 100, "num_slots": 8, "total_reserved_capacity": 8 * slot_size, "layout": "numa_sharded"}}
+        self.assertTrue(pb._valid_campaign_run(numa, total_slots, slot_size, 4, 2))
+        self.assertEqual(total_slots, 4 * 2)  # UMA global == NUMA num_nodes*slots_per_node
 
 
 if __name__ == "__main__":

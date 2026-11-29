@@ -174,8 +174,15 @@ typedef struct {
     /* intervals for overlap (under mu) */
     interval_t *prep_iv; size_t prep_iv_n, prep_iv_cap;
     interval_t *wait_iv; size_t wait_iv_n, wait_iv_cap;
-    atomic_ullong reader_minflt, reader_majflt; atomic_ullong checksum_ns;
-    atomic_ullong direct_ingest_bytes; atomic_ullong direct_read_ns; /* uma_direct */
+    atomic_ullong reader_minflt, reader_majflt; atomic_ullong checksum_ns;   /* reader-thread total; legacy */
+    atomic_ullong direct_ingest_bytes;
+    atomic_ullong direct_read_syscall_ns;     /* accumulated elapsed around actual read() syscalls (uma_direct); NOT poll/wait/checksum */
+    atomic_ullong direct_receive_elapsed_ns;  /* optional: complete receive op incl poll/input-wait (uma_direct) */
+    /* fault scopes: distinct direct-read vs memcpy; not conflated */
+    atomic_ullong direct_read_minflt, direct_read_majflt;   /* around direct read() (uma_direct) */
+    atomic_ullong memcpy_minflt, memcpy_majflt;             /* around staging->dest memcpy (NUMA modes); 0 uma_direct */
+    atomic_ullong staging_memcpy_ops;                       /* actual staging->dest memcpy operations; uma_direct=0 */
+    atomic_ullong consumed_stream_fnv1a;                    /* ordered consumer stream FNV-1a 64; independent known-answer oracle */
     _Atomic int reader_selected_cpu;
     _Atomic int reader_selected_node;        /* actual node for last selected cpu */
     _Atomic int reader_effective_policy;     /* reader's own captured policy */
@@ -232,7 +239,8 @@ static void engine_init_atomics(engine_t *e){
     atomic_init(&e->overlap_summed_ns,0); atomic_init(&e->prep_completed_during_input_wait,0); atomic_init(&e->prep_during_block_count,0);
     atomic_init(&e->bytes_copied_prepared,0); atomic_init(&e->bytes_copied_lazy,0);
     atomic_init(&e->ready_at_assign,0); atomic_init(&e->ready_after_arrival,0); atomic_init(&e->no_prepared_count,0);
-    atomic_init(&e->prepared_total_bytes,0); atomic_init(&e->reader_minflt,0); atomic_init(&e->reader_majflt,0); atomic_init(&e->checksum_ns,0); atomic_init(&e->direct_ingest_bytes,0); atomic_init(&e->direct_read_ns,0);
+    atomic_init(&e->prepared_total_bytes,0); atomic_init(&e->reader_minflt,0); atomic_init(&e->reader_majflt,0); atomic_init(&e->checksum_ns,0); atomic_init(&e->direct_ingest_bytes,0); atomic_init(&e->direct_read_syscall_ns,0); atomic_init(&e->direct_receive_elapsed_ns,0);
+    atomic_init(&e->direct_read_minflt,0); atomic_init(&e->direct_read_majflt,0); atomic_init(&e->memcpy_minflt,0); atomic_init(&e->memcpy_majflt,0); atomic_init(&e->staging_memcpy_ops,0); atomic_init(&e->consumed_stream_fnv1a,14695981039346656037ULL);
     atomic_init(&e->reader_selected_cpu,0); atomic_init(&e->reader_selected_node,0); atomic_init(&e->reader_effective_policy,0);
     atomic_init(&e->rr,0);
     for(int i=0;i<MAX_NODES;i++){ node_stat_t *ns=&e->node_stat[i];
@@ -569,6 +577,8 @@ static void *consumer_thread(void *arg){
         if(seam_consumer || !order_ok || !bytes_ok){
             engine_fail(e,EIO, seam_consumer?"injected consumer failure":(!order_ok?"consumer ordering/overlap violation":(!bytes_ok?"consumer byte-content/checksum mismatch":"consumer violation")));
         }
+        /* independent ordered-stream known-answer oracle: FNV-1a over consumed bytes in order */
+        { uint64_t sf=atomic_load(&e->consumed_stream_fnv1a); for(size_t k=0;k<s->valid_len;k++){ sf^=dp[k]; sf*=1099511628211ULL; } atomic_store(&e->consumed_stream_fnv1a,sf); }
         atomic_fetch_add(&e->next_consume_off, s->valid_len);
         if(e->consumer_delay_ns>0){ struct timespec ts; ts.tv_sec=e->consumer_delay_ns/1000000000L; ts.tv_nsec=e->consumer_delay_ns%1000000000L; nanosleep(&ts,NULL); }
         atomic_fetch_add(&e->total_consumed, s->valid_len);
@@ -613,7 +623,8 @@ static int reader_read_full(engine_t *e, unsigned char *buf, size_t want, size_t
         if(seam_has(e,"read")){ r=-1; errno=EIO; }
         else if(seam_has(e,"read-after-partial") && done>0 && atomic_load(&e->total_received) >= e->slot_size){ r=-1; errno=EIO; } /* fatal AFTER current read got bytes AND a preceding complete slot */
         else if(seam_has(e,"eintr") && done==0 && want>0 && !atomic_exchange(&e->eintr_injected,1)){ r=-1; errno=EINTR; } /* one-shot atomic; seam config immutable */
-        else { r=read(STDIN_FILENO, buf+done, want-done); }
+        else { uint64_t __r0=now_ns(); r=read(STDIN_FILENO, buf+done, want-done);
+               if(e->mode==3) atomic_fetch_add(&e->direct_read_syscall_ns, now_ns()-__r0); /* around read() ONLY; not poll/wait */ }
         if(r<0){ if(errno==EINTR) continue; *got_out=done; return errno; }
         if(r==0){ *eof_out=1; break; }   /* EOF; premature handled by caller */
         done+=(size_t)r;
@@ -727,9 +738,11 @@ static void *reader_thread(void *arg){
             if(atomic_load(&e->stop)||atomic_load(&e->failed)){ read_err=1; eof=1; break; }
         }
         if(uma_direct){ uint64_t dr1=now_ns(); getrusage(RUSAGE_THREAD,&ru1);
-            atomic_fetch_add(&e->direct_read_ns, dr1-dr0);
+            atomic_fetch_add(&e->direct_receive_elapsed_ns, dr1-dr0); /* complete receive op incl poll/input-wait */
             atomic_fetch_add(&e->reader_minflt, (unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
             atomic_fetch_add(&e->reader_majflt, (unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
+            atomic_fetch_add(&e->direct_read_minflt, (unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
+            atomic_fetch_add(&e->direct_read_majflt, (unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
         }
         s->arrival_ns=now_ns();
         if(read_err){
@@ -795,12 +808,15 @@ static void *reader_thread(void *arg){
         memcpy(dst, staging, total);   /* explicit memcpy, NOT read-into-dest */
         uint64_t c1=now_ns();
         getrusage(RUSAGE_THREAD,&ru1);
+        atomic_fetch_add(&e->staging_memcpy_ops,1); /* actual op count; NOT boolean */
         if(seam_has(e,"copy-corrupt") && total>0){ dst[0]^=0xFF; }   /* injected copy corruption (NOT timed); consumer checksum detects */
         pthread_mutex_lock(&e->mu); s->copy_end_ns=now_ns(); pthread_mutex_unlock(&e->mu);
         atomic_fetch_add(&e->copy_ns, c1-c0);
         atomic_fetch_add(&e->total_copied, total);
         atomic_fetch_add(&e->reader_minflt, (unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
         atomic_fetch_add(&e->reader_majflt, (unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
+        atomic_fetch_add(&e->memcpy_minflt, (unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
+        atomic_fetch_add(&e->memcpy_majflt, (unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
         /* which bucket */
         int copied_prepared = s->prepared_before_assign;
         if(copied_prepared) atomic_fetch_add(&e->bytes_copied_prepared,total); else atomic_fetch_add(&e->bytes_copied_lazy,total);
@@ -984,8 +1000,9 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
         __uma?"false":"true", atomic_load(&g_numa_policy_calls), atomic_load(&g_numa_affinity_ops), atomic_load(&g_numa_mbind_calls), atomic_load(&g_numa_madvise_calls));
     { int __nstaging = (!__uma && e->staging) ? e->num_nodes : 0;
       fprintf(out," \"numa_staging_buffers\": %d, \"numa_prep_workers\": %d, \"numa_layout\": %s,\n", __nstaging, e->num_prep, __uma?"false":"true");
-      fprintf(out," \"direct_ingest_bytes\": %llu, \"direct_read_ns\": %llu, \"staging_memcpy_count\": %d,\n",
-          (unsigned long long)atomic_load(&e->direct_ingest_bytes), (unsigned long long)atomic_load(&e->direct_read_ns), __uma?0:1); }
+      fprintf(out," \"direct_ingest_bytes\": %llu, \"direct_read_syscall_ns\": %llu, \"direct_receive_elapsed_ns\": %llu, \"staging_memcpy_ops\": %llu,\n",
+          (unsigned long long)atomic_load(&e->direct_ingest_bytes), (unsigned long long)atomic_load(&e->direct_read_syscall_ns),
+          (unsigned long long)atomic_load(&e->direct_receive_elapsed_ns), (unsigned long long)atomic_load(&e->staging_memcpy_ops)); }
     fprintf(out," \"rc\": %d, \"failed\": %s, \"failed_errno\": %d, \"fail_msg\": \"%s\",\n", rc, atomic_load(&e->failed)?"true":"false", e->failed_errno, e->fail_msg);
     fprintf(out," \"cleanup_errno\": %d, \"cleanup_msg\": \"%s\",\n", e->cleanup_errno, e->cleanup_msg);
     fprintf(out," \"slot_size\": %zu, \"slots_per_node\": %d, \"num_nodes\": %d, \"num_slots\": %d,\n", e->slot_size, e->slots_per_node, e->num_nodes, e->num_slots);
@@ -1016,7 +1033,11 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
         (unsigned long long)atomic_load(&e->bytes_copied_lazy),(unsigned long long)atomic_load(&e->bytes_copied_prepared),
         (unsigned long long)atomic_load(&e->ready_at_assign),(unsigned long long)atomic_load(&e->ready_after_arrival));
     /* copy faults */
-    fprintf(out," \"copy_minor_faults\": %llu, \"copy_major_faults\": %llu,\n",
+    fprintf(out," \"direct_read_minor_faults\": %llu, \"direct_read_major_faults\": %llu, \"memcpy_minor_faults\": %llu, \"memcpy_major_faults\": %llu,\n",
+        (unsigned long long)atomic_load(&e->direct_read_minflt),(unsigned long long)atomic_load(&e->direct_read_majflt),
+        (unsigned long long)atomic_load(&e->memcpy_minflt),(unsigned long long)atomic_load(&e->memcpy_majflt));
+    fprintf(out," \"copy_minor_faults\": %llu, \"copy_major_faults\": %llu, \"reader_minor_faults\": %llu, \"reader_major_faults\": %llu,\n",
+        (unsigned long long)atomic_load(&e->memcpy_minflt),(unsigned long long)atomic_load(&e->memcpy_majflt),
         (unsigned long long)atomic_load(&e->reader_minflt),(unsigned long long)atomic_load(&e->reader_majflt));
     /* per-node */
     /* CORRECTIONS-6 P2 per-worker + reader provenance (actual, per-worker;
@@ -1057,7 +1078,7 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
         (unsigned long long)prep_total,(unsigned long long)prep_ops,(unsigned long long)prep_fail);
     /* slot state snapshot */
     int freec=0,ready=0,quar=0; for(int i=0;i<e->num_slots;i++){ if(e->slots[i].state==FREE)freec++; if(e->slots[i].state==READY)ready++; if(e->slots[i].state==QUARANTINED)quar++; }
-    fprintf(out," \"slots_free\": %d, \"slots_ready\": %d, \"slots_quarantined\": %d\n", freec, ready, quar); /* num_slots emitted once in mapping block */
+    fprintf(out," \"slots_free\": %d, \"slots_ready\": %d, \"slots_quarantined\": %d, \"consumed_stream_fnv1a\": %llu\n", freec, ready, quar, (unsigned long long)atomic_load(&e->consumed_stream_fnv1a)); /* num_slots emitted once in mapping block */
     fprintf(out,"}\n");
 }
 

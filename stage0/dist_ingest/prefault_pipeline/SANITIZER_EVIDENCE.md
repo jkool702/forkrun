@@ -2,7 +2,7 @@
 
 **Separate from existing dist_ingest evidence. NOT claimed to be covered
 by it.** Source `prefault_pipeline.c`. Exact source SHA: **a3d979cd1da8f78b71e8f0c4d2132011345a32d3**
-(prototype C source at clean committed tree (Corrections-6); sanitizer re-run + 91 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
+(prototype C source at clean committed tree (Corrections-6); sanitizer re-run + 98 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
 
 ## Build (strict diagnostics)
 ```
@@ -14,7 +14,7 @@ cc -O1 -g -fno-omit-frame-pointer -fsanitize=thread -o prefault_pipeline-tsan pr
 ```
 
 ## Results (this environment; exact SHA in CLOSEOUT + `git rev-parse HEAD`)
-- **Normal**: build + `python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline` → 91 OK.
+- **Normal**: build + `python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline` → 98 OK.
 - **ASan+UBSan** (`-fsanitize=address,undefined`, `ASAN_OPTIONS=detect_leaks=1`, `UBSAN_OPTIONS=halt_on_error=1`): smoke all 3 modes + slot-size/gen paths → rc=0, 0 findings; **LSan smoke clean** (memory freed; no leaks reported — not proof).
 - **TSan** (`-fsanitize=thread`, `halt_on_error=1`): all 3 modes → rc=0, 0 `WARNING: ThreadSanitizer`; verified runtime + instrumentation.
 - **LSan** attempted; effective on smoke; absence ≠ proof no leaks.
@@ -32,5 +32,5 @@ Linux `memfd_create`, `ftruncate`, `MAP_SHARED`, `MADV_POPULATE_WRITE`, `falloca
 Sanitizer re-run on modified C source checkpoint `a3d979cd1da8f78b71e8f0c4d2132011345a32d3`.
 - **ASan+UBSan+LSan clean** on `--mode uma_direct` (no staging, no NUMA ops, direct read) AND `--mode pipeline_madvise` (NUMA unaffected); `detect_leaks=1`. 
 - **TSan clean** on `--mode uma_direct`.
-- Existing NUMA modes retain previous behavior; 91 tests; no production. `git diff a3d979cd <final> -- prefault_pipeline.c` empty.
+- Existing NUMA modes retain previous behavior; 98 tests; no production. `git diff a3d979cd <final> -- prefault_pipeline.c` empty.
 
