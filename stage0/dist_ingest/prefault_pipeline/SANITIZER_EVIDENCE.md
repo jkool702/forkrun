@@ -1,8 +1,8 @@
 # Sanitizer evidence — prefault_pipeline (WO-NUMA-PIPELINED-MADV-POPULATE-WRITE-STAGE0)
 
 **Separate from existing dist_ingest evidence. NOT claimed to be covered
-by it.** Source `prefault_pipeline.c`. Exact source SHA: **fcf762b53f721a1976c0d02a03d7449f4ebd8972**
-(prototype C source at clean committed tree (Corrections-6); sanitizer re-run + 72 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
+by it.** Source `prefault_pipeline.c`. Exact source SHA: **20c5f8b9840a74c50159905f35899d32e5d39438**
+(prototype C source at clean committed tree (Corrections-6); sanitizer re-run + 76 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
 
 ## Build (strict diagnostics)
 ```
@@ -14,7 +14,7 @@ cc -O1 -g -fno-omit-frame-pointer -fsanitize=thread -o prefault_pipeline-tsan pr
 ```
 
 ## Results (this environment; exact SHA in CLOSEOUT + `git rev-parse HEAD`)
-- **Normal**: build + `python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline` → 72 OK.
+- **Normal**: build + `python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline` → 76 OK.
 - **ASan+UBSan** (`-fsanitize=address,undefined`, `ASAN_OPTIONS=detect_leaks=1`, `UBSAN_OPTIONS=halt_on_error=1`): smoke all 3 modes + slot-size/gen paths → rc=0, 0 findings; **LSan smoke clean** (memory freed; no leaks reported — not proof).
 - **TSan** (`-fsanitize=thread`, `halt_on_error=1`): all 3 modes → rc=0, 0 `WARNING: ThreadSanitizer`; verified runtime + instrumentation.
 - **LSan** attempted; effective on smoke; absence ≠ proof no leaks.
@@ -23,7 +23,7 @@ cc -O1 -g -fno-omit-frame-pointer -fsanitize=thread -o prefault_pipeline-tsan pr
 ## Runtime configuration
 Linux `memfd_create`, `ftruncate`, `MAP_SHARED`, `MADV_POPULATE_WRITE`, `fallocate(PUNCH_HOLE|KEEP_SIZE)`, `sched_setaffinity`, `SYS_set_mempolicy`, `SYS_mbind`, `SYS_move_pages`, `poll`, `RUSAGE_THREAD`, C11 `_Atomic` + pthread. `MADV_POPULATE_WRITE` kernel support + `PUNCH_HOLE` capability validated at runtime; unsupported => explicit failure (no silent fallback); placement unverified => reported.
 
-## Corrections-6 (locking + provenance + bounds)
+## Corrections-6 + Corrections-7 (locking + provenance + bounds)
 - **P1 `record_cleanup_error` locking:** single contract `record_cleanup_error_locked` (caller holds `e->mu`) + `record_cleanup_error` wrapper (not held); no self-deadlock in shutdown-prep + injected-stale cleanup; first-cleanup-wins; primary intact; `record_cleanup_error_locked` used at both P1 sites. Timeout regressions.
 - **P2 provenance:** `set_thread_policy_node(int,int*)` returns effective policy; reader actual node + own policy; `reader_per_node`; no shared-global last-writer reread; per-worker own recorded CPU+policy; `created/started/valid/finished`.
 - **P2 bounded records:** `prep_worker_rec_t*` dynamic sized `num_prep`; no fixed 4096; no `&4095`; checked multiply; `num_prep_started`; `slots_quarantined`; JSON `failed` bool. No ASan OOB; LSan clean.
