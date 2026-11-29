@@ -197,9 +197,12 @@ class TestFailureInjection(Base):
 
     def test_shutdown_while_prep_in_progress(self):
         rc, res, err = run(self.bin, "pipeline_madvise", pattern(8 * SLOT), slot_size=SLOT, slots_per_node=4, seam="shutdown-prep")
-        # no deadlock; threads join; truthful result
+        # CORRECTIONS-7 P2: old shutdown-prep wakes ALL; no wait-after-stop;
+        # bounded termination; truthful slot accounting
         self.assertIsNotNone(res)
         self.assertIn("total_received", res)
+        self.assertEqual(res["slots_quarantined"], 0)
+        self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
 
     def test_shutdown_reader_waiting_input(self):
         rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT, slots_per_node=2, seam="shutdown-reader-input")
@@ -481,6 +484,8 @@ class TestCorrections1(Base):
         rc, res, err = run(self.bin, "pipeline_madvise", pattern(8 * SLOT), slot_size=SLOT,
                            slots_per_node=4, workers_per_node=1, seam="shutdown-prep-stop", timeout=30)
         self.assertIsNotNone(res)
+        self.assertEqual(res["slots_quarantined"], 0)                    # no quarantine on success
+        self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
 
     # CORRECTIONS-6 P2: actual per-worker + reader provenance
     def test_reader_provenance_actual_node_and_policy(self):
@@ -553,6 +558,44 @@ class TestCorrections1(Base):
             if not w["started"]:
                 self.assertEqual(w["valid"], 0)
                 self.assertEqual(w["created"], 0)
+
+class TestCorrections7(Base):
+    def test_stop_and_wake_shared_helper_source(self):
+        src = open(SRC).read()
+        self.assertIn("engine_stop_wake", src)
+        self.assertIn("ONE consistent stop-and-wake mechanism", src)
+        # old shutdown-prep no longer waits after setting stop; wakes all
+        self.assertIn('if(seam_has(e,"shutdown-prep")){ engine_stop_wake(e); break; }', src)
+        # no wait-after-stop on shutdown-prep
+        self.assertNotIn('atomic_store(&e->stop,1); pthread_cond_broadcast(&e->cv_free); }', src)
+        # shared by engine_fail + shutdown seams + run shutdown
+        self.assertGreaterEqual(src.count("engine_stop_wake(e);"), 5)
+
+    def test_every_atomic_explicitly_initialized_source(self):
+        src = open(SRC).read()
+        self.assertIn("engine_init_atomics", src)
+        self.assertIn("explicit atomic_init for EVERY atomic", src)
+        self.assertIn("atomic_init(&e->num_prep_started,0)", src)
+        self.assertIn("atomic_init(&e->total_received,0)", src)
+        self.assertIn("atomic_init(&e->reader_selected_node,0)", src)
+        self.assertIn("atomic_init(&ns->slots,0)", src)
+        self.assertIn("atomic_init(&e->prepare_busy_ns[i],0)", src)
+        self.assertIn("atomic_init(&g_effective_policy[i],0)", src)
+        # no longer only six scattered inits relying on memset-zero
+        self.assertIn("memset(&e,0,sizeof e); /* zero non-atomic fields; atomics explicitly init'd below */", src)
+
+    def test_slot_count_overflow_rejected(self):
+        p = subprocess.run([self.bin, "--nodes", "0,1", "--slots-per-node", "2147483647",
+                            "--slot-size", str(SLOT)], input=b"", capture_output=True, timeout=10)
+        self.assertEqual(p.returncode, 2)
+        self.assertIn(b"overflow", p.stderr.lower())
+
+    def test_duplicate_nodes_normalized(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(SLOT), slot_size=SLOT, slots_per_node=1, nodes="0,0,0")
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(res["num_nodes"], 1)
+        self.assertEqual(res["nodes"], [0])
+        self.assertEqual(res["num_slots"], res["num_nodes"] * res["slots_per_node"])
 
 
 if __name__ == "__main__":

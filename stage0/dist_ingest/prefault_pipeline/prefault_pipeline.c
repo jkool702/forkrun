@@ -214,6 +214,40 @@ static void record_cleanup_error(engine_t *e, int err, const char *msg){
     pthread_mutex_unlock(&e->mu);
 }
 
+static _Atomic int g_effective_policy[MAX_NODES]; /* 0=unknown,MPOL_PREFERRED=1,MPOL_BIND=2 */
+/* CORRECTIONS-7 P2: explicitly atomic_init EVERY atomic member (incl.
+   arrays + nested per-node counters); do NOT rely on memset-zero. */
+static void engine_init_atomics(engine_t *e){
+    atomic_init(&e->num_prep_started,0);
+    atomic_init(&e->stop,0); atomic_init(&e->failed,0); atomic_init(&e->shutting_down,0);
+    atomic_init(&e->reader_done,0); atomic_init(&e->eintr_injected,0); atomic_init(&e->stale_gen_injected,0);
+    atomic_init(&e->total_received,0); atomic_init(&e->total_copied,0); atomic_init(&e->total_published,0); atomic_init(&e->total_consumed,0);
+    atomic_init(&e->slots_completed,0); atomic_init(&e->next_pub_off,0); atomic_init(&e->next_consume_off,0);
+    atomic_init(&e->input_wait_ns,0); atomic_init(&e->slot_wait_ns,0); atomic_init(&e->copy_ns,0);
+    for(int i=0;i<MAX_NODES;i++){ atomic_init(&e->prepare_busy_ns[i],0); atomic_init(&g_effective_policy[i],0); }
+    atomic_init(&e->input_wait_open_ns,0); atomic_init(&e->reader_blocked_input,0);
+    atomic_init(&e->overlap_summed_ns,0); atomic_init(&e->prep_completed_during_input_wait,0); atomic_init(&e->prep_during_block_count,0);
+    atomic_init(&e->bytes_copied_prepared,0); atomic_init(&e->bytes_copied_lazy,0);
+    atomic_init(&e->ready_at_assign,0); atomic_init(&e->ready_after_arrival,0); atomic_init(&e->no_prepared_count,0);
+    atomic_init(&e->prepared_total_bytes,0); atomic_init(&e->reader_minflt,0); atomic_init(&e->reader_majflt,0); atomic_init(&e->checksum_ns,0);
+    atomic_init(&e->reader_selected_cpu,0); atomic_init(&e->reader_selected_node,0); atomic_init(&e->reader_effective_policy,0);
+    atomic_init(&e->rr,0);
+    for(int i=0;i<MAX_NODES;i++){ node_stat_t *ns=&e->node_stat[i];
+        atomic_init(&ns->slots,0); atomic_init(&ns->bytes,0); atomic_init(&ns->prep_ops,0); atomic_init(&ns->prep_ns,0); atomic_init(&ns->prep_fail,0);
+        atomic_init(&ns->copied_bytes,0); atomic_init(&ns->copy_ns,0); atomic_init(&ns->minflt,0); atomic_init(&ns->majflt,0);
+        atomic_init(&ns->placed_on_node,0); atomic_init(&ns->placed_other,0); atomic_init(&ns->placed_unknown,0); atomic_init(&ns->placement_samples,0); atomic_init(&ns->placement_ns,0); }
+}
+
+/* CORRECTIONS-7 P2: ONE consistent stop-and-wake mechanism.
+   Sets `stop` and broadcasts EVERY condition variable so no sleeper is
+   stranded; no wait-after-stop. Caller may hold e->mu or not (broadcast
+   while not holding is permitted; callers we control hold it). */
+static void engine_stop_wake(engine_t *e){
+    atomic_store(&e->stop,1);
+    pthread_cond_broadcast(&e->cv_ready); pthread_cond_broadcast(&e->cv_free);
+    pthread_cond_broadcast(&e->cv_pub); pthread_cond_broadcast(&e->cv_done);
+}
+
 static void engine_fail(engine_t *e, int err, const char *msg){
     /* P1: first-failure recording is single-writer (mutex-protected); concurrent
        workers can't corrupt failed_errno/fail_msg; atomic `failed` + `stop`. */
@@ -223,9 +257,7 @@ static void engine_fail(engine_t *e, int err, const char *msg){
         e->failed_errno = err;                       /* first failure wins */
         snprintf(e->fail_msg, sizeof e->fail_msg, "%s", msg);
     }
-    atomic_store(&e->stop,1);
-    pthread_cond_broadcast(&e->cv_ready); pthread_cond_broadcast(&e->cv_free);
-    pthread_cond_broadcast(&e->cv_pub); pthread_cond_broadcast(&e->cv_done);
+    engine_stop_wake(e);
     pthread_mutex_unlock(&e->mu);
 }
 
@@ -262,9 +294,17 @@ static int discover_online_nodes(int *out,int max){
     }
     return n;
 }
+/* CORRECTIONS-7 P2: normalize node list: sort + dedupe (no duplicate physical nodes). */
+static int cmp_int(const void *a,const void *b){ int x=*(const int*)a,y=*(const int*)b; return (x>y)-(x<y); }
+static int normalize_nodes(int *nodes,int n){
+    if(n<=0) return n;
+    qsort(nodes,(size_t)n,sizeof(int),cmp_int);
+    int m=1; for(int i=1;i<n;i++){ if(nodes[i]!=nodes[m-1]) nodes[m++]=nodes[i]; }
+    return m;
+}
 /* pin current thread to first allowed CPU on `node` */
 static int node_pos(engine_t *e,int node){ for(int i=0;i<e->num_nodes;i++) if(e->nodes[i]==node) return i; return -1; }
-static _Atomic int g_effective_policy[MAX_NODES]; /* 0=unknown,MPOL_PREFERRED=1,MPOL_BIND=2 */
+
 static cpu_set_t g_original_cpuset; static int g_original_cpuset_known=0; /* full allowed mask BEFORE any pinning */
 
 
@@ -395,7 +435,7 @@ static void *prep_thread(void *arg){
             if(s) break;
             if(atomic_load(&e->failed)){pthread_mutex_unlock(&e->mu);if(wrec)wrec->finished=1;free(pa);return NULL;}
             /* wait for a slot to be reclaimed */
-            if(seam_has(e,"shutdown-prep")){ atomic_store(&e->stop,1); pthread_cond_broadcast(&e->cv_free); }
+            if(seam_has(e,"shutdown-prep")){ engine_stop_wake(e); break; } /* CORRECTIONS-7: wake ALL; no wait-after-stop */
             pthread_cond_wait(&e->cv_free,&e->mu);
         }
         pthread_mutex_unlock(&e->mu);
@@ -462,7 +502,7 @@ static void *prep_thread(void *arg){
             engine_fail(e, perrno?perrno:EIO, "MADV_POPULATE_WRITE/preparation failure");
             break;
         }
-        if(seam_has(e,"shutdown-prep-stop") && still){ atomic_store(&e->stop,1); pthread_cond_broadcast(&e->cv_ready); pthread_cond_broadcast(&e->cv_free); } /* CORRECTIONS-6: deterministic shutdown-before-READY; wake reader/others */
+        if(seam_has(e,"shutdown-prep-stop") && still){ engine_stop_wake(e); } /* CORRECTIONS-7: shared stop-and-wake */
         if(still && !atomic_load(&e->stop)){
             s->prep_ok=1; s->prep_errno=0; s->prep_start_ns=t0; s->prep_end_ns=t1;
             SLOT_TRANSITION_CHECKED(s,PREPARING,READY);
@@ -484,7 +524,7 @@ static void *prep_thread(void *arg){
             else { /* CORRECTIONS-6 P1: caller holds e->mu -> locked variant; no self-deadlock */
                    record_cleanup_error_locked(e,sprc,"reclamation after shutdown prep"); SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED); }
             /* always wake; consumer/reader recheck stop; no stranded sleeper */
-            pthread_cond_broadcast(&e->cv_free); pthread_cond_broadcast(&e->cv_ready); pthread_cond_broadcast(&e->cv_pub);
+            engine_stop_wake(e);
         } else if(injected_stale){
             /* injected stale completion rejected; reclaim populated slot; bounded; no indefinite wait; no stale effect. */
             SLOT_TRANSITION_CHECKED(s,PREPARING,RECLAIMING);
@@ -560,7 +600,7 @@ static int reader_read_full(engine_t *e, unsigned char *buf, size_t want, size_t
         if(e->wait_iv_n==e->wait_iv_cap){ size_t nc=e->wait_iv_cap?e->wait_iv_cap*2:256; interval_t *nv=realloc(e->wait_iv,nc*sizeof(interval_t)); if(nv){e->wait_iv=nv;e->wait_iv_cap=nc;} }
         if(e->wait_iv_n<e->wait_iv_cap && w1>w0){ e->wait_iv[e->wait_iv_n].t0=w0; e->wait_iv[e->wait_iv_n].t1=w1; e->wait_iv[e->wait_iv_n].node=-1; e->wait_iv_n++; }
         pthread_mutex_unlock(&e->mu);
-        if(seam_has(e,"shutdown-reader-input")){ atomic_store(&e->stop,1); break; }
+        if(seam_has(e,"shutdown-reader-input")){ engine_stop_wake(e); break; } /* CORRECTIONS-7 */
         if(pr<0){ *got_out=done; return errno; }
         if(pr==0) continue; /* timeout; re-check stop */
         if(!(pfd.revents & (POLLIN|POLLHUP))){ if(pfd.revents&POLLERR){*got_out=done;return EIO;} continue; }
@@ -597,7 +637,7 @@ static void *reader_thread(void *arg){
                 }
             }
             if(s) break;
-            if(seam_has(e,"shutdown-reader-slot")){ atomic_store(&e->stop,1); pthread_cond_broadcast(&e->cv_ready); pthread_cond_broadcast(&e->cv_free); break; }
+            if(seam_has(e,"shutdown-reader-slot")){ engine_stop_wake(e); break; } /* CORRECTIONS-7 */
             if(need_ready){ if(atomic_load(&e->no_prepared_count)==0){} atomic_fetch_add(&e->no_prepared_count,1); }
             pthread_cond_wait(need_ready?&e->cv_ready:&e->cv_free,&e->mu);
         }
@@ -842,11 +882,10 @@ static int run(engine_t *e){
     atomic_store(&e->reader_done,1);
     pthread_mutex_lock(&e->mu); pthread_cond_broadcast(&e->cv_pub); pthread_mutex_unlock(&e->mu);
 shutdown:
-    atomic_store(&e->stop,1);
     /* P1-2: no further publication can occur; reader_done unconditional even
        if reader was never created; consumer can drain + exit (no hang). */
     atomic_store(&e->reader_done,1);
-    pthread_mutex_lock(&e->mu); pthread_cond_broadcast(&e->cv_pub); pthread_cond_broadcast(&e->cv_free); pthread_cond_broadcast(&e->cv_ready); pthread_cond_broadcast(&e->cv_done); pthread_mutex_unlock(&e->mu);
+    pthread_mutex_lock(&e->mu); engine_stop_wake(e); pthread_mutex_unlock(&e->mu); /* CORRECTIONS-7 */
     if(created_reader){ pthread_join(e->reader_tid,NULL); }
     if(created_consumer){ pthread_join(e->consumer_tid,NULL); }
     for(int i=0;i<created_prep;i++){ pthread_mutex_lock(&e->mu); pthread_cond_broadcast(&e->cv_free); pthread_mutex_unlock(&e->mu); pthread_join(e->prep_threads[i],NULL); }
@@ -978,10 +1017,10 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
 }
 
 int main(int argc, char **argv){
-    engine_t e; memset(&e,0,sizeof e);
+    engine_t e; memset(&e,0,sizeof e); /* zero non-atomic fields; atomics explicitly init'd below */
     e.mode=2; e.slot_size=THP_DEFAULT_SLOT; e.slots_per_node=2; e.workers_per_node=1;
     e.num_nodes=0; e.consumer_delay_ns=0; e.placement_sampling=0; e.seam=NULL; e.json_out=NULL;
-    atomic_init(&e.stop,0); atomic_init(&e.failed,0); atomic_init(&e.shutting_down,0); atomic_init(&e.reader_done,0); atomic_init(&e.eintr_injected,0); atomic_init(&e.stale_gen_injected,0);
+    engine_init_atomics(&e); /* CORRECTIONS-7: explicit atomic_init for EVERY atomic */
     pthread_mutex_init(&e.mu,NULL); pthread_cond_init(&e.cv_ready,NULL); pthread_cond_init(&e.cv_free,NULL); pthread_cond_init(&e.cv_pub,NULL); pthread_cond_init(&e.cv_done,NULL);
     const char *mode="pipeline_madvise";
     const char *nodelist=NULL;
@@ -1003,12 +1042,15 @@ int main(int argc, char **argv){
     /* topology / sparse node ids */
     if(nodelist){ e.num_nodes=parse_node_list(nodelist,e.nodes,MAX_NODES); if(e.num_nodes<=0){fprintf(stderr,"bad --nodes\n");return 2;} }
     else { e.num_nodes=discover_online_nodes(e.nodes,MAX_NODES); if(e.num_nodes<=0){ e.nodes[0]=0; e.num_nodes=1; } }
-    /* dedupe + sort */
+    /* CORRECTIONS-7 P2: dedupe + sort actual node list */
+    e.num_nodes=normalize_nodes(e.nodes,e.num_nodes); if(e.num_nodes<=0){fprintf(stderr,"no nodes\n");return 2;}
     /* validation: slot size page-aligned; slots per node; total capacity; overflow */
     long pg=sysconf(_SC_PAGESIZE); if(pg<=0)pg=4096;
     if(e.slot_size==0 || e.slot_size%(size_t)pg!=0){ fprintf(stderr,"slot_size must be page-aligned nonzero\n"); return 2; }
     if(e.slots_per_node<1){ fprintf(stderr,"slots_per_node must be >=1\n"); return 2; }
     if(e.workers_per_node<1){ fprintf(stderr,"workers_per_node must be >=1\n"); return 2; }
+    /* CORRECTIONS-7 P2: checked multiply BEFORE multiplying; no signed overflow */
+    if((size_t)e.slots_per_node > ((size_t)INT_MAX)/(size_t)e.num_nodes){ fprintf(stderr,"slot count overflow\n"); return 2; }
     e.num_slots = e.num_nodes * e.slots_per_node;
     if(e.num_slots<1){ fprintf(stderr,"no slots\n"); return 2; }
     if((size_t)e.num_slots > SIZE_MAX / e.slot_size){ fprintf(stderr,"capacity overflow\n"); return 2; }

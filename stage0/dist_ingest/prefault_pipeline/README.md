@@ -89,7 +89,7 @@ shmem THP + map stats. `madvise()==0` ≠ proven placement/throughput.
 ## Failure injection seams (`--seam`)
 `no-worker-create`, `affinity`, `mempolicy`, `madvise`, `partial-prep`,
 `punch-hole`, `consumer`, `read`, `read-eintr`, `eintr`, `read-after-partial`, `copy-corrupt`, `empty-eof`,
-`shutdown-prep`, `shutdown-reader-input`, `shutdown-reader-slot`,
+`shutdown-prep`, `shutdown-prep-stop`, `shutdown-prep-punch`, `shutdown-reader-input`, `shutdown-reader-slot`,
 `stale-gen`, `reader-affinity`, `reader-mempolicy`, `reader-no-create`, `copy-corrupt`, `no-worker-create-nth`. No failed/partial prep → READY; no publish before copy; no
 recycle before consumer+reclaim; no stale-gen effect; shutdown joins all;
 no deadlock/unbounded; truthful result; no silent drop/dup; no silent
@@ -109,7 +109,7 @@ isolated sanitizer artifacts (don't clobber `all`).
 ```bash
 python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline
 ```
-72 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
+76 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
 no stale gen, no publish-before-copy, empty/small/exact/partial final,
 many wraps, partial reads, EINTR, burst/gap, sparse multi-node,
 consumer delay, lazy/serial/pipeline, reclamation, all failure seams,
