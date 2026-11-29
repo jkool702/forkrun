@@ -1,7 +1,7 @@
 # Sanitizer evidence — prefault_pipeline (WO-NUMA-PIPELINED-MADV-POPULATE-WRITE-STAGE0)
 
 **Separate from existing dist_ingest evidence. NOT claimed to be covered
-by it.** Source `prefault_pipeline.c`. Exact source SHA: **a3d979cd1da8f78b71e8f0c4d2132011345a32d3**
+by it.** Source `prefault_pipeline.c`. Exact source SHA: **8242cf6952df7020bf300ed87b11704a8fb9fdd5**
 (prototype C source at clean committed tree (Corrections-6); sanitizer re-run + 98 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
 
 ## Build (strict diagnostics)
@@ -29,8 +29,13 @@ Linux `memfd_create`, `ftruncate`, `MAP_SHARED`, `MADV_POPULATE_WRITE`, `falloca
 - **P2 bounded records:** `prep_worker_rec_t*` dynamic sized `num_prep`; no fixed 4096; no `&4095`; checked multiply; `num_prep_started`; `slots_quarantined`; JSON `failed` bool. No ASan OOB; LSan clean.
 
 ## WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE (uma_direct)
-Sanitizer re-run on modified C source checkpoint `a3d979cd1da8f78b71e8f0c4d2132011345a32d3`.
+Sanitizer re-run on modified C source checkpoint `8242cf6952df7020bf300ed87b11704a8fb9fdd5`.
 - **ASan+UBSan+LSan clean** on `--mode uma_direct` (no staging, no NUMA ops, direct read) AND `--mode pipeline_madvise` (NUMA unaffected); `detect_leaks=1`. 
 - **TSan clean** on `--mode uma_direct`.
 - Existing NUMA modes retain previous behavior; 98 tests; no production. `git diff a3d979cd <final> -- prefault_pipeline.c` empty.
+
+## WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-1
+Sanitizer re-run on modified C source checkpoint `8242cf6952df7020bf300ed87b11704a8fb9fdd5`.
+- ASan+UBSan+LSan clean `uma_direct`; TSan clean `uma_direct` + `pipeline_madvise`. 98 tests. `git diff 8242cf69 <final> -- prefault_pipeline.c` empty.
+- metric semantics corrected; not a new C architecture.
 
