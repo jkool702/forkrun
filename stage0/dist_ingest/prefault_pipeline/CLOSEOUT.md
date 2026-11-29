@@ -7,7 +7,7 @@ existing engine/production/frozen file modified.**
 ## Provenance
 - Base `767994fad45e4a9f6f8bed8fe8b69ac0c6355bd5`.
 - Branch lineage: `WO-NUMA-PIPELINED-MADV-POPULATE-WRITE-STAGE0` → `...-CORRECTIONS-1` → `...-CORRECTIONS-2` → `...-CORRECTIONS-3` → `...-CORRECTIONS-4` → `...-CORRECTIONS-5` → **`...-CORRECTIONS-6`**.
-- Corrections-6 source checkpoint (sanitizer-tested source SHA): `28c263bd0b18172cff623db36a594b2e813764b1`; final HEAD + working-tree cleanliness recorded in the terminal closeout report (docs-only commit after checkpoint; `prefault_pipeline.c` unchanged).
+- Corrections-6 source checkpoint (sanitizer-tested source SHA): `fcf762b53f721a1976c0d02a03d7449f4ebd8972`; final HEAD + working-tree cleanliness recorded in the terminal closeout report (docs-only commit after checkpoint; `prefault_pipeline.c` unchanged).
 - Corrections-6 (P1 cleanup-error locking; P2 actual per-worker/reader provenance; P2 bounded dynamic worker records; test-contract + lineage). No production; Gate 1 unsigned.
 - Sanitizer-tested source SHA see SANITIZER_EVIDENCE.
 - Only new files under `stage0/dist_ingest/prefault_pipeline/`. **Plus one tool change** `tools/di_symbol_audit.py` (CK-4 ENGINE scan skips this standalone, separately-sanitized prototype; does NOT widen engine syscall allowlist; `prototype_audit` separately checks no process creation; audit success not presented as scanning prototype). No existing test modified. Prebuilt `prefault_pipeline` binary removed from version control (gitignored; build artifact). CK-4 audit scope: prototype not linked into `libdist_ingest.so`, separately sanitized; `di_symbol_audit` skips it. `di_symbol_audit` `SYS_set_mempolicy`... not added to engine allowlist (prototype not scanned).
