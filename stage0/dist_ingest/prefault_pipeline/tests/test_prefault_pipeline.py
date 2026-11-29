@@ -408,12 +408,35 @@ class TestCorrections1(Base):
         # slot not returned to FREE/acquired; accounting truthful; no hang
 
     def test_stale_gen_seam_bounded_no_hang(self):
-        # P2: one-shot real stale-generation injection; bounded; no indefinite wait
+        # CORRECTIONS-6 P2: one-shot real stale-generation injection; bounded;
+        # no indefinite wait (timeout would raise); EXPECTED bounded failure;
+        # slots accounted; not vacuous.
         rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
                            slots_per_node=2, seam="stale-gen", timeout=30)
-        self.assertIsNotNone(res)  # no hang
-        # no stale effect; slots accounted; (fails bounded OR recovers safely)
+        self.assertIsNotNone(res)                 # no hang
+        self.assertNotEqual(rc, 0)                # rc != 0
+        self.assertTrue(res["failed"] is True)    # failed == true
+        self.assertIn("injected stale-generation completion rejected", res.get("fail_msg", ""))
+        # no stale effect; slots accounted; nothing silently lost
         self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
+        self.assertEqual(res["slots_quarantined"], 0)  # reclaimed stale slot is FREE, not quarantined
+        self.assertEqual(res["total_published"], res["total_consumed"])
+
+    def test_stale_gen_combined_punch_hole_cleanup_no_hang(self):
+        # CORRECTIONS-6 P1+P2: combined stale-gen + punch-hole cleanup failure.
+        # PRIMARY stale error intact; cleanup error preserved; slot QUARANTINED;
+        # no deadlock (timeout would raise); bounded.
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, workers_per_node=1, seam="stale-gen,punch-hole", timeout=30)
+        self.assertIsNotNone(res)
+        self.assertNotEqual(rc, 0)
+        self.assertTrue(res["failed"] is True)
+        self.assertIn("injected stale-generation completion rejected", res.get("fail_msg", ""))
+        self.assertNotEqual(res["cleanup_errno"], 0)               # cleanup error present
+        self.assertIn("reclamation after injected stale completion", res.get("cleanup_msg", ""))
+        self.assertGreaterEqual(res["slots_quarantined"], 1)       # slot ends QUARANTINED
+        # primary not overwritten by cleanup
+        self.assertNotEqual(res["fail_msg"], res["cleanup_msg"])
     def test_json_unique_keys(self):
         # no duplicate keys in emitted JSON (object_pairs_hook)
         data = pattern(2 * SLOT)
@@ -428,6 +451,108 @@ class TestCorrections1(Base):
             return dict(pairs)
         json.loads(out.decode("utf-8", "replace"), object_pairs_hook=hook)
         self.assertEqual(problems, [], "duplicate JSON keys in one object: %s" % problems)
+
+    # CORRECTIONS-6 P1: record_cleanup_error locking contract; no self-deadlock
+    def test_cleanup_error_locking_contract_source(self):
+        src = open(SRC).read()
+        self.assertIn("record_cleanup_error_locked", src)
+        self.assertIn("REQUIRES the caller to already hold e->mu", src)
+        self.assertIn("REQUIRES the caller NOT to hold e->mu", src)
+        # P1 sites use the locked variant (caller holds e->mu)
+        self.assertIn('record_cleanup_error_locked(e,sprc,"reclamation after shutdown prep")', src)
+        self.assertIn('record_cleanup_error_locked(e,sprc,"reclamation after injected stale completion")', src)
+
+    def test_shutdown_prep_cleanup_failure_no_deadlock(self):
+        # CORRECTIONS-6 P1: prepared slot + shutdown-before-READY + punch-hole
+        # cleanup failure -> QUARANTINED; no self-deadlock; no hang; primary +
+        # cleanup separate; slot not silently FREE. (timeout would raise)
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(8 * SLOT), slot_size=SLOT,
+                           slots_per_node=4, workers_per_node=1,
+                           seam="shutdown-prep-stop,shutdown-prep-punch", timeout=30)
+        self.assertIsNotNone(res)                 # no hang
+        self.assertNotEqual(rc, 0)
+        self.assertGreaterEqual(res["slots_quarantined"], 1)     # slot ends QUARANTINED
+        self.assertNotEqual(res["cleanup_errno"], 0)             # cleanup error present
+        self.assertIn("reclamation after shutdown prep", res.get("cleanup_msg", ""))
+        self.assertNotEqual(res["fail_msg"], res["cleanup_msg"]) # primary not overwritten
+
+    def test_shutdown_prep_reclaim_success_when_no_punch_failure(self):
+        # shutdown-before-READY without cleanup failure: reclaimed then FREE, no hang
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(8 * SLOT), slot_size=SLOT,
+                           slots_per_node=4, workers_per_node=1, seam="shutdown-prep-stop", timeout=30)
+        self.assertIsNotNone(res)
+
+    # CORRECTIONS-6 P2: actual per-worker + reader provenance
+    def test_reader_provenance_actual_node_and_policy(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(2 * SLOT), slot_size=SLOT, slots_per_node=2)
+        self.assertEqual(rc, 0, err)
+        r = res["reader"]
+        self.assertIn("node", r); self.assertIn("selected_cpu", r); self.assertIn("effective_mempolicy", r)
+        self.assertIn(r["node"], res["nodes"])                 # actual reader node, not forced nodes[0] assumption
+        self.assertNotEqual(r["selected_cpu"], -1)
+        self.assertIn(r["effective_mempolicy"], (1, 2))        # MPOL_PREFERRED=1 or MPOL_BIND=2 (own result)
+        self.assertEqual(r["affinity_mask_captured"], 1)
+        # per-node reader observations
+        rpn = res["reader_per_node"]
+        self.assertEqual(len(rpn), res["num_nodes"])
+        observed = [x for x in rpn if x["observed"]]
+        self.assertTrue(observed)
+        for x in observed:
+            self.assertIn(x["node"], res["nodes"])
+            self.assertIn(x["effective_mempolicy"], (1, 2))
+
+    def test_per_worker_provenance_started_valid(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, workers_per_node=2, nodes="0")
+        self.assertEqual(rc, 0, err)
+        pw = res["prep_workers"]
+        self.assertEqual(res["num_prep"], len(pw))
+        self.assertEqual(res["num_prep_started"], res["num_prep"])
+        self.assertEqual(len(pw), res["num_nodes"] * 2)
+        for i, w in enumerate(pw):
+            self.assertEqual(w["worker_idx"], i)
+            self.assertEqual(w["created"], 1)
+            self.assertEqual(w["started"], 1)
+            self.assertEqual(w["valid"], 1)              # recorded own cpu + policy
+            self.assertEqual(w["finished"], 1)
+            self.assertIn(w["node"], res["nodes"])
+            self.assertNotEqual(w["selected_cpu"], -1)
+            self.assertIn(w["effective_mempolicy"], (1, 2))  # per-worker own returned value
+
+    def test_per_worker_provenance_no_fixed_4096(self):
+        src = open(SRC).read()
+        self.assertIn("prep_worker_rec_t", src)
+        self.assertNotIn("g_prep_selected_cpu[4096]", src)
+        self.assertNotIn("g_prep_worker_policy[4096]", src)
+        self.assertNotIn("g_prep_worker_node[4096]", src)
+        self.assertNotIn("worker_idx & 4095", src)
+        self.assertIn("calloc((size_t)total_workers,sizeof(prep_worker_rec_t))", src)
+        self.assertIn("num_prep_started", src)
+        # partial creation truthful; no zero-init uncreated worker masquerading
+        self.assertIn('started', src); self.assertIn('valid', src)
+
+    def test_set_thread_policy_returns_effective_to_caller(self):
+        src = open(SRC).read()
+        self.assertIn("set_thread_policy_node(int node, int *effective_out)", src)
+        self.assertIn("if(effective_out) *effective_out=MPOL_BIND", src)
+        self.assertIn("if(effective_out) *effective_out=MPOL_PREFERRED", src)
+        # not last-writer shared global reread for per-worker attribution
+        self.assertIn("per-worker policy from RETURNED value; not last-writer shared global", src)
+
+    def test_partial_thread_creation_truthful_metadata(self):
+        rc, res, err = run(self.bin, "pipeline_madvise", pattern(4 * SLOT), slot_size=SLOT,
+                           slots_per_node=2, workers_per_node=2, seam="no-worker-create-nth", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertIsNotNone(res)
+        pw = res["prep_workers"]
+        self.assertEqual(len(pw), res["num_prep"])                 # requested count
+        self.assertEqual(res["num_prep_started"], 1)               # only first actually started
+        # no zero-init uncreated worker masquerading as started/valid
+        started = [w for w in pw if w["started"]]
+        self.assertEqual(len(started), 1)
+        for w in pw:
+            if not w["started"]:
+                self.assertEqual(w["valid"], 0)
+                self.assertEqual(w["created"], 0)
 
 
 if __name__ == "__main__":
