@@ -366,7 +366,7 @@ class TestCorrections1(Base):
 
     def test_stale_gen_seam_actually_exercises_rejection(self):
         src = open(SRC).read()
-        self.assertIn("injected_stale", src); self.assertIn("inject REAL generation mismatch", src); self.assertIn("s->generation++", src)
+        self.assertIn("injected_stale", src); self.assertIn("one-shot atomic", src); self.assertIn("stale_gen_injected", src); self.assertIn("s->generation++", src)
         # production rejection logic: generation check before READY + before copy + publish
         self.assertIn("s->generation==mygen", src)
 
@@ -414,6 +414,21 @@ class TestCorrections1(Base):
         self.assertIsNotNone(res)  # no hang
         # no stale effect; slots accounted; (fails bounded OR recovers safely)
         self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
+    def test_json_unique_keys(self):
+        # no duplicate keys in emitted JSON (object_pairs_hook)
+        data = pattern(2 * SLOT)
+        cmd = [self.bin, "--mode", "pipeline_madvise", "--slots-per-node", "2", "--nodes", "0"]
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        out, _ = p.communicate(data, timeout=30)
+        problems = []
+        def hook(pairs):
+            keys = [k for k, _v in pairs]
+            if len(keys) != len(set(keys)):
+                d = sorted({k for k in keys if keys.count(k) > 1}); problems.extend(d)
+            return dict(pairs)
+        json.loads(out.decode("utf-8", "replace"), object_pairs_hook=hook)
+        self.assertEqual(problems, [], "duplicate JSON keys in one object: %s" % problems)
+
 
 if __name__ == "__main__":
     unittest.main()
