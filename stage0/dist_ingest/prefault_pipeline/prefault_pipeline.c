@@ -832,8 +832,10 @@ static int run(engine_t *e){
     }
     if(pthread_create(&e->consumer_tid,NULL,consumer_thread,e)!=0){ engine_fail(e,EAGAIN,"consumer thread creation failure"); rc=EAGAIN; goto shutdown; }
     created_consumer=1;
-    { int prc = seam_has(e,"reader-affinity") ? EPERM : pin_to_node(e->nodes[0],NULL); if(prc!=0){ engine_fail(e,prc,"reader CPU affinity failure"); rc=prc; goto shutdown; } }
-    { int mrc = seam_has(e,"reader-mempolicy") ? EPERM : set_thread_policy_node(e->nodes[0],NULL); if(mrc!=0){ engine_fail(e,mrc,"reader memory-policy setup failure"); rc=mrc; goto shutdown; } }
+    { int rch=-1; int prc = seam_has(e,"reader-affinity") ? EPERM : pin_to_node(e->nodes[0],&rch); if(prc!=0){ engine_fail(e,prc,"reader CPU affinity failure"); rc=prc; goto shutdown; }
+      atomic_store(&e->reader_selected_node,e->nodes[0]); atomic_store(&e->reader_selected_cpu,rch); } /* CORRECTIONS-6: actual reader node + cpu */
+    { int reff=0; int mrc = seam_has(e,"reader-mempolicy") ? EPERM : set_thread_policy_node(e->nodes[0],&reff); if(mrc!=0){ engine_fail(e,mrc,"reader memory-policy setup failure"); rc=mrc; goto shutdown; }
+      atomic_store(&e->reader_effective_policy,reff); }
     if(seam_has(e,"reader-no-create") || pthread_create(&e->reader_tid,NULL,reader_thread,e)!=0){ engine_fail(e,EAGAIN,"reader thread creation failure"); rc=EAGAIN; goto shutdown; }
     created_reader=1;
     pthread_join(e->reader_tid,NULL); created_reader=0;
