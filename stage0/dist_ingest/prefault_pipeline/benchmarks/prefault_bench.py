@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """WO-NUMA-PIPELINED-MADV-POPULATE-WRITE-STAGE0 — reproducible Python
 benchmark/campaign driver. Launches the standalone C prototype with data
-supplied through ACTUAL stdin/pipe input. Compares modes A/B/C
-(lazy / serial_madvise / pipeline_madvise) under IDENTICAL parameters +
+supplied through ACTUAL stdin/pipe input. Compares modes A/B/C/D
+(uma_direct / lazy / serial_madvise / pipeline_madvise) under IDENTICAL parameters +
 deterministic input + arrival schedule. Preserves raw artifacts. No
 performance-improvement threshold on fake NUMA. NOT production.
 """
 import argparse, json, os, random, shlex, statistics, subprocess, sys, tempfile, time
 
-MODES = ["lazy", "serial_madvise", "pipeline_madvise"]
+MODES = ["uma_direct", "lazy", "serial_madvise", "pipeline_madvise"]
+DEFAULT_MODES = list(MODES)
 HERE = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.dirname(HERE)
 BIN = os.path.join(PKG, "prefault_pipeline")
@@ -79,6 +80,8 @@ def run_once(bin_path, mode, cfg, total, chunks, json_path):
            "--slots-per-node", str(cfg["slots_per_node"]),
            "--workers-per-node", str(cfg["workers_per_node"]),
            "--json-out", json_path]
+    if mode=="uma_direct":
+        cmd += ["--total-slots", str(cfg["total_slots"])]  # ring-capacity parity
     if cfg.get("nodes"):
         cmd += ["--nodes", cfg["nodes"]]
     if cfg.get("consumer_delay_ns"):
@@ -170,22 +173,25 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
     modes = [m for m in args.modes.split(",") if m]
-    cfg = {"slot_size": args.slot_size, "slots_per_node": args.slots_per_node,
-           "workers_per_node": args.workers_per_node, "nodes": args.nodes,
-           "consumer_delay_ns": args.consumer_delay_ns, "placement_sampling": args.placement_sampling}
     # force many generations: total > ring capacity
     if args.nodes:
         numnodes = len(args.nodes.split(","))
     else:
         numnodes = _discover_node_count()   # P2: match C discovery; don't assume 1
-    ring_cap = args.slot_size * args.slots_per_node * numnodes
+    total_slots = args.slots_per_node * numnodes
+    cfg = {"slot_size": args.slot_size, "slots_per_node": args.slots_per_node, "total_slots": total_slots,
+           "workers_per_node": args.workers_per_node, "nodes": args.nodes,
+           "consumer_delay_ns": args.consumer_delay_ns, "placement_sampling": args.placement_sampling}
+    ring_cap = args.slot_size * total_slots
     total = max(args.total_bytes, ring_cap * args.min_generations)
     rng = random.Random(args.seed)
 
     campaign = {"schema": "prefault-pipeline-campaign/1", "bin": args.bin,
                 "config": cfg, "total_bytes": total, "ring_capacity": ring_cap,
                 "min_generations": args.min_generations, "reps": args.reps, "seed": args.seed,
-                "order": args.order, "environment": {"fake_nua_note": "dev workstation; NOT physical NUMA"},
+                "order": args.order, "total_slots": total_slots,
+                "layout_parity": "NUMA num_nodes*slots_per_node == uma_direct total_slots", "campaign_sizes": {"A": 60, "B": 36},
+                "environment": {"fake_nua_note": "dev workstation; NOT physical NUMA"},
                 "commands": [], "cells": []}
 
     for schedule in args.schedules.split(","):
@@ -203,6 +209,7 @@ def main():
                 jpath = os.path.join(args.out, "run_%s_%s_%d.json" % (schedule, mode, rep))
                 r = run_once(args.bin, mode, cfg, total, chunks, jpath)
                 r["mode"] = mode; r["rep"] = rep; r["schedule"] = schedule
+                r["total_slots"] = total_slots; r["layout"] = (r["result"] or {}).get("layout"); r["numa_layout"] = (r["result"] or {}).get("numa_layout")
                 cell["runs"].append(r); campaign["commands"].append(r["cmd_str"])
                 # raw artifacts
                 logp = os.path.join(args.out, "run_%s_%s_%d.stderr.log" % (schedule, mode, rep))

@@ -138,7 +138,7 @@ typedef struct { int observed; int node; int selected_cpu; int effective_mempoli
 typedef struct {
     /* config */
     int mode;                 /* 0 lazy,1 serial,2 pipeline */
-    size_t slot_size; int slots_per_node; int workers_per_node;
+    size_t slot_size; int slots_per_node; int workers_per_node; int total_slots;
     int num_nodes; int nodes[MAX_NODES];   /* sparse physical node ids */
     long consumer_delay_ns;
     int placement_sampling;
@@ -175,6 +175,7 @@ typedef struct {
     interval_t *prep_iv; size_t prep_iv_n, prep_iv_cap;
     interval_t *wait_iv; size_t wait_iv_n, wait_iv_cap;
     atomic_ullong reader_minflt, reader_majflt; atomic_ullong checksum_ns;
+    atomic_ullong direct_ingest_bytes; atomic_ullong direct_read_ns; /* uma_direct */
     _Atomic int reader_selected_cpu;
     _Atomic int reader_selected_node;        /* actual node for last selected cpu */
     _Atomic int reader_effective_policy;     /* reader's own captured policy */
@@ -215,6 +216,7 @@ static void record_cleanup_error(engine_t *e, int err, const char *msg){
 }
 
 static _Atomic int g_effective_policy[MAX_NODES]; /* 0=unknown,MPOL_PREFERRED=1,MPOL_BIND=2 */
+static _Atomic int g_numa_policy_calls; static _Atomic int g_numa_affinity_ops; static _Atomic int g_numa_mbind_calls; static _Atomic int g_numa_madvise_calls; /* prove absence in uma_direct */
 /* CORRECTIONS-7 P2: explicitly atomic_init EVERY atomic member (incl.
    arrays + nested per-node counters); do NOT rely on memset-zero. */
 static void engine_init_atomics(engine_t *e){
@@ -225,11 +227,12 @@ static void engine_init_atomics(engine_t *e){
     atomic_init(&e->slots_completed,0); atomic_init(&e->next_pub_off,0); atomic_init(&e->next_consume_off,0);
     atomic_init(&e->input_wait_ns,0); atomic_init(&e->slot_wait_ns,0); atomic_init(&e->copy_ns,0);
     for(int i=0;i<MAX_NODES;i++){ atomic_init(&e->prepare_busy_ns[i],0); atomic_init(&g_effective_policy[i],0); }
+    atomic_init(&g_numa_policy_calls,0); atomic_init(&g_numa_affinity_ops,0); atomic_init(&g_numa_mbind_calls,0); atomic_init(&g_numa_madvise_calls,0);
     atomic_init(&e->input_wait_open_ns,0); atomic_init(&e->reader_blocked_input,0);
     atomic_init(&e->overlap_summed_ns,0); atomic_init(&e->prep_completed_during_input_wait,0); atomic_init(&e->prep_during_block_count,0);
     atomic_init(&e->bytes_copied_prepared,0); atomic_init(&e->bytes_copied_lazy,0);
     atomic_init(&e->ready_at_assign,0); atomic_init(&e->ready_after_arrival,0); atomic_init(&e->no_prepared_count,0);
-    atomic_init(&e->prepared_total_bytes,0); atomic_init(&e->reader_minflt,0); atomic_init(&e->reader_majflt,0); atomic_init(&e->checksum_ns,0);
+    atomic_init(&e->prepared_total_bytes,0); atomic_init(&e->reader_minflt,0); atomic_init(&e->reader_majflt,0); atomic_init(&e->checksum_ns,0); atomic_init(&e->direct_ingest_bytes,0); atomic_init(&e->direct_read_ns,0);
     atomic_init(&e->reader_selected_cpu,0); atomic_init(&e->reader_selected_node,0); atomic_init(&e->reader_effective_policy,0);
     atomic_init(&e->rr,0);
     for(int i=0;i<MAX_NODES;i++){ node_stat_t *ns=&e->node_stat[i];
@@ -309,6 +312,7 @@ static cpu_set_t g_original_cpuset; static int g_original_cpuset_known=0; /* ful
 
 
 static int pin_to_node(int node, int *chosen_cpu){
+    atomic_fetch_add(&g_numa_affinity_ops,1);
     char path[256], buf[8192];
     snprintf(path,sizeof path,"/sys/devices/system/node/node%d/cpulist",node);
     int list[4096]; int nl=0;
@@ -346,7 +350,7 @@ static int pin_to_node(int node, int *chosen_cpu){
    CORRECTIONS-6 P2: return effective policy to CALLER via `effective_out`
    (NULL allowed); do NOT require callers to reread a shared global. */
 static int set_thread_policy_node(int node, int *effective_out){
-    if(effective_out) *effective_out=0;
+    atomic_fetch_add(&g_numa_policy_calls,1); if(effective_out) *effective_out=0;
 #ifdef SYS_set_mempolicy
     unsigned long maxnode=(unsigned long)node+2; size_t mbytes=(maxnode+7UL)/8UL; size_t mul=(mbytes+sizeof(unsigned long)-1)/sizeof(unsigned long);
     unsigned long *mask=calloc(mul?mul:1,sizeof(unsigned long)); if(!mask) return ENOMEM;
@@ -371,6 +375,7 @@ static int set_thread_policy_node(int node, int *effective_out){
 }
 /* mbind on a range too (defense in depth; NOT a substitute for per-thread policy) */
 static int mbind_range(void *addr,size_t len,int node){
+    atomic_fetch_add(&g_numa_mbind_calls,1);
 #ifdef SYS_mbind
     unsigned long maxnode=(unsigned long)node+2; size_t mbytes=(maxnode+7UL)/8UL; size_t mul=(mbytes+sizeof(unsigned long)-1)/sizeof(unsigned long);
     unsigned long *mask=calloc(mul?mul:1,sizeof(unsigned long)); if(!mask) return ENOMEM;
@@ -447,7 +452,7 @@ static void *prep_thread(void *arg){
         else if(seam_has(e,"partial-prep")){ ok=0; perrno=EINTR; injected=1; }
         else {
             /* executing thread does MADV_POPULATE_WRITE under intended policy */
-            if(madvise(addr,len,MADV_POPULATE_WRITE)!=0){ ok=0; perrno=errno; }
+            atomic_fetch_add(&g_numa_madvise_calls,1); if(madvise(addr,len,MADV_POPULATE_WRITE)!=0){ ok=0; perrno=errno; }
         }
         uint64_t t1=now_ns();
 
@@ -568,7 +573,7 @@ static void *consumer_thread(void *arg){
         if(e->consumer_delay_ns>0){ struct timespec ts; ts.tv_sec=e->consumer_delay_ns/1000000000L; ts.tv_nsec=e->consumer_delay_ns%1000000000L; nanosleep(&ts,NULL); }
         atomic_fetch_add(&e->total_consumed, s->valid_len);
         atomic_fetch_add(&e->slots_completed,1);
-        atomic_fetch_add(&e->node_stat[s->node].bytes, s->valid_len);
+        if(s->node>=0){ atomic_fetch_add(&e->node_stat[s->node].bytes, s->valid_len); } /* uma_direct: no per-node */
         pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,PUBLISHED,CONSUMED); s->reclaim_start_ns=now_ns(); SLOT_TRANSITION_CHECKED(s,CONSUMED,RECLAIMING); pthread_mutex_unlock(&e->mu);
         size_t off=s->offset, len=s->capacity; int prc=0;
         if(seam_has(e,"punch-hole")){ prc=EIO; }
@@ -653,23 +658,24 @@ static void *reader_thread(void *arg){
         pthread_mutex_unlock(&e->mu);
         uint64_t sw1=now_ns(); atomic_fetch_add(&e->slot_wait_ns, sw1-sw0);
 
-        /* P1-4: node-local copy + per-slot placement parity across modes:
-           pin reader CPU to slot's node AND set per-thread node policy; checked. */
+        /* P1-4: node-local copy + per-slot placement parity (NUMA modes only).
+           WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE: uma_direct does NOT pin / set policy / mbind. */
+        int uma = (e->mode==3);
+        if(!uma){
         { int schosen=-1; int arc=pin_to_node(snode,&schosen); if(arc!=0){ engine_fail(e,arc,"reader per-slot CPU affinity failure"); break; }
           atomic_store(&e->reader_selected_cpu,schosen); atomic_store(&e->reader_selected_node,snode); }
         { int reff=0; int mrc=set_thread_policy_node(snode,&reff); if(mrc!=0){ engine_fail(e,mrc,"reader per-slot memory-policy setup failure"); break; }
-          /* CORRECTIONS-6 P2: reader's OWN captured policy; per-node observation;
-             reader can migrate across nodes across slots. */
           atomic_store(&e->reader_effective_policy,reff);
           int rpos=node_pos(e,snode);
           if(rpos>=0 && e->reader_obs){ reader_node_obs_t *ro=&e->reader_obs[rpos];
               ro->observed=1; ro->node=snode; ro->selected_cpu=atomic_load(&e->reader_selected_cpu); ro->effective_mempolicy=reff; ro->slots++; } }
+        }
         if(e->mode==1){
             /* synchronous MADV control: policy + MADV_POPULATE_WRITE on calling
                thread; measured separately; included in e2e. */
             uint64_t p0=now_ns(); int rc; int injected=0;
             if(seam_has(e,"madvise")){ rc=-1; errno=EIO; injected=1; }
-            else rc=madvise((unsigned char*)e->map+soff, slot_size, MADV_POPULATE_WRITE);
+            else { atomic_fetch_add(&g_numa_madvise_calls,1); rc=madvise((unsigned char*)e->map+soff, slot_size, MADV_POPULATE_WRITE); }
             uint64_t p1=now_ns();
             if(rc!=0){
                 /* failed MADV_POPULATE_WRITE can leave some pages populated;
@@ -697,20 +703,33 @@ static void *reader_thread(void *arg){
         if(was_ready){ atomic_fetch_add(&e->ready_at_assign,1); s->prepared_before_assign=1; atomic_fetch_add(&e->ready_after_arrival,0);}
         if(!was_ready && e->mode==2){ /* shouldn't happen */ }
 
-        /* select staging buffer matching node (index by node, not raw id; sparse-safe) */
-        unsigned char *staging=NULL;
-        for(int si=0;si<e->num_nodes;si++){ if(e->staging[si].node==snode){ staging=e->staging[si].staging; break; } }
-        if(!staging){ engine_fail(e,EIO,"no staging buffer for node"); break; }
+        /* select staging buffer matching node (NUMA modes); uma_direct reads
+           DIRECTLY into memfd destination, NO staging, NO memcpy. */
+        unsigned char *staging=NULL; int uma_direct = (e->mode==3);
+        if(!uma_direct){
+            for(int si=0;si<e->num_nodes;si++){ if(e->staging[si].node==snode){ staging=e->staging[si].staging; break; } }
+            if(!staging){ engine_fail(e,EIO,"no staging buffer for node"); break; }
+        }
 
         /* ---- wait for input on stdin, read partials until slot full or EOF ---- */
         size_t total=0; int local_eof=0; int read_err=0;
         uint64_t input_off_assign;
+        unsigned char *dst_base=(unsigned char*)e->map + soff;
+        struct rusage ru0,ru1; if(uma_direct){ getrusage(RUSAGE_THREAD,&ru0); }
+        uint64_t dr0=uma_direct?now_ns():0;
         while(total<slot_size && !local_eof){
             size_t got=0;
-            int rc=reader_read_full(e, staging+total, slot_size-total, &got, &local_eof);
+            /* uma_direct: read DIRECTLY into memfd dest; no staging; NOT read via memcpy */
+            unsigned char *target = uma_direct ? (dst_base + total) : (staging + total);
+            int rc=reader_read_full(e, target, slot_size-total, &got, &local_eof);
             total+=got;
             if(rc!=0){ read_err=1; engine_fail(e,rc,"input read error"); eof=1; break; }
             if(atomic_load(&e->stop)||atomic_load(&e->failed)){ read_err=1; eof=1; break; }
+        }
+        if(uma_direct){ uint64_t dr1=now_ns(); getrusage(RUSAGE_THREAD,&ru1);
+            atomic_fetch_add(&e->direct_read_ns, dr1-dr0);
+            atomic_fetch_add(&e->reader_minflt, (unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
+            atomic_fetch_add(&e->reader_majflt, (unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
         }
         s->arrival_ns=now_ns();
         if(read_err){
@@ -757,9 +776,19 @@ static void *reader_thread(void *arg){
         pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,ASSIGNED,COPYING); s->copy_start_ns=now_ns(); pthread_mutex_unlock(&e->mu);
         /* independent input-side per-slot checksum (NOT counted in copy_ns/faults) */
         uint64_t k0=now_ns();
-        uint64_t cksum=14695981039346656037ULL; for(size_t k=0;k<total;k++){ cksum^=staging[k]; cksum*=1099511628211ULL; } s->checksum=cksum;
+        /* uma_direct: source is the memfd dest (already read into); no staging */
+        const unsigned char *csrc = uma_direct ? dst_base : staging;
+        uint64_t cksum=14695981039346656037ULL; for(size_t k=0;k<total;k++){ cksum^=csrc[k]; cksum*=1099511628211ULL; } s->checksum=cksum;
         atomic_fetch_add(&e->checksum_ns, now_ns()-k0);
         unsigned char *dst=(unsigned char*)e->map + soff;
+        if(uma_direct){
+            /* direct stdin->memfd already done; NO staging->dest memcpy; distinct timing */
+            atomic_fetch_add(&e->direct_ingest_bytes, total);
+            atomic_fetch_add(&e->total_copied, total);   /* bytes committed into dest counted for reconciliation */
+            atomic_fetch_add(&e->bytes_copied_lazy, total);
+            if(seam_has(e,"copy-corrupt") && total>0){ dst[0]^=0xFF; }
+            pthread_mutex_lock(&e->mu); s->copy_end_ns=now_ns(); pthread_mutex_unlock(&e->mu);
+        } else {
         /* P2: copy timer + thread faults around memcpy ONLY */
         struct rusage ru0,ru1; getrusage(RUSAGE_THREAD,&ru0);
         uint64_t c0=now_ns();
@@ -775,9 +804,10 @@ static void *reader_thread(void *arg){
         /* which bucket */
         int copied_prepared = s->prepared_before_assign;
         if(copied_prepared) atomic_fetch_add(&e->bytes_copied_prepared,total); else atomic_fetch_add(&e->bytes_copied_lazy,total);
-        atomic_fetch_add(&e->node_stat[snode].copied_bytes,total); atomic_fetch_add(&e->node_stat[snode].copy_ns,(c1-c0));
-        atomic_fetch_add(&e->node_stat[snode].minflt,(unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
-        atomic_fetch_add(&e->node_stat[snode].majflt,(unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
+        if(snode>=0){ atomic_fetch_add(&e->node_stat[snode].copied_bytes,total); atomic_fetch_add(&e->node_stat[snode].copy_ns,(c1-c0));
+            atomic_fetch_add(&e->node_stat[snode].minflt,(unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
+            atomic_fetch_add(&e->node_stat[snode].majflt,(unsigned long)(ru1.ru_majflt-ru0.ru_majflt)); }
+        }
 
         /* verify generation before publication; no publication before copy completion */
         pthread_mutex_lock(&e->mu);
@@ -823,13 +853,16 @@ static int setup_mapping(engine_t *e){
     e->map_reserved_base=resv; e->map_reserved_len=reserve;
     if((uintptr_t)e->map % want_align !=0) return EINVAL;
     e->slots=calloc((size_t)e->num_slots,sizeof(slot_t)); if(!e->slots) return ENOMEM;
+    int uma_flat=(e->mode==3); /* WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE */
     for(int i=0;i<e->num_slots;i++){
-        slot_t *sl=&e->slots[i]; sl->id=(uint64_t)i; sl->generation=0; sl->node=e->nodes[i % e->num_nodes];
+        slot_t *sl=&e->slots[i]; sl->id=(uint64_t)i; sl->generation=0;
+        sl->node = uma_flat ? -1 : e->nodes[i % e->num_nodes]; /* no synthetic node ownership in uma_direct */
         sl->offset=(size_t)i*e->slot_size; sl->capacity=e->slot_size; sl->state=FREE;
         pthread_mutex_init(&sl->mu,NULL); pthread_cond_init(&sl->cv,NULL);
-        mbind_range((unsigned char*)e->map + sl->offset, e->slot_size, sl->node);
+        if(!uma_flat) mbind_range((unsigned char*)e->map + sl->offset, e->slot_size, sl->node);
     }
     e->pub_cap = e->num_slots + e->num_nodes + 4; e->pub_q=calloc((size_t)e->pub_cap,sizeof(slot_t*)); if(!e->pub_q) return ENOMEM;
+    if(uma_flat){ e->staging=NULL; return 0; } /* no per-node staging; no set_mempolicy; no mbind */
     e->staging=calloc((size_t)e->num_nodes,sizeof(staging_t)); if(!e->staging) return ENOMEM;
     for(int i=0;i<e->num_nodes;i++){
         int node=e->nodes[i]; e->staging[i].node=node; e->staging[i].staging_capacity=e->slot_size;
@@ -872,10 +905,14 @@ static int run(engine_t *e){
     }
     if(pthread_create(&e->consumer_tid,NULL,consumer_thread,e)!=0){ engine_fail(e,EAGAIN,"consumer thread creation failure"); rc=EAGAIN; goto shutdown; }
     created_consumer=1;
+    /* WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE: uma_direct does NOT pin / set policy / mbind;
+       ordinary inherited process affinity + default memory policy. */
+    if(e->mode!=3){
     { int rch=-1; int prc = seam_has(e,"reader-affinity") ? EPERM : pin_to_node(e->nodes[0],&rch); if(prc!=0){ engine_fail(e,prc,"reader CPU affinity failure"); rc=prc; goto shutdown; }
-      atomic_store(&e->reader_selected_node,e->nodes[0]); atomic_store(&e->reader_selected_cpu,rch); } /* CORRECTIONS-6: actual reader node + cpu */
+      atomic_store(&e->reader_selected_node,e->nodes[0]); atomic_store(&e->reader_selected_cpu,rch); }
     { int reff=0; int mrc = seam_has(e,"reader-mempolicy") ? EPERM : set_thread_policy_node(e->nodes[0],&reff); if(mrc!=0){ engine_fail(e,mrc,"reader memory-policy setup failure"); rc=mrc; goto shutdown; }
       atomic_store(&e->reader_effective_policy,reff); }
+    } else { atomic_store(&e->reader_selected_node,-1); atomic_store(&e->reader_selected_cpu,-1); atomic_store(&e->reader_effective_policy,0); }
     if(seam_has(e,"reader-no-create") || pthread_create(&e->reader_tid,NULL,reader_thread,e)!=0){ engine_fail(e,EAGAIN,"reader thread creation failure"); rc=EAGAIN; goto shutdown; }
     created_reader=1;
     pthread_join(e->reader_tid,NULL); created_reader=0;
@@ -941,7 +978,14 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
     pthread_mutex_unlock(&e->mu);
     uint64_t prep_total=0, prep_ns_total=0, prep_ops=0, prep_fail=0;
     fprintf(out,"{\n");
-    fprintf(out," \"mode\": \"%s\",\n", mode_name);
+    int __uma = (e->mode==3);
+    fprintf(out," \"mode\": \"%s\", \"layout\": \"%s\",\n", mode_name, __uma?"uma_flat":"numa_sharded");
+    fprintf(out," \"numa_placement_applicable\": %s, \"numa_policy_calls\": %d, \"numa_affinity_ops\": %d, \"numa_mbind_calls\": %d, \"numa_madvise_calls\": %d,\n",
+        __uma?"false":"true", atomic_load(&g_numa_policy_calls), atomic_load(&g_numa_affinity_ops), atomic_load(&g_numa_mbind_calls), atomic_load(&g_numa_madvise_calls));
+    { int __nstaging = (!__uma && e->staging) ? e->num_nodes : 0;
+      fprintf(out," \"numa_staging_buffers\": %d, \"numa_prep_workers\": %d, \"numa_layout\": %s,\n", __nstaging, e->num_prep, __uma?"false":"true");
+      fprintf(out," \"direct_ingest_bytes\": %llu, \"direct_read_ns\": %llu, \"staging_memcpy_count\": %d,\n",
+          (unsigned long long)atomic_load(&e->direct_ingest_bytes), (unsigned long long)atomic_load(&e->direct_read_ns), __uma?0:1); }
     fprintf(out," \"rc\": %d, \"failed\": %s, \"failed_errno\": %d, \"fail_msg\": \"%s\",\n", rc, atomic_load(&e->failed)?"true":"false", e->failed_errno, e->fail_msg);
     fprintf(out," \"cleanup_errno\": %d, \"cleanup_msg\": \"%s\",\n", e->cleanup_errno, e->cleanup_msg);
     fprintf(out," \"slot_size\": %zu, \"slots_per_node\": %d, \"num_nodes\": %d, \"num_slots\": %d,\n", e->slot_size, e->slots_per_node, e->num_nodes, e->num_slots);
@@ -977,12 +1021,12 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
     /* per-node */
     /* CORRECTIONS-6 P2 per-worker + reader provenance (actual, per-worker;
        reader can migrate; not last-writer-per-node-only) */
-    fprintf(out," \"reader\": {\"node\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d, \"affinity_mask_captured\": %d},\n",
-        atomic_load(&e->reader_selected_node), atomic_load(&e->reader_selected_cpu), atomic_load(&e->reader_effective_policy), g_original_cpuset_known);
+    fprintf(out," \"reader\": {\"node\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d, \"affinity_mask_captured\": %d, \"numa_applicable\": %s},\n",
+        atomic_load(&e->reader_selected_node), atomic_load(&e->reader_selected_cpu), atomic_load(&e->reader_effective_policy), g_original_cpuset_known, __uma?"false":"true");
     fprintf(out," \"reader_per_node\": [\n");
-    for(int i=0;i<e->num_nodes;i++){ reader_node_obs_t *ro=e->reader_obs?&e->reader_obs[i]:NULL;
+    if(!__uma){ for(int i=0;i<e->num_nodes;i++){ reader_node_obs_t *ro=e->reader_obs?&e->reader_obs[i]:NULL;
         fprintf(out,"  {\"node\": %d, \"observed\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d, \"slots\": %lu}%s\n",
-            e->nodes[i], ro?ro->observed:0, ro?ro->selected_cpu:-1, ro?ro->effective_mempolicy:0, ro?ro->slots:0UL, i<e->num_nodes-1?",":""); }
+            e->nodes[i], ro?ro->observed:0, ro?ro->selected_cpu:-1, ro?ro->effective_mempolicy:0, ro?ro->slots:0UL, i<e->num_nodes-1?",":""); } }
     fprintf(out," ],\n");
     fprintf(out," \"num_prep\": %d, \"num_prep_started\": %d,\n", e->num_prep, atomic_load(&e->num_prep_started));
     fprintf(out," \"prep_workers\": [\n");
@@ -990,8 +1034,9 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
         fprintf(out,"  {\"worker_idx\": %d, \"created\": %d, \"started\": %d, \"valid\": %d, \"finished\": %d, \"node\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d}%s\n",
             i, w?w->created:0, w?w->started:0, w?w->valid:0, w?w->finished:0, w?w->node:-1, w?w->selected_cpu:-1, w?w->effective_mempolicy:0, i<e->num_prep-1?",":""); }
     fprintf(out," ],\n");
+    fprintf(out," \"per_node_not_applicable\": %s,\n", __uma?"true":"false");
     fprintf(out," \"per_node\": [\n");
-    for(int i=0;i<e->num_nodes;i++){
+    for(int i=0;i<e->num_nodes;i++){ if(__uma) break;
         int node=e->nodes[i]; node_stat_t *ns=&e->node_stat[node];
         prep_total+=atomic_load(&ns->prep_ns); prep_ops+=atomic_load(&ns->prep_ops); prep_fail+=atomic_load(&ns->prep_fail);
         /* bytes per node + slots per node */
@@ -1030,6 +1075,7 @@ int main(int argc, char **argv){
         if(!strcmp(a,"--mode")){ mode=NEXT(); }
         else if(!strcmp(a,"--slot-size")){ e.slot_size=strtoul(NEXT(),NULL,0); }
         else if(!strcmp(a,"--slots-per-node")){ e.slots_per_node=atoi(NEXT()); }
+        else if(!strcmp(a,"--total-slots")){ e.total_slots=atoi(NEXT()); }
         else if(!strcmp(a,"--workers-per-node")){ e.workers_per_node=atoi(NEXT()); }
         else if(!strcmp(a,"--nodes")){ nodelist=NEXT(); }
         else if(!strcmp(a,"--consumer-delay-ns")){ e.consumer_delay_ns=atol(NEXT()); }
@@ -1038,25 +1084,34 @@ int main(int argc, char **argv){
         else if(!strcmp(a,"--json-out")){ e.json_out=NEXT(); }
         else { fprintf(stderr,"unknown arg %s\n",a); return 2; }
     }
-    if(!strcmp(mode,"lazy")) e.mode=0; else if(!strcmp(mode,"serial_madvise")) e.mode=1; else if(!strcmp(mode,"pipeline_madvise")) e.mode=2; else { fprintf(stderr,"bad mode\n"); return 2; }
+    if(!strcmp(mode,"lazy")) e.mode=0; else if(!strcmp(mode,"serial_madvise")) e.mode=1; else if(!strcmp(mode,"pipeline_madvise")) e.mode=2; else if(!strcmp(mode,"uma_direct")) e.mode=3; else { fprintf(stderr,"bad mode\n"); return 2; }
     /* topology / sparse node ids */
+    if(e.mode==3){ e.num_nodes=1; e.nodes[0]=0; } /* uma_direct: single global pool; ignore --nodes; no fake ids */
+    else {
     if(nodelist){ e.num_nodes=parse_node_list(nodelist,e.nodes,MAX_NODES); if(e.num_nodes<=0){fprintf(stderr,"bad --nodes\n");return 2;} }
     else { e.num_nodes=discover_online_nodes(e.nodes,MAX_NODES); if(e.num_nodes<=0){ e.nodes[0]=0; e.num_nodes=1; } }
     /* CORRECTIONS-7 P2: dedupe + sort actual node list */
     e.num_nodes=normalize_nodes(e.nodes,e.num_nodes); if(e.num_nodes<=0){fprintf(stderr,"no nodes\n");return 2;}
+    }
     /* validation: slot size page-aligned; slots per node; total capacity; overflow */
     long pg=sysconf(_SC_PAGESIZE); if(pg<=0)pg=4096;
     if(e.slot_size==0 || e.slot_size%(size_t)pg!=0){ fprintf(stderr,"slot_size must be page-aligned nonzero\n"); return 2; }
     if(e.slots_per_node<1){ fprintf(stderr,"slots_per_node must be >=1\n"); return 2; }
     if(e.workers_per_node<1){ fprintf(stderr,"workers_per_node must be >=1\n"); return 2; }
+    if(e.mode==3){
+        /* WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE: explicit total global slot count */
+        e.num_slots = e.total_slots>0 ? e.total_slots : e.slots_per_node; /* default: total==slots_per_node flat */
+    } else {
     /* CORRECTIONS-7 P2: checked multiply BEFORE multiplying; no signed overflow */
     if((size_t)e.slots_per_node > ((size_t)INT_MAX)/(size_t)e.num_nodes){ fprintf(stderr,"slot count overflow\n"); return 2; }
     e.num_slots = e.num_nodes * e.slots_per_node;
+    }
     if(e.num_slots<1){ fprintf(stderr,"no slots\n"); return 2; }
     if((size_t)e.num_slots > SIZE_MAX / e.slot_size){ fprintf(stderr,"capacity overflow\n"); return 2; }
 
-    /* P1-1: capture ORIGINAL allowed CPU mask before ANY pinning */
-    { CPU_ZERO(&g_original_cpuset); if(sched_getaffinity(0,sizeof g_original_cpuset,&g_original_cpuset)==0) g_original_cpuset_known=1; }
+    /* P1-1: capture ORIGINAL allowed CPU mask before ANY pinning (NUMA modes);
+       uma_direct does NOT pin; no sched_*affinity op. */
+    if(e.mode!=3){ CPU_ZERO(&g_original_cpuset); if(sched_getaffinity(0,sizeof g_original_cpuset,&g_original_cpuset)==0) g_original_cpuset_known=1; }
     /* CORRECTIONS-6 P2: per-node reader observation array */
     e.reader_obs=calloc((size_t)e.num_nodes,sizeof(reader_node_obs_t));
     if(!e.reader_obs){ fprintf(stderr,"reader obs alloc failed\n"); return 1; }

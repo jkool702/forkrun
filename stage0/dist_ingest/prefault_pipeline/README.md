@@ -48,11 +48,23 @@ Single ordered reader; hold ≤1 assigned slot while waiting; preallocated
 per-node **staging** (prepared, policy known); `poll()`/`ppoll` input-wait;
 partial reads until full/EOF; EINTR; read error; premature/empty EOF;
 **empty final read NOT published**; assign actual global offset + valid len
-ONLY after bytes received; **explicit `memcpy` staging→dest (NOT
-read-into-dest)**; publish after copy; exactly-once ordered accounting.
+ONLY after bytes received; **explicit `memcpy` staging→dest (NOT read-into-dest; NUMA modes)**;
+`uma_direct` reads stdin DIRECTLY into memfd dest (no staging/memcpy);
+publish after copy; exactly-once ordered accounting.
 Distinguish input-idle (reader blocked on stdin) vs prepared-slot
 starvation/backpressure (reader waiting for READY slot).
 Identical staging + copy-thread affinity across modes.
+
+## Scope limitation (WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE)
+`uma_direct` is a UMA-style direct-ingest baseline within the standalone Stage0
+experiment. The current prototype consumer is a single synthetic
+integrity-validation/reclamation thread; it does NOT implement production
+forkrun scanner, batching, or global worker pool. NOT a full reproduction or
+full-stack benchmark of production forkrun UMA; NOT scanner/worker-pool
+comparison; ingest/materialization vs full engine distinction preserved; no
+performance win required on fake-NUMA UMA hardware. Future full-stack
+comparison must feed identical scanner+batching+global worker pool from both
+UMA and NUMA ingestion (not implemented here).
 
 ## Reclamation (same lifecycle all modes)
 Consumer validates (bytes checksum + ordering + no dup/gap/overlap +
@@ -62,9 +74,25 @@ FALLOC_FL_KEEP_SIZE)` on slot → verify rc → `FREE` + generation++ →
 reprepare. **No silent fallback; capability failure stops.** Optional
 consumer delay. Works when input >> ring capacity; many wraps.
 
-## Modes (same mapping/ring/staging/reader/consumer/reclamation; only prep differs)
-- `lazy`: reserve; NO `MADV_POPULATE_WRITE`; genuinely lazy; copy → normal
-  first-write faults during `memcpy`.
+## Modes (same ordered reader/consumer/reclamation; NUMA modes share mapping/ring/staging; only prep differs)
+- `uma_direct` (WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE): **UMA-style direct-ingest
+  control.** One shared memfd; **one global unsharded slot pool**; reader acquires
+  any FREE slot; **direct stdin→memfd read**; **no staging buffer; no memcpy**;
+  no `sched_setaffinity`; no `SYS_set_mempolicy`; no `SYS_mbind`; no
+  `MADV_POPULATE_WRITE`; no prep workers; no per-node sharding; no node ownership
+  (`s->node=-1`); default memory policy + ordinary inherited affinity; `--nodes`
+  ignored; `--total-slots N` explicit global slot count (default==slots_per_node;
+  ring-capacity parity with NUMA `num_nodes×slots_per_node`); `layout=uma_flat`;
+  `numa_placement_applicable=false`; `numa_policy_calls=0`; `numa_affinity_ops=0`;
+  `numa_mbind_calls=0`; `numa_madvise_calls=0`; `numa_staging_buffers=0`;
+  `numa_prep_workers=0`; `per_node`/`reader_per_node` N/A; `direct_ingest_bytes`;
+  `direct_read_ns`; reader `RUSAGE_THREAD` faults; `copy_ns`=0 (distinct from
+  direct-read; not same operation); same ordered validation + reclamation +
+  shutdown; consumer not indexed by invalid node.
+  **Standalone experimental control; NOT full production forkrun UMA.**
+- `lazy` (NUMA-sharded lazy-preparation; NOT a UMA mode): per-node slots +
+  per-slot `mbind` + reader pin + `set_mempolicy` + per-node staging; reserve;
+  NO `MADV_POPULATE_WRITE`; copy→normal first-write faults during `memcpy`.
 - `serial_madvise`: ingest thread pins + sets policy + `MADV_POPULATE_
   WRITE` synchronously; then input + copy; time included in e2e.
 - `pipeline_madvise`: independent node-local workers reserve + populate
@@ -109,7 +137,7 @@ isolated sanitizer artifacts (don't clobber `all`).
 ```bash
 python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline
 ```
-76 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
+91 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
 no stale gen, no publish-before-copy, empty/small/exact/partial final,
 many wraps, partial reads, EINTR, burst/gap, sparse multi-node,
 consumer delay, lazy/serial/pipeline, reclamation, all failure seams,

@@ -597,6 +597,117 @@ class TestCorrections7(Base):
         self.assertEqual(res["nodes"], [0])
         self.assertEqual(res["num_slots"], res["num_nodes"] * res["slots_per_node"])
 
+class TestUmaDirect(Base):
+    UMA = "uma_direct"
+    def _uma(self, data, slot_size=SLOT, total_slots=4, seam=None, timeout=30, extra=None, chunks=None):
+        ex = list(extra or []) + ["--total-slots", str(total_slots)]
+        return run(self.bin, self.UMA, data, slot_size=slot_size, slots_per_node=1,
+                   workers_per_node=1, nodes="0", seam=seam, timeout=timeout, extra=ex, chunks=chunks)
+
+    def test_exact_accounting_all_edge_cases(self):
+        cases = [b"", pattern(100), pattern(SLOT), pattern(SLOT + 777), pattern(4 * SLOT + 3), pattern(3 * SLOT)]
+        for data in cases:
+            rc, res, err = self._uma(data)
+            self.assertEqual(rc, 0, (len(data), err))
+            n = len(data)
+            self.assertEqual(res["total_received"], n); self.assertEqual(res["total_copied"], n)
+            self.assertEqual(res["total_published"], n); self.assertEqual(res["total_consumed"], n)
+            self.assertEqual(res["mode"], "uma_direct"); self.assertEqual(res["layout"], "uma_flat")
+
+    def test_partial_stdin_reads_and_eintr(self):
+        data = pattern(2 * SLOT + 5); chunks = [data[i:i + 4096] for i in range(0, len(data), 4096)]
+        rc, res, err = self._uma(b"", chunks=chunks)
+        self.assertEqual(rc, 0, err); self.assertEqual(res["total_consumed"], len(data))
+        rc, res, err = self._uma(pattern(2 * SLOT), seam="eintr")
+        self.assertEqual(rc, 0, err); self.assertEqual(res["total_consumed"], 2 * SLOT)
+
+    def test_read_after_partial_then_fatal_no_publish_partial(self):
+        data = pattern(SLOT + SLOT // 2); chunks = [data[:SLOT], data[SLOT:]]
+        rc, res, err = self._uma(b"", seam="read-after-partial", timeout=30, chunks=chunks)
+        self.assertNotEqual(rc, 0); self.assertTrue(res["failed"]); self.assertEqual(res["total_published"], res["total_consumed"])
+
+    def test_many_ring_wraps_generation_reuse(self):
+        n = 8 * SLOT
+        rc, res, err = self._uma(pattern(n), total_slots=2)
+        self.assertEqual(rc, 0, err); self.assertEqual(res["total_consumed"], n)
+        self.assertGreater(res["slots_completed"], res["num_slots"]); self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"])
+
+    def test_content_integrity_ordered_no_dup_gap(self):
+        data = pattern(4 * SLOT + 17); rc, res, err = self._uma(data)
+        self.assertEqual(rc, 0, err); self.assertEqual(res["total_consumed"], len(data))
+        self.assertTrue(res["total_received"] == res["total_copied"] == res["total_published"] == res["total_consumed"])
+        rc, res, err = self._uma(pattern(2 * SLOT), seam="copy-corrupt")
+        self.assertNotEqual(rc, 0); self.assertIn("checksum", res.get("fail_msg", "").lower())
+
+    def test_punch_hole_reclaim_and_failure_propagation(self):
+        src = open(SRC).read(); self.assertIn("FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE", src)
+        rc, res, err = self._uma(pattern(4 * SLOT))
+        self.assertEqual(rc, 0, err); self.assertEqual(res["slots_quarantined"], 0)
+        rc, res, err = self._uma(pattern(4 * SLOT), seam="punch-hole", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertTrue(res["failed"]); self.assertGreaterEqual(res["slots_quarantined"], 1)
+
+    def test_shutdown_and_failure_cleanup(self):
+        rc, res, err = self._uma(pattern(8 * SLOT))
+        self.assertIsNotNone(res); self.assertEqual(res["slots_free"] + res["slots_ready"], res["num_slots"]); self.assertEqual(res["slots_quarantined"], 0)
+        rc, res, err = self._uma(pattern(4 * SLOT), seam="consumer", timeout=30)
+        self.assertNotEqual(rc, 0); self.assertIsNotNone(res)
+
+    def test_global_slot_acquisition_entire_flat_ring(self):
+        rc, res, err = self._uma(pattern(16 * SLOT), total_slots=8)
+        self.assertEqual(rc, 0, err); self.assertEqual(res["num_slots"], 8); self.assertEqual(res["slots_free"] + res["slots_ready"], 8)
+        self.assertGreaterEqual(res["slots_completed"], 16)  # wraps across global pool
+
+    def test_direct_input_to_memfd_not_staging(self):
+        rc, res, err = self._uma(pattern(2 * SLOT))
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(res["numa_staging_buffers"], 0); self.assertEqual(res["staging_memcpy_count"], 0)
+        self.assertEqual(res["direct_ingest_bytes"], res["total_received"]); self.assertEqual(res["total_copied"], res["total_received"])
+
+    def test_no_memcpy_staging_path_uma_source(self):
+        src = open(SRC).read()
+        self.assertIn("NO staging, NO memcpy", src); self.assertIn("NO staging->dest memcpy", src); self.assertIn("NOT read-into-dest", src)
+        self.assertIn("if(uma_direct)", src)
+
+    def test_no_numa_operations_runtime_counters(self):
+        rc, res, err = self._uma(pattern(4 * SLOT), total_slots=4, extra=["--nodes", "999"])  # fake/unknown node id ignored
+        self.assertEqual(rc, 0, err)
+        self.assertEqual(res["numa_policy_calls"], 0); self.assertEqual(res["numa_affinity_ops"], 0)
+        self.assertEqual(res["numa_mbind_calls"], 0); self.assertEqual(res["numa_madvise_calls"], 0)
+        self.assertEqual(res["numa_staging_buffers"], 0); self.assertEqual(res["numa_prep_workers"], 0); self.assertEqual(res["num_prep_started"], 0)
+        self.assertFalse(res["numa_placement_applicable"]); self.assertFalse(res["numa_layout"])
+        self.assertEqual(res["per_node"], []); self.assertTrue(res["per_node_not_applicable"])
+        self.assertEqual(res["reader_per_node"], []); self.assertFalse(res["reader"]["numa_applicable"])
+        self.assertEqual(res["reader"]["node"], -1); self.assertEqual(res["reader"]["selected_cpu"], -1)
+
+    def test_no_numa_calls_source(self):
+        # in UMA branch, no pin/policy/mbind/madvise/prep
+        src = open(SRC).read()
+        self.assertIn("if(!uma_flat) mbind_range", src)
+        self.assertIn("if(!uma)", src); self.assertIn("e->mode!=3", src)
+        self.assertIn("uma_flat){ e->staging=NULL", src); self.assertIn("no set_mempolicy; no mbind", src)
+        self.assertIn("uma_direct does NOT", src)
+
+    def test_correct_global_capacity_and_slot_count(self):
+        for total_slots in (1, 2, 8, 16):
+            rc, res, err = self._uma(pattern(2 * SLOT), total_slots=total_slots)
+            self.assertEqual(rc, 0, err); self.assertEqual(res["num_slots"], total_slots)
+            self.assertEqual(res["total_reserved_capacity"], total_slots * SLOT); self.assertEqual(res["map_len"], total_slots * SLOT)
+            self.assertEqual(res["slot_size"], SLOT)
+
+    def test_machine_readable_and_not_applicable_placement(self):
+        rc, res, err = self._uma(pattern(SLOT)); self.assertEqual(rc, 0, err)
+        self.assertEqual(res["mode"], "uma_direct"); self.assertEqual(res["layout"], "uma_flat"); self.assertEqual(res["rc"], 0)
+        self.assertFalse(res["numa_placement_applicable"]); self.assertEqual(res["per_node"], [])
+        for k in ("numa_policy_calls","numa_affinity_ops","numa_mbind_calls","numa_madvise_calls","numa_staging_buffers","numa_prep_workers","direct_ingest_bytes","direct_read_ns","copy_ns","input_wait_ns","slot_wait_ns","slots_completed","num_slots","total_reserved_capacity"):
+            self.assertIn(k, res)
+        # direct-read vs memcpy timing distinct
+        self.assertIn("direct_read_ns", res); self.assertIn("copy_ns", res)
+
+    def test_existing_neuma_modes_unaffected_lazy_not_uma(self):
+        rc, res, err = run(self.bin, "lazy", pattern(SLOT), slot_size=SLOT, slots_per_node=1, nodes="0")
+        self.assertEqual(rc, 0, err); self.assertEqual(res["mode"], "lazy"); self.assertEqual(res["layout"], "numa_sharded")
+        self.assertNotEqual(res["numa_staging_buffers"], 0); self.assertTrue(res["numa_layout"]); self.assertTrue(res["numa_placement_applicable"])
+
 
 if __name__ == "__main__":
     unittest.main()
