@@ -109,7 +109,7 @@ isolated sanitizer artifacts (don't clobber `all`).
 ```bash
 python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline
 ```
-63 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
+72 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
 no stale gen, no publish-before-copy, empty/small/exact/partial final,
 many wraps, partial reads, EINTR, burst/gap, sparse multi-node,
 consumer delay, lazy/serial/pipeline, reclamation, all failure seams,
