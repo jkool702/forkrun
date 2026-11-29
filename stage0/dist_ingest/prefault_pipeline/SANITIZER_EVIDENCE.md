@@ -1,8 +1,8 @@
 # Sanitizer evidence — prefault_pipeline (WO-NUMA-PIPELINED-MADV-POPULATE-WRITE-STAGE0)
 
 **Separate from existing dist_ingest evidence. NOT claimed to be covered
-by it.** Source `prefault_pipeline.c`. Exact source SHA: **8727ecdbde31167a232f1a2a94f328b4efe28168**
-(prototype C source at clean committed tree (Corrections-4); sanitizer re-run + 63 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
+by it.** Source `prefault_pipeline.c`. Exact source SHA: **30e462b009a55a9e924cd8581933edc89c9e6784**
+(prototype C source at clean committed tree (Corrections-5); sanitizer re-run + 63 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
 
 ## Build (strict diagnostics)
 ```
