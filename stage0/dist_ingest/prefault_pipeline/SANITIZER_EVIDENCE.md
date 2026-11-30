@@ -50,3 +50,7 @@ Sanitizer-tested C source checkpoint `3a2d0c59c3f69919a234e8ac55b36a733734fb17`.
 ## WO-NUMA-PREFAULT-NODE-LOCAL-CPU-AFFINITY-1
 Sanitizer-tested C source checkpoint `f497a4951ea44fcff42e53e82ad1df1d9568fa85`.
 - node-local CPU mask; readback verify; ASan+UBSan+LSan + TSan `pipeline_madvise` `workers_per_node=2`. 113 tests. `git diff f497a495 <final> -- prefault_pipeline.c` empty.
+
+## WO-NUMA-PREFAULT-STEADY-STATE-AND-INSTRUMENTATION-COST-1
+Sanitizer-tested C source checkpoint `7e963de27aceb5ac9701c2a36da714f2732962c3`.
+- integrity mode full/diagnostic; hot-path metrics; ASan+UBSan+LSan `pipeline_madvise` `workers_per_node=1`; TSan; affinity prereq `f497a495` retained. 122 tests. `git diff 7e963de2 <final> -- prefault_pipeline.c` empty.
