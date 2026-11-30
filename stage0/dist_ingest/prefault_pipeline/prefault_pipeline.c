@@ -129,11 +129,13 @@ typedef struct {
     int valid;                /* started && recorded cpu+policy */
     int finished;             /* thread exiting */
     int node;                 /* physical node */
-    int selected_cpu;         /* actual cpu pinned */
+    int observed_cpu; int selected_cpu; /* observed_cpu; selected_cpu deprecated alias */
+    int affinity_cpu_count;   /* number of CPUs in effective node-local mask */
+    cpu_set_t affinity_mask;  /* effective node-local CPU mask (intersect original) */
     int effective_mempolicy;  /* returned by set_thread_policy_node */
 } prep_worker_rec_t;
 /* per-node reader observation (reader can migrate; single reader thread) */
-typedef struct { int observed; int node; int selected_cpu; int effective_mempolicy; unsigned long slots; } reader_node_obs_t;
+typedef struct { int observed; int node; int observed_cpu; int selected_cpu; int affinity_cpu_count; cpu_set_t affinity_mask; int effective_mempolicy; unsigned long slots; } reader_node_obs_t;
 
 typedef struct {
     /* config */
@@ -186,6 +188,8 @@ typedef struct {
     _Atomic int reader_selected_cpu;
     _Atomic int reader_selected_node;        /* actual node for last selected cpu */
     _Atomic int reader_effective_policy;     /* reader's own captured policy */
+    _Atomic int reader_affinity_cpu_count;    /* size of effective node-local mask */
+    cpu_set_t reader_affinity_mask;           /* effective node-local CPU mask */
     reader_node_obs_t *reader_obs;           /* per-node reader observations */
     /* round-robin */
     atomic_int rr;
@@ -319,41 +323,66 @@ static int node_pos(engine_t *e,int node){ for(int i=0;i<e->num_nodes;i++) if(e-
 static cpu_set_t g_original_cpuset; static int g_original_cpuset_known=0; /* full allowed mask BEFORE any pinning */
 
 
-static int pin_to_node(int node, int *chosen_cpu){
-    atomic_fetch_add(&g_numa_affinity_ops,1);
+/* WO-NUMA-PREFAULT-NODE-LOCAL-CPU-AFFINITY-1: NODE-LOCAL CPU MASK, not singleton.
+   Parse node cpulist; intersect original process mask; apply ALL; readback verify;
+   fail closed; no fallback to first/other CPU. observed_cpu != permanent binding. */
+
+/* parse "0-3,8,10-12" -> int list; returns count. */
+static int parse_cpulist(const char *buf, int *out, int max){
+    int n=0; const char *p=buf;
+    if(!p) return 0;
+    while(*p && n<max){
+        while(*p==' '||*p=='\n'||*p==','||*p=='\t') p++;
+        if(!*p) break;
+        char *end; long a=strtol(p,&end,10); if(end==p) break; long b=a; p=end;
+        if(*p=='-'){ p++; b=strtol(p,&end,10); if(end==p){b=a;} p=end; }
+        if(a<0) a=0; if(b<a) b=a;
+        for(long v=a;v<=b && n<max;v++) out[n++]=(int)v;
+    }
+    return n;
+}
+
+/* effective node-local mask = node cpulist INTERSECT original process mask. */
+static int build_node_cpu_mask(int node, cpu_set_t *mask_out){
+    if(!mask_out) return EINVAL;
+    CPU_ZERO(mask_out);
+    if(!g_original_cpuset_known) return EPERM;   /* fail-closed: original mask must be captured */
     char path[256], buf[8192];
     snprintf(path,sizeof path,"/sys/devices/system/node/node%d/cpulist",node);
     int list[4096]; int nl=0;
-    if(read_str(path,buf,sizeof buf)==0){
-        char *p=buf;
-        while(*p && nl<4096){
-            while(*p==' '||*p=='\n'||*p==','||*p=='\t') p++;
-            if(!*p) break;
-            char *end; long a=strtol(p,&end,10); if(end==p) break; long b=a; p=end;
-            if(*p=='-'){p++;b=strtol(p,&end,10);if(end==p){b=a;}p=end;}
-            for(long v=a;v<=b&&nl<4096;v++) list[nl++]=(int)v;
-        }
+    if(read_str(path,buf,sizeof buf)==0) nl=parse_cpulist(buf,list,4096);
+    /* intersect with ORIGINAL allowed mask captured before ANY pinning; no CPU outside */
+    for(int i=0;i<nl;i++){
+        int c=list[i];
+        if(c>=0 && c<CPU_SETSIZE && CPU_ISSET(c,&g_original_cpuset)) CPU_SET(c,mask_out);
     }
-    cpu_set_t set; CPU_ZERO(&set);
-    int allowed_any=0;
-    /* intersect with process affinity */
-    /* P1-1: use ORIGINAL allowed CPU mask captured before ANY pinning.
-       Fail-closed: original mask must have been captured successfully. */
-    cpu_set_t cur;
-    if(!g_original_cpuset_known) return EPERM;
-    cur=g_original_cpuset;
-    int chosen=-1;
-    for(int i=0;i<nl;i++){ if(CPU_ISSET(list[i],&cur)){ chosen=list[i]; break; } }
-    /* P1: NO fallback to a CPU on another node; fail-closed. single CPU on node. */
-    if(chosen<0) return EPERM;
-    CPU_ZERO(&set); CPU_SET(chosen,&set);
-    if(sched_setaffinity(0,sizeof set,&set)!=0) return errno;
-    /* verify */
-    cpu_set_t got; CPU_ZERO(&got); sched_getaffinity(0,sizeof got,&got);
-    if(chosen>=0 && !CPU_ISSET(chosen,&got)) return EPERM;
-    if(chosen_cpu) *chosen_cpu=chosen;
+    if(CPU_COUNT(mask_out)<1) return EPERM;      /* empty intersection -> fail closed */
     return 0;
 }
+
+static int pin_to_node(int node, int *observed_cpu, cpu_set_t *mask_out){
+    atomic_fetch_add(&g_numa_affinity_ops,1);   /* uma_direct does NOT call this */
+    cpu_set_t set;
+    int brc=build_node_cpu_mask(node,&set);
+    if(brc!=0) return brc;
+    if(sched_setaffinity(0,sizeof set,&set)!=0) return errno;
+    /* read back EFFECTIVE affinity; verify nonempty + no CPU outside intersection */
+    cpu_set_t got; CPU_ZERO(&got);
+    if(sched_getaffinity(0,sizeof got,&got)!=0) return errno;
+    if(CPU_COUNT(&got)<1) return EPERM;
+    if(!CPU_EQUAL(&got,&set)){ /* effective mask differs from requested intersection */
+        /* verify no CPU outside requested intersection; require requested subset retained */
+        cpu_set_t extra; CPU_ZERO(&extra);
+        CPU_AND(&extra,&got,&set); if(!CPU_EQUAL(&extra,&set)) return EPERM; /* requested CPU dropped */
+        /* extra CPUs outside intersection are not permitted by spec */
+        if(CPU_COUNT(&got)!=CPU_COUNT(&set)) return EPERM;
+    }
+    if(mask_out) *mask_out=got;
+    /* OBSERVED cpu at sampling time (not a permanent singleton binding) */
+    if(observed_cpu){ int c=sched_getcpu(); *observed_cpu=(c>=0)?c:-1; }
+    return 0;
+}
+
 /* per-thread memory policy: set_mempolicy syscall (not just mbind on range).
    CORRECTIONS-6 P2: return effective policy to CALLER via `effective_out`
    (NULL allowed); do NOT require callers to reread a shared global. */
@@ -416,11 +445,12 @@ static void *prep_thread(void *arg){
     int chosen=-1;
     /* CORRECTIONS-6 P2: dynamic per-worker record (no fixed 4096; no masking) */
     prep_worker_rec_t *wrec = (pa->worker_idx>=0 && pa->worker_idx < e->num_prep && e->prep_recs) ? &e->prep_recs[pa->worker_idx] : NULL;
-    if(wrec){ wrec->node=node; wrec->selected_cpu=-1; wrec->effective_mempolicy=0; wrec->started=1; wrec->valid=0; }
+    if(wrec){ wrec->node=node; wrec->selected_cpu=-1; wrec->observed_cpu=-1; wrec->affinity_cpu_count=0; CPU_ZERO(&wrec->affinity_mask); wrec->effective_mempolicy=0; wrec->started=1; wrec->valid=0; }
     atomic_fetch_add(&e->num_prep_started,1);
     if(seam_has(e,"affinity")){ engine_fail(e,EPERM,"injected affinity failure"); if(wrec)wrec->finished=1; free(pa); return NULL; }
-    int prc=pin_to_node(node,&chosen);
-    if(prc==0){ pa->selected_cpu=chosen; if(wrec){ wrec->selected_cpu=chosen; } }
+    cpu_set_t wmask; CPU_ZERO(&wmask);
+    int prc=pin_to_node(node,&chosen,&wmask);
+    if(prc==0){ pa->selected_cpu=chosen; if(wrec){ wrec->observed_cpu=chosen; wrec->selected_cpu=chosen; wrec->affinity_cpu_count=CPU_COUNT(&wmask); wrec->affinity_mask=wmask; } }
     if(prc!=0){ engine_fail(e,prc,"preparation worker CPU affinity failure"); if(wrec)wrec->finished=1; free(pa); return NULL; }
     if(seam_has(e,"mempolicy")){ engine_fail(e,EPERM,"injected mempolicy failure"); if(wrec)wrec->finished=1; free(pa); return NULL; }
     int eff=0; int mrc=set_thread_policy_node(node,&eff);
@@ -683,13 +713,14 @@ static void *reader_thread(void *arg){
            WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE: uma_direct does NOT pin / set policy / mbind. */
         int uma = (e->mode==3);
         if(!uma){
-        { int schosen=-1; int arc=pin_to_node(snode,&schosen); if(arc!=0){ engine_fail(e,arc,"reader per-slot CPU affinity failure"); break; }
-          atomic_store(&e->reader_selected_cpu,schosen); atomic_store(&e->reader_selected_node,snode); }
+        { int schosen=-1; cpu_set_t rmask; CPU_ZERO(&rmask); int arc=pin_to_node(snode,&schosen,&rmask); if(arc!=0){ engine_fail(e,arc,"reader per-slot CPU affinity failure"); break; }
+          atomic_store(&e->reader_selected_cpu,schosen); atomic_store(&e->reader_selected_node,snode); /* observed cpu */
+          atomic_store(&e->reader_affinity_cpu_count,CPU_COUNT(&rmask)); e->reader_affinity_mask=rmask; }
         { int reff=0; int mrc=set_thread_policy_node(snode,&reff); if(mrc!=0){ engine_fail(e,mrc,"reader per-slot memory-policy setup failure"); break; }
           atomic_store(&e->reader_effective_policy,reff);
           int rpos=node_pos(e,snode);
           if(rpos>=0 && e->reader_obs){ reader_node_obs_t *ro=&e->reader_obs[rpos];
-              ro->observed=1; ro->node=snode; ro->selected_cpu=atomic_load(&e->reader_selected_cpu); ro->effective_mempolicy=reff; ro->slots++; } }
+              ro->observed=1; ro->node=snode; ro->observed_cpu=atomic_load(&e->reader_selected_cpu); ro->selected_cpu=atomic_load(&e->reader_selected_cpu); ro->affinity_cpu_count=atomic_load(&e->reader_affinity_cpu_count); ro->affinity_mask=e->reader_affinity_mask; ro->effective_mempolicy=reff; ro->slots++; } }
         }
         if(e->mode==1){
             /* synchronous MADV control: policy + MADV_POPULATE_WRITE on calling
@@ -932,7 +963,8 @@ static int run(engine_t *e){
     /* WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE: uma_direct does NOT pin / set policy / mbind;
        ordinary inherited process affinity + default memory policy. */
     if(e->mode!=3){
-    { int rch=-1; int prc = seam_has(e,"reader-affinity") ? EPERM : pin_to_node(e->nodes[0],&rch); if(prc!=0){ engine_fail(e,prc,"reader CPU affinity failure"); rc=prc; goto shutdown; }
+    { int rch=-1; cpu_set_t imask; CPU_ZERO(&imask); int prc = seam_has(e,"reader-affinity") ? EPERM : pin_to_node(e->nodes[0],&rch,&imask); if(prc!=0){ engine_fail(e,prc,"reader CPU affinity failure"); rc=prc; goto shutdown; }
+      atomic_store(&e->reader_affinity_cpu_count,CPU_COUNT(&imask)); e->reader_affinity_mask=imask;
       atomic_store(&e->reader_selected_node,e->nodes[0]); atomic_store(&e->reader_selected_cpu,rch); }
     { int reff=0; int mrc = seam_has(e,"reader-mempolicy") ? EPERM : set_thread_policy_node(e->nodes[0],&reff); if(mrc!=0){ engine_fail(e,mrc,"reader memory-policy setup failure"); rc=mrc; goto shutdown; }
       atomic_store(&e->reader_effective_policy,reff); }
@@ -975,6 +1007,15 @@ static uint64_t intersect_len(const interval_t *a, size_t na, const interval_t *
 }
 static uint64_t summed_overlap(interval_t *prep, size_t np, interval_t *wait_merged, size_t nw){
     uint64_t total=0; for(size_t i=0;i<np;i++){ interval_t one=prep[i]; total+=intersect_len(&one,1,wait_merged,nw); } return total;
+}
+static void mask_to_hex(const cpu_set_t *m, char *out, size_t outlen){
+    /* little-endian hex of CPU_SETSIZE bits; chunk 32-bit words */
+    size_t need=(CPU_SETSIZE/32)*9+2; if(outlen<need){ if(outlen)out[0]=0; return; }
+    char *w=out; *w=0;
+    for(int word=0; word<(int)(CPU_SETSIZE/32); word++){
+        unsigned v=0; for(int bit=0;bit<32;bit++){ int c=word*32+bit; if(c<CPU_SETSIZE && CPU_ISSET(c,m)) v|=1u<<bit; }
+        w+=sprintf(w,"%08x",v);
+    }
 }
 static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const char *mode_name){
     pthread_mutex_lock(&e->mu);
@@ -1050,18 +1091,25 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
     /* per-node */
     /* CORRECTIONS-6 P2 per-worker + reader provenance (actual, per-worker;
        reader can migrate; not last-writer-per-node-only) */
-    fprintf(out," \"reader\": {\"node\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d, \"affinity_mask_captured\": %d, \"numa_applicable\": %s},\n",
-        atomic_load(&e->reader_selected_node), atomic_load(&e->reader_selected_cpu), atomic_load(&e->reader_effective_policy), g_original_cpuset_known, __uma?"false":"true");
+    { char rm[8192]; mask_to_hex(&e->reader_affinity_mask, rm, sizeof rm);
+      fprintf(out," \"reader\": {\"node\": %d, \"observed_cpu\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d, \"affinity_mask_captured\": %d, \"numa_applicable\": %s, \"affinity_cpu_count\": %d, \"effective_cpu_mask_hex\": \"%s\", \"observed_cpu_note\": \"sampled-not-permanent-singleton\"},\n",
+          atomic_load(&e->reader_selected_node), atomic_load(&e->reader_selected_cpu), atomic_load(&e->reader_selected_cpu), atomic_load(&e->reader_effective_policy), g_original_cpuset_known, __uma?"false":"true", atomic_load(&e->reader_affinity_cpu_count), rm); }
     fprintf(out," \"reader_per_node\": [\n");
-    if(!__uma){ for(int i=0;i<e->num_nodes;i++){ reader_node_obs_t *ro=e->reader_obs?&e->reader_obs[i]:NULL;
-        fprintf(out,"  {\"node\": %d, \"observed\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d, \"slots\": %lu}%s\n",
-            e->nodes[i], ro?ro->observed:0, ro?ro->selected_cpu:-1, ro?ro->effective_mempolicy:0, ro?ro->slots:0UL, i<e->num_nodes-1?",":""); } }
+    if(!__uma){
+        for(int i=0;i<e->num_nodes;i++){
+            reader_node_obs_t *ro=e->reader_obs?&e->reader_obs[i]:NULL;
+            char rm[8192]; mask_to_hex(ro?&ro->affinity_mask:NULL, rm, sizeof rm); if(!ro){ rm[0]=0; }
+            fprintf(out,"  {\"node\": %d, \"observed\": %d, \"observed_cpu\": %d, \"selected_cpu\": %d, \"affinity_cpu_count\": %d, \"effective_cpu_mask_hex\": \"%s\", \"effective_mempolicy\": %d, \"slots\": %lu}%s\n",
+                e->nodes[i], ro?ro->observed:0, ro?ro->observed_cpu:-1, ro?ro->selected_cpu:-1, ro?ro->affinity_cpu_count:0, rm, ro?ro->effective_mempolicy:0, ro?ro->slots:0UL, i<e->num_nodes-1?",":"");
+        }
+    }
     fprintf(out," ],\n");
     fprintf(out," \"num_prep\": %d, \"num_prep_started\": %d,\n", e->num_prep, atomic_load(&e->num_prep_started));
     fprintf(out," \"prep_workers\": [\n");
     for(int i=0;i<e->num_prep;i++){ prep_worker_rec_t *w=e->prep_recs?&e->prep_recs[i]:NULL;
-        fprintf(out,"  {\"worker_idx\": %d, \"created\": %d, \"started\": %d, \"valid\": %d, \"finished\": %d, \"node\": %d, \"selected_cpu\": %d, \"effective_mempolicy\": %d}%s\n",
-            i, w?w->created:0, w?w->started:0, w?w->valid:0, w?w->finished:0, w?w->node:-1, w?w->selected_cpu:-1, w?w->effective_mempolicy:0, i<e->num_prep-1?",":""); }
+        { char wm[8192]; mask_to_hex(w?&w->affinity_mask:NULL, wm, sizeof wm); if(!w){ wm[0]=0; }
+          fprintf(out,"  {\"worker_idx\": %d, \"created\": %d, \"started\": %d, \"valid\": %d, \"finished\": %d, \"node\": %d, \"observed_cpu\": %d, \"selected_cpu\": %d, \"affinity_cpu_count\": %d, \"effective_cpu_mask_hex\": \"%s\", \"effective_mempolicy\": %d}%s\n",
+            i, w?w->created:0, w?w->started:0, w?w->valid:0, w?w->finished:0, w?w->node:-1, w?w->observed_cpu:-1, w?w->selected_cpu:-1, w?w->affinity_cpu_count:0, wm, w?w->effective_mempolicy:0, i<e->num_prep-1?",":""); } }
     fprintf(out," ],\n");
     fprintf(out," \"per_node_not_applicable\": %s,\n", __uma?"true":"false");
     fprintf(out," \"per_node\": [\n");

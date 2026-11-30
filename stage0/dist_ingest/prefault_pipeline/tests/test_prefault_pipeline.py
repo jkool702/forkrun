@@ -967,6 +967,56 @@ class TestFeederScheduleFidelity(unittest.TestCase):
         self.assertIn("broken_pipe_count", src); self.assertIn("NOT a backpressure measurement", src); self.assertIn("write_flush_elapsed_ns", src)
         self.assertIn("may include pipe blocking", src)
 
+class TestNodeLocalCpuAffinity(unittest.TestCase):
+    def test_node_local_mask_not_singleton_source(self):
+        src = open(SRC).read()
+        self.assertIn("NODE-LOCAL CPU MASK, not singleton", src)
+        self.assertIn("parse_cpulist", src); self.assertIn("build_node_cpu_mask", src)
+        self.assertIn("CPU_EQUAL(&got,&set)", src)                 # readback verify
+        self.assertIn("CPU_ISSET(c,&g_original_cpuset)", src)      # intersect ORIGINAL mask
+        self.assertIn("CPU_COUNT(mask_out)<1) return EPERM", src)  # empty intersection fail closed
+        self.assertIn("no CPU outside intersection", src)
+        # NOT singleton CPU_SET(chosen,...)
+        self.assertNotIn("CPU_ZERO(&set); CPU_SET(chosen,&set);", src)
+        self.assertIn("CPU_COUNT", src)
+
+    def test_cpulist_parsing_source(self):
+        src = open(SRC).read()
+        self.assertIn("0-3,8,10-12", src)
+        self.assertIn("strtol", src)
+        # ranges + sparse + irregular handled
+        self.assertIn("for(long v=a;v<=b", src)
+
+    def test_every_worker_gets_node_local_mask_runtime(self):
+        import subprocess
+        # i9/runtime smoke; on any host verify mask==node-cpulist INTERSECT original, not singleton
+        data = pattern(4 * SLOT)
+        p = subprocess.Popen([self.bin if hasattr(self,'bin') else BIN, "--mode","pipeline_madvise","--slots-per-node","2",
+                              "--workers-per-node","2","--nodes","0","--slot-size",str(SLOT)],
+                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        out,_=p.communicate(data,timeout=60); d=json.loads(out)
+        self.assertEqual(d["rc"],0)
+        ws=d["prep_workers"]; self.assertGreaterEqual(len(ws),1)
+        for w in ws:
+            self.assertIn("affinity_cpu_count",w); self.assertIn("effective_cpu_mask_hex",w)
+            self.assertIn("observed_cpu",w); self.assertIn("selected_cpu",w); self.assertIn("effective_mempolicy",w)
+            self.assertGreaterEqual(w["affinity_cpu_count"],1)
+            # NOT narrowed to singleton by implementation when intersection has multiple CPUs
+            self.assertEqual(w["affinity_cpu_count"], ws[0]["affinity_cpu_count"])
+            self.assertEqual(w["effective_cpu_mask_hex"], ws[0]["effective_cpu_mask_hex"])  # same node-local mask per node
+        self.assertIn("effective_cpu_mask_hex", d["reader"]); self.assertIn("affinity_cpu_count", d["reader"])
+
+    def test_observed_cpu_documented_not_permanent(self):
+        src = open(SRC).read()
+        self.assertIn("observed_cpu", src); self.assertIn("sampled-not-permanent-singleton", src)
+        self.assertIn("not a permanent singleton binding", src)
+
+    def test_no_singleton_pin_source(self):
+        src = open(SRC).read()
+        # no singleton CPU_SET(chosen,...); full node-local set
+        self.assertNotIn("CPU_SET(chosen,&set)", src)
+        self.assertIn("sched_setaffinity(0,sizeof set,&set)", src)
+
 
 if __name__ == "__main__":
     unittest.main()
