@@ -6,7 +6,7 @@ existing engine/production/frozen file modified.**
 
 ## Provenance
 - Base `767994fad45e4a9f6f8bed8fe8b69ac0c6355bd5`.
-- Branch lineage: `WO-NUMA-PIPELINED-MADV-POPULATE-WRITE-STAGE0` → `...-CORRECTIONS-1` → `...-CORRECTIONS-2` → `...-CORRECTIONS-3` → `...-CORRECTIONS-4` → `...-CORRECTIONS-5` → **`...-CORRECTIONS-6`** → **`...-CORRECTIONS-7`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-1`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-2`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-3`**.
+- Branch lineage: `WO-NUMA-PIPELINED-MADV-POPULATE-WRITE-STAGE0` → `...-CORRECTIONS-1` → `...-CORRECTIONS-2` → `...-CORRECTIONS-3` → `...-CORRECTIONS-4` → `...-CORRECTIONS-5` → **`...-CORRECTIONS-6`** → **`...-CORRECTIONS-7`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-1`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-2`** → **`WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-3`** → **`WO-NUMA-PREFAULT-I9-FEEDER-SCHEDULE-FIDELITY-1`** → **`WO-NUMA-PREFAULT-NODE-LOCAL-CPU-AFFINITY-1`**.
 - Corrections-7 source checkpoint (sanitizer-tested source SHA): `20c5f8b9840a74c50159905f35899d32e5d39438`; final HEAD + working-tree cleanliness recorded in the terminal closeout report (docs-only commit after checkpoint; `prefault_pipeline.c` unchanged).
 - Corrections-6 + 7 (P1 cleanup-error locking; P2 actual per-worker/reader provenance; P2 bounded dynamic worker records; test-contract + lineage). No production; Gate 1 unsigned.
 - Sanitizer-tested source SHA see SANITIZER_EVIDENCE.

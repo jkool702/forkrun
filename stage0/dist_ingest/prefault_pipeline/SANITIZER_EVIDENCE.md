@@ -46,3 +46,7 @@ Sanitizer-tested C source checkpoint `3a2d0c59c3f69919a234e8ac55b36a733734fb17`.
 ## WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-3
 Sanitizer-tested C source checkpoint `3a2d0c59c3f69919a234e8ac55b36a733734fb17`.
 - read-timer boundary cleanup; no timer non-UMA; per-syscall faults intact; ordering regression. ASan+UBSan+LSan `uma_direct`, TSan `uma_direct`+`pipeline_madvise`. 102 tests. `git diff 3a2d0c59 <final> -- prefault_pipeline.c` empty.
+
+## WO-NUMA-PREFAULT-NODE-LOCAL-CPU-AFFINITY-1
+Sanitizer-tested C source checkpoint `f497a4951ea44fcff42e53e82ad1df1d9568fa85`.
+- node-local CPU mask; readback verify; ASan+UBSan+LSan + TSan `pipeline_madvise` `workers_per_node=2`. 113 tests. `git diff f497a495 <final> -- prefault_pipeline.c` empty.
