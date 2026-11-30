@@ -24,14 +24,15 @@ def deterministic_bytes(total, pattern="counter"):
     return (_PATTERN * reps)[:total]
 
 
-def schedule_chunks(total, schedule, burst_size, gap_s, rng):
+def schedule_chunks(total, schedule, burst_size, gap_s, rng, continuous_chunk_size=None):
     """Yield (chunk_bytes, gap_before_s). Same schedule for all modes."""
     chunks = []
     if schedule == "continuous":
-        n = total
+        # CORRECTIONS: continuous chunk size INDEPENDENT of burst_size; no intentional sleep
+        csize = continuous_chunk_size if continuous_chunk_size else (burst_size or total)
         off = 0
         while off < total:
-            b = min(burst_size or total, total - off)
+            b = min(csize, total - off)
             chunks.append((b, 0.0)); off += b
     elif schedule == "burst-gap":
         off = 0
@@ -116,6 +117,7 @@ def run_once(bin_path, mode, cfg, total, chunks, json_path):
            "--json-out", json_path]
     if mode=="uma_direct":
         cmd += ["--total-slots", str(cfg["total_slots"])]  # ring-capacity parity
+    cmd += ["--integrity-mode", str(cfg.get("integrity","full"))]  # full|diagnostic
     if cfg.get("nodes"):
         cmd += ["--nodes", cfg["nodes"]]
     if cfg.get("consumer_delay_ns"):
@@ -267,9 +269,11 @@ def main():
     ap.add_argument("--nodes", default=None, help="comma list of sparse physical node ids (default discovered)")
     ap.add_argument("--schedules", default="continuous,burst-gap,bursty-variable")
     ap.add_argument("--burst-size", type=int, default=256 * 1024)
+    ap.add_argument("--continuous-chunk-size", type=int, default=None, help="continuous-schedule write size; independent of --burst-size; no intentional sleep")
     ap.add_argument("--gap", type=float, default=0.002)
     ap.add_argument("--consumer-delay-ns", type=int, default=0)
     ap.add_argument("--placement-sampling", action="store_true")
+    ap.add_argument("--integrity-mode", default="full", help="full | diagnostic | full,diagnostic | both; randomized mode/integrity ordering")
     ap.add_argument("--reps", type=int, default=3)
     ap.add_argument("--seed", type=int, default=1234)
     ap.add_argument("--order", default="randomize", choices=["randomize", "alternate", "fixed"])
@@ -280,6 +284,11 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
     modes = [m for m in args.modes.split(",") if m]
+    _im = args.integrity_mode
+    if _im == "both": _im = "full,diagnostic"
+    integrities = [x for x in _im.split(",") if x] or ["full"]
+    for x in integrities:
+        if x not in ("full", "diagnostic"): raise ValueError("bad integrity %r" % x)
     # force many generations: total > ring capacity
     canonical_nodes = _canonical_nodes(args.nodes)      # reject duplicates; canonicalize == C
     if canonical_nodes:
@@ -289,7 +298,7 @@ def main():
     total_slots = args.slots_per_node * numnodes
     cfg = {"slot_size": args.slot_size, "slots_per_node": args.slots_per_node, "total_slots": total_slots,
            "workers_per_node": args.workers_per_node, "nodes": canonical_nodes,
-           "consumer_delay_ns": args.consumer_delay_ns, "placement_sampling": args.placement_sampling}
+           "consumer_delay_ns": args.consumer_delay_ns, "placement_sampling": args.placement_sampling, "integrity": args.integrity_mode}
     ring_cap = args.slot_size * total_slots
     total = max(args.total_bytes, ring_cap * args.min_generations)
     rng = random.Random(args.seed)
@@ -305,32 +314,34 @@ def main():
     for schedule in args.schedules.split(","):
         cell = {"schedule": schedule, "reps": args.reps, "runs": []}
         for rep in range(args.reps):
-            order = list(modes)
+            units = [(m, integ) for m in modes for integ in integrities]   # (mode, integrity) units
+            order = list(units)
             if args.order == "randomize":
-                rng.shuffle(order)
+                rng.shuffle(order)                                          # randomized mode/integrity ordering
             elif args.order == "alternate":
                 order = order[rep % len(order):] + order[:rep % len(order)]
-            sched_rng = random.Random(args.seed + rep)  # same schedule seed for all modes in this rep
-            for mode in order:
-                # SAME schedule for all modes in a rep
-                chunks = schedule_chunks(total, schedule, args.burst_size, args.gap, random.Random(args.seed + rep))
-                jpath = os.path.join(args.out, "run_%s_%s_%d.json" % (schedule, mode, rep))
-                r = run_once(args.bin, mode, cfg, total, chunks, jpath)
-                r["mode"] = mode; r["rep"] = rep; r["schedule"] = schedule
+            sched_rng = random.Random(args.seed + rep)
+            for (mode, integ) in order:
+                chunks = schedule_chunks(total, schedule, args.burst_size, args.gap, random.Random(args.seed + rep), args.continuous_chunk_size)
+                tag = "%s.%s" % (mode, integ) if len(integrities) > 1 else mode
+                jpath = os.path.join(args.out, "run_%s_%s_%d.json" % (schedule, tag, rep))
+                rcfg = dict(cfg); rcfg["integrity"] = integ
+                r = run_once(args.bin, mode, rcfg, total, chunks, jpath)
+                r["mode"] = mode; r["integrity"] = integ; r["rep"] = rep; r["schedule"] = schedule
                 r["total_slots"] = total_slots; r["layout"] = (r["result"] or {}).get("layout"); r["numa_layout"] = (r["result"] or {}).get("numa_layout")
                 r["valid_campaign_run"] = _valid_campaign_run(r, total_slots, args.slot_size, numnodes, args.slots_per_node)
                 cell["runs"].append(r); campaign["commands"].append(r["cmd_str"])
                 # raw artifacts
-                logp = os.path.join(args.out, "run_%s_%s_%d.stderr.log" % (schedule, mode, rep))
+                logp = os.path.join(args.out, "run_%s_%s_%d.stderr.log" % (schedule, tag, rep))
                 open(logp, "w").write(r["stderr"])
-                fp = os.path.join(args.out, "run_%s_%s_%d.feeder.json" % (schedule, mode, rep))   # producer timing record
+                fp = os.path.join(args.out, "run_%s_%s_%d.feeder.json" % (schedule, tag, rep))   # producer timing record
                 open(fp, "w").write(json.dumps(r.get("feeder", {}), indent=1, sort_keys=True))
         campaign["cells"].append(cell)
 
     n_sched = len(args.schedules.split(","))
-    campaign["campaign_size"] = n_sched * args.reps * len(modes)
+    campaign["campaign_size"] = n_sched * args.reps * len(modes) * len(integrities)
     campaign["numnodes"] = numnodes; campaign["total_slots"] = total_slots; campaign["slot_size"] = args.slot_size
-    campaign["campaign_sizes"] = {"n_schedules": n_sched, "reps": args.reps, "modes": len(modes), "total": campaign["campaign_size"]}
+    campaign["campaign_sizes"] = {"n_schedules": n_sched, "reps": args.reps, "modes": len(modes), "integrities": len(integrities), "total": campaign["campaign_size"]}
     actual_runs = [r for c in campaign["cells"] for r in c["runs"]]
     campaign["expected_runs"] = campaign["campaign_size"]; campaign["actual_runs"] = len(actual_runs)
     # CORRECTIONS-2: subprocess rc + C rc + failed + valid_campaign_run + expected==actual count; invalid evidence preserved

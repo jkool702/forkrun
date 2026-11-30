@@ -142,6 +142,7 @@ typedef struct {
     int mode;                 /* 0 lazy,1 serial,2 pipeline */
     size_t slot_size; int slots_per_node; int workers_per_node; int total_slots;
     int num_nodes; int nodes[MAX_NODES];   /* sparse physical node ids */
+    int integrity;                          /* 1=full default; 0=diagnostic */
     long consumer_delay_ns;
     int placement_sampling;
     const char *seam;         /* failure injection */
@@ -185,6 +186,12 @@ typedef struct {
     atomic_ullong memcpy_minflt, memcpy_majflt;             /* around staging->dest memcpy (NUMA modes); 0 uma_direct */
     atomic_ullong staging_memcpy_ops;                       /* actual staging->dest memcpy operations; uma_direct=0 */
     atomic_ullong consumed_stream_fnv1a;                    /* ordered consumer stream FNV-1a 64; independent known-answer oracle */
+    atomic_ullong input_checksum_ns, input_checksum_ops;            /* input per-slot checksum */
+    atomic_ullong consumer_slot_checksum_ns, consumer_slot_checksum_ops;  /* consumer per-slot checksum+compare */
+    atomic_ullong consumer_stream_checksum_ns, consumer_stream_checksum_ops; /* ordered-stream checksum */
+    atomic_ullong hole_punch_ops_success, hole_punch_ns_success, hole_punch_fail_count, hole_punch_ns_fail; /* bracket fallocate PUNCH_HOLE */
+    atomic_ullong staging_memcpy_ns;                                /* inside staging->dest memcpy */
+    atomic_ullong thread_create_ns, thread_join_ns;                 /* pthread_create + join; NOT subtracted */
     _Atomic int reader_selected_cpu;
     _Atomic int reader_selected_node;        /* actual node for last selected cpu */
     _Atomic int reader_effective_policy;     /* reader's own captured policy */
@@ -245,6 +252,12 @@ static void engine_init_atomics(engine_t *e){
     atomic_init(&e->ready_at_assign,0); atomic_init(&e->ready_after_arrival,0); atomic_init(&e->no_prepared_count,0);
     atomic_init(&e->prepared_total_bytes,0); atomic_init(&e->reader_minflt,0); atomic_init(&e->reader_majflt,0); atomic_init(&e->checksum_ns,0); atomic_init(&e->direct_ingest_bytes,0); atomic_init(&e->direct_read_syscall_ns,0); atomic_init(&e->direct_receive_elapsed_ns,0);
     atomic_init(&e->direct_read_minflt,0); atomic_init(&e->direct_read_majflt,0); atomic_init(&e->memcpy_minflt,0); atomic_init(&e->memcpy_majflt,0); atomic_init(&e->staging_memcpy_ops,0); atomic_init(&e->consumed_stream_fnv1a,14695981039346656037ULL);
+    atomic_init(&e->input_checksum_ns,0); atomic_init(&e->input_checksum_ops,0);
+    atomic_init(&e->consumer_slot_checksum_ns,0); atomic_init(&e->consumer_slot_checksum_ops,0);
+    atomic_init(&e->consumer_stream_checksum_ns,0); atomic_init(&e->consumer_stream_checksum_ops,0);
+    atomic_init(&e->hole_punch_ops_success,0); atomic_init(&e->hole_punch_ns_success,0);
+    atomic_init(&e->hole_punch_fail_count,0); atomic_init(&e->hole_punch_ns_fail,0);
+    atomic_init(&e->staging_memcpy_ns,0); atomic_init(&e->thread_create_ns,0); atomic_init(&e->thread_join_ns,0);
     atomic_init(&e->reader_selected_cpu,0); atomic_init(&e->reader_selected_node,0); atomic_init(&e->reader_effective_policy,0);
     atomic_init(&e->rr,0);
     for(int i=0;i<MAX_NODES;i++){ node_stat_t *ns=&e->node_stat[i];
@@ -597,18 +610,24 @@ static void *consumer_thread(void *arg){
         }
         pthread_mutex_unlock(&e->mu);
         s->consume_ns=now_ns();
-        /* independent per-slot checksum verified on consumer destination */
+        /* independent per-slot checksum verified on consumer destination (full mode only) */
         const unsigned char *dp=(const unsigned char*)e->map + s->offset;
-        uint64_t dcksum=14695981039346656037ULL; for(size_t k=0;k<s->valid_len;k++){ dcksum^=dp[k]; dcksum*=1099511628211ULL; }
-        int bytes_ok = (dcksum==s->checksum);
+        int bytes_ok=1;
+        if(e->integrity){
+            uint64_t sc0=now_ns();
+            uint64_t dcksum=14695981039346656037ULL; for(size_t k=0;k<s->valid_len;k++){ dcksum^=dp[k]; dcksum*=1099511628211ULL; }
+            bytes_ok = (dcksum==s->checksum);
+            atomic_fetch_add(&e->consumer_slot_checksum_ns, now_ns()-sc0); atomic_fetch_add(&e->consumer_slot_checksum_ops,1);
+        } /* diagnostic: no consumer per-slot checksum; ordering still enforced */
         pthread_mutex_lock(&e->mu); uint64_t expect=atomic_load(&e->next_consume_off); pthread_mutex_unlock(&e->mu);
         int seam_consumer=seam_has(e,"consumer");
         int order_ok = (s->input_off==expect);
         if(seam_consumer || !order_ok || !bytes_ok){
             engine_fail(e,EIO, seam_consumer?"injected consumer failure":(!order_ok?"consumer ordering/overlap violation":(!bytes_ok?"consumer byte-content/checksum mismatch":"consumer violation")));
         }
-        /* independent ordered-stream known-answer oracle: FNV-1a over consumed bytes in order */
-        { uint64_t sf=atomic_load(&e->consumed_stream_fnv1a); for(size_t k=0;k<s->valid_len;k++){ sf^=dp[k]; sf*=1099511628211ULL; } atomic_store(&e->consumed_stream_fnv1a,sf); }
+        /* independent ordered-stream known-answer oracle: FNV-1a over consumed bytes in order (full mode only) */
+        if(e->integrity){ uint64_t sc1=now_ns(); uint64_t sf=atomic_load(&e->consumed_stream_fnv1a); for(size_t k=0;k<s->valid_len;k++){ sf^=dp[k]; sf*=1099511628211ULL; } atomic_store(&e->consumed_stream_fnv1a,sf);
+            atomic_fetch_add(&e->consumer_stream_checksum_ns, now_ns()-sc1); atomic_fetch_add(&e->consumer_stream_checksum_ops,1); }
         atomic_fetch_add(&e->next_consume_off, s->valid_len);
         if(e->consumer_delay_ns>0){ struct timespec ts; ts.tv_sec=e->consumer_delay_ns/1000000000L; ts.tv_nsec=e->consumer_delay_ns%1000000000L; nanosleep(&ts,NULL); }
         atomic_fetch_add(&e->total_consumed, s->valid_len);
@@ -616,8 +635,12 @@ static void *consumer_thread(void *arg){
         if(s->node>=0){ atomic_fetch_add(&e->node_stat[s->node].bytes, s->valid_len); } /* uma_direct: no per-node */
         pthread_mutex_lock(&e->mu); SLOT_TRANSITION_CHECKED(s,PUBLISHED,CONSUMED); s->reclaim_start_ns=now_ns(); SLOT_TRANSITION_CHECKED(s,CONSUMED,RECLAIMING); pthread_mutex_unlock(&e->mu);
         size_t off=s->offset, len=s->capacity; int prc=0;
-        if(seam_has(e,"punch-hole")){ prc=EIO; }
+        uint64_t hp0=now_ns();
+        if(seam_has(e,"punch-hole")){ prc=EIO; }   /* injected failure; no syscall; not counted as success */
         else { if(fallocate(e->memfd, FALLOC_FL_PUNCH_HOLE|FALLOC_FL_KEEP_SIZE,(off_t)off,(off_t)len)!=0) prc=errno; }
+        uint64_t hp1=now_ns(); uint64_t hp_ns=hp1-hp0;   /* bracket actual hole-punch syscall */
+        if(prc==0){ atomic_fetch_add(&e->hole_punch_ops_success,1); atomic_fetch_add(&e->hole_punch_ns_success,hp_ns); }
+        else { atomic_fetch_add(&e->hole_punch_fail_count,1); atomic_fetch_add(&e->hole_punch_ns_fail,hp_ns); }
         if(prc!=0){ pthread_mutex_lock(&e->mu); s->reclaim_end_ns=now_ns(); SLOT_TRANSITION_CHECKED(s,RECLAIMING,QUARANTINED); pthread_mutex_unlock(&e->mu); engine_fail(e,prc,"reclamation/hole-punch failure (no silent fallback)"); return NULL; }
         pthread_mutex_lock(&e->mu); s->reclaim_end_ns=now_ns(); s->valid_len=0; s->input_off=0; s->prep_ok=0; s->prepared_before_assign=0; SLOT_TRANSITION_CHECKED(s,RECLAIMING,FREE); s->generation++;
         pthread_cond_broadcast(&e->cv_free); pthread_cond_broadcast(&e->cv_done); pthread_mutex_unlock(&e->mu);
@@ -830,15 +853,17 @@ static void *reader_thread(void *arg){
         uint64_t k0=now_ns();
         /* uma_direct: source is the memfd dest (already read into); no staging */
         const unsigned char *csrc = uma_direct ? dst_base : staging;
-        uint64_t cksum=14695981039346656037ULL; for(size_t k=0;k<total;k++){ cksum^=csrc[k]; cksum*=1099511628211ULL; } s->checksum=cksum;
-        atomic_fetch_add(&e->checksum_ns, now_ns()-k0);
+        if(e->integrity){
+            uint64_t cksum=14695981039346656037ULL; for(size_t k=0;k<total;k++){ cksum^=csrc[k]; cksum*=1099511628211ULL; } s->checksum=cksum;
+            uint64_t cn=now_ns(); atomic_fetch_add(&e->checksum_ns, cn-k0); atomic_fetch_add(&e->input_checksum_ns, cn-k0); atomic_fetch_add(&e->input_checksum_ops,1);
+        } else { s->checksum=0; /* diagnostic: no checksum loop; NOT reported as passed */ }
         unsigned char *dst=(unsigned char*)e->map + soff;
         if(uma_direct){
             /* direct stdin->memfd already done; NO staging->dest memcpy; distinct timing */
             atomic_fetch_add(&e->direct_ingest_bytes, total);
             atomic_fetch_add(&e->total_copied, total);   /* bytes committed into dest counted for reconciliation */
             atomic_fetch_add(&e->bytes_copied_lazy, total);
-            if(seam_has(e,"copy-corrupt") && total>0){ dst[0]^=0xFF; }
+            if(seam_has(e,"copy-corrupt") && total>0){ dst[0]^=0xFF; if(!e->integrity) engine_fail(e,EIO,"injected copy corruption"); }
             pthread_mutex_lock(&e->mu); s->copy_end_ns=now_ns(); pthread_mutex_unlock(&e->mu);
         } else {
         /* P2: copy timer + thread faults around memcpy ONLY */
@@ -848,7 +873,8 @@ static void *reader_thread(void *arg){
         uint64_t c1=now_ns();
         getrusage(RUSAGE_THREAD,&ru1);
         atomic_fetch_add(&e->staging_memcpy_ops,1); /* actual op count; NOT boolean */
-        if(seam_has(e,"copy-corrupt") && total>0){ dst[0]^=0xFF; }   /* injected copy corruption (NOT timed); consumer checksum detects */
+        atomic_fetch_add(&e->staging_memcpy_ns, c1-c0); /* inside memcpy only */
+        if(seam_has(e,"copy-corrupt") && total>0){ dst[0]^=0xFF; if(!e->integrity) engine_fail(e,EIO,"injected copy corruption"); }   /* injected copy corruption (NOT timed); consumer checksum detects */
         pthread_mutex_lock(&e->mu); s->copy_end_ns=now_ns(); pthread_mutex_unlock(&e->mu);
         atomic_fetch_add(&e->copy_ns, c1-c0);
         atomic_fetch_add(&e->total_copied, total);
@@ -954,11 +980,11 @@ static int run(engine_t *e){
             pa->e=e; pa->node=e->nodes[i % e->num_nodes]; pa->worker_idx=i;
             if(seam_has(e,"no-worker-create")){ engine_fail(e,EAGAIN,"injected worker creation failure"); free(pa); rc=EAGAIN; goto shutdown; }
             if(seam_has(e,"no-worker-create-nth") && i>=1){ engine_fail(e,EAGAIN,"injected worker creation failure (nth)"); free(pa); rc=EAGAIN; goto shutdown; }
-            if(pthread_create(&e->prep_threads[i],NULL,prep_thread,pa)!=0){ engine_fail(e,EAGAIN,"preparation worker creation failure"); free(pa); rc=EAGAIN; goto shutdown; }
+            uint64_t __tc0=now_ns(); int __pcre=pthread_create(&e->prep_threads[i],NULL,prep_thread,pa); atomic_fetch_add(&e->thread_create_ns,now_ns()-__tc0); if(__pcre!=0){ engine_fail(e,EAGAIN,"preparation worker creation failure"); free(pa); rc=EAGAIN; goto shutdown; }
             e->prep_recs[i].created=1; created_prep=i+1;
         }
     }
-    if(pthread_create(&e->consumer_tid,NULL,consumer_thread,e)!=0){ engine_fail(e,EAGAIN,"consumer thread creation failure"); rc=EAGAIN; goto shutdown; }
+    uint64_t __tc0=now_ns(); int __pcre=pthread_create(&e->consumer_tid,NULL,consumer_thread,e); atomic_fetch_add(&e->thread_create_ns,now_ns()-__tc0); if(__pcre!=0){ engine_fail(e,EAGAIN,"consumer thread creation failure"); rc=EAGAIN; goto shutdown; }
     created_consumer=1;
     /* WO-NUMA-PREFAULT-UMA-DIRECT-BASELINE: uma_direct does NOT pin / set policy / mbind;
        ordinary inherited process affinity + default memory policy. */
@@ -969,9 +995,11 @@ static int run(engine_t *e){
     { int reff=0; int mrc = seam_has(e,"reader-mempolicy") ? EPERM : set_thread_policy_node(e->nodes[0],&reff); if(mrc!=0){ engine_fail(e,mrc,"reader memory-policy setup failure"); rc=mrc; goto shutdown; }
       atomic_store(&e->reader_effective_policy,reff); }
     } else { atomic_store(&e->reader_selected_node,-1); atomic_store(&e->reader_selected_cpu,-1); atomic_store(&e->reader_effective_policy,0); }
-    if(seam_has(e,"reader-no-create") || pthread_create(&e->reader_tid,NULL,reader_thread,e)!=0){ engine_fail(e,EAGAIN,"reader thread creation failure"); rc=EAGAIN; goto shutdown; }
+    uint64_t __rtc0=now_ns(); int __rpre=0; int __no=seam_has(e,"reader-no-create");
+    if(!__no){ __rpre=pthread_create(&e->reader_tid,NULL,reader_thread,e); }
+    atomic_fetch_add(&e->thread_create_ns,now_ns()-__rtc0); if(__no || __rpre!=0){ engine_fail(e,EAGAIN,"reader thread creation failure"); rc=EAGAIN; goto shutdown; }
     created_reader=1;
-    pthread_join(e->reader_tid,NULL); created_reader=0;
+    uint64_t __j0=now_ns(); pthread_join(e->reader_tid,NULL); atomic_fetch_add(&e->thread_join_ns,now_ns()-__j0); created_reader=0;
     atomic_store(&e->reader_done,1);
     pthread_mutex_lock(&e->mu); pthread_cond_broadcast(&e->cv_pub); pthread_mutex_unlock(&e->mu);
 shutdown:
@@ -979,9 +1007,9 @@ shutdown:
        if reader was never created; consumer can drain + exit (no hang). */
     atomic_store(&e->reader_done,1);
     pthread_mutex_lock(&e->mu); engine_stop_wake(e); pthread_mutex_unlock(&e->mu); /* CORRECTIONS-7 */
-    if(created_reader){ pthread_join(e->reader_tid,NULL); }
-    if(created_consumer){ pthread_join(e->consumer_tid,NULL); }
-    for(int i=0;i<created_prep;i++){ pthread_mutex_lock(&e->mu); pthread_cond_broadcast(&e->cv_free); pthread_mutex_unlock(&e->mu); pthread_join(e->prep_threads[i],NULL); }
+    if(created_reader){ uint64_t __j0=now_ns(); pthread_join(e->reader_tid,NULL); atomic_fetch_add(&e->thread_join_ns,now_ns()-__j0); }
+    if(created_consumer){ uint64_t __j0=now_ns(); pthread_join(e->consumer_tid,NULL); atomic_fetch_add(&e->thread_join_ns,now_ns()-__j0); }
+    for(int i=0;i<created_prep;i++){ pthread_mutex_lock(&e->mu); pthread_cond_broadcast(&e->cv_free); pthread_mutex_unlock(&e->mu); uint64_t __j0=now_ns(); pthread_join(e->prep_threads[i],NULL); atomic_fetch_add(&e->thread_join_ns,now_ns()-__j0); }
     if(atomic_load(&e->failed)) return e->failed_errno?e->failed_errno:(rc?rc:EIO);
     return rc;
 }
@@ -1132,15 +1160,29 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc, const
     fprintf(out," ],\n");
     fprintf(out," \"total_prep_ns\": %llu, \"total_prep_ops\": %llu, \"total_prep_fail\": %llu,\n",
         (unsigned long long)prep_total,(unsigned long long)prep_ops,(unsigned long long)prep_fail);
+    /* WO-STEADY-STATE-AND-INSTRUMENTATION-COST: integrity mode + hot-path scope metrics (monotonic; operation-bracketed; not summed as wall) */
+    fprintf(out," \"integrity_mode\": \"%s\", \"byte_integrity_checks\": %d, \"checksums_enabled\": %d,\n", e->integrity?"full":"diagnostic", e->integrity, e->integrity);
+    fprintf(out," \"input_checksum_ns\": %llu, \"input_checksum_ops\": %llu, \"checksum_ns\": %llu,\n",
+        (unsigned long long)atomic_load(&e->input_checksum_ns),(unsigned long long)atomic_load(&e->input_checksum_ops),(unsigned long long)atomic_load(&e->checksum_ns));
+    fprintf(out," \"consumer_slot_checksum_ns\": %llu, \"consumer_slot_checksum_ops\": %llu, \"consumer_stream_checksum_ns\": %llu, \"consumer_stream_checksum_ops\": %llu,\n",
+        (unsigned long long)atomic_load(&e->consumer_slot_checksum_ns),(unsigned long long)atomic_load(&e->consumer_slot_checksum_ops),
+        (unsigned long long)atomic_load(&e->consumer_stream_checksum_ns),(unsigned long long)atomic_load(&e->consumer_stream_checksum_ops));
+    fprintf(out," \"hole_punch_ops_success\": %llu, \"hole_punch_ns_success\": %llu, \"hole_punch_fail_count\": %llu, \"hole_punch_ns_fail\": %llu,\n",
+        (unsigned long long)atomic_load(&e->hole_punch_ops_success),(unsigned long long)atomic_load(&e->hole_punch_ns_success),
+        (unsigned long long)atomic_load(&e->hole_punch_fail_count),(unsigned long long)atomic_load(&e->hole_punch_ns_fail));
+    fprintf(out," \"staging_memcpy_ns\": %llu,\n", (unsigned long long)atomic_load(&e->staging_memcpy_ns));
+    fprintf(out," \"thread_create_ns\": %llu, \"thread_join_ns\": %llu,\n",
+        (unsigned long long)atomic_load(&e->thread_create_ns),(unsigned long long)atomic_load(&e->thread_join_ns));
     /* slot state snapshot */
     int freec=0,ready=0,quar=0; for(int i=0;i<e->num_slots;i++){ if(e->slots[i].state==FREE)freec++; if(e->slots[i].state==READY)ready++; if(e->slots[i].state==QUARANTINED)quar++; }
-    fprintf(out," \"slots_free\": %d, \"slots_ready\": %d, \"slots_quarantined\": %d, \"consumed_stream_fnv1a\": %llu\n", freec, ready, quar, (unsigned long long)atomic_load(&e->consumed_stream_fnv1a)); /* num_slots emitted once in mapping block */
+fprintf(out," \"slots_free\": %d, \"slots_ready\": %d, \"slots_quarantined\": %d, \"consumed_stream_fnv1a\": %llu, \"consumed_stream_checksum_enabled\": %d\n",
+        freec, ready, quar, e->integrity?(unsigned long long)atomic_load(&e->consumed_stream_fnv1a):0ULL, e->integrity); /* num_slots emitted once in mapping block */
     fprintf(out,"}\n");
 }
 
 int main(int argc, char **argv){
     engine_t e; memset(&e,0,sizeof e); /* zero non-atomic fields; atomics explicitly init'd below */
-    e.mode=2; e.slot_size=THP_DEFAULT_SLOT; e.slots_per_node=2; e.workers_per_node=1;
+    e.mode=2; e.slot_size=THP_DEFAULT_SLOT; e.slots_per_node=2; e.workers_per_node=1; e.integrity=1;
     e.num_nodes=0; e.consumer_delay_ns=0; e.placement_sampling=0; e.seam=NULL; e.json_out=NULL;
     engine_init_atomics(&e); /* CORRECTIONS-7: explicit atomic_init for EVERY atomic */
     pthread_mutex_init(&e.mu,NULL); pthread_cond_init(&e.cv_ready,NULL); pthread_cond_init(&e.cv_free,NULL); pthread_cond_init(&e.cv_pub,NULL); pthread_cond_init(&e.cv_done,NULL);
@@ -1159,6 +1201,7 @@ int main(int argc, char **argv){
         else if(!strcmp(a,"--placement-sampling")){ e.placement_sampling=1; }
         else if(!strcmp(a,"--seam")){ e.seam=NEXT(); }
         else if(!strcmp(a,"--json-out")){ e.json_out=NEXT(); }
+        else if(!strcmp(a,"--integrity-mode")){ const char *im=NEXT(); e.integrity = !strcmp(im,"diagnostic")?0:1; if(strcmp(im,"full")&&strcmp(im,"diagnostic")){ fprintf(stderr,"bad --integrity-mode\n"); return 2; } }
         else { fprintf(stderr,"unknown arg %s\n",a); return 2; }
     }
     if(!strcmp(mode,"lazy")) e.mode=0; else if(!strcmp(mode,"serial_madvise")) e.mode=1; else if(!strcmp(mode,"pipeline_madvise")) e.mode=2; else if(!strcmp(mode,"uma_direct")) e.mode=3; else { fprintf(stderr,"bad mode\n"); return 2; }

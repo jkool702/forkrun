@@ -1017,6 +1017,99 @@ class TestNodeLocalCpuAffinity(unittest.TestCase):
         self.assertNotIn("CPU_SET(chosen,&set)", src)
         self.assertIn("sched_setaffinity(0,sizeof set,&set)", src)
 
+class TestIntegrityMode(Base):
+    def _run(self, mode, integ, seam=None, n=4):
+        return run(self.bin, mode, pattern(n * SLOT), slot_size=SLOT, slots_per_node=2, nodes="0",
+                   seam=seam, timeout=30, extra=["--integrity-mode", integ])
+    def test_full_default_and_known_answer(self):
+        # default full
+        rc,res,err=run(self.bin,"pipeline_madvise",pattern(4*SLOT),slot_size=SLOT,slots_per_node=2,nodes="0",timeout=30); self.assertEqual(rc,0,err)
+        self.assertEqual(res["integrity_mode"],"full"); self.assertEqual(res["byte_integrity_checks"],1); self.assertEqual(res["checksums_enabled"],1)
+        self.assertEqual(res["consumed_stream_checksum_enabled"],1)
+        self.assertGreater(res["input_checksum_ops"],0); self.assertGreater(res["consumer_slot_checksum_ops"],0); self.assertGreater(res["consumer_stream_checksum_ops"],0)
+        self.assertGreater(res["input_checksum_ns"],0); self.assertGreater(res["consumer_slot_checksum_ns"],0); self.assertGreater(res["consumer_stream_checksum_ns"],0)
+        # known answer independent
+        def fnv(b):
+            h=14695981039346656037
+            for x in b: h^=x; h=(h*1099511628211)&0xFFFFFFFFFFFFFFFF
+            return h
+        data=pattern(4*SLOT); self.assertEqual(res["consumed_stream_fnv1a"], fnv(data))
+    def test_diagnostic_omits_checksums_keeps_accounting(self):
+        for mode in ("lazy","serial_madvise","pipeline_madvise","uma_direct"):
+            rc,res,err=self._run(mode,"diagnostic"); self.assertEqual(rc,0,(mode,err))
+            self.assertEqual(res["integrity_mode"],"diagnostic"); self.assertEqual(res["byte_integrity_checks"],0); self.assertEqual(res["checksums_enabled"],0)
+            self.assertEqual(res["consumed_stream_checksum_enabled"],0)
+            self.assertEqual(res["input_checksum_ops"],0); self.assertEqual(res["consumer_slot_checksum_ops"],0); self.assertEqual(res["consumer_stream_checksum_ops"],0)
+            self.assertEqual(res["input_checksum_ns"],0); self.assertEqual(res["consumer_slot_checksum_ns"],0); self.assertEqual(res["consumer_stream_checksum_ns"],0)
+            # NOT reported as passed; disabled
+            self.assertEqual(res["consumed_stream_fnv1a"],0)
+            # accounting + lifecycle + capacity unchanged
+            n=4*SLOT; self.assertEqual(res["total_received"],n); self.assertEqual(res["total_copied"],n); self.assertEqual(res["total_published"],n); self.assertEqual(res["total_consumed"],n)
+            self.assertEqual(res["slots_quarantined"],0); self.assertEqual(res["slots_free"]+res["slots_ready"],res["num_slots"])
+            self.assertGreater(res["hole_punch_ops_success"],0); self.assertEqual(res["hole_punch_fail_count"],0)  # hole punch NOT disabled
+            if mode=="uma_direct":
+                self.assertEqual(res["numa_staging_buffers"],0); self.assertEqual(res["staging_memcpy_ops"],0); self.assertEqual(res["numa_madvise_calls"],0)
+    def test_full_and_diagnostic_same_slots_capacity_bytes(self):
+        for mode in ("lazy","pipeline_madvise","uma_direct"):
+            f=self._run(mode,"full"); d=self._run(mode,"diagnostic"); self.assertEqual(f[0],0); self.assertEqual(d[0],0)
+            for k in ("num_slots","total_reserved_capacity","total_received","total_consumed"):
+                self.assertEqual(f[1][k],d[1][k],(mode,k))
+    def test_diagnostic_preserves_injected_failures(self):
+        for seam in ("read","consumer","punch-hole","copy-corrupt"):
+            rc,res,err=self._run("pipeline_madvise","diagnostic",seam=seam,n=4); self.assertNotEqual(rc,0,seam); self.assertTrue(res["failed"],seam)
+    def test_no_checksum_code_active_diagnostic_source(self):
+        src=open(SRC).read(); self.assertIn("if(e->integrity){",src)
+        self.assertIn('e.integrity = !strcmp(im,"diagnostic")?0:1', src); self.assertIn("e.integrity=1;",src)
+    def test_hotpath_metric_fields_present(self):
+        rc,res,err=self._run("pipeline_madvise","full"); self.assertEqual(rc,0,err)
+        for k in ("input_checksum_ns","input_checksum_ops","checksum_ns","consumer_slot_checksum_ns","consumer_slot_checksum_ops",
+                  "consumer_stream_checksum_ns","consumer_stream_checksum_ops","hole_punch_ops_success","hole_punch_ns_success",
+                  "hole_punch_fail_count","hole_punch_ns_fail","staging_memcpy_ops","staging_memcpy_ns","copy_ns","thread_create_ns","thread_join_ns","wall_seconds","direct_ingest_bytes","direct_read_syscall_ns"):
+            self.assertIn(k,res,k)
+
+class TestContinuousChunkSize(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "benchmarks")); import prefault_bench as pb; cls.pb=pb
+    def test_continuous_chunk_size_independent_of_burst(self):
+        pb=self.pb; total=4*1024*1024; import random
+        cont=pb.schedule_chunks(total,"continuous",262144,0.002,random.Random(1), continuous_chunk_size=4194304)
+        self.assertEqual(cont, [(4*1024*1024,0.0)])                       # chunk boundaries changed
+        self.assertEqual(sum(g for _b,g in cont),0.0)                     # no intentional sleep
+        self.assertEqual(sum(b for b,_g in cont),total)                   # byte stream preserved
+        # independent of burst_size
+        a=pb.schedule_chunks(total,"continuous",262144,0.002,random.Random(1), continuous_chunk_size=4194304)
+        b=pb.schedule_chunks(total,"continuous",1048576,0.002,random.Random(1), continuous_chunk_size=4194304)
+        self.assertEqual(a,b)
+        # burst-gap + bursty-variable UNCHANGED by continuous-only option
+        bg1=pb.schedule_chunks(total,"burst-gap",262144,0.002,random.Random(1))
+        bg2=pb.schedule_chunks(total,"burst-gap",262144,0.002,random.Random(1), continuous_chunk_size=4194304)
+        self.assertEqual(bg1,bg2)
+        bv1=pb.schedule_chunks(total,"bursty-variable",262144,0.002,random.Random(1))
+        bv2=pb.schedule_chunks(total,"bursty-variable",262144,0.002,random.Random(1), continuous_chunk_size=4194304)
+        self.assertEqual(bv1,bv2)
+    def test_chunk_stream_unchanged(self):
+        pb=self.pb; total=1<<20
+        for csize in (262144,1048576,4194304,16777216):
+            chunks=pb.schedule_chunks(total,"continuous",262144,0.002,__import__("random").Random(1),continuous_chunk_size=csize)
+            off=0; buf=bytearray()
+            for b,_g in chunks: buf+=pb._det_chunk(off,b); off+=b
+            self.assertEqual(bytes(buf), pb._det_chunk(0,total))
+            self.assertEqual(sum(b for b,_g in chunks),total); self.assertEqual(sum(g for _b,g in chunks),0.0)
+    def test_feeder_records_configured_chunk(self):
+        pb=self.pb; total=3*262144
+        class Buf:
+            def __init__(s): s.data=b""; s.closed=False
+            def write(s,b): s.data+=b; return len(b)
+            def flush(s): pass
+            def close(s): s.closed=True
+        class P:
+            def __init__(s): s.stdin=Buf()
+        proc=P(); chunks=pb.schedule_chunks(total,"continuous",262144,0.002,__import__("random").Random(1),continuous_chunk_size=262144)
+        feed=pb.feed_stdin(proc,total,chunks)
+        self.assertEqual(feed["num_chunks"],3); self.assertEqual(feed["intended_sleep_ns"],0); self.assertEqual(feed["total_bytes"],total)
+        self.assertEqual(proc.stdin.data, pb._det_chunk(0,total))
+
 
 if __name__ == "__main__":
     unittest.main()
