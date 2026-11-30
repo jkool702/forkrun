@@ -167,6 +167,29 @@ def _valid_campaign_run(r, total_slots, slot_size, numnodes, slots_per_node):
     return True
 
 
+def _run_valid(r):
+    """CORRECTIONS-2: subprocess rc==0 AND C rc==0 AND failed==false AND
+    accounting AND valid_campaign_run. invalid evidence still preserved."""
+    res = r.get("result")
+    if r.get("returncode") != 0:
+        return False
+    if not isinstance(res, dict) or res.get("rc", 1) != 0:
+        return False
+    if res.get("failed", True) not in (False, 0):
+        return False
+    if not _valid_accounting(res):
+        return False
+    if not r.get("valid_campaign_run"):
+        return False
+    # CORRECTIONS-2: independently re-verify layout + ring capacity (don't trust flag alone)
+    num_slots = res.get("num_slots"); slot_size = res.get("slot_size", 0); cap = res.get("total_reserved_capacity")
+    if num_slots is None or cap != num_slots * slot_size:
+        return False
+    if res.get("layout") != _expected_layout(r.get("mode")):
+        return False
+    return True
+
+
 def _valid_accounting(res):
     if not isinstance(res, dict):
         return False
@@ -183,16 +206,17 @@ def summarize_md(campaign, outpath):
     for cell in campaign["cells"]:
         L.append("## %s schedule=%s reps=%d" % (cell["schedule"], cell["schedule"], cell["reps"]))
         for mode in MODES:
-            runs = [r for r in cell["runs"] if r["mode"] == mode and r.get("result") and r.get("returncode") == 0 and _valid_accounting(r.get("result"))]
+            all_mode = [r for r in cell["runs"] if r["mode"] == mode]
+            runs = [r for r in all_mode if _run_valid(r)]   # CORRECTIONS-2: rc+C-rc+failed+accounting+layout+capacity
             if not runs:
-                L.append("- %s: no valid runs" % mode); continue
+                L.append("- %s: no valid runs (0 valid / %d total; invalid evidence preserved)" % (mode, len(all_mode))); continue
             bps = [r["result"].get("effective_ingest_bytes_per_sec", 0) for r in runs]
             ov = [r["result"].get("overlap_summed_worker_ns", 0) for r in runs]
             prep_ratio = [r["result"].get("prepared_ratio", 0) for r in runs]
             med_bps = statistics.median(bps)
             L.append("- **%s**: median_e2e_Bps=%.1f  median_overlap_summed_ns=%d  median_prepared_ratio=%.4f  valid=%d/%d" % (
                 mode, med_bps, statistics.median(ov), statistics.median(prep_ratio),
-                len(runs), len([r for r in cell['runs'] if r['mode'] == mode])))
+                len(runs), len(all_mode)))
         L.append("")
     with open(outpath, "w") as f:
         f.write("\n".join(L))
@@ -268,15 +292,18 @@ def main():
         campaign["cells"].append(cell)
 
     n_sched = len(args.schedules.split(","))
-    campaign["campaign_size"] = n_sched * args.reps * len(modes)   # actual modes/schedules/reps
+    campaign["campaign_size"] = n_sched * args.reps * len(modes)
     campaign["numnodes"] = numnodes; campaign["total_slots"] = total_slots; campaign["slot_size"] = args.slot_size
     campaign["campaign_sizes"] = {"n_schedules": n_sched, "reps": args.reps, "modes": len(modes), "total": campaign["campaign_size"]}
-    campaign["all_runs_valid"] = all((r["result"] or {}).get("rc",1)==0 and r.get("valid_campaign_run") for c in campaign["cells"] for r in c["runs"])
+    actual_runs = [r for c in campaign["cells"] for r in c["runs"]]
+    campaign["expected_runs"] = campaign["campaign_size"]; campaign["actual_runs"] = len(actual_runs)
+    # CORRECTIONS-2: subprocess rc + C rc + failed + valid_campaign_run + expected==actual count; invalid evidence preserved
+    campaign["all_runs_valid"] = (len(actual_runs) == campaign["campaign_size"]) and all(_run_valid(r) for r in actual_runs)
     with open(os.path.join(args.out, "campaign.json"), "w") as f:
         json.dump(campaign, f, indent=1, sort_keys=True)
     summarize_md(campaign, os.path.join(args.out, "summary.md"))
     print("wrote", os.path.join(args.out, "campaign.json"))
-    return 0
+    return 0 if campaign["all_runs_valid"] else 1   # nonzero if any invalid; artifacts preserved
 
 if __name__ == "__main__":
     sys.exit(main())

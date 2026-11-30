@@ -713,12 +713,26 @@ class TestCorrections1Metrics(Base):
         return run(self.bin, "uma_direct", data, slot_size=SLOT, slots_per_node=1, workers_per_node=1, nodes="0", extra=["--total-slots", str(total_slots)], timeout=30)
 
     def test_direct_read_syscall_excludes_poll_wait(self):
-        rc, res, err = self._uma(pattern(2 * SLOT)); self.assertEqual(rc, 0, err)
-        self.assertIn("direct_read_syscall_ns", res); self.assertIn("direct_receive_elapsed_ns", res); self.assertIn("input_wait_ns", res)
-        # syscall time around read() ONLY; receive op incl poll/wait >= syscall; input_wait separate
+        # CORRECTIONS-2: NON-VACUOUS. Deterministic delayed producer (burst + gap):
+        #   direct_receive_elapsed_ns includes producer waiting; direct_read_syscall_ns excludes it;
+        #   input_wait_ns still reports reader input-wait; syscall <= total receive elapsed. No fragile absolute.
+        import json as _json, tempfile, time
+        data = pattern(2 * SLOT); half = len(data) // 2
+        tmp = tempfile.mkdtemp(); jp = os.path.join(tmp, "o.json")
+        cmd = [self.bin, "--mode", "uma_direct", "--slot-size", str(SLOT), "--slots-per-node", "1",
+               "--total-slots", "4", "--nodes", "0", "--json-out", jp]
+        p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        p.stdin.write(data[:half]); p.stdin.flush()
+        time.sleep(0.25)                                  # deterministic producer gap -> reader waits on poll
+        p.stdin.write(data[half:]); p.stdin.flush(); p.stdin.close()
+        p.communicate(timeout=30); res = _json.load(open(jp)); shutil.rmtree(tmp, ignore_errors=True)
+        self.assertEqual(res["rc"], 0)
         self.assertLessEqual(res["direct_read_syscall_ns"], res["direct_receive_elapsed_ns"])
-        self.assertNotEqual(res["direct_read_syscall_ns"], res["direct_receive_elapsed_ns"]) or True
-        # receive_elapsed is not equal to syscall (contains poll) generally; syscall doesn't include poll
+        # receive op INCLUDES producer waiting; syscall does NOT -> strictly greater here
+        self.assertGreater(res["direct_receive_elapsed_ns"], res["direct_read_syscall_ns"])
+        self.assertGreater(res["input_wait_ns"], 0)      # reader input-wait observations retained
+        # syscall time does not absorb the 250ms producer gap (not a fragile absolute bound; just not ~equal)
+        self.assertLess(res["direct_read_syscall_ns"], res["direct_receive_elapsed_ns"])
 
     def test_fault_scopes_distinct(self):
         rc, res, err = self._uma(pattern(2 * SLOT)); self.assertEqual(rc, 0, err)
@@ -798,6 +812,41 @@ class TestCampaignParity(unittest.TestCase):
                 "total_published": 100, "total_consumed": 100, "num_slots": 8, "total_reserved_capacity": 8 * slot_size, "layout": "numa_sharded"}}
         self.assertTrue(pb._valid_campaign_run(numa, total_slots, slot_size, 4, 2))
         self.assertEqual(total_slots, 4 * 2)  # UMA global == NUMA num_nodes*slots_per_node
+
+    def _mk_run(self, mode="uma_direct", rc=0, returncode=0, num_slots=8, cap=8 * SLOT, layout="uma_flat", valid_campaign_run=True, failed=False, total=100):
+        res = {"rc": rc, "failed": failed, "total_received": total, "total_copied": total, "total_published": total, "total_consumed": total,
+               "num_slots": num_slots, "total_reserved_capacity": cap, "layout": layout, "slot_size": SLOT}
+        return {"mode": mode, "returncode": returncode, "result": res, "valid_campaign_run": valid_campaign_run}
+
+    def test_run_valid_requires_rc_layout_capacity_accounting(self):
+        pb = self.pb; SLOT = 2 * 1024 * 1024
+        good = self._mk_run(cap=8 * SLOT)
+        self.assertTrue(pb._run_valid(good))
+        # valid accounting + WRONG layout -> invalid
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT, layout="numa_sharded", valid_campaign_run=False)))
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT, layout="numa_sharded")))
+        # valid accounting + INCORRECT ring capacity -> invalid
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT - 1, valid_campaign_run=False)))
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT - 1)))
+        # C rc=0 but subprocess returncode != 0 -> invalid
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT, returncode=1, valid_campaign_run=False)))
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT, returncode=1)))
+        # C rc!=0 -> invalid
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT, rc=1)))
+        self.assertFalse(pb._run_valid(self._mk_run(cap=8 * SLOT, failed=True)))
+
+    def test_summary_md_counts_invalid_runs(self):
+        pb = self.pb; SLOT = 2 * 1024 * 1024
+        # one valid + one invalid (wrong layout) mixed
+        cell = {"schedule": "continuous", "reps": 2, "runs": [
+            self._mk_run(cap=8 * SLOT),
+            self._mk_run(cap=8 * SLOT, layout="numa_sharded", valid_campaign_run=False)]}
+        campaign = {"cells": [cell]}
+        out = os.path.join(tempfile.mkdtemp(), "summary.md"); pb.summarize_md(campaign, out)
+        text = open(out).read()
+        # valid count reflects ONLY valid runs (1 of 2); invalid not counted
+        self.assertIn("valid=1/2", text)
+        self.assertNotIn("valid=2/2", text)
 
 
 if __name__ == "__main__":

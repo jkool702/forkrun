@@ -137,7 +137,7 @@ isolated sanitizer artifacts (don't clobber `all`).
 ```bash
 python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline
 ```
-98 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
+100 tests: correctness, ordering, no dup/gap/overlap, no premature reuse,
 no stale gen, no publish-before-copy, empty/small/exact/partial final,
 many wraps, partial reads, EINTR, burst/gap, sparse multi-node,
 consumer delay, lazy/serial/pipeline, reclamation, all failure seams,
@@ -184,7 +184,7 @@ evidence covers this prototype.
 - **`direct_read_syscall_ns`**: accumulated elapsed around ACTUAL `read()` syscalls in `uma_direct` ONLY. NOT `poll`, input waiting, checksum, consumer, or unrelated work. 
 - **`direct_receive_elapsed_ns`**: optional total elapsed for the complete receive operation (INCLUDING `poll`/input-waiting). 
 - **`input_wait_ns`**: unchanged (reader blocked on stdin). 
-- **faults distinct**: `direct_read_minor_faults`/`direct_read_major_faults` (around direct `read`, uma_direct) vs `memcpy_minor_faults`/`memcpy_major_faults` (around staging→dest `memcpy`, NUMA; **0 uma_direct**). `copy_minor_faults`/`copy_major_faults`=memcpy-only aliases; `reader_minor_faults`/`reader_major_faults` legacy reader total; per-node `copy_minflt`=memcpy. Direct-read faults NOT reported under copy names. 
+- **faults distinct**: `direct_read_minor_faults`/`direct_read_major_faults` (PER read() syscall; not poll/wait; uma_direct) vs `memcpy_minor_faults`/`memcpy_major_faults` (around staging→dest `memcpy`, NUMA; **0 uma_direct**). `copy_minor_faults`/`copy_major_faults`=memcpy-only aliases; `reader_minor_faults`/`reader_major_faults` legacy reader total; per-node `copy_minflt`=memcpy. Direct-read faults NOT reported under copy names. 
 - **`staging_memcpy_ops`**: actual count of staging→destination `memcpy` operations (not boolean); `uma_direct`=0; NUMA=`slots_completed`. 
 - **`consumed_stream_fnv1a`**: ordered-consumer FNV-1a-64 over consumed bytes; independent known-answer oracle vs Python-computed expected. 
 - **ring parity + validation**: benchmark rejects duplicate node ids + canonicalizes (sorted; sparse ok) == C `normalize_nodes`; per-run `_valid_campaign_run` checks `layout`, `num_slots`, `total_reserved_capacity==num_slots×slot_size`, UMA `num_slots==total_slots==NUMA num_nodes×slots_per_node`, accounting, UMA numa-zero, `staging_memcpy_ops=0`; `valid_campaign_run`, `all_runs_valid`; campaign size computed from actual schedules×reps×modes; `total_slots` recorded. 

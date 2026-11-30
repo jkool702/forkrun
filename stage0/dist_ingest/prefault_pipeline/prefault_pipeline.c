@@ -623,8 +623,16 @@ static int reader_read_full(engine_t *e, unsigned char *buf, size_t want, size_t
         if(seam_has(e,"read")){ r=-1; errno=EIO; }
         else if(seam_has(e,"read-after-partial") && done>0 && atomic_load(&e->total_received) >= e->slot_size){ r=-1; errno=EIO; } /* fatal AFTER current read got bytes AND a preceding complete slot */
         else if(seam_has(e,"eintr") && done==0 && want>0 && !atomic_exchange(&e->eintr_injected,1)){ r=-1; errno=EINTR; } /* one-shot atomic; seam config immutable */
-        else { uint64_t __r0=now_ns(); r=read(STDIN_FILENO, buf+done, want-done);
-               if(e->mode==3) atomic_fetch_add(&e->direct_read_syscall_ns, now_ns()-__r0); /* around read() ONLY; not poll/wait */ }
+        else { uint64_t __r0=now_ns();
+               struct rusage __ru0,__ru1; int __uma=(e->mode==3); if(__uma){ getrusage(RUSAGE_THREAD,&__ru0); }
+               r=read(STDIN_FILENO, buf+done, want-done);
+               if(__uma){ uint64_t __r1=now_ns(); getrusage(RUSAGE_THREAD,&__ru1);
+                   atomic_fetch_add(&e->direct_read_syscall_ns, __r1-__r0); /* around read() ONLY; not poll/wait */
+                   /* CORRECTIONS-2: per-SYSCALL fault deltas; not whole receive op */
+                   atomic_fetch_add(&e->direct_read_minflt, (unsigned long)(__ru1.ru_minflt-__ru0.ru_minflt));
+                   atomic_fetch_add(&e->direct_read_majflt, (unsigned long)(__ru1.ru_majflt-__ru0.ru_majflt));
+                   atomic_fetch_add(&e->reader_minflt, (unsigned long)(__ru1.ru_minflt-__ru0.ru_minflt));
+                   atomic_fetch_add(&e->reader_majflt, (unsigned long)(__ru1.ru_majflt-__ru0.ru_majflt)); } }
         if(r<0){ if(errno==EINTR) continue; *got_out=done; return errno; }
         if(r==0){ *eof_out=1; break; }   /* EOF; premature handled by caller */
         done+=(size_t)r;
@@ -737,12 +745,10 @@ static void *reader_thread(void *arg){
             if(rc!=0){ read_err=1; engine_fail(e,rc,"input read error"); eof=1; break; }
             if(atomic_load(&e->stop)||atomic_load(&e->failed)){ read_err=1; eof=1; break; }
         }
-        if(uma_direct){ uint64_t dr1=now_ns(); getrusage(RUSAGE_THREAD,&ru1);
+        if(uma_direct){ uint64_t dr1=now_ns();
             atomic_fetch_add(&e->direct_receive_elapsed_ns, dr1-dr0); /* complete receive op incl poll/input-wait */
-            atomic_fetch_add(&e->reader_minflt, (unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
-            atomic_fetch_add(&e->reader_majflt, (unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
-            atomic_fetch_add(&e->direct_read_minflt, (unsigned long)(ru1.ru_minflt-ru0.ru_minflt));
-            atomic_fetch_add(&e->direct_read_majflt, (unsigned long)(ru1.ru_majflt-ru0.ru_majflt));
+            /* direct-read faults are accumulated PER read() syscall in reader_read_full; not whole loop */
+            (void)ru0; (void)ru1;
         }
         s->arrival_ns=now_ns();
         if(read_err){
