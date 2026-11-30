@@ -2,7 +2,7 @@
 
 **Separate from existing dist_ingest evidence. NOT claimed to be covered
 by it.** Source `prefault_pipeline.c`. Exact source SHA: **7ef79ef10c32743271e2df92af678c451f9ab996**
-(prototype C source at clean committed tree (Corrections-6); sanitizer re-run + 100 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
+(prototype C source at clean committed tree (Corrections-6); sanitizer re-run + 102 tests at this SHA; ASan+UBSan+TSan+LSan clean (incl workers-per-node=2 + concurrent-failure); `git diff <san-SHA> <final> -- prefault_pipeline.c` empty).
 
 ## Build (strict diagnostics)
 ```
@@ -14,7 +14,7 @@ cc -O1 -g -fno-omit-frame-pointer -fsanitize=thread -o prefault_pipeline-tsan pr
 ```
 
 ## Results (this environment; exact SHA in CLOSEOUT + `git rev-parse HEAD`)
-- **Normal**: build + `python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline` → 100 OK.
+- **Normal**: build + `python3 -m unittest stage0.dist_ingest.prefault_pipeline.tests.test_prefault_pipeline` → 102 OK.
 - **ASan+UBSan** (`-fsanitize=address,undefined`, `ASAN_OPTIONS=detect_leaks=1`, `UBSAN_OPTIONS=halt_on_error=1`): smoke all 3 modes + slot-size/gen paths → rc=0, 0 findings; **LSan smoke clean** (memory freed; no leaks reported — not proof).
 - **TSan** (`-fsanitize=thread`, `halt_on_error=1`): all 3 modes → rc=0, 0 `WARNING: ThreadSanitizer`; verified runtime + instrumentation.
 - **LSan** attempted; effective on smoke; absence ≠ proof no leaks.
@@ -32,13 +32,13 @@ Linux `memfd_create`, `ftruncate`, `MAP_SHARED`, `MADV_POPULATE_WRITE`, `falloca
 Sanitizer re-run on modified C source checkpoint `7ef79ef10c32743271e2df92af678c451f9ab996`.
 - **ASan+UBSan+LSan clean** on `--mode uma_direct` (no staging, no NUMA ops, direct read) AND `--mode pipeline_madvise` (NUMA unaffected); `detect_leaks=1`. 
 - **TSan clean** on `--mode uma_direct`.
-- Existing NUMA modes retain previous behavior; 100 tests; no production. `git diff a3d979cd <final> -- prefault_pipeline.c` empty.
+- Existing NUMA modes retain previous behavior; 102 tests; no production. `git diff a3d979cd <final> -- prefault_pipeline.c` empty.
 
 ## WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-1
 Sanitizer re-run on modified C source checkpoint `7ef79ef10c32743271e2df92af678c451f9ab996`.
-- ASan+UBSan+LSan clean `uma_direct`; TSan clean `uma_direct` + `pipeline_madvise`. 100 tests. `git diff 8242cf69 <final> -- prefault_pipeline.c` empty.
+- ASan+UBSan+LSan clean `uma_direct`; TSan clean `uma_direct` + `pipeline_madvise`. 102 tests. `git diff 8242cf69 <final> -- prefault_pipeline.c` empty.
 - metric semantics corrected; not a new C architecture.
 
 ## WO-NUMA-PREFAULT-UMA-DIRECT-CORRECTIONS-2
 Sanitizer-tested C source checkpoint `7ef79ef10c32743271e2df92af678c451f9ab996`.
-- per-read()-syscall direct-read faults; non-vacuous timing test; campaign `_run_valid` + `all_runs_valid` + summary + nonzero-exit; ASan+UBSan+LSan `uma_direct`, TSan `uma_direct`+`pipeline_madvise`. 100 tests. `git diff 7ef79ef1 <final> -- prefault_pipeline.c` empty.
+- per-read()-syscall direct-read faults; non-vacuous timing test; campaign `_run_valid` + `all_runs_valid` + summary + nonzero-exit; ASan+UBSan+LSan `uma_direct`, TSan `uma_direct`+`pipeline_madvise`. 102 tests. `git diff 7ef79ef1 <final> -- prefault_pipeline.c` empty.

@@ -848,6 +848,39 @@ class TestCampaignParity(unittest.TestCase):
         self.assertIn("valid=1/2", text)
         self.assertNotIn("valid=2/2", text)
 
+class TestCorrections3ReadTimer(unittest.TestCase):
+    def test_read_timer_boundary_ordering_and_conditional(self):
+        src = open(SRC).read()
+        # isolate the read instrumentation block in reader_read_full
+        i = src.index("int __uma=(e->mode==3); struct rusage __ru0,__ru1;")
+        blk = src[i:i+1200]
+        # ordering: __uma first; pre-read snapshot; start-ts before read; read; end-ts after read; post snapshot
+        i_uma = blk.index("int __uma=(e->mode==3);")
+        i_snap0 = blk.index("getrusage(RUSAGE_THREAD,&__ru0); __r0=now_ns();")
+        i_read = blk.index("r=read(STDIN_FILENO, buf+done, want-done);")
+        i_end = blk.index("__r1=now_ns(); getrusage(RUSAGE_THREAD,&__ru1);")
+        i_fault = blk.index("atomic_fetch_add(&e->direct_read_minflt,")
+        self.assertLess(i_uma, i_snap0)
+        self.assertLess(i_snap0, i_read)     # pre-read snapshot THEN start-ts before read
+        self.assertLess(i_read, i_end)       # read THEN end-ts immediately after, before post snapshot
+        self.assertLess(i_end, i_fault)      # post snapshot then accumulate
+        # pre-read snapshot precedes start timestamp
+        self.assertLess(blk.index("getrusage(RUSAGE_THREAD,&__ru0);"), blk.index("__r0=now_ns();"))
+        # end timestamp before post-read snapshot
+        self.assertLess(blk.index("__r1=now_ns();"), blk.index("getrusage(RUSAGE_THREAD,&__ru1);"))
+        # timing conditional on uma_direct; no unconditional now_ns on this path
+        self.assertIn("if(__uma){ getrusage(RUSAGE_THREAD,&__ru0); __r0=now_ns(); }", blk)
+        self.assertNotIn("uint64_t __r0=now_ns();\n", src)
+        # NOT: __r0=now_ns(); before __uma / before snapshot
+        self.assertNotIn("uint64_t __r0=now_ns();\n               struct rusage", src)
+
+    def test_per_syscall_faults_retained(self):
+        src = open(SRC).read()
+        self.assertIn("per-SYSCALL fault deltas", src)
+        self.assertIn("atomic_fetch_add(&e->direct_read_minflt,", src)
+        self.assertIn("atomic_fetch_add(&e->direct_read_majflt,", src)
+        self.assertIn("__ru1.ru_minflt-__ru0.ru_minflt", src)
+
 
 if __name__ == "__main__":
     unittest.main()

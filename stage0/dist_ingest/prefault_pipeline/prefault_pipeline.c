@@ -623,12 +623,14 @@ static int reader_read_full(engine_t *e, unsigned char *buf, size_t want, size_t
         if(seam_has(e,"read")){ r=-1; errno=EIO; }
         else if(seam_has(e,"read-after-partial") && done>0 && atomic_load(&e->total_received) >= e->slot_size){ r=-1; errno=EIO; } /* fatal AFTER current read got bytes AND a preceding complete slot */
         else if(seam_has(e,"eintr") && done==0 && want>0 && !atomic_exchange(&e->eintr_injected,1)){ r=-1; errno=EINTR; } /* one-shot atomic; seam config immutable */
-        else { uint64_t __r0=now_ns();
-               struct rusage __ru0,__ru1; int __uma=(e->mode==3); if(__uma){ getrusage(RUSAGE_THREAD,&__ru0); }
-               r=read(STDIN_FILENO, buf+done, want-done);
-               if(__uma){ uint64_t __r1=now_ns(); getrusage(RUSAGE_THREAD,&__ru1);
-                   atomic_fetch_add(&e->direct_read_syscall_ns, __r1-__r0); /* around read() ONLY; not poll/wait */
-                   /* CORRECTIONS-2: per-SYSCALL fault deltas; not whole receive op */
+        else { /* CORRECTIONS-3: __uma first; pre-read snapshot; start-ts immediately before read();
+                  read(); end-ts immediately after read() before post snapshot; no timer on non-UMA */
+               int __uma=(e->mode==3); struct rusage __ru0,__ru1; uint64_t __r0=0, __r1=0;
+               if(__uma){ getrusage(RUSAGE_THREAD,&__ru0); __r0=now_ns(); } /* snapshot THEN start ts; no timer non-UMA */
+               r=read(STDIN_FILENO, buf+done, want-done);                   /* actual read path unchanged */
+               if(__uma){ __r1=now_ns(); getrusage(RUSAGE_THREAD,&__ru1);   /* end ts immediately after read; before post snapshot */
+                   atomic_fetch_add(&e->direct_read_syscall_ns, __r1-__r0); /* around read() ONLY; not poll/wait; excludes pre-read snapshot */
+                   /* per-SYSCALL fault deltas; not whole receive op */
                    atomic_fetch_add(&e->direct_read_minflt, (unsigned long)(__ru1.ru_minflt-__ru0.ru_minflt));
                    atomic_fetch_add(&e->direct_read_majflt, (unsigned long)(__ru1.ru_majflt-__ru0.ru_majflt));
                    atomic_fetch_add(&e->reader_minflt, (unsigned long)(__ru1.ru_minflt-__ru0.ru_minflt));
