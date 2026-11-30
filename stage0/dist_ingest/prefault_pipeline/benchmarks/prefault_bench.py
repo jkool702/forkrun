@@ -15,13 +15,13 @@ PKG = os.path.dirname(HERE)
 BIN = os.path.join(PKG, "prefault_pipeline")
 
 
+_PATTERN = bytes(range(256))   # reusable 256-byte pattern; NOT full-stream retention
+
 def deterministic_bytes(total, pattern="counter"):
-    """Deterministic input; byte at global offset i = i & 0xff (matches
-    consumer checksum ordering; no retention of full stream by us)."""
-    out = bytearray(total)
-    for i in range(total):
-        out[i] = i & 0xFF
-    return bytes(out)
+    """Deterministic byte i&0xff. C-level; no per-byte Python loop. NOT used by
+    feeder; provided for callers. Bounded building block."""
+    reps = (total + 255) // 256
+    return (_PATTERN * reps)[:total]
 
 
 def schedule_chunks(total, schedule, burst_size, gap_s, rng):
@@ -50,28 +50,62 @@ def schedule_chunks(total, schedule, burst_size, gap_s, rng):
 
 
 def _det_chunk(off, n):
-    return bytes(((off + i) & 0xFF) for i in range(n))
+    """byte[global_offset+i] == ((off+i)&0xff). Bounded C-level pattern;
+       no per-byte Python loop; supports arbitrary offset/len incl. unaligned;
+       memory ~ n + 256. byte chunk == global oracle."""
+    if n <= 0:
+        return b""
+    shift = off & 255
+    reps = (shift + n + 255) // 256
+    blob = _PATTERN * reps
+    return blob[shift:shift + n]
 
 
 def feed_stdin(proc, total, chunks):
-    """P2: stream actual stdin/pipe with schedule; NO full retention; NO
-       repeated slicing of a retained buffer. Deterministic bytes generated
-       on the fly; identical across modes."""
-    writer_blocks = 0
+    """Stream actual stdin/pipe with schedule; bounded memory; identical across
+       modes. PRODUCER TIMING separated (CORRECTIONS):
+         total_bytes, num_chunks,
+         intended_sleep_ns (scheduled gap), actual_sleep_ns (measured sleep),
+         chunk_generation_ns (_det_chunk), write_flush_elapsed_ns (write+flush;
+           write_flush_elapsed_ns may include pipe blocking, Python overhead, kernel copy; NOT isolated backpressure),
+         total_feeder_ns, per-chunk write_start_ns/write_completion_ns (for inter-chunk),
+         broken_pipe_count (BrokenPipeError ONLY; NOT a backpressure measurement).
+       Generation time is NOT attributed to scheduled sleep."""
+    broken_pipe_count = 0
     off = 0
+    num_chunks = 0
+    total_bytes = 0
+    intended_sleep_ns = int(sum(max(0.0, gap) for (_b, gap) in chunks) * 1_000_000_000)
+    actual_sleep_ns = 0
+    chunk_generation_ns = 0
+    write_flush_elapsed_ns = 0
+    per_chunk = []
+    t_feeder0 = time.monotonic_ns()
     for (b, gap) in chunks:
         if gap > 0:
-            time.sleep(gap)
-        chunk = _det_chunk(off, b); off += b
+            s0 = time.monotonic_ns(); time.sleep(gap); s1 = time.monotonic_ns(); actual_sleep_ns += (s1 - s0)
+        g0 = time.monotonic_ns(); chunk = _det_chunk(off, b); g1 = time.monotonic_ns(); chunk_generation_ns += (g1 - g0)
+        off += b; total_bytes += b; num_chunks += 1
+        ws = time.monotonic_ns()
         try:
-            proc.stdin.write(chunk); proc.stdin.flush()
+            proc.stdin.write(chunk); proc.stdin.flush(); wc = time.monotonic_ns(); write_flush_elapsed_ns += (wc - ws)
         except BrokenPipeError:
-            writer_blocks += 1; break
+            wc = time.monotonic_ns(); write_flush_elapsed_ns += (wc - ws); broken_pipe_count += 1
+            per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1_000_000_000),
+                              "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": True}); break
+        per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1_000_000_000),
+                          "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": False})
     try:
         proc.stdin.close()
     except BrokenPipeError:
-        writer_blocks += 1
-    return {"writer_blocking_events": writer_blocks}
+        broken_pipe_count += 1
+    total_feeder_ns = time.monotonic_ns() - t_feeder0
+    return {"total_bytes": total_bytes, "num_chunks": num_chunks,
+            "intended_sleep_ns": intended_sleep_ns, "actual_sleep_ns": actual_sleep_ns,
+            "chunk_generation_ns": chunk_generation_ns, "write_flush_elapsed_ns": write_flush_elapsed_ns,
+            "total_feeder_ns": total_feeder_ns, "broken_pipe_count": broken_pipe_count,
+            "writer_blocking_events": broken_pipe_count,  # DEPRECATED alias; broken-pipe count, NOT backpressure
+            "per_chunk": per_chunk}
 
 
 def run_once(bin_path, mode, cfg, total, chunks, json_path):
@@ -289,6 +323,8 @@ def main():
                 # raw artifacts
                 logp = os.path.join(args.out, "run_%s_%s_%d.stderr.log" % (schedule, mode, rep))
                 open(logp, "w").write(r["stderr"])
+                fp = os.path.join(args.out, "run_%s_%s_%d.feeder.json" % (schedule, mode, rep))   # producer timing record
+                open(fp, "w").write(json.dumps(r.get("feeder", {}), indent=1, sort_keys=True))
         campaign["cells"].append(cell)
 
     n_sched = len(args.schedules.split(","))

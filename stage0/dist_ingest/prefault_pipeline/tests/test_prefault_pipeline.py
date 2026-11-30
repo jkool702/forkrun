@@ -881,6 +881,92 @@ class TestCorrections3ReadTimer(unittest.TestCase):
         self.assertIn("atomic_fetch_add(&e->direct_read_majflt,", src)
         self.assertIn("__ru1.ru_minflt-__ru0.ru_minflt", src)
 
+class TestFeederScheduleFidelity(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "benchmarks"))
+        import prefault_bench as pb; cls.pb = pb
+
+    def test_det_chunk_exact_stream_arbitrary_offsets_lengths(self):
+        pb = self.pb; total = 268435456 + 300; TOTAL = total
+        def oracle(off, n):
+            return bytes(((off + i) & 0xFF) for i in range(n))
+        cases = [(0, 1), (0, 255), (0, 256), (0, 257), (1, 1), (255, 1), (256, 1), (255, 257), (1, 255), (1, 256), (1, 257),
+                 (255, 262144), (256, 262144), (257, 262144), (524288 + 3, 262144), (TOTAL - 1, 1), (TOTAL - 123, 123)]
+        for off, n in cases:
+            self.assertEqual(pb._det_chunk(off, n), oracle(off, n), (off, n))
+        self.assertEqual(pb._det_chunk(100, 0), b"")
+
+    def test_concatenating_variable_chunks_equals_global_oracle(self):
+        pb = self.pb; total = 4 * 262144 + 999
+        chunks = [(0, 1), (1, 255), (256, 256), (512, 257), (769, 1000), (1769, total - 1769)]
+        # produce chunks at their offsets; concatenate; compare full global oracle
+        off = 0; parts = []
+        import random
+        rng = random.Random(1234); stream = bytearray(total); pos = 0
+        for _ in range(200):
+            b = min(max(1, int(rng.uniform(1, 262144))), total - pos)
+            stream[pos:pos+b] = pb._det_chunk(pos, b); pos += b
+            if pos >= total: break
+        self.assertEqual(bytes(stream), bytes((i & 0xFF) for i in range(total)))
+
+    def test_known_answer_fnv1a_64(self):
+        pb = self.pb; total = 262144
+        def fnv(b):
+            h = 14695981039346656037
+            for x in b: h ^= x; h = (h * 1099511628211) & 0xFFFFFFFFFFFFFFFF
+            return h
+        data = pb._det_chunk(0, total)
+        expected = fnv(bytes((i & 0xFF) for i in range(total)))   # independent
+        self.assertEqual(fnv(data), expected)
+
+    def test_no_per_byte_python_normal_feeder(self):
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "benchmarks", "prefault_bench.py")).read()
+        # _det_chunk C-level pattern, no per-byte generator/loop
+        self.assertIn("_PATTERN = bytes(range(256))", src)
+        self.assertNotIn("bytes(((off + i) & 0xFF) for i in range(n))", src)
+        self.assertNotIn("for i in range(n)", src)
+        self.assertIn("blob[shift:shift + n]", src)
+
+    def test_schedule_fidelity_continuous_burstgap_bursty(self):
+        pb = self.pb; total = 268435456; burst = 262144; gap = 0.002
+        # continuous: no intentional sleep
+        cont = pb.schedule_chunks(total, "continuous", burst, gap, __import__("random").Random(1234))
+        self.assertEqual(sum(g for _b, g in cont), 0.0)
+        # burst-gap: 256MiB / 256KiB = 1024 chunks; intended 2.048s
+        bg = pb.schedule_chunks(total, "burst-gap", burst, gap, __import__("random").Random(1234))
+        self.assertEqual(len(bg), 1024)
+        self.assertAlmostEqual(sum(g for _b, g in bg), 2.048, places=6)
+        self.assertEqual(sum(b for b, _g in bg), total)
+        # bursty-variable: deterministic sequence identical across modes per rep
+        a = pb.schedule_chunks(total, "bursty-variable", burst, gap, __import__("random").Random(1234 + 0))
+        b = pb.schedule_chunks(total, "bursty-variable", burst, gap, __import__("random").Random(1234 + 0))
+        self.assertEqual(a, b); self.assertEqual(sum(x for x, _g in a), total)
+
+    def test_feed_stdin_timing_fields_and_broken_pipe_rename(self):
+        pb = self.pb
+        class Buf:
+            def __init__(s): s.data=b""; s.closed=False
+            def write(s,b): s.data+=b; return len(b)
+            def flush(s): pass
+            def close(s): s.closed=True
+        class P:
+            def __init__(s): s.stdin = Buf()
+        proc = P()
+        chunks = pb.schedule_chunks(3 * 262144, "burst-gap", 262144, 0.0, __import__("random").Random(1))
+        feed = pb.feed_stdin(proc, 3 * 262144, chunks)
+        for k in ("total_bytes","num_chunks","intended_sleep_ns","actual_sleep_ns","chunk_generation_ns",
+                  "write_flush_elapsed_ns","total_feeder_ns","broken_pipe_count","per_chunk"):
+            self.assertIn(k, feed)
+        self.assertEqual(feed["total_bytes"], 3 * 262144); self.assertEqual(feed["num_chunks"], 3); self.assertEqual(feed["broken_pipe_count"], 0)
+        self.assertGreaterEqual(feed["total_feeder_ns"], feed["chunk_generation_ns"] + feed["write_flush_elapsed_ns"])
+        self.assertTrue(feed["per_chunk"]); self.assertIn("write_start_ns", feed["per_chunk"][0]); self.assertIn("write_completion_ns", feed["per_chunk"][0])
+        # generated bytes == global oracle
+        self.assertEqual(proc.stdin.data, pb._det_chunk(0, 3 * 262144))
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "benchmarks", "prefault_bench.py")).read()
+        self.assertIn("broken_pipe_count", src); self.assertIn("NOT a backpressure measurement", src); self.assertIn("write_flush_elapsed_ns", src)
+        self.assertIn("may include pipe blocking", src)
+
 
 if __name__ == "__main__":
     unittest.main()
