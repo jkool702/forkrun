@@ -169,6 +169,40 @@ def _discover_node_count():
     return max(1, n)
 
 
+_KNOWN_FNV1A64 = {268435456: 18257026184332321573, 1073741824: 6458192279455802149, 4294967296: 9414942110347567909}
+
+def _integrity_ok(res, requested, total_consumed):
+    """CORRECTIONS-AUDIT: requested integrity must match C-reported + flags +
+       counters + known-answer. Fail closed. Diagnostic != checksum pass."""
+    if not isinstance(res, dict):
+        return False
+    mode = res.get("integrity_mode")
+    if mode not in ("full", "diagnostic"):
+        return False
+    if requested is not None and requested != mode:
+        return False
+    want = (mode == "full")
+    for k in ("byte_integrity_checks", "checksums_enabled", "consumed_stream_checksum_enabled"):
+        if k not in res or bool(res.get(k)) != want:
+            return False
+    for k in ("input_checksum_ops", "consumer_slot_checksum_ops", "consumer_stream_checksum_ops",
+              "input_checksum_ns", "consumer_slot_checksum_ns", "consumer_stream_checksum_ns"):
+        if k not in res or not isinstance(res.get(k), (int, float)):
+            return False
+    ops = ("input_checksum_ops", "consumer_slot_checksum_ops", "consumer_stream_checksum_ops")
+    times = ("input_checksum_ns", "consumer_slot_checksum_ns", "consumer_stream_checksum_ns")
+    if mode == "diagnostic":
+        if any(res.get(k, 1) != 0 for k in ops + times):
+            return False
+    else:  # full + nonempty
+        if total_consumed > 0:
+            if any(res.get(k, 0) <= 0 for k in ops):
+                return False
+        if res.get("consumed_stream_fnv1a") != _KNOWN_FNV1A64.get(total_consumed):
+            return False
+    return True
+
+
 def _expected_layout(mode):
     return "uma_flat" if mode == "uma_direct" else "numa_sharded"
 
@@ -200,6 +234,9 @@ def _valid_campaign_run(r, total_slots, slot_size, numnodes, slots_per_node):
         if num_slots != numnodes * slots_per_node: return False
     if res.get("total_received", 0) != res.get("total_consumed", -1):
         return False
+    # CORRECTIONS-AUDIT: requested integrity must match C-reported + flags + counters + known answer
+    if not _integrity_ok(res, r.get("integrity"), res.get("total_consumed", -1)):
+        return False
     return True
 
 
@@ -222,6 +259,8 @@ def _run_valid(r):
     if num_slots is None or cap != num_slots * slot_size:
         return False
     if res.get("layout") != _expected_layout(r.get("mode")):
+        return False
+    if not _integrity_ok(res, r.get("integrity"), res.get("total_consumed", -1)):
         return False
     return True
 
@@ -269,7 +308,7 @@ def main():
     ap.add_argument("--nodes", default=None, help="comma list of sparse physical node ids (default discovered)")
     ap.add_argument("--schedules", default="continuous,burst-gap,bursty-variable")
     ap.add_argument("--burst-size", type=int, default=256 * 1024)
-    ap.add_argument("--continuous-chunk-size", type=int, default=None, help="continuous-schedule write size; independent of --burst-size; no intentional sleep")
+    ap.add_argument("--continuous-chunk-size", default=None, help="continuous write size; independent of --burst-size; no intentional sleep; comma list => paired chunk-size comparison (e.g. 262144,4194304)")
     ap.add_argument("--gap", type=float, default=0.002)
     ap.add_argument("--consumer-delay-ns", type=int, default=0)
     ap.add_argument("--placement-sampling", action="store_true")
@@ -284,6 +323,13 @@ def main():
 
     os.makedirs(args.out, exist_ok=True)
     modes = [m for m in args.modes.split(",") if m]
+    # CORRECTIONS-AUDIT: optional comma list of continuous chunk sizes (paired comparison); independent of --burst-size
+    if args.continuous_chunk_size in (None, ""):
+        continuous_sizes = [None]
+    elif isinstance(args.continuous_chunk_size, int):
+        continuous_sizes = [args.continuous_chunk_size]
+    else:
+        continuous_sizes = [int(x) for x in str(args.continuous_chunk_size).split(",") if x.strip() != ""]
     _im = args.integrity_mode
     if _im == "both": _im = "full,diagnostic"
     integrities = [x for x in _im.split(",") if x] or ["full"]
@@ -314,20 +360,23 @@ def main():
     for schedule in args.schedules.split(","):
         cell = {"schedule": schedule, "reps": args.reps, "runs": []}
         for rep in range(args.reps):
-            units = [(m, integ) for m in modes for integ in integrities]   # (mode, integrity) units
+            units = [(m, integ, cs) for m in modes for integ in integrities for cs in continuous_sizes]  # (mode, integrity, chunk-size)
             order = list(units)
             if args.order == "randomize":
-                rng.shuffle(order)                                          # randomized mode/integrity ordering
+                rng.shuffle(order)                                          # randomized balanced mode/integrity/chunk ordering
             elif args.order == "alternate":
                 order = order[rep % len(order):] + order[:rep % len(order)]
             sched_rng = random.Random(args.seed + rep)
-            for (mode, integ) in order:
-                chunks = schedule_chunks(total, schedule, args.burst_size, args.gap, random.Random(args.seed + rep), args.continuous_chunk_size)
+            for (mode, integ, csize) in order:
+                # same deterministic byte stream for all units in this size+rep; only continuous boundaries change
+                csize_eff = csize if csize else args.continuous_chunk_size
+                chunks = schedule_chunks(total, schedule, args.burst_size, args.gap, random.Random(args.seed + rep), csize_eff)
                 tag = "%s.%s" % (mode, integ) if len(integrities) > 1 else mode
+                if len(continuous_sizes) > 1: tag = "%s.c%d" % (tag, csize)
                 jpath = os.path.join(args.out, "run_%s_%s_%d.json" % (schedule, tag, rep))
                 rcfg = dict(cfg); rcfg["integrity"] = integ
                 r = run_once(args.bin, mode, rcfg, total, chunks, jpath)
-                r["mode"] = mode; r["integrity"] = integ; r["rep"] = rep; r["schedule"] = schedule
+                r["mode"] = mode; r["integrity"] = integ; r["rep"] = rep; r["schedule"] = schedule; r["continuous_chunk_size"] = csize_eff
                 r["total_slots"] = total_slots; r["layout"] = (r["result"] or {}).get("layout"); r["numa_layout"] = (r["result"] or {}).get("numa_layout")
                 r["valid_campaign_run"] = _valid_campaign_run(r, total_slots, args.slot_size, numnodes, args.slots_per_node)
                 cell["runs"].append(r); campaign["commands"].append(r["cmd_str"])
@@ -339,9 +388,9 @@ def main():
         campaign["cells"].append(cell)
 
     n_sched = len(args.schedules.split(","))
-    campaign["campaign_size"] = n_sched * args.reps * len(modes) * len(integrities)
+    campaign["campaign_size"] = n_sched * args.reps * len(modes) * len(integrities) * len(continuous_sizes)
     campaign["numnodes"] = numnodes; campaign["total_slots"] = total_slots; campaign["slot_size"] = args.slot_size
-    campaign["campaign_sizes"] = {"n_schedules": n_sched, "reps": args.reps, "modes": len(modes), "integrities": len(integrities), "total": campaign["campaign_size"]}
+    campaign["campaign_sizes"] = {"n_schedules": n_sched, "reps": args.reps, "modes": len(modes), "integrities": len(integrities), "continuous_sizes": len(continuous_sizes), "total": campaign["campaign_size"]}
     actual_runs = [r for c in campaign["cells"] for r in c["runs"]]
     campaign["expected_runs"] = campaign["campaign_size"]; campaign["actual_runs"] = len(actual_runs)
     # CORRECTIONS-2: subprocess rc + C rc + failed + valid_campaign_run + expected==actual count; invalid evidence preserved

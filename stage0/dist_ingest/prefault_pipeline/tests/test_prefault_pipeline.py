@@ -793,7 +793,11 @@ class TestCampaignParity(unittest.TestCase):
             "rc": 0, "failed": False, "total_received": 100, "total_copied": 100, "total_published": 100, "total_consumed": 100,
             "num_slots": total_slots, "total_reserved_capacity": total_slots * slot_size, "layout": "uma_flat",
             "numa_layout": False, "numa_policy_calls": 0, "numa_affinity_ops": 0, "numa_mbind_calls": 0,
-            "numa_madvise_calls": 0, "numa_staging_buffers": 0, "numa_prep_workers": 0, "staging_memcpy_ops": 0}}
+            "numa_madvise_calls": 0, "numa_staging_buffers": 0, "numa_prep_workers": 0, "staging_memcpy_ops": 0,
+            "integrity_mode": "diagnostic", "byte_integrity_checks": 0, "checksums_enabled": 0, "consumed_stream_checksum_enabled": 0,
+            "input_checksum_ops": 0, "consumer_slot_checksum_ops": 0, "consumer_stream_checksum_ops": 0,
+            "input_checksum_ns": 0, "consumer_slot_checksum_ns": 0, "consumer_stream_checksum_ns": 0}}
+        good["integrity"] = "diagnostic"
         self.assertTrue(pb._valid_campaign_run(good, total_slots, slot_size, 4, 2))
         # num_slots mismatch
         bad = json.loads(json.dumps(good)); bad["result"]["num_slots"] = 4
@@ -808,15 +812,20 @@ class TestCampaignParity(unittest.TestCase):
         bad = json.loads(json.dumps(good)); bad["result"]["numa_policy_calls"] = 1
         self.assertFalse(pb._valid_campaign_run(bad, total_slots, slot_size, 4, 2))
         # NUMA mode parity
-        numa = {"returncode": 0, "mode": "lazy", "result": {"rc": 0, "failed": False, "total_received": 100, "total_copied": 100,
-                "total_published": 100, "total_consumed": 100, "num_slots": 8, "total_reserved_capacity": 8 * slot_size, "layout": "numa_sharded"}}
+        numa = {"returncode": 0, "mode": "lazy", "integrity": "diagnostic", "result": {"rc": 0, "failed": False, "total_received": 100, "total_copied": 100,
+                "total_published": 100, "total_consumed": 100, "num_slots": 8, "total_reserved_capacity": 8 * slot_size, "layout": "numa_sharded",
+                "integrity_mode": "diagnostic", "byte_integrity_checks": 0, "checksums_enabled": 0, "consumed_stream_checksum_enabled": 0,
+                "input_checksum_ops": 0, "consumer_slot_checksum_ops": 0, "consumer_stream_checksum_ops": 0, "input_checksum_ns": 0, "consumer_slot_checksum_ns": 0, "consumer_stream_checksum_ns": 0}}
         self.assertTrue(pb._valid_campaign_run(numa, total_slots, slot_size, 4, 2))
         self.assertEqual(total_slots, 4 * 2)  # UMA global == NUMA num_nodes*slots_per_node
 
     def _mk_run(self, mode="uma_direct", rc=0, returncode=0, num_slots=8, cap=8 * SLOT, layout="uma_flat", valid_campaign_run=True, failed=False, total=100):
         res = {"rc": rc, "failed": failed, "total_received": total, "total_copied": total, "total_published": total, "total_consumed": total,
-               "num_slots": num_slots, "total_reserved_capacity": cap, "layout": layout, "slot_size": SLOT}
-        return {"mode": mode, "returncode": returncode, "result": res, "valid_campaign_run": valid_campaign_run}
+               "num_slots": num_slots, "total_reserved_capacity": cap, "layout": layout, "slot_size": SLOT,
+               "integrity_mode": "diagnostic", "byte_integrity_checks": 0, "checksums_enabled": 0, "consumed_stream_checksum_enabled": 0,
+               "input_checksum_ops": 0, "consumer_slot_checksum_ops": 0, "consumer_stream_checksum_ops": 0,
+               "input_checksum_ns": 0, "consumer_slot_checksum_ns": 0, "consumer_stream_checksum_ns": 0}
+        return {"mode": mode, "returncode": returncode, "result": res, "valid_campaign_run": valid_campaign_run, "integrity": "diagnostic"}
 
     def test_run_valid_requires_rc_layout_capacity_accounting(self):
         pb = self.pb; SLOT = 2 * 1024 * 1024
@@ -1109,6 +1118,69 @@ class TestContinuousChunkSize(unittest.TestCase):
         feed=pb.feed_stdin(proc,total,chunks)
         self.assertEqual(feed["num_chunks"],3); self.assertEqual(feed["intended_sleep_ns"],0); self.assertEqual(feed["total_bytes"],total)
         self.assertEqual(proc.stdin.data, pb._det_chunk(0,total))
+
+class TestIntegrityValidator(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "benchmarks")); import prefault_bench as pb; cls.pb=pb
+    def _run(self, integ="diagnostic"):
+        SLOT=2*1024*1024; total=268435456
+        res={"rc":0,"failed":False,"total_received":total,"total_copied":total,"total_published":total,"total_consumed":total,
+             "num_slots":8,"total_reserved_capacity":8*SLOT,"slot_size":SLOT,"layout":"uma_flat",
+             "integrity_mode":integ,"byte_integrity_checks":1 if integ=="full" else 0,"checksums_enabled":1 if integ=="full" else 0,
+             "consumed_stream_checksum_enabled":1 if integ=="full" else 0,
+             "input_checksum_ops":0,"consumer_slot_checksum_ops":0,"consumer_stream_checksum_ops":0,"input_checksum_ns":0,"consumer_slot_checksum_ns":0,"consumer_stream_checksum_ns":0,
+             "consumed_stream_fnv1a":0,"numa_layout":False,"numa_policy_calls":0,"numa_affinity_ops":0,"numa_mbind_calls":0,"numa_madvise_calls":0,"numa_staging_buffers":0,"numa_prep_workers":0,"staging_memcpy_ops":0}
+        if integ=="full":
+            res["input_checksum_ops"]=1; res["consumer_slot_checksum_ops"]=1; res["consumer_stream_checksum_ops"]=1
+            res["consumed_stream_fnv1a"]=18257026184332321573
+        return {"mode":"uma_direct","returncode":0,"integrity":integ,"result":res,"valid_campaign_run":True}
+    def _valid(self,r): return self.pb._run_valid(r) and self.pb._valid_campaign_run(r,8,2*1024*1024,4,2)
+    def test_correct_full_and_diagnostic_accepted(self):
+        self.assertTrue(self._valid(self._run("full"))); self.assertTrue(self._valid(self._run("diagnostic")))
+    def test_requested_full_reported_diagnostic(self):
+        r=self._run("full"); r["result"]["integrity_mode"]="diagnostic"; self.assertFalse(self._valid(r))
+    def test_requested_diagnostic_reported_full(self):
+        r=self._run("diagnostic"); r["result"]["integrity_mode"]="full"; self.assertFalse(self._valid(r))
+    def test_requested_vs_reported_mismatch(self):
+        r=self._run("full"); r["integrity"]="diagnostic"; self.assertFalse(self._valid(r))
+    def test_diagnostic_nonzero_checksum_op(self):
+        r=self._run("diagnostic"); r["result"]["input_checksum_ops"]=1; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["consumer_slot_checksum_ops"]=1; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["consumer_stream_checksum_ops"]=1; self.assertFalse(self._valid(r))
+    def test_diagnostic_nonzero_checksum_time(self):
+        r=self._run("diagnostic"); r["result"]["consumer_stream_checksum_ns"]=5; self.assertFalse(self._valid(r))
+    def test_diagnostic_checksum_flag_true(self):
+        r=self._run("diagnostic"); r["result"]["checksums_enabled"]=1; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["consumed_stream_checksum_enabled"]=1; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["byte_integrity_checks"]=1; self.assertFalse(self._valid(r))
+    def test_full_zero_checksum_op(self):
+        r=self._run("full"); r["result"]["input_checksum_ops"]=0; self.assertFalse(self._valid(r))
+        r=self._run("full"); r["result"]["consumer_slot_checksum_ops"]=0; self.assertFalse(self._valid(r))
+        r=self._run("full"); r["result"]["consumer_stream_checksum_ops"]=0; self.assertFalse(self._valid(r))
+    def test_full_incorrect_ordered_stream_checksum(self):
+        r=self._run("full"); r["result"]["consumed_stream_fnv1a"]=12345; self.assertFalse(self._valid(r))
+    def test_missing_reported_integrity_mode(self):
+        r=self._run("full"); del r["result"]["integrity_mode"]; self.assertFalse(self._valid(r))
+    def test_missing_or_inconsistent_flags(self):
+        r=self._run("full"); del r["result"]["checksums_enabled"]; self.assertFalse(self._valid(r))
+        r=self._run("full"); r["result"]["checksums_enabled"]=0; self.assertFalse(self._valid(r))
+        r=self._run("full"); r["result"]["byte_integrity_checks"]=0; self.assertFalse(self._valid(r))
+    def test_missing_checksum_counters(self):
+        r=self._run("diagnostic"); del r["result"]["consumer_slot_checksum_ops"]; self.assertFalse(self._valid(r))
+    def test_unknown_mode(self):
+        r=self._run("full"); r["result"]["integrity_mode"]="bogus"; self.assertFalse(self._valid(r))
+    def test_accounting_layout_capacity_process_still_validated(self):
+        r=self._run("diagnostic"); r["result"]["total_consumed"]=5; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["num_slots"]=4; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["total_reserved_capacity"]=1; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["layout"]="numa_sharded"; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["rc"]=1; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["returncode"]=1; self.assertFalse(self._valid(r))
+        r=self._run("diagnostic"); r["result"]["failed"]=True; self.assertFalse(self._valid(r))
+    def test_mixed_campaign_one_invalid_rejected(self):
+        pb=self.pb; good=self._run("diagnostic"); bad=self._run("diagnostic"); bad["result"]["integrity_mode"]="full"
+        runs=[good,good,bad,good]; self.assertTrue(all(pb._run_valid(g) for g in [good,good,good])); self.assertFalse(all(pb._run_valid(r) for r in runs))
 
 
 if __name__ == "__main__":
