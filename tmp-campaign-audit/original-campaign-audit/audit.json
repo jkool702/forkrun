@@ -1,0 +1,3029 @@
+{
+ "note": "READ-ONLY offline audit; original artifacts NOT modified; not rerun",
+ "size_sweep": [
+  {
+   "campaign": "size_268435456",
+   "expected": 40,
+   "actual": 40,
+   "unique_identities": 40,
+   "duplicates": 0,
+   "malformed": 0,
+   "valid": 40,
+   "full_integrity_known_answer_matches": 20,
+   "diagnostic_correctly_disabled": 20,
+   "mode_mismatches": 0,
+   "all_runs_valid_reported": true,
+   "total_bytes": 268435456,
+   "slot_size": 2097152,
+   "total_slots": 8,
+   "numnodes": 4,
+   "slots_per_node": 2,
+   "per_run": [
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      0,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      0,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      0,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      0,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      1,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      1,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      1,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      1,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      2,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      2,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      2,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      2,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      3,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      3,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      3,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      3,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      3,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      3,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      3,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      3,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      4,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      4,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      4,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      4,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      4,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      4,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      4,
+      268435456
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      4,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    }
+   ]
+  },
+  {
+   "campaign": "size_1073741824",
+   "expected": 40,
+   "actual": 40,
+   "unique_identities": 40,
+   "duplicates": 0,
+   "malformed": 0,
+   "valid": 40,
+   "full_integrity_known_answer_matches": 20,
+   "diagnostic_correctly_disabled": 20,
+   "mode_mismatches": 0,
+   "all_runs_valid_reported": true,
+   "total_bytes": 1073741824,
+   "slot_size": 2097152,
+   "total_slots": 8,
+   "numnodes": 4,
+   "slots_per_node": 2,
+   "per_run": [
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      0,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      1,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      2,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      3,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      4,
+      1073741824
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 1073741824,
+     "status": "correctly_validated",
+     "reasons": []
+    }
+   ]
+  },
+  {
+   "campaign": "size_4294967296",
+   "expected": 40,
+   "actual": 40,
+   "unique_identities": 40,
+   "duplicates": 0,
+   "malformed": 0,
+   "valid": 40,
+   "full_integrity_known_answer_matches": 20,
+   "diagnostic_correctly_disabled": 20,
+   "mode_mismatches": 0,
+   "all_runs_valid_reported": true,
+   "total_bytes": 4294967296,
+   "slot_size": 2097152,
+   "total_slots": 8,
+   "numnodes": 4,
+   "slots_per_node": 2,
+   "per_run": [
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      0,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      1,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      2,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      3,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "full",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "full",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "full",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "full",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "full",
+     "reported_integrity": "full",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": 1,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      4,
+      4294967296
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 4294967296,
+     "status": "correctly_validated",
+     "reasons": []
+    }
+   ]
+  }
+ ],
+ "chunk_sweep": [
+  {
+   "campaign": "cs_262144",
+   "expected": 12,
+   "actual": 12,
+   "unique_identities": 12,
+   "duplicates": 0,
+   "malformed": 0,
+   "valid": 12,
+   "full_integrity_known_answer_matches": 0,
+   "diagnostic_correctly_disabled": 12,
+   "mode_mismatches": 0,
+   "all_runs_valid_reported": true,
+   "total_bytes": 268435456,
+   "slot_size": 2097152,
+   "total_slots": 8,
+   "numnodes": 4,
+   "slots_per_node": 2,
+   "per_run": [
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    }
+   ]
+  },
+  {
+   "campaign": "cs_1048576",
+   "expected": 12,
+   "actual": 12,
+   "unique_identities": 12,
+   "duplicates": 0,
+   "malformed": 0,
+   "valid": 12,
+   "full_integrity_known_answer_matches": 0,
+   "diagnostic_correctly_disabled": 12,
+   "mode_mismatches": 0,
+   "all_runs_valid_reported": true,
+   "total_bytes": 268435456,
+   "slot_size": 2097152,
+   "total_slots": 8,
+   "numnodes": 4,
+   "slots_per_node": 2,
+   "per_run": [
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    }
+   ]
+  },
+  {
+   "campaign": "cs_4194304",
+   "expected": 12,
+   "actual": 12,
+   "unique_identities": 12,
+   "duplicates": 0,
+   "malformed": 0,
+   "valid": 12,
+   "full_integrity_known_answer_matches": 0,
+   "diagnostic_correctly_disabled": 12,
+   "mode_mismatches": 0,
+   "all_runs_valid_reported": true,
+   "total_bytes": 268435456,
+   "slot_size": 2097152,
+   "total_slots": 8,
+   "numnodes": 4,
+   "slots_per_node": 2,
+   "per_run": [
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    }
+   ]
+  },
+  {
+   "campaign": "cs_16777216",
+   "expected": 12,
+   "actual": 12,
+   "unique_identities": 12,
+   "duplicates": 0,
+   "malformed": 0,
+   "valid": 12,
+   "full_integrity_known_answer_matches": 0,
+   "diagnostic_correctly_disabled": 12,
+   "mode_mismatches": 0,
+   "all_runs_valid_reported": true,
+   "total_bytes": 268435456,
+   "slot_size": 2097152,
+   "total_slots": 8,
+   "numnodes": 4,
+   "slots_per_node": 2,
+   "per_run": [
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      0,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      1,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "serial_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "lazy",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "pipeline_madvise",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    },
+    {
+     "id": [
+      "continuous",
+      "uma_direct",
+      "diagnostic",
+      2,
+      268435456
+     ],
+     "requested_integrity": "diagnostic",
+     "reported_integrity": "diagnostic",
+     "_run_valid": true,
+     "integrity_ok": true,
+     "known_answer": null,
+     "total": 268435456,
+     "status": "correctly_validated",
+     "reasons": []
+    }
+   ]
+  }
+ ],
+ "size_sweep_total": {
+  "expected": 120,
+  "actual": 120,
+  "valid": 120
+ },
+ "chunk_sweep_total": {
+  "expected": 48,
+  "actual": 48,
+  "valid": 48
+ },
+ "combined": {
+  "expected": 168,
+  "actual": 168,
+  "valid": 168
+ },
+ "historical_timeout": {
+  "status": "unverified",
+  "note": "original 168-run campaign.json/driver-log/driver-exit do NOT preserve exact GNU timeout invocation/flags; communicate(timeout) insufficient for blocked feed_stdin; do not infer from successful completion",
+  "original_artifacts": "/tmp/opencode/wt-prefault-steady-state"
+ },
+ "missing_artifacts": [
+  "host/environment manifest NOT found inside /tmp/opencode/wt-prefault-steady-state (v2 sibling has host-manifest.txt; not reconstructed)"
+ ],
+ "affinity_sanitizer": "f497a4951ea44fcff42e53e82ad1df1d9568fa85",
+ "steady_sanitizer": "7e963de27aceb5ac9701c2a36da714f2732962c3",
+ "current_C_blob": "04d568fce84d76c929b9478abe2605818d0892ec"
+}

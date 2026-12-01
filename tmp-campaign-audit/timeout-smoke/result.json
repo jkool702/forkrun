@@ -1,0 +1,10 @@
+{
+ "command": "timeout --signal=TERM --kill-after=10s 5s python3 stage0/dist_ingest/prefault_pipeline/benchmarks/prefault_bench.py --bin /tmp/opencode/wt-prefault-campaign-audit/timeout-smoke/blocked_child.sh --out /tmp/opencode/wt-prefault-campaign-audit/timeout-smoke/out --total-bytes 268435456 --slot-size 2097152 --slots-per-node 2 --workers-per-node 1 --nodes 0,1,2,3 --schedules continuous --continuous-chunk-size 4194304 --reps 1 --seed 1234 --modes pipeline_madvise --integrity-mode diagnostic --min-generations 1",
+ "outer_timeout": "GNU timeout --signal=TERM --kill-after=10s 5s",
+ "termination": "timeout rc=124; TERM then kill-after; elapsed~5s (<=5s+10s kill interval); complete Python driver + blocked child process group; child non-reading stdin; blocked synchronous feeder (feed_stdin write blocks before communicate); NOT relying on proc.communicate(timeout=600)",
+ "orphaned_children_after": false,
+ "orphan_check": "pgrep blocked_child/sleep infinity no match (pgrep matches own argv only)",
+ "stdout_log": "stdout.log",
+ "stderr_log": "stderr.log",
+ "note": "prototype child inherits supervised process group; no foreground; external supervisor covers complete campaign"
+}

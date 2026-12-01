@@ -1,0 +1,38 @@
+{
+ "mode": "uma_direct", "layout": "uma_flat",
+ "numa_placement_applicable": false, "numa_policy_calls": 0, "numa_affinity_ops": 0, "numa_mbind_calls": 0, "numa_madvise_calls": 0,
+ "numa_staging_buffers": 0, "numa_prep_workers": 0, "numa_layout": false,
+ "direct_ingest_bytes": 1073741824, "direct_read_syscall_ns": 509583515, "direct_receive_elapsed_ns": 789180048, "staging_memcpy_ops": 0,
+ "rc": 0, "failed": false, "failed_errno": 0, "fail_msg": "",
+ "cleanup_errno": 0, "cleanup_msg": "",
+ "slot_size": 2097152, "slots_per_node": 2, "num_nodes": 1, "num_slots": 8,
+ "total_reserved_capacity": 16777216, "map_len": 16777216, "map_base_alignment": 2097152,
+ "page_size": 4096, "memfd": 3,
+ "nodes": [0],
+ "total_received": 1073741824, "total_copied": 1073741824, "total_published": 1073741824, "total_consumed": 1073741824,
+ "total_reserved": 0, "reserved_preparing_capacity": 0, "slots_reserved_or_preparing": 0,
+ "wall_seconds": 0.790688210, "effective_ingest_bytes_per_sec": 1357983855.609, "slots_completed": 512,
+ "input_wait_ns": 261715430, "slot_wait_ns": 54218, "copy_ns": 0,
+ "preparation_worker_busy_ns": 0, "overlap_summed_worker_ns": 0, "overlap_union_wall_ns": 0, "wait_union_ns": 261715430, "prep_union_ns": 0, "prep_completed_during_input_wait": 0, "reader_no_prepared_count": 0,
+ "prepared_total_bytes": 0, "prepared_destination_bytes": 0, "prepared_ratio": 0.000000,
+ "bytes_copied_lazy": 1073741824, "bytes_copied_prepared": 0, "ready_at_assign": 0, "ready_after_arrival": 0,
+ "direct_read_minor_faults": 262144, "direct_read_major_faults": 0, "memcpy_minor_faults": 0, "memcpy_major_faults": 0,
+ "copy_minor_faults": 0, "copy_major_faults": 0, "reader_minor_faults": 262144, "reader_major_faults": 0,
+ "reader": {"node": -1, "observed_cpu": -1, "selected_cpu": -1, "effective_mempolicy": 0, "affinity_mask_captured": 0, "numa_applicable": false, "affinity_cpu_count": 0, "effective_cpu_mask_hex": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "observed_cpu_note": "sampled-not-permanent-singleton"},
+ "reader_per_node": [
+ ],
+ "num_prep": 0, "num_prep_started": 0,
+ "prep_workers": [
+ ],
+ "per_node_not_applicable": true,
+ "per_node": [
+ ],
+ "total_prep_ns": 0, "total_prep_ops": 0, "total_prep_fail": 0,
+ "integrity_mode": "diagnostic", "byte_integrity_checks": 0, "checksums_enabled": 0,
+ "input_checksum_ns": 0, "input_checksum_ops": 0, "checksum_ns": 0,
+ "consumer_slot_checksum_ns": 0, "consumer_slot_checksum_ops": 0, "consumer_stream_checksum_ns": 0, "consumer_stream_checksum_ops": 0,
+ "hole_punch_ops_success": 512, "hole_punch_ns_success": 99698004, "hole_punch_fail_count": 0, "hole_punch_ns_fail": 0,
+ "staging_memcpy_ns": 0,
+ "thread_create_ns": 54814, "thread_join_ns": 790632812,
+ "slots_free": 8, "slots_ready": 0, "slots_quarantined": 0, "consumed_stream_fnv1a": 0, "consumed_stream_checksum_enabled": 0
+}
