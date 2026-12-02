@@ -257,3 +257,53 @@ A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_watchdog.py
 - prefault_bench.py `39020d35678e70793f85d4e2e00e8c088e278256`
 - distributed_faa.c `21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7`
 - no production/frozen; no production integration; no merge; no rental; no Gate 1.
+
+## WO-NUMA-PREFAULT-FAA-DISTRIBUTED-INGEST-EXTENDED-SCHEDULE-VALIDATION-CLOSEOUT-1
+
+### Schedule metadata + actual validation
+Schedule name, burst size, gap, RNG seed actually used (campaign seed + repetition index), and continuous chunk size are preserved on the distributed run record and passed explicitly into `new_run_valid()` + `actual_write_validation()`. **No default `"continuous"`.** Validator checks actual distributed `per_chunk[].write_len` against the expected schedule sequence generated with the EXACT params (`schedule_chunks` + `random.Random(rng_seed)`). Missing/inconsistent schedule + missing burst/seed/gap metadata invalidates. Applies to continuous, burst-gap, bursty-variable. Missing schedule field no longer silently selects continuous.
+
+### Protected baseline (prefault_bench.py UNCHANGED)
+`prefault_bench.py` does not record individual write lengths. **Chosen approach: explicit structural derivation.** For baseline, validate `schedule`, `num_chunks == len(schedule_chunks(...))`, `total_bytes`, `broken_pipe_count==0`, `len(per_chunk)==num_chunks`, `continuous_chunk_size`, `burst_size`, `gap`, `rng_seed=seed+rep`. **Not accepted merely because configured schedule parameters match.** Not claiming direct observation of individual baseline write lengths. `baseline_unobserved_writes=True`. A campaign never reports all-valid while silently omitting required baseline comparisons; non-continuous baseline cells are validated structurally, not skipped silently.
+
+### Partial write-length evidence fails closed
+If every `per_chunk` has a write length → validate complete actual sequence. If none → only explicitly supported structural fallback. **If only some have write_len → reject.** Malformed/negative/zero/non-integer write_len rejected. Event count + total + broken-pipe accounting still required. Partial evidence not conflated with baseline's genuinely absent fields.
+
+### Regression tests
+Through complete validation path: distributed continuous correct/incorrect; burst-gap actual + changed; bursty-variable correct-seeded + different-seed; missing schedule; missing burst/seed/gap; baseline continuous structural; baseline non-continuous; partial `write_len`; malformed; **reduced mixed campaign w/ non-continuous accurate summary + nonzero**. **98/98 total.** Existing continuous + 50-cell local preserved. rental-core 670 UNCHANGED; rental-extended 904.
+
+### Heads
+- Original implementation checkpoint: base `612942b4ba999f3e003eb1e2afae6d623c5a9698` + first branch commits (distinct).
+- Corrected HEAD at start of this work order: `55fe4558c4810d95cce80c14c3fbc7ca8d3b3541`.
+- **Final corrected HEAD after this commit: `git rev-parse HEAD`.**
+
+### Cumulative changed-file list (vs base; isolated)
+```
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/CLOSEOUT.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/FEEDER_SENSITIVITY_CORRECTION.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/Makefile
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/README.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/RENTAL_MATRIX.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/RESULT_SCHEMA.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/SANITIZER_EVIDENCE.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/benchmarks/distributed_faa_bench.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/distributed_faa.c
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/asan_ubsan_lsan.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/local_matrix_manifest.json
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/rental_core_manifest.json
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/rental_extended_manifest.json
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/source_checkpoint.txt
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/tsan.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/watchdog_smoke.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_distributed_faa.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_feeder_sensitivity.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_watchdog.py
+```
+### Updated hashes
+- benchmarks/distributed_faa_bench.py `11eb5276ffd1301a984e63fa7bbdc3dd90aa0387fe5718ee95542b02a21f7324`
+- tests/test_feeder_sensitivity.py `9f08397213ef43880fc26170c314bf7b402937bd9d0a9c4195c5bb944ff13369`
+- distributed_faa.c UNCHANGED `21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7`
+### Preserved
+- prefault_pipeline.c `04d568fce84d76c929b9478abe2605818d0892ec`
+- prefault_bench.py `39020d35678e70793f85d4e2e00e8c088e278256`
+- no production/frozen; no C change; no production integration; no merge; no rental; no Gate 1.
