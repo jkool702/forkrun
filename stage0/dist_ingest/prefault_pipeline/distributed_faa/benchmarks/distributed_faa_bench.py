@@ -95,16 +95,17 @@ def feed_stdin(proc, total, chunks, continuous_chunk_size=None, schedule=None, b
             "broken_pipe_count": broken, "continuous_chunk_size": continuous_chunk_size, "schedule": schedule,
             "burst_size": burst_size, "gap": gap, "rng_seed": rng_seed, "per_chunk": per_chunk}
 
+_FNV_CACHE = {}
 def fnv1a64_known_pattern(total):
-    """Independent known-answer for byte==off&0xff stream (slow; local verification only)."""
-    h = 14695981039346656037
-    chunk = _PATTERN * 4096; off = 0
+    """Independent known-answer for byte==off&0xff stream; cached per total."""
+    if total in _FNV_CACHE: return _FNV_CACHE[total]
+    h = 14695981039346656037; off = 0
     while off < total:
-        n = min(len(chunk), total - off); shift = off & 255
+        n = min(1 << 20, total - off); shift = off & 255
         blob = (_PATTERN * ((shift + n + 255) // 256))[shift:shift + n]
         for b in blob: h = ((h ^ b) * 1099511628211) & 0xFFFFFFFFFFFFFFFF
         off += n
-    return h
+    _FNV_CACHE[total] = h; return h
 
 def canonical_nodes(arg_nodes, discovered=None):
     if arg_nodes:
