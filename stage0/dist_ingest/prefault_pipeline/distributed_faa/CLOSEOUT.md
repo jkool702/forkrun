@@ -205,3 +205,55 @@ source `distributed_faa.c` sha256 `21109a265413d317f2d8835d82eeacb2c7171c52ed778
 **ASan+UBSan+LSan 0; TSan 0 (+prep-pause targeted TSan clean).** 64/64 tests.
 50/50 local matrix. rental-core 670 + rental-extended 904 dry-run verified.
 No source changes after sanitizer checkpoint without rerun.
+
+## WO-NUMA-PREFAULT-FAA-DISTRIBUTED-INGEST-FEEDER-ACTUAL-WRITE-VALIDATION-1
+
+### Actual-write validation
+Not trusting requested/configured producer size. Continuous schedule:
+num_chunks==ceil(S/C); every non-final write==C; final==S%C or C; sum(actual)==S; total_bytes==S; broken_pipe_count==0; len(per_chunk)==num_chunks; per-write evidence OR unambiguous structure; incomplete/inconsistent/missing per-write evidence FAILS; non-continuous validated against schedule's actual expected write sequence. Applied to baseline AND distributed. Requested/configured `continuous_chunk_size==C` still required, not sufficient.
+
+### Regression tests
+requested-4M-but-actual-sixteen-256K invalid; requested-256K-but-actual-one-4M invalid; correct 256K + 4M pass; final-partial; missing/incomplete/inconsistent per-write evidence fails; non-continuous; baseline-no-per-write-lengths unambiguous; FULL CAMPAIGN validation path (local-smoke all_valid); plus prior feeder tests. **88/88 total.** 50/50 local matrix.
+
+### Correction commits
+- original implementation checkpoint (base + impl): `612942b4ba999f3e003eb1e2afae6d623c5a9698` -> first branch commits (distinct from final corrected HEAD).
+- this branch final corrected HEAD: `7fddfd1a4cf478f9d8321a6c734d1c0cf93f9bf2`.
+- commits on top of base include: corrections round; FEEDER-SENSITIVITY-CORRECTION-1; FEEDER-ACTUAL-WRITE-VALIDATION-1; plus closeouts.
+
+### Changed-file list (cumulative vs base; isolated directory only)
+```
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/CLOSEOUT.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/FEEDER_SENSITIVITY_CORRECTION.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/Makefile
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/README.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/RENTAL_MATRIX.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/RESULT_SCHEMA.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/SANITIZER_EVIDENCE.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/benchmarks/distributed_faa_bench.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/distributed_faa.c
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/asan_ubsan_lsan.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/local_matrix_manifest.json
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/rental_core_manifest.json
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/rental_extended_manifest.json
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/source_checkpoint.txt
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/tsan.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/watchdog_smoke.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_distributed_faa.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_feeder_sensitivity.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_watchdog.py
+```
+(this correction adds/modifies only `distributed_faa/benchmarks/distributed_faa_bench.py` + `distributed_faa/tests/test_feeder_sensitivity.py`.)
+
+### Updated hashes (sha256)
+- distributed_faa.c (UNCHANGED) `21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7`
+- benchmarks/distributed_faa_bench.py `92724c9d3a6586a38a82521def2b551a1e6b497da6eb2f97dcfafce0b9ff690c`
+- tests/test_feeder_sensitivity.py `50c4b1acce263570c8367f5696eddd80e45f9e5f22f8f118e78cac24bf82ae96`
+- tests/test_distributed_faa.py `ac03e3ed5a8b4668c05fc2fdf5bcb27001d13c100cf26d706cbe129ec4e1490f`
+- tests/test_watchdog.py `6fcf368bbf988b0d797546ffd10a938f2e002e7f117705673c938db8951cfc89`
+- Makefile `f69e1458c990302f6a84b838c1b7c80cee5f6a30cd951348a9b68bf6b8cb6488`
+
+### Preservation
+- prefault_pipeline.c `04d568fce84d76c929b9478abe2605818d0892ec`
+- prefault_bench.py `39020d35678e70793f85d4e2e00e8c088e278256`
+- distributed_faa.c `21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7`
+- no production/frozen; no production integration; no merge; no rental; no Gate 1.
