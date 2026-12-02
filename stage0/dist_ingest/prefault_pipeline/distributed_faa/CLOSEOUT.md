@@ -1,0 +1,169 @@
+# CLOSEOUT — WO-NUMA-PREFAULT-FAA-DISTRIBUTED-INGEST-CROSS-MATRIX-STAGE0-1
+
+**Stop after isolated implementation + tests + local fake-NUMA validation +
+benchmark orchestration + complete rental package. No production changes. No
+merge. No physical rental. No Gate 1. Stop for independent review.**
+
+## Commits
+- **Starting commit:** `612942b4ba999f3e003eb1e2afae6d623c5a9698`
+- **Final commit (this branch):** `0734bb1ca613e9747571aa33c2bd865ff80d66aa`
+  (see `git rev-parse HEAD`; CLOSEOUT committed separately)
+- **Branch:** `WO-NUMA-PREFAULT-FAA-DISTRIBUTED-INGEST-CROSS-MATRIX-STAGE0-1`
+- **Clean status:** `git status --short` empty (excluding no untracked; built
+  binaries removed; `__pycache__` not committed). **Not merged.**
+- **Pushed status:** pushed to `origin` branch; **not merged** to main.
+  (No physical rental; no Gate 1.)
+
+## Changed-file list (new isolated directory only; nothing protected modified)
+```
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/Makefile
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/README.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/RENTAL_MATRIX.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/RESULT_SCHEMA.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/SANITIZER_EVIDENCE.md
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/benchmarks/distributed_faa_bench.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/distributed_faa.c
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/asan_ubsan_lsan.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/local_matrix_manifest.json
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/source_checkpoint.txt
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/tsan.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/sanitizer_evidence/watchdog_smoke.log
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_distributed_faa.py
+A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_watchdog.py
+```
+Root: `stage0/dist_ingest/prefault_pipeline/distributed_faa/`. **No production
+files, no frozen files, no baseline files changed.**
+
+## Protected / baseline byte-identical (closeout verification)
+- `forkrun_ring.c` `b4ec5fb2bad66001fe8d86e09017890273590e91` ✓
+- `forkrun_ring.h` (absent at base; not created) ✓
+- `forkrun_substrate.h` `94175f07f49cca17522d6e99126a07764f492993` ✓
+- `substratestubs.c` `412ec6ca21e5206e7372d7ce9d950c9d1b44dfae` ✓
+- `stage0/dist_ingest/dist_ingest.c` `4a1798c45e659a11d07db3b9b2e792d94e7fcf96` ✓
+- `stage0/dist_ingest/dist_ingest.h` `026dd6dbe71c3331b57e9292c07c1781929f0c76` ✓
+- `stage0/dist_ingest/prefault_pipeline/prefault_pipeline.c` `04d568fce84d76c929b9478abe2605818d0892ec` ✓ (required baseline C blob)
+- `stage0/dist_ingest/prefault_pipeline/benchmarks/prefault_bench.py` `39020d35678e70793f85d4e2e00e8c088e278256` ✓ (required baseline Python blob)
+- `git diff <base> HEAD -- <protected...>` empty. **No production integration.**
+
+## New source / benchmark / test hashes (sha256)
+```
+b45782e915ec3babab95792850d63e25ff133993bbcd037c0949f4261785f323  distributed_faa.c
+f69e1458c990302f6a84b838c1b7c80cee5f6a30cd951348a9b68bf6b8cb6488  Makefile
+0a4b6a5b7a8128e1d1789336fba8d4851afc9e54614dc6899c391792807c9bf7  benchmarks/distributed_faa_bench.py
+e6423673ded3154067da92c694650e104e3a1b3c922e16b63b0586683dadeb8f  tests/test_distributed_faa.py
+6fcf368bbf988b0d797546ffd10a938f2e002e7f117705673c938db8951cfc89  tests/test_watchdog.py
+```
+
+## The 50 primary mode/quantum configurations (all covered; none collapsed)
+Q ∈ {256KiB,512KiB,1MiB,2MiB,4MiB}; ring capacity 4 MiB/node; slots_per_node=4MiB/Q
+(16/8/4/2/1); uma_direct total-slots parity. **slot_size=Q.**
+
+### 20 existing baseline cells (UNCHANGED prefault_pipeline + prefault_bench.py)
+| Q | uma_direct | lazy | serial_madvise | pipeline_madvise |
+|---|---|---|---|---|
+| 256K | run | run | run | run |
+| 512K | run | run | run | run |
+| 1M | run | run | run | run |
+| 2M | run | run | run | run |
+| 4M | run | run | run | run |
+
+### 30 new distributed-FAA cells
+| Q | pwrite_lazy | pwrite_serial_madvise | pwrite_pipeline_madvise | mmap_lazy | mmap_serial_madvise | mmap_pipeline_madvise |
+|---|---|---|---|---|---|---|
+| 256K | run | run | run | run | run | run |
+| 512K | run | run | run | run | run | run |
+| 1M | run | run | run | run | run | run |
+| 2M | run | run | run | run | run | run |
+| 4M | run | run | run | run | run | run |
+
+## Local fake-NUMA validation (i9; numa=fake; NOT physical NUMA evidence)
+- profile `local-smoke`, all 30 new + 20 baseline, all 5 Q, both methods, all 3
+  prep, small input + final-tail + exact-boundary + multi-generation wraparound,
+  actual stdin/pipe, **full integrity**, policy-call counts, no dup/gap/overlap,
+  clean EOF + reclamation, no hangs/orphans.
+- **expected=50, actual=50, valid=50, invalid=0, missing=0.** complete matrix
+  manifest `matrix_manifest.json` + `sanitizer_evidence/local_matrix_manifest.json`.
+- new impl full-integrity known-answer FNV-1a-64 ordered-stream verified.
+- existing baseline regression `test_prefault_pipeline`: 137/137 OK (unchanged).
+- new tests: **57/57 OK** (`test_distributed_faa` + `test_watchdog`).
+- **Full-integrity test results:** all 30 new full-integrity; ordered checksum
+  equality pwrite==mmap; diagnostic explicitly disabled (not claimed passed).
+
+## Per-claimer + prep-helper policy-call evidence
+- **faa_claimers == num_nodes**; exactly **one FAA claimer per node**.
+- **exactly one successful set_mempolicy() per claimer at init**
+  (`set_mempolicy_calls==1`, `mempolicy_errno==0`, effective==MPOL_BIND,
+  nodemask bit set); **zero additional in steady-state claim/ingest loop**.
+- **prep helper (pipeline): exactly one set_mempolicy at its startup**;
+  reported separately; **never claims; never reads stdin**.
+- **numa_mbind_calls==0** (no mbind on destination ranges in new path).
+- **get_mempolicy readback counted**; full node-local affinity mask; effective
+  CPU count; observed CPU; affinity ops; init duration; startup ok/fail.
+- **atomic_is_lock_free==true** on tested arch; verified counts in raw JSON.
+
+## FAA + claim-distribution measurements
+faa_ops_total; claims_total; claims_canceled_total/after_eof; faa_call_ns;
+claims per node; bytes per node; claim min/median/p95/max; first/last claim;
+completion imbalance; per-claim log; no missing/overlap/duplicate/out-of-range.
+**faa_ops_total == claims_total + claims_canceled_total.**
+
+## PWRITE/MMAP implementation + test results
+- pwrite: loop, partial+EINTR, verify count before publish, no shared offset/
+  lseek, calls/retries/bytes/time, same memfd, MAP_SHARED retained for MADV +
+  placement + consumer; **pwrite updates shared pages; consumer reads exact
+  bytes** (tested). mmap: memcpy MAP_SHARED, owning executor, final partial,
+  memcpy ops/bytes/time, **checksum not in memcpy timer**. no hidden third
+  path. both same geometry/turnstile/etc; ordered checksum equality. 56+ tests.
+
+## Preparation-strategy implementation + test results
+lazy; serial (synchronous after claim before input, same policy, no extra
+set_mempolicy); pipeline (bounded node-local helper, own affinity+policy,
+READY only on success, never claims/stdin, no global manager; bounded queue;
+failed/partial never READY; reclaim/quarantine). tested.
+
+## Placement + THP evidence/limitations
+move_pages query; bounded; while resident before reclamation; separate
+accounting; not after punch; effective policy; per-node residency; off-node +
+unknown; query errors; **unavailable/denied=inconclusive not success**
+(tested); placement runs not primary throughput unless overhead excluded.
+THP actual settings recorded; page size + alignment; nohugepage supported +
+comparison prepared; **256K + 2M** placement matrix (rental-extended);
+**fake NUMA ≠ physical**; **policy setup ≠ physical page placement**;
+**no physical rental; placement conclusions require rented physical NUMA**.
+
+## Sanitizer source checkpoints
+see `SANITIZER_EVIDENCE.md` + `sanitizer_evidence/`.
+- distributed_faa.c sha256 `b45782e915ec3babab95792850d63e25ff133993bbcd037c0949f4261785f323`
+- **ASan+UBSan+LSan: 0 errors/leaks**; **TSan: 0 races**; strict diagnostics;
+  no source changes after checkpoint without rerun. baseline not covered by
+  this evidence. Existing Stage0/NUMA regression tests run + pass.
+
+## rental-core exact manifest + counts (prepared, NOT executed)
+see `sanitizer_evidence/rental_core_manifest.json`.
+- **rental-core total = 670** (500 primary + 50 full-integrity + 120 feeder).
+- `--dry-run` prints full matrix + count; mixed invalid → nonzero; raw kept.
+## rental-extended exact manifest + counts (prepared, NOT executed)
+see `sanitizer_evidence/rental_extended_manifest.json`.
+- **rental-extended total = 904** (670 + schedule-sensitivity + THP/placement).
+- if not run / resource-limited: preserve manifest + mark incomplete; no drop.
+
+## External timeout smoke results (actual SIGKILL escalation)
+see `sanitizer_evidence/watchdog_smoke.log`.
+child ignores SIGTERM + blocks on stdin; external `timeout --signal=TERM
+--kill-after=2s 3s`; NOT `--foreground`; same process group; NOT
+communicate(timeout) alone; **SIGKILL escalation observed; timeout status
+recorded; no orphaned descendants.** RENTAL_MATRIX.md watchdog recipe.
+
+## Outstanding limitations + incomplete cells
+- **Fake NUMA only.** No physical NUMA evidence; placement/THP/performance
+  require the prepared physical rental (not performed).
+- rental-core / rental-extended prepared + dry-run verified; **not executed**.
+- Local fake-NUMA matrix all valid; no missing cells.
+- `get_mempolicy` readback on this kernel verified; on other kernels verify. `MADV_POPULATE_WRITE` semantics kernel-dependent.
+- pthread_join reported as elapsed incl. waiting, not pure syscall overhead.
+- summed worker-time != wall-clock overlap (both reported).
+- Standalone Stage0 ingest/materialization experiment; **not** production
+  scanner/worker-pool; no full-stack forkrun benchmark; no production default.
+- No sanitizer claim for baseline from new-source evidence.
+
+**No production changes. No merge. No physical rental. No Gate 1.**
