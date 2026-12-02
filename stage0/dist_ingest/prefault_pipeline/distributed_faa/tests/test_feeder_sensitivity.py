@@ -281,3 +281,61 @@ class TestScheduleSensitivityValidation(unittest.TestCase):
         rc2 = subprocess.run([sys.executable, os.path.join(BENCH, "distributed_faa_bench.py"), "--bin", wrapper, "--out", out + "/c", "--profile", "local-smoke",
                               "--nodes", "0,1", "--input-size", "131072", "--schedule", "burst-gap,continuous"], capture_output=True, text=True, timeout=300).returncode
         self.assertNotEqual(rc2, 0); mani2 = json.load(open(os.path.join(out, "c", "matrix_manifest.json"))); self.assertFalse(mani2["summary"]["all_valid"]); self.assertGreater(mani2["summary"]["invalid"], 0); self.assertEqual(mani2["summary"]["actual"], mani2["summary"]["expected"])
+
+
+class TestGapValidationAndPairing(unittest.TestCase):
+    TOTAL = 4 * 1024 * 1024; C = 262144
+    def test_altered_gap_rejected_distributed(self):
+        f, _ = _mk_sched_feeder("burst-gap", self.TOTAL, self.C, self.C, 0.001, 1234)
+        r = {"returncode": 0, "result": _sched_result(self.TOTAL), "feeder": f}
+        ok = B.new_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=self.C, schedule="burst-gap", burst_size=self.C, gap=0.001, rng_seed=1234)
+        self.assertTrue(ok)
+        # recorded intended_gap_ns altered vs explicit gap
+        f2, _ = _mk_sched_feeder("burst-gap", self.TOTAL, self.C, self.C, 0.001, 1234); 
+        for c in f2["per_chunk"]: c["intended_gap_ns"] = 9000
+        r2 = {"returncode": 0, "result": _sched_result(self.TOTAL), "feeder": f2}
+        self.assertFalse(B.new_run_valid(r2, requested_total=self.TOTAL, requested_chunk_size=self.C, schedule="burst-gap", burst_size=self.C, gap=0.001, rng_seed=1234))
+        # explicit gap mismatches recorded schedule
+        self.assertFalse(B.new_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=self.C, schedule="burst-gap", burst_size=self.C, gap=0.009, rng_seed=1234))
+
+    def test_altered_gap_rejected_baseline(self):
+        per = [{"broken_pipe": False, "intended_gap_ns": 9000}] * 16
+        f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "burst-gap", "burst_size": self.C, "gap": 0.001, "rng_seed": 1234, "per_chunk": per}
+        ok, _ = B.actual_write_validation(f, "burst-gap", self.TOTAL, self.C, burst_size=self.C, gap=0.001, rng_seed=1234, baseline_unobserved_writes=True)
+        self.assertFalse(ok)   # intended_gap_ns sequence != expected schedule
+
+    def test_bursty_variable_two_repetitions_paired_seed(self):
+        # distributed rep uses seed+rep; baseline outer rep paired seed=args.seed+rep
+        for rep in (0, 1):
+            seed = 1234 + rep
+            f, _ = _mk_sched_feeder("bursty-variable", self.TOTAL, self.C, self.C, 0.001, seed); r = {"returncode": 0, "result": _sched_result(self.TOTAL), "feeder": f}
+            self.assertTrue(B.new_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=self.C, schedule="bursty-variable", burst_size=self.C, gap=0.001, rng_seed=seed))
+            self.assertFalse(B.new_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=self.C, schedule="bursty-variable", burst_size=self.C, gap=0.001, rng_seed=seed + 1))
+
+    def test_baseline_pairs_seed_with_outer_repetition(self):
+        import subprocess, os
+        base_pkg = os.path.dirname(PKG); subprocess.run(["make", "-C", base_pkg], capture_output=True)
+        out = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        cfg = {"nodes": "0", "integrity": "diagnostic", "continuous_chunk_size": self.C, "burst_size": self.C, "gap": 0.001, "seed": 1234 + 1}   # args.seed + outer rep
+        b = B.run_baseline_cell(os.path.join(base_pkg, "benchmarks", "prefault_bench.py"), os.path.join(base_pkg, "prefault_pipeline"), "lazy", self.C, cfg, self.TOTAL, "bursty-variable", out, 1, 120)
+        self.assertIn("--seed 1235", b["cmd_str"])   # paired with distributed rng_seed=args.seed+rep
+        r = b["runs"][0]; self.assertEqual(r.get("schedule"), "bursty-variable"); self.assertEqual(r.get("rep"), 0)
+        ok = B.baseline_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=self.C, burst_size=self.C, gap=0.001, rng_seed=1235)
+        self.assertTrue(ok, r)
+        self.assertFalse(B.baseline_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=self.C, burst_size=self.C, gap=0.001, rng_seed=1234))
+
+    def test_bursty_variable_reduced_campaign_two_reps(self):
+        import subprocess, os
+        out = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, out, ignore_errors=True); binp = os.path.join(PKG, "distributed_faa"); subprocess.run(["make", "-C", PKG], capture_output=True)
+        rc = subprocess.run([sys.executable, os.path.join(BENCH, "distributed_faa_bench.py"), "--bin", binp, "--out", out, "--profile", "local-smoke", "--nodes", "0,1", "--input-size", "131072", "--schedule", "bursty-variable", "--reps", "2"], capture_output=True, text=True, timeout=300).returncode
+        mani = json.load(open(os.path.join(out, "matrix_manifest.json"))); s = mani["summary"]
+        self.assertEqual(rc, 0, s); self.assertTrue(s["all_valid"]); self.assertEqual(s["actual"], s["expected"]); self.assertGreaterEqual(s["actual"], 50 * 2)   # 50 cells x 2 reps
+
+    def test_partial_malformed_write_len_not_treated_as_absent(self):
+        f, _ = _mk_sched_feeder("continuous", self.TOTAL, self.C, 262144, 0.0, 1234); f["per_chunk"][0]["write_len"] = "262144"   # present but string
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertFalse(ok)   # not baseline-absent fallback
+        f2, _ = _mk_sched_feeder("continuous", self.TOTAL, self.C, 262144, 0.0, 1234); f2["per_chunk"][0]["write_len"] = True; ok, _ = B.actual_write_validation(f2, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertFalse(ok)  # bool rejected
+        f3, _ = _mk_sched_feeder("continuous", self.TOTAL, self.C, 262144, 0.0, 1234); f3["per_chunk"][0]["write_len"] = 262144.0; ok, _ = B.actual_write_validation(f3, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertFalse(ok)  # float rejected
+        # genuinely absent (all) -> baseline structural fallback allowed
+        per = [{"broken_pipe": False} for _ in range(16)]; f4 = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "continuous", "per_chunk": per}
+        ok, _ = B.actual_write_validation(f4, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertTrue(ok)

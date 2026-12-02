@@ -6,7 +6,7 @@ merge. No physical rental. No Gate 1. Stop for independent review.**
 
 ## Commits
 - **Starting commit:** `612942b4ba999f3e003eb1e2afae6d623c5a9698`
-- **Final commit (this branch):** `83a1fd417a293641f992433ce5840268631e3610` (implementation); CLOSEOUT committed on top.
+- **Original implementation checkpoint:** `612942b4ba999f3e003eb1e2afae6d623c5a9698` + first branch commits; **corrected HEAD at start of FEEDER-SCHEDULE validation:** `7c4750b8f1e10e4abd16c4b262cfef1730ed7f58`; **current corrected HEAD:** `git rev-parse HEAD`.
   (see `git rev-parse HEAD`; CLOSEOUT committed separately)
 - **Branch:** `WO-NUMA-PREFAULT-FAA-DISTRIBUTED-INGEST-CROSS-MATRIX-STAGE0-1`
 - **Clean status:** `git status --short` empty (excluding no untracked; built
@@ -307,3 +307,14 @@ A  stage0/dist_ingest/prefault_pipeline/distributed_faa/tests/test_watchdog.py
 - prefault_pipeline.c `04d568fce84d76c929b9478abe2605818d0892ec`
 - prefault_bench.py `39020d35678e70793f85d4e2e00e8c088e278256`
 - no production/frozen; no C change; no production integration; no merge; no rental; no Gate 1.
+
+## Correction (external review round): schedule pairing + gap + malformed-evidence + closeout
+- **baseline seed pairing**: baseline `--seed args.seed + outer_rep`; baseline `rng_seed = seed + rep`; matches distributed `args.seed + rep`. bursty-variable baseline + distributed paired per repetition. (rental-core continuous unaffected.)
+- **per-write gap validation**: recorded `intended_gap_ns` sequence compared with expected schedule `int(gap*1e9)` (no rounding; truncation matching feeders); not just lengths; partial gap evidence rejected; recorded gap == explicit; schedule `gap` not shadowed by loop var. altered-gap rejected.
+- **malformed vs absent `write_len`**: `_chunk_write_len_info` -> (present, valid, value); present-but-malformed (string/float/bool/<=0/non-int) rejected; only genuinely-absent eligible for baseline structural fallback; partial rejected; not conflated.
+- **closeout**: stale `83a1fd41` removed; original impl checkpoint `612942b4…`; corrected-start `7c4750b8…`; current `git rev-parse HEAD`.
+### rental disposition
+- **rental-core (670):** continuous-only; schedule-seed/gap/malformed defects don't affect; proceed to independent review (still not executed; no rental/Gate1).
+- **rental-extended (904):** schedule-sensitivity cells now structurally validated; **not claimed fully validated/executed**; preserve manifest; independent review; not run here.
+### Tests
+104/104; reduced bursty-variable 2-rep campaign; altered-gap; partial+malformed; baseline pairing. rental-core 670 unchanged. 50/50 local. No C change; no production/baseline.

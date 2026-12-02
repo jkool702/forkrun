@@ -77,16 +77,16 @@ def schedule_chunks(total, schedule, burst_size, gap_s, rng, continuous_chunk_si
 def feed_stdin(proc, total, chunks, continuous_chunk_size=None, schedule=None, burst_size=None, gap=None, rng_seed=None):
     broken = 0; off = 0; num = 0; tb = 0; intended = int(sum(max(0.0, g) for (_b, g) in chunks) * 1e9)
     actual_sleep = 0; gen_ns = 0; write_ns = 0; per_chunk = []; t0 = time.monotonic_ns()
-    for (b, gap) in chunks:
-        if gap > 0: s0 = time.monotonic_ns(); time.sleep(gap); s1 = time.monotonic_ns(); actual_sleep += (s1 - s0)
+    for (b, gsleep) in chunks:
+        if gsleep > 0: s0 = time.monotonic_ns(); time.sleep(gsleep); s1 = time.monotonic_ns(); actual_sleep += (s1 - s0)
         g0 = time.monotonic_ns(); chunk = _det_chunk(off, b); g1 = time.monotonic_ns(); gen_ns += (g1 - g0)
         off += b; tb += b; num += 1; ws = time.monotonic_ns()
         try:
             proc.stdin.write(chunk); proc.stdin.flush(); wc = time.monotonic_ns(); write_ns += (wc - ws)
         except BrokenPipeError:
             wc = time.monotonic_ns(); write_ns += (wc - ws); broken += 1
-            per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": True, "write_len": b}); break
-        per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": False, "write_len": b})
+            per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gsleep * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": True, "write_len": b}); break
+        per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gsleep * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": False, "write_len": b})
     try: proc.stdin.close()
     except BrokenPipeError: broken += 1
     total_ns = time.monotonic_ns() - t0
@@ -186,9 +186,23 @@ def _qname(q):
 def _schedule_expected_chunks(total, schedule, burst_size, gap_s, rng, csize):
     return schedule_chunks(total, schedule, burst_size, gap_s, rng, csize)
 
+_WRITE_LEN_KEYS = ("write_len", "write_length", "len", "bytes", "n", "chunk_bytes", "write_bytes")
+def _chunk_write_len_info(c):
+    """distinguish field ABSENT vs present-but-malformed vs valid positive int; bool rejected."""
+    if not isinstance(c, dict): return (False, False, None)
+    for k in _WRITE_LEN_KEYS:
+        if k in c:
+            v = c[k]
+            if isinstance(v, bool) or not isinstance(v, int) or v <= 0: return (True, False, None)   # present but malformed
+            return (True, True, v)
+    return (False, False, None)   # genuinely absent
 def _chunk_write_len(c):
-    for k in ("write_len", "write_length", "len", "bytes", "n", "chunk_bytes", "write_bytes"):
-        if isinstance(c, dict) and k in c and isinstance(c[k], int): return c[k]
+    present, valid, val = _chunk_write_len_info(c); return val if (present and valid) else None
+def _chunk_gap_ns(c):
+    if isinstance(c, dict) and "intended_gap_ns" in c:
+        v = c["intended_gap_ns"]
+        if isinstance(v, bool) or not isinstance(v, (int, float)) or v < 0: return None
+        return int(v)
     return None
 
 def _ceil_div(a, b): return (a + b - 1) // b if b > 0 else None
@@ -211,24 +225,27 @@ def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, g
     # per-chunk broken flags
     for c in per_chunk:
         if isinstance(c, dict) and c.get("broken_pipe"): return (False, "per-chunk broken_pipe")
-    # PARTIAL per-write evidence fails closed
-    have_len = [_chunk_write_len(c) is not None for c in per_chunk]
-    if any(have_len) and not all(have_len): return (False, "partial per-write evidence")
-    for c in per_chunk:
-        wl = _chunk_write_len(c)
-        if wl is not None and (wl <= 0): return (False, "malformed/negative/zero write_len")
-        if wl is not None and (not isinstance(wl, int)): return (False, "non-integer write_len")
-    # expected write sequence from schedule (authoritative structure)
+    # PARTIAL + MALFORMED per-write evidence fails closed; only genuinely-absent eligible for fallback
+    infos = [_chunk_write_len_info(c) for c in per_chunk]
+    present = [p for (p, _v, _x) in infos]; valid = [v for (_p, v, _x) in infos]
+    if any(present) and not all(valid): return (False, "partial or malformed per-write evidence")   # present-but-malformed rejected, not treated as absent
+    # expected write sequence from schedule (authoritative structure) FIRST
     try:
         import random as _r
         exp = schedule_chunks(total, schedule, burst_size, gap, _r.Random(rng_seed), csize)
     except Exception:
         exp = None
     exp_lens = [b for (b, _g) in exp] if exp is not None else None
+    # per-write intended-gap sequence must match expected (not just lengths)
+    exp_gaps_ns = [int(g * 1e9) for (_b, g) in exp] if exp is not None else None   # match feeder int(gap*1e9); no rounding
+    actual_gaps_ns = [_chunk_gap_ns(c) for c in per_chunk]
+    if any(g is not None for g in actual_gaps_ns):
+        if not all(g is not None for g in actual_gaps_ns): return (False, "partial per-write gap evidence")
+        if exp_gaps_ns is not None and actual_gaps_ns != exp_gaps_ns: return (False, "intended gap sequence != expected schedule")
     if exp_lens is not None:
         if len(exp_lens) != num_chunks: return (False, "num_chunks != expected schedule length %d" % len(exp_lens))
     # actual per-write lengths
-    actual = [_chunk_write_len(c) for c in per_chunk]
+    actual = [x for (_p, _v, x) in infos]
     if all(a is not None for a in actual):
         if sum(actual) != total: return (False, "sum(actual writes) != total")
         if exp_lens is not None and actual != exp_lens: return (False, "actual write lengths != expected schedule")
@@ -280,6 +297,7 @@ def new_run_valid(r, requested_total=None, requested_chunk_size=None, schedule=N
     _csize = requested_chunk_size if requested_chunk_size is not None else feeder.get("continuous_chunk_size")
     # require schedule metadata present + matching
     if _sched != (feeder.get("schedule") or r.get("schedule")): return False
+    if _gap is not None and feeder.get("gap") is not None and _gap != feeder.get("gap"): return False   # recorded gap == explicit
     if _sched != "continuous":
         if feeder.get("burst_size") is None or feeder.get("gap") is None or feeder.get("rng_seed") is None: return False
         if _burst is None or _gap is None or _seed is None: return False
@@ -360,7 +378,7 @@ def build_matrix(profile, claim_names, input_sizes, reps, nodes, schedule_list, 
         for sched in scheds:
             for family in BASELINE_MODES + NEW_MODES:
                 for qname in claim_names:
-                    add(family, qname, isz, sched, feeder_sizes[0], integrity, nohugepage, "local", 1)
+                    add(family, qname, isz, sched, feeder_sizes[0], integrity, nohugepage, "local", reps)
         return cells
     if profile in ("rental-core", "rental-extended"):
         feeder0 = feeder_sizes[0]
@@ -480,7 +498,7 @@ def main():
                 ok = new_run_valid(r, requested_total=total, requested_chunk_size=cell["continuous_chunk_size"], schedule=cell["schedule"], burst_size=args.burst_size, gap=args.gap, rng_seed=args.seed + rep); raw = r
             else:
                 # baseline through EXISTING prefault_bench.py UNCHANGED, one cell, reps=1
-                bcfg = {"nodes": cell["nodes"], "integrity": cell["integrity"], "continuous_chunk_size": cell["continuous_chunk_size"], "burst_size": args.burst_size, "gap": args.gap, "seed": args.seed}
+                bcfg = {"nodes": cell["nodes"], "integrity": cell["integrity"], "continuous_chunk_size": cell["continuous_chunk_size"], "burst_size": args.burst_size, "gap": args.gap, "seed": args.seed + rep}   # match distributed rng_seed = args.seed + outer rep
                 b = run_baseline_cell(args.baseline_driver, args.baseline_bin, fam, q, bcfg, total, cell["schedule"], args.out, 1, args.timeout)
                 runs = b["runs"]; ok = bool(runs) and all(baseline_run_valid(r, requested_total=total, requested_chunk_size=bcfg["continuous_chunk_size"], burst_size=bcfg["burst_size"], gap=bcfg["gap"], rng_seed=bcfg["seed"] + r.get("rep", 0)) for r in runs) and b["returncode"] in (0,1)
                 raw = {"returncode": b["returncode"], "results": [r.get("result") for r in runs], "raw_dir": b["raw_dir"], "cmd_str": b["cmd_str"], "feeder": [r.get("feeder") for r in runs]}
