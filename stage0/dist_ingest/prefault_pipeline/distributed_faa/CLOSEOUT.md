@@ -217,7 +217,7 @@ requested-4M-but-actual-sixteen-256K invalid; requested-256K-but-actual-one-4M i
 
 ### Correction commits
 - original implementation checkpoint (base + impl): `612942b4ba999f3e003eb1e2afae6d623c5a9698` -> first branch commits (distinct from final corrected HEAD).
-- this branch final corrected HEAD: `7fddfd1a4cf478f9d8321a6c734d1c0cf93f9bf2`.
+- *this branch final corrected HEAD: `git rev-parse HEAD` (= `90f9b405e0329565ffe00222b345532cff383490`, i.e. this closeout commit; the preceding commits include the FEEDER-ACTUAL-WRITE-VALIDATION-1 correction).
 - commits on top of base include: corrections round; FEEDER-SENSITIVITY-CORRECTION-1; FEEDER-ACTUAL-WRITE-VALIDATION-1; plus closeouts.
 
 ### Changed-file list (cumulative vs base; isolated directory only)
