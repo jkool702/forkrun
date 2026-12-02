@@ -6,7 +6,7 @@ baseline does NOT automatically cover this new source.** Existing baseline
 tests (`test_prefault_pipeline`, 137) run separately and pass unchanged.
 
 ## Source checkpoint (exact; no changes after without rerun)
-- `distributed_faa.c` sha256: `b45782e915ec3babab95792850d63e25ff133993bbcd037c0949f4261785f323`
+- `distributed_faa.c` sha256: `21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7`
 - `Makefile` sha256: see `sanitizer_evidence/source_checkpoint.txt`
 - `benchmarks/distributed_faa_bench.py` sha256: see checkpoint file
 - `tests/*` sha256: see checkpoint file

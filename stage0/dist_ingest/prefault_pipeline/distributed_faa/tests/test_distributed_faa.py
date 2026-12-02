@@ -483,3 +483,44 @@ class TestCampaign(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCorrections(Base):
+    def test_mempolicy_readback_nodemask_wrong_fails_closed(self):
+        rc, res, err = run(self.bin, "pwrite", "lazy", pattern(262144), "256K", nodes="0", seam="mempolicy-nodemask-wrong")
+        self.assertNotEqual(rc, 0)   # mode correct but nodemask missing assigned node; fail closed
+
+    def test_mempolicy_readback_prep_helper_nodemask(self):
+        rc, res, err = run(self.bin, "mmap", "pipeline_madvise", pattern(262144 * 4 + 1), "256K", nodes="0", seam="mempolicy-nodemask-wrong")
+        self.assertNotEqual(rc, 0)
+
+    def test_invalid_slot_transition_fails_closed_not_hang(self):
+        rc, res, err = run(self.bin, "pwrite", "lazy", pattern(262144 * 4 + 1), "256K", nodes="0", seam="inject-invalid-transition", timeout=30)
+        self.assertNotEqual(rc, 0)   # no deadlock; process exits
+
+    def test_prep_pause_eof_cancellation_no_race(self):
+        # deterministic seam pauses helper inside prep while EOF cancellation tries reclaim+reuse
+        data = pattern(262144 + 13)  # EOF mid-claim; speculative pending claims canceled
+        rc, res, err = run(self.bin, "mmap", "pipeline_madvise", data, "256K", nodes="0,1,2,3", seam="prep-pause", timeout=60)
+        self.assertEqual(rc, 0, err); self.assertEqual(res["total_consumed"], len(data)); self.assertEqual(res["consumed_stream_fnv1a"], fnv1a(data))
+        self.assertEqual(res["slots_free"], res["num_slots"]); self.assertEqual(res["slots_quarantined"], 0); self.assertEqual(res["invalid_slots"], 0)
+        self.assertEqual(res["missing_claims"], 0); self.assertEqual(res["duplicate_claims"], 0); self.assertEqual(res["overlap_claims"], 0); self.assertEqual(res["out_of_range_claims"], 0)
+
+    def test_claim_audit_computed(self):
+        rc, res, err = run(self.bin, "pwrite", "pipeline_madvise", pattern(262144 * 8 + 5), "256K", nodes="0,1,2,3")
+        self.assertEqual(rc, 0, err)
+        for k in ("missing_claims", "duplicate_claims", "out_of_range_claims", "overlap_claims"):
+            self.assertEqual(res[k], 0, k)
+
+    def test_nohugepage_failure_invalidates(self):
+        # nohugepage requested; on kernels where it can't apply, run fails closed; otherwise applied+consistent
+        rc, res, err = run(self.bin, "mmap", "lazy", pattern(262144 * 2 + 1), "256K", nodes="0", extra=["--nohugepage"])
+        if res and res.get("nohugepage_applied"):
+            self.assertEqual(rc, 0, err)
+        else:
+            self.assertNotEqual(rc, 0)
+
+    def test_nohugepage_requested_and_applied(self):
+        rc, res, err = run(self.bin, "mmap", "lazy", pattern(262144 * 2 + 1), "256K", nodes="0", extra=["--nohugepage"])
+        if rc == 0:
+            self.assertEqual(res["nohugepage"], 1); self.assertEqual(res["nohugepage_applied"], 1); self.assertEqual(res["nohugepage_rc"], 0)

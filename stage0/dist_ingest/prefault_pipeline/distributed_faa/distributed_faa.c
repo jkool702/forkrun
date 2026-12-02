@@ -130,7 +130,7 @@ typedef struct {
     int owner_index; int node_id;
     size_t offset; size_t capacity; size_t valid_len;
     uint64_t input_off; uint64_t claim_index;
-    slot_state_t state; int prep_ok; int prep_errno;
+    slot_state_t state; int prep_ok; int prep_errno; int prep_inflight;
     uint64_t prep_start_ns, prep_end_ns; uint64_t materialize_start_ns, materialize_end_ns;
     uint64_t checksum;
 } slot_t;
@@ -184,7 +184,7 @@ typedef struct {
     slot_t *slots; int num_slots;
     faa_alloc_t alloc;
     pthread_mutex_t input_mu; pthread_cond_t input_cv; uint64_t next_input_offset; _Atomic int stream_eof; uint64_t actual_eof_len;
-    pthread_mutex_t mu; pthread_cond_t cv_free; pthread_cond_t cv_pub; pthread_cond_t cv_done; pthread_cond_t cv_ready;
+    pthread_mutex_t mu; pthread_cond_t cv_free; pthread_cond_t cv_pub; pthread_cond_t cv_done; pthread_cond_t cv_ready; pthread_cond_t cv_prep_done;
     atomic_int stop; atomic_int failed; int failed_errno; char fail_msg[256]; int cleanup_errno; char cleanup_msg[256];
     atomic_int readers_done; startup_t startup;
     pthread_t consumer_tid; int created_consumer;
@@ -280,11 +280,12 @@ static numa_init_t numa_thread_init(engine_t *e, int node_id, const cpu_set_t *o
 #ifdef SYS_get_mempolicy
     { int mode=-1; unsigned long nm[MAXNODEBITS/(int)(sizeof(unsigned long)*8)]; memset(nm,0,sizeof nm);
       r.get_mempolicy_calls++; atomic_fetch_add(&e->numa_get_mempolicy_calls,1); long grc; int saved=errno;
-      if(seam_has(e,"mempolicy-readback")){ grc=-1; saved=EPERM; } else grc=syscall(SYS_get_mempolicy,&mode,nm,(unsigned long)MAXNODEBITS,NULL,0);
+      if(seam_has(e,"mempolicy-readback")){ grc=-1; saved=EPERM; } else if(seam_has(e,"mempolicy-nodemask-wrong")){ grc=syscall(SYS_get_mempolicy,&mode,nm,(unsigned long)MAXNODEBITS,NULL,0); if(grc==0) nm[node_id/(int)(sizeof(unsigned long)*8)] &= ~(1UL<<(node_id%(int)(sizeof(unsigned long)*8))); } else grc=syscall(SYS_get_mempolicy,&mode,nm,(unsigned long)MAXNODEBITS,NULL,0);
       if(grc!=0){ saved=errno?errno:EINVAL; r.mempolicy_errno=saved; r.rc=saved; r.init_ns=now_ns()-t0; return r; }
       r.effective_policy=mode;
       r.effective_nodemask_bit=(node_id<MAXNODEBITS && (nm[node_id/(int)(sizeof(unsigned long)*8)] & (1UL<<(node_id%(int)(sizeof(unsigned long)*8)))))?1:0;
-      if(mode!=e->policy){ r.mempolicy_errno=EIO; r.rc=EIO; r.init_ns=now_ns()-t0; return r; } }
+      if(mode!=e->policy){ r.mempolicy_errno=EIO; r.rc=EIO; r.init_ns=now_ns()-t0; return r; }
+      if(!r.effective_nodemask_bit){ r.mempolicy_errno=EIO; r.rc=EIO; r.init_ns=now_ns()-t0; return r; }   /* readback nodemask must contain assigned node; fail closed */ }
 #else
     r.mempolicy_errno=ENOTSUP; r.rc=ENOTSUP; r.init_ns=now_ns()-t0; return r;
 #endif
@@ -293,14 +294,24 @@ static numa_init_t numa_thread_init(engine_t *e, int node_id, const cpu_set_t *o
 
 /* ---------------- slot transitions ---------------- */
 static int can_reclaim(slot_state_t s){ return s==RESERVED||s==PREPARING||s==READY||s==ASSIGNED||s==COPYING||s==PUBLISHED||s==CONSUMED; }
-static void slot_checked(engine_t *e, slot_t *s, slot_state_t from, slot_state_t to){ if(s->state!=from){ engine_fail(e,EIO,"invalid slot transition"); atomic_fetch_add(&e->invalid_slots,1); return; } s->state=to; }
+static void slot_checked(engine_t *e, slot_t *s, slot_state_t from, slot_state_t to){
+    { static _Atomic int injected=0; if(seam_has(e,"inject-invalid-transition") && !atomic_exchange(&injected,1)) from=(from==FREE)?RESERVED:FREE; }   /* test seam */
+    if(s->state!=from){
+        atomic_fetch_add(&e->invalid_slots,1);
+        /* fail closed; caller may hold e->mu; do NOT re-lock */
+        if(!atomic_load(&e->failed)){ atomic_store(&e->failed,1); e->failed_errno=EIO; snprintf(e->fail_msg,sizeof e->fail_msg,"invalid slot transition %s->%s",state_name(from),state_name(to)); }
+        atomic_store(&e->stop,1); engine_stop_wake(e); return;
+    }
+    s->state=to;
+}
 
 static void engine_stop_wake(engine_t *e){
     atomic_store(&e->stop,1);
-    pthread_mutex_lock(&e->input_mu); pthread_cond_broadcast(&e->input_cv); pthread_mutex_unlock(&e->input_mu);
-    pthread_mutex_lock(&e->mu); pthread_cond_broadcast(&e->cv_free); pthread_cond_broadcast(&e->cv_pub); pthread_cond_broadcast(&e->cv_done); pthread_cond_broadcast(&e->cv_ready); pthread_mutex_unlock(&e->mu);
-    for(int i=0;i<e->num_nodes;i++){ prep_helper_t *p=&e->preps[i]; pthread_mutex_lock(&p->qmu); p->stop=1; pthread_cond_broadcast(&p->qcv); pthread_mutex_unlock(&p->qmu); }
-    pthread_mutex_lock(&e->startup.mu); pthread_cond_broadcast(&e->startup.cv); pthread_mutex_unlock(&e->startup.mu);
+    /* broadcast all; callers may hold any mutex; waiters re-check predicates under their own mutex */
+    pthread_cond_broadcast(&e->cv_free); pthread_cond_broadcast(&e->cv_pub); pthread_cond_broadcast(&e->cv_done); pthread_cond_broadcast(&e->cv_ready); pthread_cond_broadcast(&e->cv_prep_done);
+    pthread_cond_broadcast(&e->input_cv);
+    for(int i=0;i<e->num_nodes;i++){ prep_helper_t *p=&e->preps[i]; p->stop=1; pthread_cond_broadcast(&p->qcv); }
+    pthread_cond_broadcast(&e->startup.cv);
 }
 static void engine_fail(engine_t *e, int err, const char *msg){
     pthread_mutex_lock(&e->mu);
@@ -312,6 +323,9 @@ static void record_cleanup_error_locked(engine_t *e, int err, const char *msg){ 
 /* hole-punch reclamation; verify; FREE+gen++ or QUARANTINED; no premature reuse */
 static void reclaim_slot(engine_t *e, slot_t *s, uint64_t mygen, const char *why){
     pthread_mutex_lock(&e->mu);
+    if(s->generation!=mygen){ pthread_mutex_unlock(&e->mu); return; }
+    /* in-flight preparation lease: must not punch/free while a helper operates on mapping */
+    while(s->prep_inflight>0 && s->generation==mygen){ pthread_cond_wait(&e->cv_prep_done,&e->mu); }
     if(s->generation!=mygen){ pthread_mutex_unlock(&e->mu); return; }
     slot_state_t cur=s->state; if(!can_reclaim(cur)){ pthread_mutex_unlock(&e->mu); return; }
     slot_checked(e,s,cur,RECLAIMING);
@@ -391,29 +405,37 @@ static void *prep_thread_main(void *arg){
         if(p->qn==0){ pthread_mutex_unlock(&p->qmu); if(p->stop||atomic_load(&e->stop)) break; continue; }
         prep_req_t req=p->q[p->qhead]; p->qhead=(p->qhead+1)%p->qcap; p->qn--; pthread_mutex_unlock(&p->qmu);
         slot_t *s=req.slot; uint64_t mygen=req.generation; uint64_t t0=now_ns(); int ok=1; int perrno=0;
-        pthread_mutex_lock(&e->mu); int still=(s->generation==mygen)&&(s->state==PREPARING); pthread_mutex_unlock(&e->mu);
+        /* acquire in-flight preparation lease atomically; reclaim must wait for drain */
+        pthread_mutex_lock(&e->mu); int still=(s->generation==mygen)&&(s->state==PREPARING);
+        if(still) s->prep_inflight++; pthread_mutex_unlock(&e->mu);
         if(!still){ uint64_t t1=now_ns(); p->prep_ns+=(t1-t0); p->busy_ns+=(t1-t0); continue; }   /* canceled concurrently; not a prep failure */
         { void *addr=(unsigned char*)e->map+s->offset; size_t len=s->capacity; int madv_err=0;
             if(seam_has(e,"madvise")){ madv_err=EIO; } else if(seam_has(e,"partial-prep")){ madv_err=EINTR; }
-            else { atomic_fetch_add(&e->numa_madvise_calls,1); if(madvise(addr,len,MADV_POPULATE_WRITE)!=0) madv_err=errno; }
-            if(madv_err!=0){ /* recheck: if canceled concurrently, not a preparation failure */
-                pthread_mutex_lock(&e->mu); int st2=(s->generation==mygen)&&(s->state==PREPARING); pthread_mutex_unlock(&e->mu);
-                if(!st2){ uint64_t t1=now_ns(); p->prep_ns+=(t1-t0); p->busy_ns+=(t1-t0); continue; } ok=0; perrno=madv_err; } }
+            else { atomic_fetch_add(&e->numa_madvise_calls,1);
+                if(seam_has(e,"prep-pause")){ /* test seam: pause inside preparation while EOF cancellation tries reclaim+reuse */ struct timespec pts={0,50*1000*1000}; nanosleep(&pts,NULL); }
+                if(madvise(addr,len,MADV_POPULATE_WRITE)!=0) madv_err=errno; }
+            if(seam_has(e,"prep-pause")){ struct timespec pts={0,50*1000*1000}; nanosleep(&pts,NULL); }
+            if(madv_err!=0){ /* recheck: if canceled concurrently, not a preparation failure */ pthread_mutex_lock(&e->mu); int st2=(s->generation==mygen)&&(s->state==PREPARING); pthread_mutex_unlock(&e->mu);
+                if(!st2){ /* drop lease below */ } else { ok=0; perrno=madv_err; } } }
         uint64_t t1=now_ns(); p->prep_ns+=(t1-t0); p->busy_ns+=(t1-t0);
+        /* st-check + placement + READY-set while in-flight lease STILL held (reclaim blocks) */
+        int st=0; if(ok){ pthread_mutex_lock(&e->mu); st=(s->generation==mygen)&&(s->state==PREPARING); pthread_mutex_unlock(&e->mu); }
+        if(ok && st && e->placement_sampling) sample_placement(e,s,&p->placement_samples,&p->placed_on_node,&p->placed_other,&p->placed_unknown,&p->placement_errors,&p->placement_ns);
         if(ok){
-            if(e->placement_sampling) sample_placement(e,s,&p->placement_samples,&p->placed_on_node,&p->placed_other,&p->placed_unknown,&p->placement_errors,&p->placement_ns);
-            pthread_mutex_lock(&e->mu); int st=(s->generation==mygen)&&(s->state==PREPARING);
+            pthread_mutex_lock(&e->mu); st=(s->generation==mygen)&&(s->state==PREPARING);   /* recheck after sampling, still holding lease */
             if(st){ s->prep_ok=1; s->prep_errno=0; s->prep_start_ns=t0; s->prep_end_ns=t1; slot_checked(e,s,PREPARING,READY); p->prep_ops++;
                 atomic_fetch_add(&e->prepared_total_bytes,s->capacity); if(atomic_load(&e->reader_blocked_input)) atomic_fetch_add(&e->prep_completed_during_input_wait,1);
                 pthread_mutex_lock(&e->ivmu); if(e->prep_iv_n==e->prep_iv_cap){ size_t nc=e->prep_iv_cap?e->prep_iv_cap*2:64; interval_t *nv=realloc(e->prep_iv,nc*sizeof(interval_t)); if(nv){e->prep_iv=nv;e->prep_iv_cap=nc;} }
                 if(e->prep_iv_n<e->prep_iv_cap){ e->prep_iv[e->prep_iv_n].t0=t0; e->prep_iv[e->prep_iv_n].t1=t1; e->prep_iv[e->prep_iv_n].node=p->node_id; e->prep_iv_n++; } pthread_mutex_unlock(&e->ivmu);
                 pthread_cond_broadcast(&e->cv_ready); }
             pthread_mutex_unlock(&e->mu);
-        } else {
-            p->prep_fail++; pthread_mutex_lock(&e->mu); int st=(s->generation==mygen)&&(s->state==PREPARING); pthread_mutex_unlock(&e->mu);
-            if(st) reclaim_slot(e,s,mygen,"reclamation after preparation failure");
-            engine_fail(e,perrno?perrno:EIO,"MADV_POPULATE_WRITE/preparation failure");
-            break;
+        }
+        /* release in-flight preparation lease atomically; broadcast reclamation waiters; reclaim cannot have punched while held */
+        pthread_mutex_lock(&e->mu); s->prep_inflight--; pthread_cond_broadcast(&e->cv_prep_done); pthread_mutex_unlock(&e->mu);
+        if(!ok){
+            p->prep_fail++; int sfailed=0; pthread_mutex_lock(&e->mu); sfailed=(s->generation==mygen)&&(s->state==PREPARING); pthread_mutex_unlock(&e->mu);
+            if(sfailed) reclaim_slot(e,s,mygen,"reclamation after preparation failure");
+            engine_fail(e,perrno?perrno:EIO,"MADV_POPULATE_WRITE/preparation failure"); break;
         }
     }
     p->finished=1; free(pa); return NULL;
@@ -653,7 +675,33 @@ static void json_escape(const char *in, char *out, size_t n){ size_t j=0; for(si
 static const char *dest_name(int d){ return d==DEST_PWRITE?"pwrite":"mmap"; }
 static const char *prep_name(int p){ return p==PREP_LAZY?"lazy":(p==PREP_SERIAL?"serial_madvise":"pipeline_madvise"); }
 
+/* complete claim audit: compute missing/overlap/duplicate/out-of-range from published claims (not hardcoded zeros) */
+static int cmp_claim(const void *a,const void *b){ const claim_rec_t *x=a,*y=b; if(x->input_off<y->input_off)return -1; if(x->input_off>y->input_off)return 1; return 0; }
+static void audit_claims(engine_t *e){
+    pthread_mutex_lock(&e->claim_mu); size_t n=e->claims_log_n; claim_rec_t *c=malloc((n?n:1)*sizeof(claim_rec_t)); if(c&&n) memcpy(c,e->claims_log,n*sizeof(claim_rec_t)); pthread_mutex_unlock(&e->claim_mu);
+    if(!c) return; uint64_t total=atomic_load(&e->total_consumed); uint64_t Q=e->Q;
+    /* filter published (canceled=0) */
+    size_t m=0; for(size_t i=0;i<n;i++){ if(!c[i].canceled) c[m++]=c[i]; } n=m;
+    qsort(c,n,sizeof(claim_rec_t),cmp_claim);
+    uint64_t dup=0,oor=0,miss=0,overlap=atomic_load(&e->overlap_claims); uint64_t expect=0; uint64_t prev_end=0; int first=1;
+    for(size_t i=0;i<n;i++){
+        uint64_t off=c[i].input_off, len=c[i].len;
+        /* duplicate: same input_off */
+        if(i>0 && c[i-1].input_off==off) dup++;
+        /* out of range */
+        if(len==0 || off + len > total || off >= total || off % Q !=0) oor++;
+        /* missing + overlap in ordered reconstruction */
+        if(first){ if(off>0) miss+=off; expect=0; first=0; }
+        if(off > expect) miss += off - expect;
+        else if(off < prev_end) overlap++;
+        prev_end = off + len; expect = off + len;
+    }
+    if(!first && expect < total) miss += total - expect;
+    atomic_store(&e->duplicate_claims,dup); atomic_store(&e->out_of_range_claims,oor); atomic_store(&e->missing_claims,miss); atomic_store(&e->overlap_claims,overlap);
+    free(c);
+}
 static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc){
+    audit_claims(e);
     uint64_t tr=atomic_load(&e->total_received), tm=atomic_load(&e->total_materialized), tp=atomic_load(&e->total_published), tc=atomic_load(&e->total_consumed);
     double wall=(double)elapsed_ns/1e9; double bps=wall>0?(double)tc/wall:0.0; char ef[256]; json_escape(e->fail_msg,ef,sizeof ef); char cm[256]; json_escape(e->cleanup_msg,cm,sizeof cm);
     uint64_t prep_total_ns=0,prep_total_ops=0,prep_total_fail=0,serial_total_ns=0,serial_total_ops=0;
@@ -780,7 +828,7 @@ static int parse_claim_size(const char *s, uint64_t *out){
 int main(int argc, char **argv){
     engine_t e; memset(&e,0,sizeof e); e.dest=DEST_PWRITE; e.prep=PREP_LAZY; e.Q=256UL*1024UL; e.policy=MPOL_BIND; e.integrity=1; e.slots_per_node=0; e.max_inflight=0;
     long pg=sysconf(_SC_PAGESIZE); e.page_size=(pg>0)?(size_t)pg:4096;
-    pthread_mutex_init(&e.mu,NULL); pthread_cond_init(&e.cv_free,NULL); pthread_cond_init(&e.cv_pub,NULL); pthread_cond_init(&e.cv_done,NULL); pthread_cond_init(&e.cv_ready,NULL);
+    pthread_mutex_init(&e.mu,NULL); pthread_cond_init(&e.cv_free,NULL); pthread_cond_init(&e.cv_pub,NULL); pthread_cond_init(&e.cv_done,NULL); pthread_cond_init(&e.cv_ready,NULL); pthread_cond_init(&e.cv_prep_done,NULL);
     pthread_mutex_init(&e.input_mu,NULL); pthread_cond_init(&e.input_cv,NULL); pthread_mutex_init(&e.ivmu,NULL);
     pthread_mutex_init(&e.startup.mu,NULL); pthread_cond_init(&e.startup.cv,NULL);
     atomic_init(&e.stop,0); atomic_init(&e.failed,0); atomic_init(&e.readers_done,0);
@@ -843,6 +891,8 @@ int main(int argc, char **argv){
     if(leftover>0 && rc==0){ rc=EIO; engine_fail(&e,EIO,"slot left in-flight at shutdown"); }
     uint64_t tr=atomic_load(&e.total_received),tm=atomic_load(&e.total_materialized),tp=atomic_load(&e.total_published),tcons=atomic_load(&e.total_consumed);
     if(rc==0 && !(tr==tm&&tm==tp&&tp==tcons)){ rc=EIO; engine_fail(&e,EIO,"accounting mismatch received!=materialized!=published!=consumed"); }
+    /* requested nohugepage must have taken effect */
+    if(rc==0 && e.nohugepage && !e.nohugepage_applied){ rc=EIO; engine_fail(&e,EIO,"MADV_NOHUGEPAGE requested but not applied"); }
     /* policy-call invariants */
     if(rc==0){ for(int i=0;i<e.num_nodes;i++){ claimer_t *cl=&e.claimers[i];
             if(cl->mempolicy_calls!=1){ rc=EIO; engine_fail(&e,EIO,"claimer set_mempolicy count != 1"); break; }
@@ -855,7 +905,7 @@ int main(int argc, char **argv){
     if(e.prep==PREP_PIPELINE){ for(int i=0;i<e.num_nodes;i++){ prep_helper_t *p=&e.preps[i]; free(p->q); pthread_mutex_destroy(&p->qmu); pthread_cond_destroy(&p->qcv); } }
     if(e.resv&&e.resv_len) munmap(e.resv,e.resv_len); if(e.memfd>=0) close(e.memfd);
     free(e.slots); free(e.pub_q); free(e.preps); free(e.claimers); free(e.prep_iv); free(e.wait_iv); free(e.claims_log);
-    pthread_mutex_destroy(&e.mu); pthread_cond_destroy(&e.cv_free); pthread_cond_destroy(&e.cv_pub); pthread_cond_destroy(&e.cv_done); pthread_cond_destroy(&e.cv_ready);
+    pthread_mutex_destroy(&e.mu); pthread_cond_destroy(&e.cv_free); pthread_cond_destroy(&e.cv_pub); pthread_cond_destroy(&e.cv_done); pthread_cond_destroy(&e.cv_ready); pthread_cond_destroy(&e.cv_prep_done);
     pthread_mutex_destroy(&e.input_mu); pthread_cond_destroy(&e.input_cv); pthread_mutex_destroy(&e.ivmu); pthread_mutex_destroy(&e.claim_mu); pthread_mutex_destroy(&e.startup.mu); pthread_cond_destroy(&e.startup.cv);
     return rc?1:0;
 }

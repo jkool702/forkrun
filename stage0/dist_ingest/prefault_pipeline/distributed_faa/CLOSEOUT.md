@@ -10,7 +10,7 @@ merge. No physical rental. No Gate 1. Stop for independent review.**
   (see `git rev-parse HEAD`; CLOSEOUT committed separately)
 - **Branch:** `WO-NUMA-PREFAULT-FAA-DISTRIBUTED-INGEST-CROSS-MATRIX-STAGE0-1`
 - **Clean status:** `git status --short` empty (excluding no untracked; built
-  binaries removed; `__pycache__` not committed). **Not merged.**
+  binaries removed; `__pycache__` not committed; `distributed_faa` executable removed, not in diff). **Not merged.**
 - **Pushed status:** pushed to `origin` branch; **not merged** to main.
   (No physical rental; no Gate 1.)
 
@@ -47,7 +47,7 @@ files, no frozen files, no baseline files changed.**
 
 ## New source / benchmark / test hashes (sha256)
 ```
-b45782e915ec3babab95792850d63e25ff133993bbcd037c0949f4261785f323  distributed_faa.c
+21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7  distributed_faa.c
 f69e1458c990302f6a84b838c1b7c80cee5f6a30cd951348a9b68bf6b8cb6488  Makefile
 0a4b6a5b7a8128e1d1789336fba8d4851afc9e54614dc6899c391792807c9bf7  benchmarks/distributed_faa_bench.py
 e6423673ded3154067da92c694650e104e3a1b3c922e16b63b0586683dadeb8f  tests/test_distributed_faa.py
@@ -133,7 +133,7 @@ comparison prepared; **256K + 2M** placement matrix (rental-extended);
 
 ## Sanitizer source checkpoints
 see `SANITIZER_EVIDENCE.md` + `sanitizer_evidence/`.
-- distributed_faa.c sha256 `b45782e915ec3babab95792850d63e25ff133993bbcd037c0949f4261785f323`
+- distributed_faa.c sha256 `21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7`
 - **ASan+UBSan+LSan: 0 errors/leaks**; **TSan: 0 races**; strict diagnostics;
   no source changes after checkpoint without rerun. baseline not covered by
   this evidence. Existing Stage0/NUMA regression tests run + pass.
@@ -167,3 +167,41 @@ recorded; no orphaned descendants.** RENTAL_MATRIX.md watchdog recipe.
 - No sanitizer claim for baseline from new-source evidence.
 
 **No production changes. No merge. No physical rental. No Gate 1.**
+
+
+## Corrections applied (external review round)
+- **rental profiles genuinely executable but opt-in**: `rental-core`/`rental-extended`
+  are NOT launched by default; `--dry-run`/`--manifest-only` prints full matrix +
+  count; `--execute` explicitly opts in; **no physical rental in this work order**;
+  shared execution path; local-smoke always runs. External process-group watchdog
+  recipe retained.
+- **validation hardening (new + baseline)**: exact requested==received==materialized
+  ==published==consumed==total; reject early EOF/short input/truncation; reject any
+  feeder `broken_pipe_count`; verify producer delivered all requested bytes; full-
+  integrity independent known-answer checksum for requested length; requested
+  `nohugepage` must be applied; computed claim-integrity counters.
+- **prep-helper in-flight lease**: `slot.prep_inflight` + `cv_prep_done`;
+  reclamation **waits for in-flight `MADV_POPULATE_WRITE` to drain before punch/
+  free**; cannot punch/free while helper operating; no reuse before lease release;
+  placement sampled while lease held + before reclaim; stale generation rechecked;
+  deterministic `prep-pause` test seam + ordered-no-loss test; **TSan targeted
+  clean**. Failed/partial prep never READY; reclaim/quarantine.
+- **NUMA readback**: require effective **nodemask bit for assigned node** set
+  (and `mode==policy`); fail closed; `mempolicy-nodemask-wrong` seam test.
+- **invalid slot transition**: `slot_checked` no longer re-locks `e->mu` /
+  re-enters `engine_fail`; `engine_stop_wake` no longer locks `e->mu`; fails
+  closed (atomic + broadcast) **not deadlock**; `inject-invalid-transition` test.
+- **claim audit**: `missing_claims`/`overlap_claims`/`duplicate_claims`/
+  `out_of_range_claims` **computed** from complete published-claim audit
+  (sorted; coverage + dup + range + claim-index alignment); not hardcoded zeros;
+  cancellations tracked separately.
+- **nohugepage**: requested `MADV_NOHUGEPAGE` not applied → run fails closed;
+  campaign cell invalidated.
+- **nohugepage_applied** + `nohugepage_rc` recorded.
+- **committed executable removed**; closeout changed-file list corrected.
+
+## Sanitizer re-run (post-corrections)
+source `distributed_faa.c` sha256 `21109a265413d317f2d8835d82eeacb2c7171c52ed77850b0f60cdbb11e143c7`.
+**ASan+UBSan+LSan 0; TSan 0 (+prep-pause targeted TSan clean).** 64/64 tests.
+50/50 local matrix. rental-core 670 + rental-extended 904 dry-run verified.
+No source changes after sanitizer checkpoint without rerun.

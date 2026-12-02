@@ -181,12 +181,18 @@ def _qname(q):
     return str(q)
 
 # ---------------- validity ----------------
-def new_run_valid(r):
-    res = r.get("result"); Q_ok = True
+def new_run_valid(r, requested_total=None):
+    res = r.get("result")
     if not isinstance(res, dict): return False
     if r.get("returncode") != 0 or res.get("rc", 1) != 0 or res.get("failed", True) not in (False, 0): return False
     tr = res.get("total_received", 0); tm = res.get("total_materialized", res.get("total_copied", 0)); tp = res.get("total_published", 0); tc = res.get("total_consumed", 0)
     if not (tr == tm == tp == tc and tr >= 0): return False
+    # exact requested-versus-consumed byte equality (no early EOF / short input / truncation)
+    if requested_total is not None and not (tr == requested_total == tc == tm == tp): return False
+    # reject any producer broken pipe; verify producer actually delivered all requested bytes
+    feeder = r.get("feeder") or {}
+    if feeder.get("broken_pipe_count", 0) != 0: return False
+    if requested_total is not None and feeder.get("total_bytes", requested_total) != requested_total: return False
     if res.get("numa_mbind_calls", 0) != 0: return False
     if res.get("numa_set_mempolicy_calls", 0) < 1: return False
     if res.get("slots_quarantined", 0) != 0: return False
@@ -202,19 +208,34 @@ def new_run_valid(r):
         if ph is not None and ph.get("set_mempolicy_calls") != 1: return False
     if res.get("integrity_mode") == "full":
         if not res.get("byte_integrity_checks") or not res.get("checksums_enabled") or not res.get("consumed_stream_checksum_enabled"): return False
+        # independent known-answer for requested length (not just internal consistency)
+        kn_total = requested_total if requested_total is not None else tc
+        if kn_total > 0 and res.get("consumed_stream_fnv1a") != fnv1a64_known_pattern(kn_total): return False
+    # nohugepage requested must have taken effect
+    if res.get("nohugepage") and not res.get("nohugepage_applied"): return False
+    # claim-integrity audit counters (computed, not hardcoded)
+    for k in ("missing_claims", "overlap_claims", "duplicate_claims", "out_of_range_claims"): 
+        if res.get(k, 0) != 0: return False
     return True
 
-def baseline_run_valid(r, total_consumed=None):
+def baseline_run_valid(r, total_consumed=None, requested_total=None):
     res = r.get("result")
     if not isinstance(res, dict): return False
     if r.get("returncode") != 0 or res.get("rc", 1) != 0 or res.get("failed", True) not in (False, 0): return False
     tr = res.get("total_received", 0); tc = res.get("total_consumed", -1); tcop = res.get("total_copied", 0); tp = res.get("total_published", 0)
     if not (tr == tc == tcop == tp): return False
     total_consumed = tr
+    # exact requested-versus-consumed byte equality
+    if requested_total is not None and not (tr == requested_total == tc): return False
     if res.get("slots_quarantined", 0) != 0: return False
-    # independent known-answer checksum (do not rely solely on baseline's own table)
-    if res.get("integrity_mode") == "full" and total_consumed > 0:
-        if res.get("consumed_stream_fnv1a") != fnv1a64_known_pattern(total_consumed): return False
+    # reject any producer broken pipe
+    feeder = r.get("feeder") or {}
+    if feeder.get("broken_pipe_count", 0) != 0: return False
+    if requested_total is not None and feeder.get("total_bytes", requested_total) != requested_total: return False
+    # independent known-answer checksum (do not rely solely on baseline's own table); requested length
+    kn_total = requested_total if requested_total is not None else total_consumed
+    if res.get("integrity_mode") == "full" and kn_total > 0:
+        if res.get("consumed_stream_fnv1a") != fnv1a64_known_pattern(kn_total): return False
     return True
 
 # ---------------- matrix construction ----------------
@@ -282,7 +303,7 @@ def main():
     ap.add_argument("--bin", default=DFA_BIN); ap.add_argument("--baseline-bin", default=BASE_BIN); ap.add_argument("--baseline-driver", default=BASE_DRIVER)
     ap.add_argument("--out", required=True)
     ap.add_argument("--profile", default="local-smoke", choices=["local-smoke", "rental-core", "rental-extended"])
-    ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--manifest-only", action="store_true")
+    ap.add_argument("--dry-run", action="store_true"); ap.add_argument("--manifest-only", action="store_true"); ap.add_argument("--execute", action="store_true", help="actually run rental-core/rental-extended (opt-in; rental NOT launched by default; NOT a physical rental in this work order)")
     ap.add_argument("--claim-size", default="256K,512K,1M,2M,4M", help="comma list of 256K,512K,1M,2M,4M")
     ap.add_argument("--input-size", type=int, default=None); ap.add_argument("--total-bytes", type=int, default=None)
     ap.add_argument("--nodes", default=None); ap.add_argument("--reps", type=int, default=None)
@@ -325,9 +346,11 @@ def main():
         print("manifest written to", os.path.join(args.out, "manifest.json"))
         return 0
 
-    # ---------------- execution (local-smoke only here; rental profiles are NOT executed by default) ----------------
-    if args.profile != "local-smoke":
-        print("profile %s is rental; use --dry-run/--manifest-only (not executing physical rental in this work order)" % args.profile)
+    # ---------------- execution ----------------
+    # local-smoke always executes; rental profiles are NOT launched by default (opt-in --execute);
+    # --dry-run/--manifest-only prints full matrix + count without executing; this work order does NOT run a physical rental.
+    if args.profile != "local-smoke" and not args.execute:
+        print("profile %s is rental; prepared manifest only (opt-in --execute to run; NOT a physical rental in this work order)" % args.profile)
         print(json.dumps({"expected_counts": cnt}, indent=1)); return 0
 
     rng = order_rng; results = []; expected = cnt["total_runs"]; valid = 0
@@ -346,12 +369,12 @@ def main():
         try:
             if kind == "distributed":
                 jp = os.path.join(tmp, "run_%d.json" % idx); r = run_new_once(args.bin, fam, cfg, total, chunks, jp, args.timeout)
-                ok = new_run_valid(r); raw = r
+                ok = new_run_valid(r, requested_total=total); raw = r
             else:
                 # baseline through EXISTING prefault_bench.py UNCHANGED, one cell, reps=1
                 bcfg = {"nodes": cell["nodes"], "integrity": cell["integrity"], "continuous_chunk_size": cell["continuous_chunk_size"], "burst_size": args.burst_size, "gap": args.gap, "seed": args.seed}
                 b = run_baseline_cell(args.baseline_driver, args.baseline_bin, fam, q, bcfg, total, cell["schedule"], args.out, 1, args.timeout)
-                runs = b["runs"]; ok = bool(runs) and all(baseline_run_valid(r) for r in runs) and b["returncode"] in (0,1)
+                runs = b["runs"]; ok = bool(runs) and all(baseline_run_valid(r, requested_total=total) for r in runs) and b["returncode"] in (0,1)
                 raw = {"returncode": b["returncode"], "results": [r.get("result") for r in runs], "raw_dir": b["raw_dir"], "cmd_str": b["cmd_str"], "feeder": [r.get("feeder") for r in runs]}
         except subprocess.TimeoutExpired:
             ok = False; raw = {"timeout": True}
