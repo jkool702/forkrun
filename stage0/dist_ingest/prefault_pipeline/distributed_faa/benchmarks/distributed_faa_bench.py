@@ -74,7 +74,7 @@ def schedule_chunks(total, schedule, burst_size, gap_s, rng, continuous_chunk_si
     else: raise ValueError("unknown schedule %r" % schedule)
     return chunks
 
-def feed_stdin(proc, total, chunks, continuous_chunk_size=None):
+def feed_stdin(proc, total, chunks, continuous_chunk_size=None, schedule=None, burst_size=None, gap=None, rng_seed=None):
     broken = 0; off = 0; num = 0; tb = 0; intended = int(sum(max(0.0, g) for (_b, g) in chunks) * 1e9)
     actual_sleep = 0; gen_ns = 0; write_ns = 0; per_chunk = []; t0 = time.monotonic_ns()
     for (b, gap) in chunks:
@@ -92,7 +92,8 @@ def feed_stdin(proc, total, chunks, continuous_chunk_size=None):
     total_ns = time.monotonic_ns() - t0
     return {"total_bytes": tb, "num_chunks": num, "intended_sleep_ns": intended, "actual_sleep_ns": actual_sleep,
             "chunk_generation_ns": gen_ns, "write_flush_elapsed_ns": write_ns, "total_feeder_ns": total_ns,
-            "broken_pipe_count": broken, "continuous_chunk_size": continuous_chunk_size, "per_chunk": per_chunk}
+            "broken_pipe_count": broken, "continuous_chunk_size": continuous_chunk_size, "schedule": schedule,
+            "burst_size": burst_size, "gap": gap, "rng_seed": rng_seed, "per_chunk": per_chunk}
 
 def fnv1a64_known_pattern(total):
     """Independent known-answer for byte==off&0xff stream (slow; local verification only)."""
@@ -138,7 +139,7 @@ def run_new_once(bin_path, mode, cfg, total, chunks, json_path, timeout):
     if cfg.get("placement_sampling"): cmd.append("--placement-sampling")
     if cfg.get("mempolicy"): cmd += ["--mempolicy", cfg["mempolicy"]]
     t0 = time.monotonic(); proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    feeder = feed_stdin(proc, total, chunks, cfg.get("continuous_chunk_size")); out, err = proc.communicate(timeout=timeout); t1 = time.monotonic()
+    feeder = feed_stdin(proc, total, chunks, cfg.get("continuous_chunk_size"), schedule=cfg.get("schedule"), burst_size=cfg.get("burst_size"), gap=cfg.get("gap"), rng_seed=cfg.get("rng_seed")); out, err = proc.communicate(timeout=timeout); t1 = time.monotonic()
     result = None
     if os.path.exists(json_path):
         try: result = json.load(open(json_path))
@@ -192,7 +193,7 @@ def _chunk_write_len(c):
 
 def _ceil_div(a, b): return (a + b - 1) // b if b > 0 else None
 
-def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, gap=0.0, rng_seed=0):
+def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, gap=0.0, rng_seed=0, baseline_unobserved_writes=False):
     """Validate ACTUAL producer writes, not just requested/configured size.
     Returns (ok, detail). Continuous: num_chunks==ceil(S/C); every non-final
     write==C; final==S%C or C; sum==S; total_bytes==S; broken==0; per_chunk
@@ -200,6 +201,7 @@ def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, g
     expected write sequence. Requires per-write evidence OR an unambiguous
     structure; incomplete evidence -> not ok."""
     if not isinstance(feeder, dict): return (False, "no feeder record")
+    if schedule is None or schedule == "": return (False, "missing schedule metadata")   # no default continuous
     if feeder.get("broken_pipe_count") != 0 or "broken_pipe_count" not in feeder: return (False, "broken_pipe or missing broken_pipe_count")
     if feeder.get("total_bytes") != total: return (False, "total_bytes != requested total")
     num_chunks = feeder.get("num_chunks")
@@ -209,6 +211,13 @@ def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, g
     # per-chunk broken flags
     for c in per_chunk:
         if isinstance(c, dict) and c.get("broken_pipe"): return (False, "per-chunk broken_pipe")
+    # PARTIAL per-write evidence fails closed
+    have_len = [_chunk_write_len(c) is not None for c in per_chunk]
+    if any(have_len) and not all(have_len): return (False, "partial per-write evidence")
+    for c in per_chunk:
+        wl = _chunk_write_len(c)
+        if wl is not None and (wl <= 0): return (False, "malformed/negative/zero write_len")
+        if wl is not None and (not isinstance(wl, int)): return (False, "non-integer write_len")
     # expected write sequence from schedule (authoritative structure)
     try:
         import random as _r
@@ -230,17 +239,22 @@ def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, g
                 if a != want: return (False, "write %d len %d != %d" % (i, a, want))
             if num_chunks != _ceil_div(total, csize): return (False, "num_chunks != ceil(S/C)")
     else:
-        # per-write lengths NOT in baseline raw; derive only if unambiguous (continuous + no broken + counts + schedule)
-        if schedule != "continuous": return (False, "non-continuous schedule requires per-write evidence")
-        if not csize: return (False, "missing continuous chunk size")
-        if num_chunks != _ceil_div(total, csize): return (False, "num_chunks != ceil(S/C)")
+        # NO per-write lengths. allow only explicitly supported STRUCTURAL fallback.
+        if not baseline_unobserved_writes:
+            return (False, "no per-write evidence and no structural fallback permitted")
+        # protected baseline does not record individual write lengths; derive ONLY when unambiguous:
+        # deterministic schedule_chunks + num_chunks + total_bytes + no-broken + per-chunk count + schedule params.
+        if exp_lens is not None:
+            if num_chunks != len(exp_lens): return (False, "num_chunks != expected schedule length")
+            if sum(exp_lens) != total: return (False, "reconstructed writes != total")
+        else:
+            if schedule == "continuous":
+                if not csize: return (False, "missing continuous chunk size")
+                if num_chunks != _ceil_div(total, csize): return (False, "num_chunks != ceil(S/C)")
         if len(per_chunk) != num_chunks: return (False, "per_chunk count != num_chunks")
-        # reconstruct expected lengths; total already checked; structure unambiguous for continuous schedule
-        reconstructed = exp_lens if exp_lens is not None else [csize] * (num_chunks - 1) + [total - csize * (num_chunks - 1)]
-        if reconstructed and sum(reconstructed) != total: return (False, "reconstructed writes != total")
     return (True, "actual writes validated")
 
-def new_run_valid(r, requested_total=None, requested_chunk_size=None):
+def new_run_valid(r, requested_total=None, requested_chunk_size=None, schedule=None, burst_size=None, gap=None, rng_seed=None):
     res = r.get("result")
     if not isinstance(res, dict): return False
     if r.get("returncode") != 0 or res.get("rc", 1) != 0 or res.get("failed", True) not in (False, 0): return False
@@ -256,9 +270,20 @@ def new_run_valid(r, requested_total=None, requested_chunk_size=None):
     # require reported feeder chunk size == requested cell value; reject missing/mismatched
     if requested_chunk_size is not None:
         if "continuous_chunk_size" not in feeder or feeder["continuous_chunk_size"] != requested_chunk_size: return False
-    # VALIDATE ACTUAL PRODUCER WRITES
-    _sched = r.get("schedule", "continuous"); _tot = requested_total if requested_total is not None else tr
-    _aw_ok, _ = actual_write_validation(feeder, _sched, _tot, requested_chunk_size); 
+    # VALIDATE ACTUAL PRODUCER WRITES against schedule generated with EXACT params
+    _sched = schedule   # passed explicitly; no fallback; no default continuous
+    if _sched is None or _sched == "": return False   # missing schedule invalidates
+    _tot = requested_total if requested_total is not None else tr
+    _burst = burst_size if burst_size is not None else feeder.get("burst_size")
+    _gap = gap if gap is not None else feeder.get("gap")
+    _seed = rng_seed if rng_seed is not None else feeder.get("rng_seed")
+    _csize = requested_chunk_size if requested_chunk_size is not None else feeder.get("continuous_chunk_size")
+    # require schedule metadata present + matching
+    if _sched != (feeder.get("schedule") or r.get("schedule")): return False
+    if _sched != "continuous":
+        if feeder.get("burst_size") is None or feeder.get("gap") is None or feeder.get("rng_seed") is None: return False
+        if _burst is None or _gap is None or _seed is None: return False
+    _aw_ok, _ = actual_write_validation(feeder, _sched, _tot, _csize, burst_size=_burst or 262144, gap=_gap or 0.0, rng_seed=_seed or 0)
     if not _aw_ok: return False
     if res.get("numa_mbind_calls", 0) != 0: return False
     if res.get("numa_set_mempolicy_calls", 0) < 1: return False
@@ -285,7 +310,7 @@ def new_run_valid(r, requested_total=None, requested_chunk_size=None):
         if res.get(k, 0) != 0: return False
     return True
 
-def baseline_run_valid(r, total_consumed=None, requested_total=None, requested_chunk_size=None):
+def baseline_run_valid(r, total_consumed=None, requested_total=None, requested_chunk_size=None, burst_size=262144, gap=0.0, rng_seed=0):
     res = r.get("result")
     if not isinstance(res, dict): return False
     if r.get("returncode") != 0 or res.get("rc", 1) != 0 or res.get("failed", True) not in (False, 0): return False
@@ -306,9 +331,11 @@ def baseline_run_valid(r, total_consumed=None, requested_total=None, requested_c
         if reported is None: reported = feeder.get("continuous_chunk_size")   # accept either location; require present
         if reported != requested_chunk_size: return False
     # VALIDATE ACTUAL PRODUCER WRITES, not just requested/configured size
-    sched = r.get("schedule", "continuous")
+    sched = r.get("schedule")   # no default continuous; missing schedule invalidates
+    if sched is None: return False
     _aw_ok, _aw_detail = actual_write_validation(feeder, sched, requested_total if requested_total is not None else total_consumed,
-                                                 requested_chunk_size, rng_seed=0)
+                                                 requested_chunk_size, burst_size=burst_size, gap=gap, rng_seed=rng_seed,
+                                                 baseline_unobserved_writes=True)
     if not _aw_ok: return False
     # independent known-answer checksum (do not rely solely on baseline's own table); requested length
     kn_total = requested_total if requested_total is not None else total_consumed
@@ -329,9 +356,11 @@ def build_matrix(profile, claim_names, input_sizes, reps, nodes, schedule_list, 
                       "slots_per_node": spn, "ring_capacity": spn * nn * q, "nodes": nodes, "num_nodes": nn})
     if profile == "local-smoke":
         isz = input_sizes[0] if input_sizes else 262144
-        for family in BASELINE_MODES + NEW_MODES:
-            for qname in claim_names:
-                add(family, qname, isz, "continuous", feeder_sizes[0], integrity, nohugepage, "local", 1)
+        scheds = schedule_list if schedule_list else ["continuous"]
+        for sched in scheds:
+            for family in BASELINE_MODES + NEW_MODES:
+                for qname in claim_names:
+                    add(family, qname, isz, sched, feeder_sizes[0], integrity, nohugepage, "local", 1)
         return cells
     if profile in ("rental-core", "rental-extended"):
         feeder0 = feeder_sizes[0]
@@ -404,7 +433,7 @@ def main():
         integrity = args.integrity_mode or "full"
     else:
         input_sizes = [args.input_size or args.total_bytes or (1024**3)]; reps = args.reps if args.reps is not None else 5; integrity = args.integrity_mode or "diagnostic"
-    sched_list = [args.schedule]
+    sched_list = args.schedule.split(",") if args.schedule else ["continuous"]
 
     cells = build_matrix(args.profile, claim_names, input_sizes, reps, nodes, sched_list, feeder_sizes, integrity, args.nohugepage, args.placement_sampling)
     # local-smoke uses reps=1 already inside; rental-* have own reps
@@ -442,17 +471,18 @@ def main():
         chunks = schedule_chunks(total, cell["schedule"], args.burst_size, args.gap, random.Random(args.seed + rep), cell["continuous_chunk_size"])
         cfg = {"claim_name": cell["claim_name"], "nodes": cell["nodes"], "integrity": cell["integrity"],
                "nohugepage": cell["nohugepage"], "placement_sampling": cell["placement_sampling"], "mempolicy": args.mempolicy,
-               "continuous_chunk_size": cell["continuous_chunk_size"], "burst_size": args.burst_size, "gap": args.gap, "seed": args.seed}
+               "continuous_chunk_size": cell["continuous_chunk_size"], "burst_size": args.burst_size, "gap": args.gap, "seed": args.seed,
+               "schedule": cell["schedule"], "rng_seed": args.seed + rep}
         raw = None; ok = False; kind = cell["kind"]
         try:
             if kind == "distributed":
                 jp = os.path.join(tmp, "run_%d.json" % idx); r = run_new_once(args.bin, fam, cfg, total, chunks, jp, args.timeout)
-                ok = new_run_valid(r, requested_total=total, requested_chunk_size=cell["continuous_chunk_size"]); raw = r
+                ok = new_run_valid(r, requested_total=total, requested_chunk_size=cell["continuous_chunk_size"], schedule=cell["schedule"], burst_size=args.burst_size, gap=args.gap, rng_seed=args.seed + rep); raw = r
             else:
                 # baseline through EXISTING prefault_bench.py UNCHANGED, one cell, reps=1
                 bcfg = {"nodes": cell["nodes"], "integrity": cell["integrity"], "continuous_chunk_size": cell["continuous_chunk_size"], "burst_size": args.burst_size, "gap": args.gap, "seed": args.seed}
                 b = run_baseline_cell(args.baseline_driver, args.baseline_bin, fam, q, bcfg, total, cell["schedule"], args.out, 1, args.timeout)
-                runs = b["runs"]; ok = bool(runs) and all(baseline_run_valid(r, requested_total=total, requested_chunk_size=bcfg["continuous_chunk_size"]) for r in runs) and b["returncode"] in (0,1)
+                runs = b["runs"]; ok = bool(runs) and all(baseline_run_valid(r, requested_total=total, requested_chunk_size=bcfg["continuous_chunk_size"], burst_size=bcfg["burst_size"], gap=bcfg["gap"], rng_seed=bcfg["seed"] + r.get("rep", 0)) for r in runs) and b["returncode"] in (0,1)
                 raw = {"returncode": b["returncode"], "results": [r.get("result") for r in runs], "raw_dir": b["raw_dir"], "cmd_str": b["cmd_str"], "feeder": [r.get("feeder") for r in runs]}
         except subprocess.TimeoutExpired:
             ok = False; raw = {"timeout": True}
