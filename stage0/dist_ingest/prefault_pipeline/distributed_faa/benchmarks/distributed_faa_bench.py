@@ -74,7 +74,7 @@ def schedule_chunks(total, schedule, burst_size, gap_s, rng, continuous_chunk_si
     else: raise ValueError("unknown schedule %r" % schedule)
     return chunks
 
-def feed_stdin(proc, total, chunks):
+def feed_stdin(proc, total, chunks, continuous_chunk_size=None):
     broken = 0; off = 0; num = 0; tb = 0; intended = int(sum(max(0.0, g) for (_b, g) in chunks) * 1e9)
     actual_sleep = 0; gen_ns = 0; write_ns = 0; per_chunk = []; t0 = time.monotonic_ns()
     for (b, gap) in chunks:
@@ -92,7 +92,7 @@ def feed_stdin(proc, total, chunks):
     total_ns = time.monotonic_ns() - t0
     return {"total_bytes": tb, "num_chunks": num, "intended_sleep_ns": intended, "actual_sleep_ns": actual_sleep,
             "chunk_generation_ns": gen_ns, "write_flush_elapsed_ns": write_ns, "total_feeder_ns": total_ns,
-            "broken_pipe_count": broken, "per_chunk": per_chunk}
+            "broken_pipe_count": broken, "continuous_chunk_size": continuous_chunk_size, "per_chunk": per_chunk}
 
 def fnv1a64_known_pattern(total):
     """Independent known-answer for byte==off&0xff stream (slow; local verification only)."""
@@ -138,7 +138,7 @@ def run_new_once(bin_path, mode, cfg, total, chunks, json_path, timeout):
     if cfg.get("placement_sampling"): cmd.append("--placement-sampling")
     if cfg.get("mempolicy"): cmd += ["--mempolicy", cfg["mempolicy"]]
     t0 = time.monotonic(); proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    feeder = feed_stdin(proc, total, chunks); out, err = proc.communicate(timeout=timeout); t1 = time.monotonic()
+    feeder = feed_stdin(proc, total, chunks, cfg.get("continuous_chunk_size")); out, err = proc.communicate(timeout=timeout); t1 = time.monotonic()
     result = None
     if os.path.exists(json_path):
         try: result = json.load(open(json_path))
@@ -181,7 +181,7 @@ def _qname(q):
     return str(q)
 
 # ---------------- validity ----------------
-def new_run_valid(r, requested_total=None):
+def new_run_valid(r, requested_total=None, requested_chunk_size=None):
     res = r.get("result")
     if not isinstance(res, dict): return False
     if r.get("returncode") != 0 or res.get("rc", 1) != 0 or res.get("failed", True) not in (False, 0): return False
@@ -191,8 +191,12 @@ def new_run_valid(r, requested_total=None):
     if requested_total is not None and not (tr == requested_total == tc == tm == tp): return False
     # reject any producer broken pipe; verify producer actually delivered all requested bytes
     feeder = r.get("feeder") or {}
-    if feeder.get("broken_pipe_count", 0) != 0: return False
-    if requested_total is not None and feeder.get("total_bytes", requested_total) != requested_total: return False
+    if not isinstance(feeder, dict): return False
+    if "broken_pipe_count" not in feeder or feeder["broken_pipe_count"] != 0: return False   # no inference from missing counters
+    if requested_total is not None and feeder.get("total_bytes") != requested_total: return False   # no substitution for absent producer measurements
+    # require reported feeder chunk size == requested cell value; reject missing/mismatched
+    if requested_chunk_size is not None:
+        if "continuous_chunk_size" not in feeder or feeder["continuous_chunk_size"] != requested_chunk_size: return False
     if res.get("numa_mbind_calls", 0) != 0: return False
     if res.get("numa_set_mempolicy_calls", 0) < 1: return False
     if res.get("slots_quarantined", 0) != 0: return False
@@ -218,7 +222,7 @@ def new_run_valid(r, requested_total=None):
         if res.get(k, 0) != 0: return False
     return True
 
-def baseline_run_valid(r, total_consumed=None, requested_total=None):
+def baseline_run_valid(r, total_consumed=None, requested_total=None, requested_chunk_size=None):
     res = r.get("result")
     if not isinstance(res, dict): return False
     if r.get("returncode") != 0 or res.get("rc", 1) != 0 or res.get("failed", True) not in (False, 0): return False
@@ -230,8 +234,14 @@ def baseline_run_valid(r, total_consumed=None, requested_total=None):
     if res.get("slots_quarantined", 0) != 0: return False
     # reject any producer broken pipe
     feeder = r.get("feeder") or {}
-    if feeder.get("broken_pipe_count", 0) != 0: return False
-    if requested_total is not None and feeder.get("total_bytes", requested_total) != requested_total: return False
+    if not isinstance(feeder, dict): return False
+    if "broken_pipe_count" not in feeder or feeder["broken_pipe_count"] != 0: return False   # no inference from missing counters
+    if requested_total is not None and feeder.get("total_bytes") != requested_total: return False   # no substitution
+    # require reported feeder chunk size == requested cell value; reject missing/mismatched
+    if requested_chunk_size is not None:
+        reported = r.get("continuous_chunk_size")
+        if reported is None: reported = feeder.get("continuous_chunk_size")   # accept either location; require present
+        if reported != requested_chunk_size: return False
     # independent known-answer checksum (do not rely solely on baseline's own table); requested length
     kn_total = requested_total if requested_total is not None else total_consumed
     if res.get("integrity_mode") == "full" and kn_total > 0:
@@ -369,12 +379,12 @@ def main():
         try:
             if kind == "distributed":
                 jp = os.path.join(tmp, "run_%d.json" % idx); r = run_new_once(args.bin, fam, cfg, total, chunks, jp, args.timeout)
-                ok = new_run_valid(r, requested_total=total); raw = r
+                ok = new_run_valid(r, requested_total=total, requested_chunk_size=cell["continuous_chunk_size"]); raw = r
             else:
                 # baseline through EXISTING prefault_bench.py UNCHANGED, one cell, reps=1
                 bcfg = {"nodes": cell["nodes"], "integrity": cell["integrity"], "continuous_chunk_size": cell["continuous_chunk_size"], "burst_size": args.burst_size, "gap": args.gap, "seed": args.seed}
                 b = run_baseline_cell(args.baseline_driver, args.baseline_bin, fam, q, bcfg, total, cell["schedule"], args.out, 1, args.timeout)
-                runs = b["runs"]; ok = bool(runs) and all(baseline_run_valid(r, requested_total=total) for r in runs) and b["returncode"] in (0,1)
+                runs = b["runs"]; ok = bool(runs) and all(baseline_run_valid(r, requested_total=total, requested_chunk_size=bcfg["continuous_chunk_size"]) for r in runs) and b["returncode"] in (0,1)
                 raw = {"returncode": b["returncode"], "results": [r.get("result") for r in runs], "raw_dir": b["raw_dir"], "cmd_str": b["cmd_str"], "feeder": [r.get("feeder") for r in runs]}
         except subprocess.TimeoutExpired:
             ok = False; raw = {"timeout": True}
