@@ -162,7 +162,7 @@ def run_baseline_cell(driver, base_bin, mode, q, cfg, total, schedule, outdir, r
         try: camp = json.load(open(cpath))
         except Exception: camp = None
     # preserve raw artifacts
-    raw_out = os.path.join(outdir, "baseline_raw_%s_%s" % (mode, _qname(q)))
+    raw_out = os.path.join(outdir, "baseline_raw_%s" % os.path.basename(tmp))   # unique per invocation; no overwrite across repetitions
     os.makedirs(raw_out, exist_ok=True)
     if os.path.isdir(tmp):
         for fn in os.listdir(tmp):
@@ -239,9 +239,10 @@ def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, g
     # per-write intended-gap sequence must match expected (not just lengths)
     exp_gaps_ns = [int(g * 1e9) for (_b, g) in exp] if exp is not None else None   # match feeder int(gap*1e9); no rounding
     actual_gaps_ns = [_chunk_gap_ns(c) for c in per_chunk]
-    if any(g is not None for g in actual_gaps_ns):
-        if not all(g is not None for g in actual_gaps_ns): return (False, "partial per-write gap evidence")
-        if exp_gaps_ns is not None and actual_gaps_ns != exp_gaps_ns: return (False, "intended gap sequence != expected schedule")
+    # COMPLETE per-write gap evidence required; no all-absent fallback; reject partial + malformed
+    if len(actual_gaps_ns) != num_chunks or not all(g is not None for g in actual_gaps_ns):
+        return (False, "missing or malformed per-write intended_gap_ns")
+    if exp_gaps_ns is not None and actual_gaps_ns != exp_gaps_ns: return (False, "intended gap sequence != expected schedule")
     if exp_lens is not None:
         if len(exp_lens) != num_chunks: return (False, "num_chunks != expected schedule length %d" % len(exp_lens))
     # actual per-write lengths
@@ -301,7 +302,12 @@ def new_run_valid(r, requested_total=None, requested_chunk_size=None, schedule=N
     if _sched != "continuous":
         if feeder.get("burst_size") is None or feeder.get("gap") is None or feeder.get("rng_seed") is None: return False
         if _burst is None or _gap is None or _seed is None: return False
-    _aw_ok, _ = actual_write_validation(feeder, _sched, _tot, _csize, burst_size=_burst or 262144, gap=_gap or 0.0, rng_seed=_seed or 0)
+    _burst_eff = _burst if _burst is not None else 262144; _gap_eff = _gap if _gap is not None else 0.0; _seed_eff = _seed if _seed is not None else 0
+    # explicitly compare recorded burst_size + rng_seed + gap against parameters passed in
+    if feeder.get("burst_size") is not None and _burst is not None and feeder["burst_size"] != _burst: return False
+    if feeder.get("rng_seed") is not None and _seed is not None and feeder["rng_seed"] != _seed: return False
+    if feeder.get("gap") is not None and _gap is not None and feeder["gap"] != _gap: return False
+    _aw_ok, _ = actual_write_validation(feeder, _sched, _tot, _csize, burst_size=_burst_eff, gap=_gap_eff, rng_seed=_seed_eff)
     if not _aw_ok: return False
     if res.get("numa_mbind_calls", 0) != 0: return False
     if res.get("numa_set_mempolicy_calls", 0) < 1: return False

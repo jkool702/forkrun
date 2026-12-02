@@ -20,7 +20,7 @@ def synth_feeder(total, csize, broken=0, omit=()):
     csize = max(1, csize); n = max(1, (total + csize - 1) // csize); per = []
     off = 0
     for i in range(n):
-        b = min(csize, total - off); per.append({"write_len": b, "broken_pipe": False}); off += b
+        b = min(csize, total - off); per.append({"write_len": b, "broken_pipe": False, "intended_gap_ns": 0}); off += b
     f = {"total_bytes": total, "num_chunks": n, "broken_pipe_count": broken,
          "continuous_chunk_size": csize, "intended_sleep_ns": 0, "actual_sleep_ns": 0, "chunk_generation_ns": 0,
          "write_flush_elapsed_ns": 0, "total_feeder_ns": 0, "schedule": "continuous", "burst_size": None, "gap": None, "rng_seed": None, "per_chunk": per}
@@ -132,7 +132,7 @@ if __name__ == "__main__": unittest.main()
 
 class TestActualWriteValidation(unittest.TestCase):
     TOTAL = 4 * 1024 * 1024
-    def _per(self, lens): return [{"write_len": n, "broken_pipe": False} for n in lens]
+    def _per(self, lens): return [{"write_len": n, "broken_pipe": False, "intended_gap_ns": 0} for n in lens]
 
     def test_requested_4m_but_actual_sixteen_256k_invalid(self):
         f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": 4 * 1024 * 1024,
@@ -178,7 +178,7 @@ class TestActualWriteValidation(unittest.TestCase):
 
     def test_baseline_without_per_write_lengths_uses_unambiguous_structure(self):
         # protected baseline does not record individual write lengths; derive only when unambiguous
-        f = {"total_bytes": self.TOTAL, "num_chunks": 1, "broken_pipe_count": 0, "continuous_chunk_size": self.TOTAL, "per_chunk": [{"broken_pipe": False}]}
+        f = {"total_bytes": self.TOTAL, "num_chunks": 1, "broken_pipe_count": 0, "continuous_chunk_size": self.TOTAL, "per_chunk": [{"broken_pipe": False, "intended_gap_ns": 0}]}
         ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, self.TOTAL, baseline_unobserved_writes=True); self.assertTrue(ok)
 
     def test_non_continuous_schedule_uses_actual_sequence(self):
@@ -207,7 +207,7 @@ def _mk_sched_feeder(schedule, total, csize, burst, gap, seed, corrupt=None, omi
     import random as _r
     chunks = B.schedule_chunks(total, schedule, burst, gap, _r.Random(seed), csize); lens = [b for b, _ in chunks]
     if corrupt is not None: lens = list(lens); lens[corrupt[0]] = corrupt[1]
-    per = [{"write_len": b, "broken_pipe": False} for b in lens]
+    per = [{"write_len": lens[i], "broken_pipe": False, "intended_gap_ns": int(chunks[i][1] * 1e9)} for i in range(len(chunks))]
     if partial and len(per) > 1: per[1] = {k: v for k, v in per[1].items() if k != "write_len"}   # partial evidence
     f = {"total_bytes": total, "num_chunks": len(lens), "broken_pipe_count": 0, "continuous_chunk_size": csize,
          "schedule": schedule, "burst_size": burst, "gap": gap, "rng_seed": seed, "per_chunk": per}
@@ -251,12 +251,12 @@ class TestScheduleSensitivityValidation(unittest.TestCase):
         f, _ = _mk_sched_feeder("burst-gap", self.TOTAL, self.C, self.C, 0.001, 1234, omit=("gap",)); self.assertFalse(self._nv(f, "burst-gap", burst=self.C, gap=0.001, seed=1234))
 
     def test_baseline_continuous_structural_fallback_valid(self):
-        per = [{"broken_pipe": False} for _ in range(16)]; f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "continuous", "per_chunk": per}
+        per = [{"broken_pipe": False, "intended_gap_ns": 0} for _ in range(16)]; f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "continuous", "per_chunk": per}
         ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertTrue(ok)
 
     def test_baseline_noncontinuous_structural_or_skip(self):
         # protected baseline no per-write lengths; structural derivation for burst-gap via num_chunks + schedule; not accepted merely because configured matches
-        per = [{"broken_pipe": False}]; f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "burst-gap", "burst_size": self.C, "gap": 0.0, "rng_seed": 1234, "per_chunk": per * 16}
+        per = [{"broken_pipe": False, "intended_gap_ns": int(0.0 * 1e9)}]; f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "burst-gap", "burst_size": self.C, "gap": 0.0, "rng_seed": 1234, "per_chunk": per * 16}
         ok, _ = B.actual_write_validation(f, "burst-gap", self.TOTAL, self.C, burst_size=self.C, gap=0.0, rng_seed=1234, baseline_unobserved_writes=True)
         self.assertTrue(ok)   # structural; num_chunks==expected; no per-write claim
 
@@ -337,5 +337,46 @@ class TestGapValidationAndPairing(unittest.TestCase):
         f2, _ = _mk_sched_feeder("continuous", self.TOTAL, self.C, 262144, 0.0, 1234); f2["per_chunk"][0]["write_len"] = True; ok, _ = B.actual_write_validation(f2, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertFalse(ok)  # bool rejected
         f3, _ = _mk_sched_feeder("continuous", self.TOTAL, self.C, 262144, 0.0, 1234); f3["per_chunk"][0]["write_len"] = 262144.0; ok, _ = B.actual_write_validation(f3, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertFalse(ok)  # float rejected
         # genuinely absent (all) -> baseline structural fallback allowed
-        per = [{"broken_pipe": False} for _ in range(16)]; f4 = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "continuous", "per_chunk": per}
+        per = [{"broken_pipe": False, "intended_gap_ns": 0} for _ in range(16)]; f4 = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": self.C, "schedule": "continuous", "per_chunk": per}
         ok, _ = B.actual_write_validation(f4, "continuous", self.TOTAL, self.C, baseline_unobserved_writes=True); self.assertTrue(ok)
+
+
+class TestPhase1GapAndRawArtifacts(unittest.TestCase):
+    TOTAL = 4 * 1024 * 1024; C = 262144
+    def _sched(self, schedule, **kw):
+        f, _ = _mk_sched_feeder(schedule, self.TOTAL, self.C, kw.pop("burst", self.C), kw.pop("gap", 0.001), kw.pop("seed", 1234), **kw); return f
+    def _nv(self, f, schedule, burst, gap, seed):
+        return B.new_run_valid({"returncode": 0, "result": _sched_result(self.TOTAL), "feeder": f}, requested_total=self.TOTAL, requested_chunk_size=self.C, schedule=schedule, burst_size=burst, gap=gap, rng_seed=seed)
+
+    def test_all_gap_fields_absent_fails(self):
+        f = self._sched("continuous"); 
+        for c in f["per_chunk"]: c.pop("intended_gap_ns", None)
+        self.assertFalse(self._nv(f, "continuous", self.C, 0.0, 1234))
+
+    def test_partial_gap_evidence_fails(self):
+        f = self._sched("continuous"); f["per_chunk"][0].pop("intended_gap_ns"); self.assertFalse(self._nv(f, "continuous", self.C, 0.0, 1234))
+
+    def test_malformed_gap_value_fails(self):
+        f = self._sched("continuous"); f["per_chunk"][0]["intended_gap_ns"] = -1; self.assertFalse(self._nv(f, "continuous", self.C, 0.0, 1234))
+        f = self._sched("continuous"); f["per_chunk"][0]["intended_gap_ns"] = "x"; self.assertFalse(self._nv(f, "continuous", self.C, 0.0, 1234))
+        f = self._sched("continuous"); f["per_chunk"][0]["intended_gap_ns"] = True; self.assertFalse(self._nv(f, "continuous", self.C, 0.0, 1234))
+
+    def test_explicit_burst_mismatch_fails(self):
+        f = self._sched("burst-gap", burst=self.C, gap=0.001); self.assertFalse(self._nv(f, "burst-gap", self.C * 2, 0.001, 1234))
+
+    def test_explicit_seed_mismatch_fails(self):
+        f = self._sched("bursty-variable", burst=self.C, gap=0.001, seed=1234); self.assertFalse(self._nv(f, "bursty-variable", self.C, 0.001, 999))
+
+    def test_baseline_raw_artifacts_unique_per_invocation(self):
+        import subprocess, os
+        base_pkg = os.path.dirname(PKG); subprocess.run(["make", "-C", base_pkg], capture_output=True)
+        out = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        cfg = {"nodes": "0", "integrity": "diagnostic", "continuous_chunk_size": self.C, "burst_size": self.C, "gap": 0.0, "seed": 1234}
+        b1 = B.run_baseline_cell(os.path.join(base_pkg, "benchmarks", "prefault_bench.py"), os.path.join(base_pkg, "prefault_pipeline"), "lazy", self.C, cfg, self.TOTAL, "continuous", out, 1, 120)
+        b2 = B.run_baseline_cell(os.path.join(base_pkg, "benchmarks", "prefault_bench.py"), os.path.join(base_pkg, "prefault_pipeline"), "lazy", self.C, cfg, self.TOTAL, "continuous", out, 1, 120)
+        self.assertNotEqual(b1["raw_dir"], b2["raw_dir"]); self.assertTrue(os.path.isdir(b1["raw_dir"]) and os.path.isdir(b2["raw_dir"]))
+        for art in ("campaign.json",):
+            self.assertTrue(os.path.exists(os.path.join(b1["raw_dir"], art))); self.assertTrue(os.path.exists(os.path.join(b2["raw_dir"], art)))
+        # feeder + per-run artifacts distinct + both preserved
+        f1 = [x for x in os.listdir(b1["raw_dir"]) if x.endswith(".feeder.json")]; f2 = [x for x in os.listdir(b2["raw_dir"]) if x.endswith(".feeder.json")]
+        self.assertTrue(f1 and f2); self.assertNotEqual(os.path.join(b1["raw_dir"], f1[0]), os.path.join(b2["raw_dir"], f2[0]))
