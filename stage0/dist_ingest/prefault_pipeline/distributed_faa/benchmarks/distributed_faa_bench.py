@@ -85,8 +85,8 @@ def feed_stdin(proc, total, chunks, continuous_chunk_size=None):
             proc.stdin.write(chunk); proc.stdin.flush(); wc = time.monotonic_ns(); write_ns += (wc - ws)
         except BrokenPipeError:
             wc = time.monotonic_ns(); write_ns += (wc - ws); broken += 1
-            per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": True}); break
-        per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": False})
+            per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": True, "write_len": b}); break
+        per_chunk.append({"write_start_ns": ws, "write_completion_ns": wc, "intended_gap_ns": int(gap * 1e9), "gen_ns": g1 - g0, "write_flush_ns": wc - ws, "broken_pipe": False, "write_len": b})
     try: proc.stdin.close()
     except BrokenPipeError: broken += 1
     total_ns = time.monotonic_ns() - t0
@@ -181,6 +181,65 @@ def _qname(q):
     return str(q)
 
 # ---------------- validity ----------------
+
+def _schedule_expected_chunks(total, schedule, burst_size, gap_s, rng, csize):
+    return schedule_chunks(total, schedule, burst_size, gap_s, rng, csize)
+
+def _chunk_write_len(c):
+    for k in ("write_len", "write_length", "len", "bytes", "n", "chunk_bytes", "write_bytes"):
+        if isinstance(c, dict) and k in c and isinstance(c[k], int): return c[k]
+    return None
+
+def _ceil_div(a, b): return (a + b - 1) // b if b > 0 else None
+
+def actual_write_validation(feeder, schedule, total, csize, burst_size=262144, gap=0.0, rng_seed=0):
+    """Validate ACTUAL producer writes, not just requested/configured size.
+    Returns (ok, detail). Continuous: num_chunks==ceil(S/C); every non-final
+    write==C; final==S%C or C; sum==S; total_bytes==S; broken==0; per_chunk
+    count==num_chunks. Non-continuous: validate against schedule's actual
+    expected write sequence. Requires per-write evidence OR an unambiguous
+    structure; incomplete evidence -> not ok."""
+    if not isinstance(feeder, dict): return (False, "no feeder record")
+    if feeder.get("broken_pipe_count") != 0 or "broken_pipe_count" not in feeder: return (False, "broken_pipe or missing broken_pipe_count")
+    if feeder.get("total_bytes") != total: return (False, "total_bytes != requested total")
+    num_chunks = feeder.get("num_chunks")
+    per_chunk = feeder.get("per_chunk", [])
+    if num_chunks is None: return (False, "missing num_chunks")
+    if len(per_chunk) != num_chunks: return (False, "len(per_chunk)!=num_chunks")
+    # per-chunk broken flags
+    for c in per_chunk:
+        if isinstance(c, dict) and c.get("broken_pipe"): return (False, "per-chunk broken_pipe")
+    # expected write sequence from schedule (authoritative structure)
+    try:
+        import random as _r
+        exp = schedule_chunks(total, schedule, burst_size, gap, _r.Random(rng_seed), csize)
+    except Exception:
+        exp = None
+    exp_lens = [b for (b, _g) in exp] if exp is not None else None
+    if exp_lens is not None:
+        if len(exp_lens) != num_chunks: return (False, "num_chunks != expected schedule length %d" % len(exp_lens))
+    # actual per-write lengths
+    actual = [_chunk_write_len(c) for c in per_chunk]
+    if all(a is not None for a in actual):
+        if sum(actual) != total: return (False, "sum(actual writes) != total")
+        if exp_lens is not None and actual != exp_lens: return (False, "actual write lengths != expected schedule")
+        if schedule == "continuous" and csize:
+            n = len(actual)
+            for i, a in enumerate(actual):
+                want = csize if i < n - 1 else (total - csize * (n - 1))
+                if a != want: return (False, "write %d len %d != %d" % (i, a, want))
+            if num_chunks != _ceil_div(total, csize): return (False, "num_chunks != ceil(S/C)")
+    else:
+        # per-write lengths NOT in baseline raw; derive only if unambiguous (continuous + no broken + counts + schedule)
+        if schedule != "continuous": return (False, "non-continuous schedule requires per-write evidence")
+        if not csize: return (False, "missing continuous chunk size")
+        if num_chunks != _ceil_div(total, csize): return (False, "num_chunks != ceil(S/C)")
+        if len(per_chunk) != num_chunks: return (False, "per_chunk count != num_chunks")
+        # reconstruct expected lengths; total already checked; structure unambiguous for continuous schedule
+        reconstructed = exp_lens if exp_lens is not None else [csize] * (num_chunks - 1) + [total - csize * (num_chunks - 1)]
+        if reconstructed and sum(reconstructed) != total: return (False, "reconstructed writes != total")
+    return (True, "actual writes validated")
+
 def new_run_valid(r, requested_total=None, requested_chunk_size=None):
     res = r.get("result")
     if not isinstance(res, dict): return False
@@ -197,6 +256,10 @@ def new_run_valid(r, requested_total=None, requested_chunk_size=None):
     # require reported feeder chunk size == requested cell value; reject missing/mismatched
     if requested_chunk_size is not None:
         if "continuous_chunk_size" not in feeder or feeder["continuous_chunk_size"] != requested_chunk_size: return False
+    # VALIDATE ACTUAL PRODUCER WRITES
+    _sched = r.get("schedule", "continuous"); _tot = requested_total if requested_total is not None else tr
+    _aw_ok, _ = actual_write_validation(feeder, _sched, _tot, requested_chunk_size); 
+    if not _aw_ok: return False
     if res.get("numa_mbind_calls", 0) != 0: return False
     if res.get("numa_set_mempolicy_calls", 0) < 1: return False
     if res.get("slots_quarantined", 0) != 0: return False
@@ -242,6 +305,11 @@ def baseline_run_valid(r, total_consumed=None, requested_total=None, requested_c
         reported = r.get("continuous_chunk_size")
         if reported is None: reported = feeder.get("continuous_chunk_size")   # accept either location; require present
         if reported != requested_chunk_size: return False
+    # VALIDATE ACTUAL PRODUCER WRITES, not just requested/configured size
+    sched = r.get("schedule", "continuous")
+    _aw_ok, _aw_detail = actual_write_validation(feeder, sched, requested_total if requested_total is not None else total_consumed,
+                                                 requested_chunk_size, rng_seed=0)
+    if not _aw_ok: return False
     # independent known-answer checksum (do not rely solely on baseline's own table); requested length
     kn_total = requested_total if requested_total is not None else total_consumed
     if res.get("integrity_mode") == "full" and kn_total > 0:

@@ -17,9 +17,13 @@ def build_baseline():
     return BASE_BIN
 
 def synth_feeder(total, csize, broken=0, omit=()):
-    f = {"total_bytes": total, "num_chunks": max(1, total // max(1, csize)), "broken_pipe_count": broken,
+    csize = max(1, csize); n = max(1, (total + csize - 1) // csize); per = []
+    off = 0
+    for i in range(n):
+        b = min(csize, total - off); per.append({"write_len": b, "broken_pipe": False}); off += b
+    f = {"total_bytes": total, "num_chunks": n, "broken_pipe_count": broken,
          "continuous_chunk_size": csize, "intended_sleep_ns": 0, "actual_sleep_ns": 0, "chunk_generation_ns": 0,
-         "write_flush_elapsed_ns": 0, "total_feeder_ns": 0, "per_chunk": []}
+         "write_flush_elapsed_ns": 0, "total_feeder_ns": 0, "per_chunk": per}
     for k in omit: f.pop(k, None)
     return f
 
@@ -124,3 +128,76 @@ class TestBaselineDriverPropagation(unittest.TestCase):
         self.assertIn(str(csize), b["cmd_str"])
 
 if __name__ == "__main__": unittest.main()
+
+
+class TestActualWriteValidation(unittest.TestCase):
+    TOTAL = 4 * 1024 * 1024
+    def _per(self, lens): return [{"write_len": n, "broken_pipe": False} for n in lens]
+
+    def test_requested_4m_but_actual_sixteen_256k_invalid(self):
+        f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": 4 * 1024 * 1024,
+             "per_chunk": self._per([262144] * 16)}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, 4 * 1024 * 1024)
+        self.assertFalse(ok)
+        # and full baseline_run_valid invalid
+        r = {"returncode": 0, "continuous_chunk_size": 4 * 1024 * 1024, "schedule": "continuous", "feeder": f, "result": synth_result(self.TOTAL)}
+        self.assertFalse(B.baseline_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=4 * 1024 * 1024))
+
+    def test_requested_256k_but_actual_one_4m_invalid(self):
+        f = {"total_bytes": self.TOTAL, "num_chunks": 1, "broken_pipe_count": 0, "continuous_chunk_size": 262144,
+             "per_chunk": self._per([self.TOTAL])}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, 262144)
+        self.assertFalse(ok)
+        r = {"returncode": 0, "continuous_chunk_size": 262144, "schedule": "continuous", "feeder": f, "result": synth_result(self.TOTAL)}
+        self.assertFalse(B.baseline_run_valid(r, requested_total=self.TOTAL, requested_chunk_size=262144))
+
+    def test_correct_256k_passes(self):
+        f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": 262144, "per_chunk": self._per([262144] * 16)}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, 262144); self.assertTrue(ok)
+
+    def test_correct_4m_passes(self):
+        f = {"total_bytes": self.TOTAL, "num_chunks": 1, "broken_pipe_count": 0, "continuous_chunk_size": self.TOTAL, "per_chunk": self._per([self.TOTAL])}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, self.TOTAL); self.assertTrue(ok)
+
+    def test_final_partial_write(self):
+        total = 4 * 1024 * 1024 + 100; C = 262144; n = (total + C - 1) // C; lens = [C] * (n - 1) + [total - C * (n - 1)]
+        f = {"total_bytes": total, "num_chunks": n, "broken_pipe_count": 0, "continuous_chunk_size": C, "per_chunk": self._per(lens)}
+        ok, _ = B.actual_write_validation(f, "continuous", total, C); self.assertTrue(ok)
+
+    def test_missing_per_write_evidence_fails(self):
+        f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": 262144, "per_chunk": []}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, 262144); self.assertFalse(ok)
+
+    def test_incomplete_per_write_evidence_fails(self):
+        f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": 262144, "per_chunk": self._per([262144] * 15)}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, 262144); self.assertFalse(ok)
+
+    def test_inconsistent_per_write_lengths_fail(self):
+        lens = [262144] * 15 + [999]; f = {"total_bytes": self.TOTAL, "num_chunks": 16, "broken_pipe_count": 0, "continuous_chunk_size": 262144, "per_chunk": self._per(lens)}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, 262144); self.assertFalse(ok)
+
+    def test_baseline_without_per_write_lengths_uses_unambiguous_structure(self):
+        # protected baseline does not record individual write lengths; derive only when unambiguous
+        f = {"total_bytes": self.TOTAL, "num_chunks": 1, "broken_pipe_count": 0, "continuous_chunk_size": self.TOTAL, "per_chunk": [{"broken_pipe": False}]}
+        ok, _ = B.actual_write_validation(f, "continuous", self.TOTAL, self.TOTAL); self.assertTrue(ok)
+
+    def test_non_continuous_schedule_uses_actual_sequence(self):
+        # burst-gap: validate against schedule's actual expected write sequence
+        f = {"total_bytes": self.TOTAL, "num_chunks": None, "broken_pipe_count": 0}
+        chunks = B.schedule_chunks(self.TOTAL, "burst-gap", 262144, 0.0, __import__("random").Random(1), 262144)
+        n = len(chunks); lens = [b for b, _ in chunks]
+        f["num_chunks"] = n; f["per_chunk"] = self._per(lens)
+        ok, _ = B.actual_write_validation(f, "burst-gap", self.TOTAL, 262144, burst_size=262144); self.assertTrue(ok)
+
+
+class TestCampaignValidationPath(unittest.TestCase):
+    """at least one test exercises complete campaign validation path"""
+    def test_local_smoke_campaign_all_valid(self):
+        import subprocess, tempfile, os
+        out = tempfile.mkdtemp(); self.addCleanup(shutil.rmtree, out, ignore_errors=True)
+        binp = os.path.join(PKG, "distributed_faa")
+        subprocess.run(["make", "-C", PKG], capture_output=True)
+        rc = subprocess.run([sys.executable, os.path.join(BENCH, "distributed_faa_bench.py"), "--bin", binp, "--out", out,
+                             "--profile", "local-smoke", "--nodes", "0,1", "--input-size", "131072"], capture_output=True, text=True, timeout=300).returncode
+        self.assertEqual(rc, 0)
+        mani = json.load(open(os.path.join(out, "matrix_manifest.json"))); self.assertTrue(mani["summary"]["all_valid"]); self.assertEqual(mani["summary"]["valid"], mani["summary"]["expected"])
