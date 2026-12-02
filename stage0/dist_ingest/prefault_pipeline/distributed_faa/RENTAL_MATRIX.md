@@ -67,8 +67,11 @@ group**; **do NOT use `timeout --foreground`**. Appropriate configurable limit
 (NOT dangerously short). NOT relying on `communicate(timeout=...)` alone.
 ```bash
 timeout --signal=TERM --kill-after=10s 2h \
-  python3 .../distributed_faa_bench.py --profile rental-core --out "$OUT" \
+  python3 .../distributed_faa_bench.py --profile rental-core --execute --out "$OUT" \
   --nodes "$NODES" --seed 1234 --timeout 600 ...
+# NOTE: rental-core is NOT launched by default; --execute is the explicit opt-in.
+# Without --execute (or with --dry-run/--manifest-only) it prints the full matrix
+# + count and exits 0 WITHOUT running. This work order does NOT run a physical rental.
 ```
 ### Watchdog test (must exercise actual SIGKILL escalation)
 A child that **ignores SIGTERM and blocks on stdin**: `timeout` sends TERM,
