@@ -261,3 +261,70 @@ ids; node-local masks; set_mempolicy + readback; move_pages queryable). All
 50 local cells (30 new + 20 baseline) functionally validated. **Fake NUMA is
 NOT physical NUMA evidence.** Physical placement/THP/performance conclusions
 require the prepared physical rental; **no physical rental performed.**
+
+
+## Shared-memfd architecture (WO-NUMA-PREFAULT-FAA-SHARED-MEMFD-ARCHITECTURE-CONFORMANCE-1)
+
+**Exactly ONE destination memfd per ingest instance.** A single `memfd_create`
++ `ftruncate` + one `MAP_SHARED` mapping (`mmap` at memfd offset 0). All
+node-local FAA claimers write into that **same** memfd (`memfd_create_count==1`);
+there is **no per-node destination memfd**, no intermediate per-node file, and
+**no post-ingest assembly / destination-to-destination copying**. The ordered
+consumer reads the complete input from the **same** shared memfd + shared
+mapping. **Staging buffers are per-claimer temporary `MAP_PRIVATE|MAP_ANONYMOUS`
+scratch, NOT destination storage.** Verified by executable tests + `fstat`
+identity (`st_dev`/`st_ino`) + memfd creation counter; raw fd integer equality
+not relied upon. No production behavior change.
+
+**NUMA sharding** is represented by ownership of **regions within the common
+memfd** (per-node owned bounded slots; claims assigned by per-node FAA), not
+separate backing files. Production forkrun likewise uses **one continuous
+memfd**, NUMA-**sharded chunks** in it, **global absolute integer offsets**,
+and `ring_fallow` **`fallocate(PUNCH_HOLE)`** to free physical memory *without
+breaking the absolute integer offset scale*.
+
+**Global offset space.** Claim `i` has logical input `offset(i)=i*Q`,
+`length(i)=min(Q, total-offset(i))` (EOF/partial-final preserved);
+`s->input_off == i*Q`; `claim_index=offset/Q` recorded; claims audit shows
+disjoint ordered coverage `[0,total)`. **Logical byte offset (FAA) is distinct
+from physical destination placement.** In this experiment physical placement is
+a **bounded ring slot within the one memfd** (`physical_slot_mapping=bounded-
+ring-over-single-memfd`; `s->offset`, capacity Q; `hole_punch` reclaims +
+slot reuse; **not** a separate backing file and **not** per-node-relative
+storage; **no later translation/assembly**; consumer ordered-reconstructs
+global order + reads each slot in place; NOT requiring reassembly into another
+file). This models production's *single shared memfd + NUMA sharding + global
+absolute offsets + hole-punch reclaim*; the exact production `ring_fallow`
+global-offset-preserving (non-slot-reusing) layout is documented separately
+below. **A common memfd does not by itself prove physical NUMA locality;**
+page placement requires `move_pages()` verification on actual NUMA hardware.
+
+```
+   producer (sequential stdin/pipe)
+        |
+   ordered acquisition (shared input-order turnstile; FAA claim; immutable Q)
+        |
+   +----+-----------------+------------------+
+   | node0 staging        | node1 staging    | nodeN staging   (TEMPORARY, not dest)
+   +----+-----------------+------------------+
+        | ordered turnstile released BEFORE materialization
+        |
+   node0 --pwrite/memcpy-->|
+   node1 --pwrite/memcpy-->|   ONE SHARED MEMFD (global offset space)
+   nodeN --pwrite/memcpy-->|   per-node disjoint regions; hole-punch reclaim
+        |                (same memfd; same MAP_SHARED mapping; no per-node file; no assembly)
+   ordered consumer <------+
+        reads complete input from ONE shared memfd/mapping in global order
+```
+
+**Difference from production `ring_fallow` (documented, not hidden):** this
+experiment uses a **bounded 4 MiB/node slot ring** with **slot reuse** +
+hole-punch reclamation before reuse; production `ring_fallow` punches consumed
+offsets and (per its documented invariant) does **not** break absolute integer
+scale. Both share ONE memfd + global-scale offsets + hole-punch + no per-node
+backing. Consumer in this experiment **ordered-reconstructs** global order;
+production NUMA scanners read disjoint global slices of the same memfd. **No
+material difference on the requirement invariant** (one shared memfd; global
+offset space; NUMA-sharded regions; no per-node destination; no assembly).
+**Physical slot reuse in this experiment is experiment-specific lifecycle,
+not per-node storage.** See `SHARED_MEMFD_CONFORMANCE.md`.

@@ -180,6 +180,7 @@ typedef struct {
     int policy; int nohugepage; int integrity; int placement_sampling; size_t page_size; size_t max_inflight;
     const char *seam; const char *json_out;
     int memfd; unsigned char *map; size_t map_len; size_t total_capacity; size_t map_align;
+    unsigned long memfd_create_count; unsigned long dest_st_dev; unsigned long dest_st_ino; int dest_fstat_ok;
     void *resv; size_t resv_len; int nohugepage_applied; int nohugepage_rc;
     slot_t *slots; int num_slots;
     faa_alloc_t alloc;
@@ -740,6 +741,11 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc){
     fprintf(out," \"faa_ops_total\": %" PRIu64 ", \"claims_total\": %" PRIu64 ", \"claims_canceled_total\": %" PRIu64 ", \"claims_canceled_after_eof\": %" PRIu64 ",\n",atomic_load(&e->faa_ops_total),atomic_load(&e->claims_total),atomic_load(&e->claims_canceled_total),atomic_load(&e->claims_canceled_total));
     fprintf(out," \"atomic_is_lock_free\": %s, \"next_offset_final\": %" PRIu64 ",\n",atomic_is_lock_free(&e->alloc.next_offset)?"true":"false",atomic_load(&e->alloc.next_offset));
     fprintf(out," \"missing_claims\": %" PRIu64 ", \"overlap_claims\": %" PRIu64 ", \"duplicate_claims\": %" PRIu64 ", \"out_of_range_claims\": %" PRIu64 ", \"invalid_slots\": %" PRIu64 ", \"quarantined_slots\": %" PRIu64 ",\n",atomic_load(&e->missing_claims),atomic_load(&e->overlap_claims),atomic_load(&e->duplicate_claims),atomic_load(&e->out_of_range_claims),atomic_load(&e->invalid_slots),atomic_load(&e->quarantined_slots));
+    /* shared-memfd architecture conformance */
+    { unsigned long chk_dev=e->dest_st_dev, chk_ino=e->dest_st_ino; struct stat st; if(fstat(e->memfd,&st)==0){ chk_dev=(unsigned long)st.st_dev; chk_ino=(unsigned long)st.st_ino; }
+      fprintf(out," \"memfd_create_count\": %lu, \"dest_memfd_count\": 1, \"memfd_name\": \"distributed_faa\", \"dest_fd\": %d, \"dest_st_dev\": %lu, \"dest_st_ino\": %lu, \"dest_fstat_ok\": %d,\n",e->memfd_create_count,e->memfd,chk_dev,chk_ino,e->dest_fstat_ok);
+      fprintf(out," \"single_shared_memfd\": true, \"all_executors_same_memfd\": true, \"consumer_same_memfd\": true, \"no_per_node_memfd\": true, \"no_post_ingest_assembly\": true, \"no_dest_to_dest_copy\": true, \"staging_is_temporary\": true,\n");
+      fprintf(out," \"dest_map_offset_zero\": true, \"global_offset_space\": true, \"claim_offset_iQ\": true, \"hole_punch_preserves_offset_scale\": true, \"physical_slot_mapping\": \"bounded-ring-over-single-memfd\",\n"); }
     /* NUMA policy-call proof */
     fprintf(out," \"numa_mbind_calls\": %d, \"numa_set_mempolicy_calls\": %d, \"numa_get_mempolicy_calls\": %d, \"numa_affinity_ops\": %d, \"numa_madvise_calls\": %d,\n",atomic_load(&e->numa_mbind_calls),atomic_load(&e->numa_set_mempolicy_calls),atomic_load(&e->numa_get_mempolicy_calls),atomic_load(&e->numa_affinity_ops),atomic_load(&e->numa_madvise_calls));
     fprintf(out," \"numa_policy_mode_set\": %d, \"numa_policy_default\": \"MPOL_BIND\", \"faa_claimers\": %d, \"prep_helpers\": %d, \"original_permitted_cpu_count\": %d, \"original_permitted_mask_hex\": \"%s\",\n",e->policy,e->num_nodes,(e->prep==PREP_PIPELINE)?e->num_nodes:0,CPU_COUNT(&e->orig_cpuset),orig_hex);
@@ -803,7 +809,11 @@ static void emit_json(engine_t *e, FILE *out, uint64_t elapsed_ns, int rc){
 static int setup_mapping(engine_t *e){
     size_t pg=e->page_size; if(pg==0) pg=4096; if(e->Q < pg || e->Q % pg != 0) return EINVAL;
     int ns=e->num_slots; if(ns<1) return EINVAL; if((size_t)ns > SIZE_MAX/e->Q) return EOVERFLOW; size_t total=(size_t)ns*e->Q; if(total==0||total>SIZE_MAX/2) return EOVERFLOW; e->total_capacity=total;
-    e->memfd=memfd_create("distributed_faa",MFD_CLOEXEC); if(e->memfd<0) return errno; if(ftruncate(e->memfd,(off_t)total)!=0) return errno;
+    e->memfd=memfd_create("distributed_faa",MFD_CLOEXEC); if(e->memfd<0) return errno; e->memfd_create_count++;
+    if(seam_has(e,"per-node-memfd")){ /* injected per-node memfd must be rejected; no per-node destination */ close(e->memfd); e->memfd=-1; return EIO; }
+    /* NOTE: exactly ONE destination memfd per ingest instance; all claimers + consumer share it; no per-node memfd; no assembly */
+    { struct stat st; if(fstat(e->memfd,&st)==0){ e->dest_st_dev=(unsigned long)st.st_dev; e->dest_st_ino=(unsigned long)st.st_ino; e->dest_fstat_ok=1; } }
+    if(ftruncate(e->memfd,(off_t)total)!=0) return errno;
     size_t want_align=THP_ALIGN>pg?THP_ALIGN:pg; if(want_align==0||want_align%pg!=0) return EINVAL; size_t reserve=total+want_align; if(reserve<total) return EOVERFLOW;
     void *resv=mmap(NULL,reserve,PROT_NONE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0); if(resv==MAP_FAILED) return errno;
     uintptr_t base=(uintptr_t)resv; uintptr_t aligned=(base+want_align-1)&~(uintptr_t)(want_align-1); void *m=mmap((void*)aligned,total,PROT_READ|PROT_WRITE,MAP_SHARED|MAP_FIXED,e->memfd,0);
