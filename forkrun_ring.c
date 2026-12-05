@@ -978,8 +978,10 @@ static int ring_exec_splice_main(int argc, char **argv) {
   X(ring_scanner, ring_scanner_main, "ring_scanner <fd> [spawn_fd]",           \
     "Run unified legacy scanner")                                              \
   X(ring_numa_ingest, ring_numa_ingest_main,                                   \
-    "ring_numa_ingest <infd> <outfd> <nodes> [ordered]",                       \
-    "Run NUMA topological ingest")                                             \
+    "ring_numa_ingest <infd> <outfd> <nodes> [ordered]", "Run NUMA topological ingest") \
+  X(ring_numa_ingest_distributed_pwrite_lazy, ring_numa_ingest_distributed_pwrite_lazy_main, \
+    "ring_numa_ingest_distributed_pwrite_lazy <infd> <outfd> <nodes> [ordered] [mode] [nodes] [Q]", \
+    "Opt-in distributed pwrite_lazy NUMA ingest (experimental)")               \
   X(ring_indexer_numa, ring_indexer_numa_main,                                 \
     "ring_indexer_numa <memfd> <node_id>", "Run NUMA chunk indexer")           \
   X(ring_numa_scanner, ring_numa_scanner_main,                                 \
@@ -3021,6 +3023,12 @@ static int ring_destroy_main(int argc, char **argv) {
 static int ring_numa_ingest_main(int argc, char **argv) {
   if (argc < 4)
     return EXECUTION_FAILURE;
+  /* OPT-IN distributed pwrite_lazy NUMA ingest; default unchanged */
+  {
+    const char *fr_mode = (argc >= 5 && argv[4] && argv[4][0]) ? argv[4] : get_string_value("FORKRUN_NUMA_INGEST");
+    if (fr_mode && strcmp(fr_mode, "distributed-pwrite-lazy") == 0)
+      return ring_numa_ingest_distributed_pwrite_lazy_main(argc, argv);
+  }
   int infd = atoi(argv[1]);
   int outfd = atoi(argv[2]);
   int num_nodes = atoi(argv[3]);
@@ -10542,3 +10550,4 @@ static int ring_tui_main(int argc, char **argv) {
     free(node_cpu_map);
     return EXECUTION_SUCCESS;
 }
+#include "distributed_pwrite_lazy.c"
