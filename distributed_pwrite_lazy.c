@@ -12,6 +12,15 @@
  * `MADV_POPULATE_WRITE`. No prefault. No mmap dest. No memcpy dest. `pwrite`.
  */
 #include <pthread.h>
+#include <errno.h>
+#include <ctype.h>
+#include <poll.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <limits.h>
+#include <stdint.h>
+#include <stddef.h>
+#include <stdbool.h>
 
 #define FR_DIST_MODE_NAME "distributed-pwrite-lazy"
 #define FR_DIST_DEFAULT_Q (2u * 1024u * 1024u) /* provisional; production 2MiB base; NOT 256KiB */
@@ -49,8 +58,11 @@ struct fr_dist_node_stat {
 struct fr_dist_ctx {
     int infd;
     int outfd;
-    int num_nodes;
+    int num_nodes;              /* number of selected executors */
+    int global_num_nodes;       /* global logical-node index space; separate from num_nodes */
     int *nodes;                 /* selected eligible logical nodes */
+    int wake_r;                 /* per-run private cancellation wake pipe read end */
+    int wake_w;                 /* per-run private cancellation wake pipe write end */
     unsigned long Q;
     /* shared ordered input acquisition + claim */
     unsigned long next_claim;   /* atomic FAA */
@@ -61,6 +73,7 @@ struct fr_dist_ctx {
     int failed;
     /* ordered publication reorder buffer */
     unsigned long next_publish; /* claim order */
+    int last_target;            /* ordinary producer last_target; EOF target=last_target+1; -1 if none */
     int *claim_done;            /* size = capacity */
     unsigned long *claim_off;   /* global raw_offset per claim */
     unsigned long *claim_len;
@@ -89,6 +102,11 @@ static unsigned long fr_dist_now_ns(void) {
 }
 
 static void fr_dist_wake_all(struct fr_dist_ctx *c) {
+    /* M0B ordered teardown. (1) publish cancellation; (2) signal input-wait cancellation
+       BEFORE needing any mutex a blocked reader might need; (3) wake condition waiters;
+       (4) executors exit; (5) join; (6) release. No `fr_dist_fail` under c->mu. */
+    __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
+    if (c->wake_w >= 0) { unsigned char b = 1; (void)sys_write(c->wake_w, &b, 1); }
     pthread_mutex_lock(&c->mu);
     c->cancelled = 1;
     pthread_cond_broadcast(&c->cv_input);
@@ -119,6 +137,51 @@ static long fr_dist_read_full(int fd, unsigned char *buf, unsigned long want) {
     return (long)got;
 }
 
+/* M0B interruptible ordered input read. Called WITHOUT holding c->mu (so failure/wakeup can proceed).
+   Single serialized reader (input_turn); no concurrent reads of `infd`. Positive short reads accumulate;
+   actual `read==0` => EOF; `-1`=>error; `FR_DIST_READ_CANCELLED`=>cancelled/failed/abort. No timeout.
+   `poll(infd + private cancellation wake pipe, -1)`; reads only when readable; `O_NONBLOCK` NOT set
+   (caller's shared open-file description untouched). */
+#define FR_DIST_READ_CANCELLED (-2L)
+static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsigned long want) {
+    unsigned long got = 0;
+    int infd = c->infd; int wake_r = c->wake_r;
+    while (got < want) {
+        if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+            __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+            atomic_load_relaxed(&state[0].emergency_abort))
+            return FR_DIST_READ_CANCELLED;
+        struct pollfd pf[2]; int np = 0;
+        pf[np].fd = infd; pf[np].events = POLLIN | POLLPRI | POLLHUP | POLLERR; pf[np].revents = 0; np++;
+        if (wake_r >= 0) { pf[np].fd = wake_r; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
+        int pr = poll(pf, (nfds_t)np, -1);   /* no timeout; no periodic polling */
+        if (pr < 0) { if (errno == EINTR) continue; return -1; }
+        if (np > 1 && (pf[1].revents & POLLIN)) {
+            unsigned char d[64]; while (read(wake_r, d, sizeof(d)) > 0) { }
+            if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+                __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+                atomic_load_relaxed(&state[0].emergency_abort))
+                return FR_DIST_READ_CANCELLED;
+        }
+        if (pf[0].revents & POLLNVAL) return -1;
+        if (pf[0].revents & (POLLIN | POLLPRI | POLLHUP | POLLERR)) {
+            ssize_t n = read(infd, buf + got, (size_t)(want - got));
+            if (n == 0) break;                    /* actual EOF */
+            if (n < 0) {
+                if (errno == EINTR) continue;
+                if (errno == EAGAIN || errno == EWOULDBLOCK) continue;
+                return -1;                        /* input error / broken pipe */
+            }
+            got += (unsigned long)n;              /* short read accumulated; NOT EOF */
+            if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+                __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+                atomic_load_relaxed(&state[0].emergency_abort))
+                return FR_DIST_READ_CANCELLED;    /* don't publish consumed bytes after cancellation */
+        }
+    }
+    return (long)got;
+}
+
 /* robust pwrite: partial writes + EINTR; global offset; no lseek; no writes outside */
 static int fr_dist_pwrite_full(int fd, const unsigned char *buf, unsigned long len,
                                unsigned long off) {
@@ -139,11 +202,103 @@ static int fr_dist_pwrite_full(int fd, const unsigned char *buf, unsigned long l
     return 0;
 }
 
+/* M0A checked arithmetic + capacity. No new synchronization subsystem. */
+
+/* `off_t` for `pwrite()` is signed; reject unrepresentable offsets/len. */
+static int fr_dist_off_t_ok(unsigned long off, unsigned long len) {
+    /* `off_t` width may be < unsigned long; conservatively bound to INT64_MAX. */
+    if (off > (unsigned long)INT64_MAX) return 0;
+    if (len > (unsigned long)INT64_MAX) return 0;
+    if (off > (unsigned long)INT64_MAX - len) return 0; /* off + len representable */
+    return 1;
+}
+
+/* `i * Q` must not overflow unsigned long AND result+Q must stay representable. */
+static int fr_dist_claim_off_ok(unsigned long i, unsigned long Q, unsigned long *raw_off_out) {
+    unsigned long raw_off;
+    if (Q == 0) return 0;
+    if (i != 0 && Q > ULONG_MAX / i) return 0;      /* i*Q overflow */
+    raw_off = i * Q;
+    if (raw_off > ULONG_MAX - Q) return 0;          /* raw_off + Q overflow */
+    if (!fr_dist_off_t_ok(raw_off, Q)) return 0;
+    *raw_off_out = raw_off;
+    return 1;
+}
+
+/* `want`/`raw_off + want` (fixed Q or known-total clamp) must be safe; len<=want<=Q. */
+static int fr_dist_want_ok(unsigned long raw_off, unsigned long want, unsigned long Q) {
+    if (want == 0 || want > Q) return 0;
+    if (raw_off > ULONG_MAX - want) return 0;       /* raw_off + want overflow */
+    if (!fr_dist_off_t_ok(raw_off, want)) return 0;
+    return 1;
+}
+
+/* `raw_off + len` (actual acquired) must be representable. */
+static int fr_dist_raw_end_ok(unsigned long raw_off, unsigned long len) {
+    if (raw_off > ULONG_MAX - len) return 0;
+    if (!fr_dist_off_t_ok(raw_off, len)) return 0;
+    return 1;
+}
+
+/* `read` count `(size_t)(want - got)` and staging `Q` must be representable; Q != 0. */
+static int fr_dist_size_ok(unsigned long Q) {
+    if (Q == 0) return 0;
+    if (Q > (unsigned long)SIZE_MAX) return 0;
+    if (Q > (unsigned long)INT64_MAX) return 0;     /* pwrite/read length bound */
+    return 1;
+}
+
+/* known-total capacity `ceil(total/Q)+4`, checked; unknown stream fixed finite. */
+static int fr_dist_capacity_compute(unsigned long total, unsigned long Q, unsigned long *capacity_out) {
+    unsigned long claims = 0, capacity, slack = 4ul;
+    if (Q == 0) return 0;
+    if (!fr_dist_size_ok(Q)) return 0;
+    if (total != ~0ul) {
+        unsigned long full = total / Q, rem = total % Q;
+        claims = full + (rem ? 1ul : 0ul);          /* ceil(total/Q) */
+        if (full > ULONG_MAX - (rem ? 1ul : 0ul)) return 0;
+    } else {
+        claims = (1ul << 20);                       /* finite hard cap (M0A); not recycling */
+    }
+    if (claims > ULONG_MAX - slack) return 0;       /* + slack overflow */
+    capacity = claims + slack;
+    if (capacity < 16ul) capacity = 16ul;
+    /* allocation-size representability for every calloc */
+    if (capacity > (unsigned long)SIZE_MAX / sizeof(int)) return 0;
+    if (capacity > (unsigned long)SIZE_MAX / sizeof(unsigned long)) return 0;
+    *capacity_out = capacity;
+    return 1;
+}
+
+/* bounded FAA-equivalent claim allocation on existing `next_claim`. No wrap. No array touch. */
+#define FR_DIST_CLAIM_NONE (~0ul)
+static unsigned long fr_dist_alloc_claim(struct fr_dist_ctx *c) {
+    unsigned long old = __atomic_load_n(&c->next_claim, __ATOMIC_SEQ_CST);
+    for (;;) {
+        if (old >= c->capacity || old == ULONG_MAX) return FR_DIST_CLAIM_NONE; /* fail-closed; no OOB; no wrap */
+        unsigned long expected = old;
+        if (__atomic_compare_exchange_n(&c->next_claim, &expected, old + 1ul,
+                                        false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
+            return old;
+        old = expected;
+    }
+}
+
 /* exactly-once thread-local NUMA policy + affinity. no mbind. no silent fallback. */
 static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_node_stat *st) {
     int phys = node;
-    if (g_logical_to_phys_map && node >= 0 && node < c->num_nodes)
-        phys = g_logical_to_phys_map[node];
+#ifdef FR_DIST_TEST_STUB_SETUP
+    /* test-only compile-time seam; NOT production; no NUMA syscalls; no physical-placement claim. */
+    if (node < 0 || node >= c->global_num_nodes) return -1;
+    st->node = node; st->affinity_ok = 1; st->mempolicy_ok = 1; st->set_mempolicy_calls = 1; st->started = 1;
+    (void)phys; return 0;
+#endif
+    /* M1: global logical-node index space is `global_num_nodes`, NOT selected `c->num_nodes`.
+       arbitrary valid subsets; resolve same logical node to physical via `g_logical_to_phys_map[node]`. */
+    if (node < 0 || node >= c->global_num_nodes) return -1;
+    if (g_logical_to_phys_map)
+        phys = (int)g_logical_to_phys_map[node];
+    if (phys < 0) return -1;
 
     /* affinity once: node-local eligible CPUs ∩ original; readback; fail-closed */
     cpu_set_t orig, node_set, want;
@@ -197,6 +352,62 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     return 0;
 }
 
+/* M3 production backpressure. Called WITHOUT holding c->mu. `evfd_chunk_done` is a wake HINT (EFD_SEMAPHORE,
+   shared global); NOT a strict admission credit; recheck authoritative predicates after every wake. No `c->mu`/production
+   lock across wait; no lost wakeup (check before wait; recheck after). No synthetic abort value as EOF. */
+#define FR_DIST_META_HALF (META_RING_SIZE / 2)
+static int fr_dist_capacity_ok(struct fr_dist_ctx *c, int target, uint64_t major) {
+    /* `Q_n = chunk_queue_head - chunk_queue_tail < current_buffer_limit`. */
+    uint64_t h = __atomic_load_n(&state[target].chunk_queue_head, __ATOMIC_RELAXED);
+    uint64_t t = __atomic_load_n(&state[target].chunk_queue_tail, __ATOMIC_ACQUIRE);
+    int64_t Qn = (int64_t)(h - t);
+    uint32_t L = __atomic_load_n(&state[0].chunk_buffer_limit, __ATOMIC_RELAXED);   /* production current_buffer_limit */
+    if (L < 4) L = 4;   /* production floor min_buf>=4/default 4; scanner reads same */
+    if (Qn < 0 || Qn >= (int64_t)L) return 0;   /* Q_n < current_buffer_limit */
+    /* F-NUMA1 P: `major < oldest + META_RING_SIZE/2`. `oldest=min(indexer_major,scan_claim_major)` over unfinished
+       (`h > min(chunk_ready_head,chunk_queue_tail)`); per-node; `P` separate from Q_n/R/C/RING_SIZE. */
+    int num_nodes = c->global_num_nodes;
+    uint64_t oldest = major; bool pinned = false;
+    for (int n = 0; n < num_nodes; n++) {
+        uint64_t hn = __atomic_load_n(&state[n].chunk_queue_head, __ATOMIC_RELAXED);
+        uint64_t rn = __atomic_load_n(&state[n].chunk_ready_head, __ATOMIC_ACQUIRE);
+        uint64_t tn = __atomic_load_n(&state[n].chunk_queue_tail, __ATOMIC_RELAXED);
+        uint64_t done = (rn < tn) ? rn : tn;
+        if (hn > done) {
+            uint64_t m = __atomic_load_n(&state[n].indexer_major, __ATOMIC_RELAXED);
+            uint64_t s = __atomic_load_n(&state[n].scan_claim_major, __ATOMIC_RELAXED);
+            uint64_t pin = (m < s) ? m : s;
+            if (!pinned || pin < oldest) { oldest = pin; pinned = true; }
+        }
+    }
+    if (pinned && !(major < oldest + FR_DIST_META_HALF)) return 0;
+    return 1;
+}
+
+/* cancellation-aware `evfd_chunk_done` (+ private wake) wait; no timeout; no periodic; NOT holding c->mu. */
+static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t major) {
+    for (;;) {
+        if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+            __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+            atomic_load_relaxed(&state[0].emergency_abort)) return -1;
+        if (fr_dist_capacity_ok(c, target, major)) return 0;
+        int efd = evfd_chunk_done; int wr = c->wake_r; int np = 0; struct pollfd pf[2];
+        if (efd >= 0) { pf[np].fd=efd; pf[np].events=POLLIN; pf[np].revents=0; np++; }
+        if (wr >= 0) { pf[np].fd=wr; pf[np].events=POLLIN; pf[np].revents=0; np++; }
+        if (np == 0) { /* no wakeup fd; can't block; but predicate recheck... no polling loop: recheck once */
+            return fr_dist_capacity_ok(c, target, major) ? 0 : -1;
+        }
+        int pr = poll(pf, (nfds_t)np, -1);
+        if (pr < 0) { if (errno==EINTR) continue; return -1; }
+        /* cancellation before any further publication */
+        if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+            __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+            atomic_load_relaxed(&state[0].emergency_abort)) return -1;
+        if (efd >= 0 && (pf[0].revents & POLLIN)) { uint64_t v; (void)sys_read(efd, &v, 8); }   /* hint; recheck */
+        if (wr >= 0 && (pf[np-1].revents & POLLIN)) { unsigned char d[64]; while (read(wr,d,sizeof d)>0){} }
+    }
+}
+
 /* reuse production ordered publication; no premature; reorder to claim order */
 static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
     while (c->next_publish < c->total_claims && c->claim_done[c->next_publish]) {
@@ -204,10 +415,26 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         unsigned long raw_off = c->claim_off[i];
         unsigned long raw_len = c->claim_len[i];
         int target = c->claim_node[i];
-        if (target < 0) target = 0;
-        if (num_nodes > 0) target %= num_nodes;
+        (void)num_nodes;
+        /* M1: claim.target_node == actual writer logical node; NOT `i % num_nodes`; NO modulo.
+           target is the selected logical node recorded by the executor that materialized claim i. */
+        if (target < 0) { /* should not happen; fail closed */ c->cancelled = 1; break; }
 
         uint64_t major = i; /* production current_major == claim order */
+        /* M3: queue admission BEFORE exposing new queue entry. NOT holding c->mu / production lock across wait.
+           No later claim passes earlier blocked claim (ordered `next_publish`); concurrent executors can't reserve
+           same `q_idx` (ordered `c->mu` + `chunk_queue_head` under ordered `next_publish`). Recheck after wake. */
+        pthread_mutex_unlock(&c->mu);
+        int cap_rc = fr_dist_wait_capacity(c, target, major);
+        pthread_mutex_lock(&c->mu);
+        if (cap_rc != 0 ||
+            __atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+            __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+            atomic_load_relaxed(&state[0].emergency_abort)) { c->cancelled = 1; break; }
+        /* recheck ordered + `claim_done` after unlock/relock. */
+        if (c->next_publish != i || !c->claim_done[i]) { break; }
+        if (!fr_dist_capacity_ok(c, target, major)) { /* spurious; re-loop */ continue; }
+
         struct ChunkMeta *meta = &g_state->meta_ring[major & META_RING_MASK];
         meta->raw_offset = raw_off;
         meta->raw_length = raw_len;
@@ -227,11 +454,72 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         if (w > 0 && evfd_indexer_arr && evfd_indexer_arr[target] >= 0) {
             uint64_t one = 1; sys_write(evfd_indexer_arr[target], &one, 8);
         }
+        c->last_target = target;   /* ordinary last_target=target_node */
         c->next_publish++;
         c->published_count++;
     }
     pthread_cond_broadcast(&c->cv_publish);
     if (c->next_publish >= c->total_claims) pthread_cond_broadcast(&c->cv_done);
+}
+
+/* M4 production EOF. close admission -> drain admitted -> `next_publish==total_claims` -> ordinary sentinel.
+   `meta_eof` raw_length=0; NOT a data claim; NOT abort `999999`. `c->mu` held; `evfd_chunk_done` for EOF-flush `<4`
+   wait NOT under `c->mu`. `emergency_abort`. Sentinel after all data; before `ingest_eof_idx`/`evfd_ingest_eof`. */
+static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
+    if (__atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) || atomic_load_relaxed(&state[0].emergency_abort)) return;
+    /* ordered publication frontier reached total_claims; no skipped earlier; `total_acquired==total_materialized`. */
+    unsigned long current_major = c->next_publish;   /* == c->total_claims */
+    /* ordinary production target_node_eof = last_target==-1 ? 0 : (last_target+1)%num_nodes; num_nodes=global. */
+    int num_nodes = c->global_num_nodes; if (num_nodes < 1) num_nodes = 1;
+    int target_node_eof = (c->last_target == -1) ? 0 : ((c->last_target + 1) % num_nodes);
+    /* ordinary EOF flush `h - t < 4`, NOT `current_buffer_limit`; NOT holding c->mu across wait. */
+    pthread_mutex_unlock(&c->mu);
+    for (;;) {
+        if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) || __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+            atomic_load_relaxed(&state[0].emergency_abort)) break;
+        uint64_t h = __atomic_load_n(&state[target_node_eof].chunk_queue_head, __ATOMIC_RELAXED);
+        uint64_t t = __atomic_load_n(&state[target_node_eof].chunk_queue_tail, __ATOMIC_ACQUIRE);
+        if ((int64_t)(h - t) < 4) break;
+        int efd = evfd_chunk_done; int wr = c->wake_r; int np = 0; struct pollfd pf[2];
+        if (efd >= 0) { pf[np].fd=efd; pf[np].events=POLLIN; pf[np].revents=0; np++; }
+        if (wr >= 0) { pf[np].fd=wr; pf[np].events=POLLIN; pf[np].revents=0; np++; }
+        if (np == 0) break;
+        int pr = poll(pf, (nfds_t)np, -1);
+        if (pr < 0) { if (errno==EINTR) continue; break; }
+        if (efd >= 0 && (pf[0].revents & POLLIN)) { uint64_t v; (void)sys_read(efd,&v,8); }
+    }
+    pthread_mutex_lock(&c->mu);
+    if (__atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) || atomic_load_relaxed(&state[0].emergency_abort)) return;
+
+    uint64_t major = current_major;   /* production `current_major`; then `current_major++`. */
+    struct ChunkMeta *meta_eof = &g_state->meta_ring[major & META_RING_MASK];
+    meta_eof->raw_offset = c->total_acquired;   /* current_offset; raw_off+raw_len; total_acquired==total_materialized */   /* end-of-stream byte offset; raw_length=0 */
+    meta_eof->raw_length = 0;                   /* EOF sentinel; NOT a data claim. */
+    meta_eof->target_node = (uint32_t)target_node_eof;
+    meta_eof->major_id = major;
+    atomic_store_relaxed(&meta_eof->actual_end, 0);
+    atomic_store_relaxed(&meta_eof->cum_lines, 0);
+
+    struct SharedState *t_state_eof = &state[target_node_eof];
+    uint64_t q_idx_eof = __atomic_load_n(&t_state_eof->chunk_queue_head, __ATOMIC_RELAXED);
+    t_state_eof->chunk_queue[q_idx_eof & META_RING_MASK] = major;
+    __atomic_store_n(&t_state_eof->chunk_queue_head, q_idx_eof + 1, __ATOMIC_RELEASE);
+    __atomic_store_n(&g_state->ingest_publish_idx, major + 1, __ATOMIC_RELEASE);
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    __atomic_fetch_add(&t_state_eof->stats_chunks_assigned, 1, __ATOMIC_RELAXED);
+    uint64_t w_eof = __atomic_load_n(&t_state_eof->indexer_waiters, __ATOMIC_RELAXED);
+    if (w_eof > 0 && evfd_indexer_arr && evfd_indexer_arr[target_node_eof] >= 0) {
+        uint64_t v = w_eof; sys_write(evfd_indexer_arr[target_node_eof], &v, 8);
+    }
+    /* current_major++; ingest_eof_idx=current_major; evfd_ingest_eof `999999`. NOT successful `evfd_chunk_done 999999`.
+       ordinary `ring_numa_ingest_main` does NOT set ingest_complete/scanner_finished/global_eof (scanner owns those);
+       not declaring downstream completion. */
+    uint64_t cur = major + 1;
+    __atomic_store_n(&g_state->ingest_eof_idx, cur, __ATOMIC_RELEASE);
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    uint64_t blast = 999999;
+    if (evfd_ingest_eof >= 0) sys_write(evfd_ingest_eof, &blast, 8);
+    /* NOTE: no synthetic `evfd_chunk_done` success token. */
 }
 
 struct fr_dist_worker { struct fr_dist_ctx *c; int node; struct fr_dist_node_stat *st; };
@@ -248,63 +536,112 @@ static void *fr_dist_executor(void *arg) {
 
     while (!__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) &&
            !atomic_load_relaxed(&state[0].emergency_abort)) {
-        /* claim via atomic_fetch_add; claim assignment = FAA order, NOT round-robin */
-        unsigned long i = __atomic_fetch_add(&c->next_claim, 1, __ATOMIC_SEQ_CST);
+        /* M0A: can't reserve + read until capacity + EOF checked. No post-EOF read. */
 
-        /* known total: don't claim past EOF */
-        if (c->total_known != ~0ul && i * c->Q >= c->total_known) break;
-
-        /* cancel speculative claims once EOF discovered */
+        /* cancel speculative claims once EOF discovered (re-checked again under c->mu). */
         if (__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
-            __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul &&
-            i >= __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST)) break;
+            __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul)
+            break;
+
+        /* bounded claim allocation on existing `next_claim`; i < capacity; no wrap; no OOB. */
+        unsigned long i = fr_dist_alloc_claim(c);
+        if (i == FR_DIST_CLAIM_NONE) { fr_dist_fail(c); break; }   /* not holding c->mu */
+
+        /* known total: don't claim past EOF. i*Q checked; no overflow. */
+        unsigned long raw_off = 0;
+        if (!fr_dist_claim_off_ok(i, c->Q, &raw_off)) { fr_dist_fail(c); break; }
+        if (c->total_known != ~0ul) {
+            if (raw_off >= c->total_known) break;   /* known EOF: not a failure; no read */
+            /* `i*Q>=total` can't be reached while raw_off<total; keep explicit. */
+        }
 
         /* ---- ordered input acquisition ---- */
+        /* M0B: `c->mu` is NOT held across a potentially blocking input read; `fr_dist_wake_all`
+           can then acquire it and wake; private cancellation wake pipe interrupts `poll`. */
         pthread_mutex_lock(&c->mu);
-        while (c->input_turn != i && !c->cancelled && !c->failed) {
+        /* recheck EOF + terminal + cancellation UNDER c->mu BEFORE reading; no post-EOF read. */
+        while (c->input_turn != i &&
+               !c->cancelled && !c->failed &&
+               !__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
+               !atomic_load_relaxed(&state[0].emergency_abort)) {
             if (pthread_cond_wait(&c->cv_input, &c->mu) != 0) { c->cancelled = 1; break; }
         }
-        if (c->cancelled || c->failed) { pthread_mutex_unlock(&c->mu); break; }
+        /* after waiting + before any read: re-establish read permission. */
+        if (c->cancelled || c->failed ||
+            __atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) ||
+            atomic_load_relaxed(&state[0].emergency_abort) ||
+            c->input_turn != i ||
+            (__atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul &&
+             i >= __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST))) {
+            pthread_mutex_unlock(&c->mu); break;
+        }
+        if (i >= c->capacity) { pthread_mutex_unlock(&c->mu); break; }   /* no array access; alloc checked */
 
-        unsigned long raw_off = i * c->Q;
         unsigned long want = c->Q;
         if (c->total_known != ~0ul) {
-            if (raw_off >= c->total_known) { /* cancel */ pthread_mutex_unlock(&c->mu); break; }
-            if (raw_off + want > c->total_known) want = c->total_known - raw_off;
+            if (raw_off >= c->total_known) { pthread_mutex_unlock(&c->mu); break; }
+            /* known-total clamp; `raw_off + want` checked. */
+            unsigned long room = c->total_known - raw_off;
+            want = (room < want) ? room : want;
         }
+        if (!fr_dist_want_ok(raw_off, want, c->Q)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
+        if (!fr_dist_raw_end_ok(raw_off, want)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
+
+        /* NOT holding c->mu across read. Single serialized reader (input_turn). */
+        pthread_mutex_unlock(&c->mu);
 
         unsigned long t0 = fr_dist_now_ns();
-        long got = fr_dist_read_full(c->infd, staging, want);
-        if (got < 0) {                              /* input error / broken pipe */
+        long got = fr_dist_read_claim(c, staging, want);   /* interruptible; no timeout; no `mu`. */
+
+        pthread_mutex_lock(&c->mu);
+        if (got == FR_DIST_READ_CANCELLED) {            /* cancelled/failed/abort; no publish; not failing under mu */
+            pthread_mutex_unlock(&c->mu); break;
+        }
+        if (got < 0) {                                  /* input error / broken pipe */
             st->write_failures++; c->total_write_failures++;
-            pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break;
+            pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break;   /* not holding c->mu when failing */
+        }
+        /* recheck after read before committing consumed bytes. */
+        if (c->cancelled || c->failed ||
+            atomic_load_relaxed(&state[0].emergency_abort) ||
+            c->input_turn != i) {
+            pthread_mutex_unlock(&c->mu); break;
         }
         unsigned long len = (unsigned long)got;
 
-        /* rigorous EOF; partial final claim; no zero-byte slots; cancel in-flight */
-        if (len == 0) {                             /* EOF claim */
-            __atomic_store_n(&c->eof_seen, 1, __ATOMIC_SEQ_CST);
-            __atomic_store_n(&c->eof_claim, i, __ATOMIC_SEQ_CST);
-            __atomic_store_n(&c->total_claims, i, __ATOMIC_SEQ_CST); /* claims [0,i) valid */
-            c->input_turn++;
+        /* `raw_off + len` representable; no partial-read misclassification; only n==0 EOF inside read. */
+        if (!fr_dist_raw_end_ok(raw_off, len)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
+
+        /* rigorous EOF; partial final claim; no zero-byte slots; cancel in-flight; `total_claims` once. */
+        if (len == 0) {                             /* empty EOF observation: NOT a data claim */
+            if (!__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST)) {
+                __atomic_store_n(&c->eof_seen, 1, __ATOMIC_SEQ_CST);
+                __atomic_store_n(&c->eof_claim, i, __ATOMIC_SEQ_CST);
+                __atomic_store_n(&c->total_claims, i, __ATOMIC_SEQ_CST); /* valid-data-claim frontier unchanged */
+            }
+            c->input_turn++;                        /* ordered; don't strand later waiters */
             pthread_cond_broadcast(&c->cv_input);
             pthread_mutex_unlock(&c->mu);
             /* wake ordered publisher to finish */
             pthread_mutex_lock(&c->mu); pthread_cond_broadcast(&c->cv_publish); pthread_cond_broadcast(&c->cv_done); pthread_mutex_unlock(&c->mu);
             break;
         }
-        if (len < want) {                           /* partial final claim / EOF tail */
-            __atomic_store_n(&c->eof_seen, 1, __ATOMIC_SEQ_CST);
-            __atomic_store_n(&c->eof_claim, i + 1, __ATOMIC_SEQ_CST);
-            __atomic_store_n(&c->total_claims, i + 1, __ATOMIC_SEQ_CST);
+        if (len < want) {                           /* final partial after ACTUAL EOF (not a short read) */
+            if (!__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST)) {
+                __atomic_store_n(&c->eof_seen, 1, __ATOMIC_SEQ_CST);
+                __atomic_store_n(&c->eof_claim, i + 1, __ATOMIC_SEQ_CST);
+            }
         }
         unsigned long t1 = fr_dist_now_ns();
 
+        /* `total_claims` = count of nonempty byte-bearing claims; set i+1 ONCE under c->mu; NOT fetch_add. */
+        __atomic_store_n(&c->total_claims, i + 1, __ATOMIC_SEQ_CST);
+
         /* associate bytes with claim; RELEASE input order BEFORE pwrite */
-        /* capacity sized to total_claims; index directly; no overlapping claims */
+        /* capacity sized to total_claims; i < capacity checked; index directly; no overlapping claims */
         c->claim_off[i] = raw_off; c->claim_len[i] = len;
-        /* target_node recorded for publication; not used for backing storage */
-        int target = (int)(i % (unsigned long)(c->num_nodes > 0 ? c->num_nodes : 1));
+        /* M1: target_node == actual writer logical node == executor policy node. NOT `i % num_nodes`. */
+        int target = node;
         c->claim_node[i] = target;
         c->input_turn++;
         pthread_cond_broadcast(&c->cv_input);
@@ -312,13 +649,13 @@ static void *fr_dist_executor(void *arg) {
 
         st->claims_acquired++; st->bytes_acquired += len; st->input_ns += (t1 - t0);
         __atomic_fetch_add(&c->total_acquired, len, __ATOMIC_SEQ_CST);
-        __atomic_fetch_add(&c->total_claims, 1, __ATOMIC_SEQ_CST);
+        /* `total_claims` already set to i+1 under c->mu; no unconditional fetch_add. */
 
         /* ---- independent ordered-destination materialization: pwrite_lazy ---- */
         unsigned long t2 = fr_dist_now_ns();
         if (fr_dist_pwrite_full(c->outfd, staging, len, raw_off) != 0) {
             st->write_failures++; c->total_write_failures++;
-            fr_dist_fail(c); break;                 /* no incomplete publish; wake all */
+            fr_dist_fail(c); break;                 /* no incomplete publish; wake all; not holding c->mu */
         }
         unsigned long t3 = fr_dist_now_ns();
         st->bytes_materialized += len; st->materialize_ns += (t3 - t2);
@@ -393,6 +730,11 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     const char *mode = (argc >= 5 && argv[4] && argv[4][0]) ? argv[4] : get_string_value("FORKRUN_NUMA_INGEST");
     if (!mode || strcmp(mode, FR_DIST_MODE_NAME) != 0) return EXECUTION_FAILURE;
 
+    /* M1: global logical-node index space = production `global_num_nodes`/`num_nodes` arg; separate from selected count. */
+    int global_num_nodes = num_nodes;
+    if (global_num_nodes < 1) global_num_nodes = 1;
+    if (global_num_nodes > FR_DIST_MAX_NODES) return EXECUTION_FAILURE;
+
     /* user-selectable node subset; default available nodes; invalid => clear error, fail safe */
     int nodes[FR_DIST_MAX_NODES]; int n_nodes = 0;
     const char *nodes_csv = (argc >= 6 && argv[5]) ? argv[5] : get_string_value("FORKRUN_NUMA_INGEST_NODES");
@@ -400,7 +742,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         char tmp[1024]; snprintf(tmp, sizeof(tmp), "%s", nodes_csv); char *save = NULL;
         for (char *t = strtok_r(tmp, ",", &save); t; t = strtok_r(NULL, ",", &save)) {
             char *end = NULL; long v = strtol(t, &end, 10);
-            if (end == t || v < 0 || v >= FR_DIST_MAX_NODES) return EXECUTION_FAILURE; /* invalid */
+            if (end == t || v < 0 || v >= global_num_nodes) return EXECUTION_FAILURE; /* invalid; arbitrary valid subsets; global space */
             /* duplicate check */
             for (int k = 0; k < n_nodes; k++) if (nodes[k] == (int)v) return EXECUTION_FAILURE;
             if (n_nodes >= FR_DIST_MAX_NODES) return EXECUTION_FAILURE;
@@ -408,29 +750,42 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         }
     }
     if (n_nodes == 0) {
-        int requested = num_nodes > 0 ? num_nodes : 1;
+        int requested = global_num_nodes;   /* all global logical nodes */
         if (requested > FR_DIST_MAX_NODES) requested = FR_DIST_MAX_NODES;
         for (int i = 0; i < requested; i++) nodes[n_nodes++] = i;
     }
-    num_nodes = n_nodes;
+    num_nodes = n_nodes;                    /* selected executor count; distinct from global_num_nodes */
 
     unsigned long Q = FR_DIST_DEFAULT_Q;
     const char *qs = (argc >= 7 && argv[6]) ? argv[6] : get_string_value("FORKRUN_NUMA_INGEST_CLAIM");
-    if (qs && qs[0]) { char *e = NULL; unsigned long v = strtoul(qs, &e, 0); if (e != qs && v >= 1) Q = v; }
+    if (qs && qs[0]) {
+        char *e = NULL; unsigned long v;
+        errno = 0;
+        v = strtoul(qs, &e, 0);
+        /* M0A: reject unrepresentable Q; no arbitrary performance ceiling.
+           `strtoul` wraps negatives + clamps ERANGE to ULONG_MAX; reject. type/syscall-representable only. */
+        if (e == qs) { /* not a number: keep default (matches prior behavior) */ }
+        else if (errno == ERANGE) return EXECUTION_FAILURE;
+        else if (v == ULONG_MAX) return EXECUTION_FAILURE;     /* cannot represent +1; `strtoul("-1")` wrap */
+        else if (qs[0] == '-') return EXECUTION_FAILURE;       /* negative */
+        else if (v >= 1) Q = v;
+    }
     if (Q < 1) Q = 1;
+    if (!fr_dist_size_ok(Q)) return EXECUTION_FAILURE;          /* Q!=0; Q<=SIZE_MAX; Q<=INT64_MAX; malloc/staging safe */
     /* independent of downstream worker batch + Python producer write */
 
     struct stat st; unsigned long total = ~0ul;
     if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) total = (unsigned long)st.st_size;
 
-    /* capacity: known total claims + slack; unknown stream bounded growth simplified */
-    unsigned long capacity = (total != ~0ul ? total / Q + (total % Q ? 1 : 0) + 2 : (1ul << 20)) + 2;
-    if (capacity < 16) capacity = 16;
+    /* M0A: capacity `ceil(total/Q)+4` or finite unknown cap; checked overflow + calloc representability. */
+    unsigned long capacity;
+    if (!fr_dist_capacity_compute(total, Q, &capacity)) return EXECUTION_FAILURE;
 
     struct fr_dist_ctx c; memset(&c, 0, sizeof(c));
-    c.infd = infd; c.outfd = outfd; c.num_nodes = num_nodes; c.Q = Q; c.total_known = total;
+    c.infd = infd; c.outfd = outfd; c.num_nodes = num_nodes; c.global_num_nodes = global_num_nodes; c.Q = Q; c.total_known = total;
     c.next_claim = 0; c.input_turn = 0; c.eof_claim = ~0ul; c.next_publish = 0; c.total_claims = 0;
-    c.cancelled = 0; c.failed = 0; c.capacity = capacity; c.published_count = 0;
+    c.cancelled = 0; c.failed = 0; c.capacity = capacity; c.published_count = 0; c.last_target = -1;
+    c.wake_r = -1; c.wake_w = -1; c.nodes = nodes;
     c.claim_done = calloc(capacity, sizeof(int));
     c.claim_off = calloc(capacity, sizeof(unsigned long));
     c.claim_len = calloc(capacity, sizeof(unsigned long));
@@ -445,10 +800,25 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         pthread_cond_init(&c.cv_publish, NULL) != 0 ||
         pthread_cond_init(&c.cv_done, NULL) != 0) { /* sync failure */ return EXECUTION_FAILURE; }
 
+    /* M0B private per-run cancellation wake pipe; NOT early-flush; NOT shared; cleaned up at teardown. */
+    {
+        int wp[2];
+        if (pipe(wp) != 0) { /* sync/resource failure */ return EXECUTION_FAILURE; }
+        c.wake_r = wp[0]; c.wake_w = wp[1];
+        fcntl(c.wake_r, F_SETFL, O_NONBLOCK);
+        fcntl(c.wake_w, F_SETFL, O_NONBLOCK);
+        fcntl(c.wake_r, F_SETFD, FD_CLOEXEC);
+        fcntl(c.wake_w, F_SETFD, FD_CLOEXEC);
+    }
+
     pthread_t *threads = calloc((size_t)num_nodes, sizeof(pthread_t));
     struct fr_dist_worker *workers = calloc((size_t)num_nodes, sizeof(struct fr_dist_worker));
     int *created = calloc((size_t)num_nodes, sizeof(int));
-    if (!threads || !workers || !created) { /* allocation failure */ return EXECUTION_FAILURE; }
+    if (!threads || !workers || !created) { /* allocation failure */
+        if (c.wake_r >= 0) close(c.wake_r);
+        if (c.wake_w >= 0) close(c.wake_w);
+        return EXECUTION_FAILURE;
+    }
 
     int started = 0; int startup_fail = 0;
     for (int i = 0; i < num_nodes; i++) {
@@ -462,29 +832,41 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         for (int i = 0; i < num_nodes; i++) if (created[i]) pthread_join(threads[i], NULL);
         free(threads); free(workers); free(created);
         free(c.claim_done); free(c.claim_off); free(c.claim_len); free(c.claim_node); free(c.stats);
+        if (c.wake_r >= 0) close(c.wake_r);
+        if (c.wake_w >= 0) close(c.wake_w);
+        pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
+        pthread_mutex_destroy(&c.mu);
         return EXECUTION_FAILURE;
+    }
+
+    /* M3: DPL dispatch occurs BEFORE ordinary `num_nodes*2` `evfd_chunk_done` pre-seed; do required init exactly once.
+       `evfd_chunk_done` `EFD_NONBLOCK|EFD_SEMAPHORE`,`sys_write(...,1)`,`POLLIN`,recheck; not synthetic-abort; reset drained at ring_init. */
+    {
+        uint64_t one = 1;
+        for (int n = 0; n < c.global_num_nodes * 2; n++)
+            if (evfd_chunk_done >= 0) sys_write(evfd_chunk_done, &one, 8);
     }
 
     /* join all persistent executors (they finish on EOF or cancellation) */
     for (int i = 0; i < num_nodes; i++) pthread_join(threads[i], NULL);
 
-    /* drain ordered publication for completed claims; no premature publication */
-    pthread_mutex_lock(&c.mu);
-    fr_dist_publish_locked(&c, num_nodes);
-    /* EOF propagation + totals == acquired==materialized (no zeros/dups) */
-    pthread_mutex_unlock(&c.mu);
-
+    /* M4: joined; close admission (eof); drain admitted; `next_publish==total_claims`; reconcile ordered publication. */
     int failed = __atomic_load_n(&c.failed, __ATOMIC_SEQ_CST) ||
                  atomic_load_relaxed(&state[0].emergency_abort);
+    pthread_mutex_lock(&c.mu);
+    fr_dist_publish_locked(&c, num_nodes);
     unsigned long published_bytes = 0; for (unsigned long i = 0; i < c.total_claims; i++) published_bytes += c.claim_len[i];
     if (c.total_acquired != c.total_materialized || c.total_materialized != published_bytes) failed = 1;
-
-    /* existing EOF semantics + signal wake; not ftruncate-to-hide; no reclaim before consume */
-    for (int n = 0; n < num_nodes; n++)
-        __atomic_store_n(&state[n].ingest_complete, 1, __ATOMIC_SEQ_CST);
-    uint64_t blast = 999999;
-    if (evfd_ingest_eof >= 0) sys_write(evfd_ingest_eof, &blast, 8);
-    if (evfd_chunk_done >= 0) sys_write(evfd_chunk_done, &blast, 8);
+    if (c.next_publish != c.total_claims || c.published_count != c.total_claims || c.total_claims != c.next_publish) failed = 1;
+    /* cancellation is NOT successful EOF; failure does NOT publish ordinary EOF. */
+    failed = failed || __atomic_load_n(&c.cancelled, __ATOMIC_SEQ_CST) || __atomic_load_n(&c.failed, __ATOMIC_SEQ_CST);
+    if (!failed && c.next_publish == c.total_claims) {
+        /* ordinary production EOF sentinel + notifications (M3 backpressure applies to preceding data claims). */
+        fr_dist_publish_eof(&c);
+    } else {
+        /* no successful EOF; existing fail-closed behavior; no synthetic `evfd_chunk_done`/`evfd_ingest_eof`. */
+    }
+    pthread_mutex_unlock(&c.mu);
 
     fr_dist_report(&c, get_string_value("FORKRUN_NUMA_INGEST_REPORT"));
 
@@ -493,6 +875,8 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
 
     free(threads); free(workers); free(created);
     free(c.claim_done); free(c.claim_off); free(c.claim_len); free(c.claim_node); free(c.stats);
+    if (c.wake_r >= 0) close(c.wake_r);   /* close wake after all joined; before releasing ctx */
+    if (c.wake_w >= 0) close(c.wake_w);
     pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
     pthread_mutex_destroy(&c.mu);
 
