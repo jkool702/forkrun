@@ -149,7 +149,7 @@ SCHEMA = {
     "ring_list": _e(ARGC_ARGV, "ring_list [VAR]", "List loadables"),
     "ring_poll": _e(
         ARGC_ARGV,
-        "ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs]",
+        "ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] [ingest_pairs]",
         "Poll FDs", _POLL_FIELDS),
     "ring_revert_output": _e(ARGC_ARGV, "ring_revert_output <fd>",
                            "Revert partial output"),

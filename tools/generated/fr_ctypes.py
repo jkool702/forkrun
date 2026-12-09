@@ -147,7 +147,7 @@ USAGE = {
     "ring_numa_stats": 'ring_numa_stats',
     "ring_order": 'ring_order <FD> <PFX|memfd> [unordered]',
     "ring_pipe": 'ring_pipe <ARR|RD> [WR]',
-    "ring_poll": 'ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs]',
+    "ring_poll": 'ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] [ingest_pairs]',
     "ring_recover_worker": 'ring_recover_worker <wid> <incarn> [output_fd] [exit_code]',
     "ring_revert_output": 'ring_revert_output <fd>',
     "ring_scanner": 'ring_scanner <fd> [spawn_fd]',

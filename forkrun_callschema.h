@@ -107,7 +107,7 @@ typedef enum fr_convention {
     FR_F(OUT, U64, RING_BATCH_IDX, 0) \
     FR_F(LOCAL, U64, FRUN_CLAIM_BYTES, 0)
 
-/* ring_poll ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] */
+/* ring_poll ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] [ingest_pairs] */
 #define FR_NFIELDS_ring_poll 6
 #define FR_FIELDS_ring_poll \
     FR_F(IN, I32, spawn_fd, 0) \
