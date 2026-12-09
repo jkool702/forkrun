@@ -140,8 +140,14 @@ static long fr_dist_read_full(int fd, unsigned char *buf, unsigned long want) {
 /* M0B interruptible ordered input read. Called WITHOUT holding c->mu (so failure/wakeup can proceed).
    Single serialized reader (input_turn); no concurrent reads of `infd`. Positive short reads accumulate;
    actual `read==0` => EOF; `-1`=>error; `FR_DIST_READ_CANCELLED`=>cancelled/failed/abort. No timeout.
-   `poll(infd + private cancellation wake pipe, -1)`; reads only when readable; `O_NONBLOCK` NOT set
-   (caller's shared open-file description untouched). */
+   `poll(infd + private cancellation wake pipe + evfd_ingest_eof, -1)`; reads only when readable;
+   `O_NONBLOCK` NOT set (caller's shared open-file description untouched).
+   Parity-1 external-abort wake: the private wake pipe is written only by in-process
+   `fr_dist_wake_all`; a parent/external `ring_abort` sets shared `emergency_abort` and
+   blasts `evfd_ingest_eof` (pull_fire_alarm_reason), so that eventfd is co-polled here.
+   On abort we return WITHOUT draining it (scanner semantics preserved; scanners exit via
+   the emergency flag). A non-abort token (not expected while executors are active: the
+   EOF sentinel is published only after join) is drained to prevent a spin and ignored. */
 #define FR_DIST_READ_CANCELLED (-2L)
 static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsigned long want) {
     unsigned long got = 0;
@@ -151,17 +157,29 @@ static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsign
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort))
             return FR_DIST_READ_CANCELLED;
-        struct pollfd pf[2]; int np = 0;
+        struct pollfd pf[3]; int np = 0;
         pf[np].fd = infd; pf[np].events = POLLIN | POLLPRI | POLLHUP | POLLERR; pf[np].revents = 0; np++;
-        if (wake_r >= 0) { pf[np].fd = wake_r; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
+        int i_wake = -1, i_eof = -1;
+        if (wake_r >= 0) { i_wake = np; pf[np].fd = wake_r; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
+        if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
         int pr = poll(pf, (nfds_t)np, -1);   /* no timeout; no periodic polling */
         if (pr < 0) { if (errno == EINTR) continue; return -1; }
-        if (np > 1 && (pf[1].revents & POLLIN)) {
+        if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) {
             unsigned char d[64]; while (read(wake_r, d, sizeof(d)) > 0) { }
             if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
                 __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
                 atomic_load_relaxed(&state[0].emergency_abort))
                 return FR_DIST_READ_CANCELLED;
+        }
+        if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) {
+            /* External-abort wake (parity-1). Abort: return WITHOUT draining
+               evfd_ingest_eof (see header). Non-abort token: drain + re-poll. */
+            if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+                __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+                atomic_load_relaxed(&state[0].emergency_abort))
+                return FR_DIST_READ_CANCELLED;
+            uint64_t _drain; while (sys_read(evfd_ingest_eof, &_drain, 8) > 0) { }
+            continue;
         }
         if (pf[0].revents & POLLNVAL) return -1;
         if (pf[0].revents & (POLLIN | POLLPRI | POLLHUP | POLLERR)) {
@@ -564,7 +582,20 @@ static void *fr_dist_executor(void *arg) {
                !c->cancelled && !c->failed &&
                !__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
                !atomic_load_relaxed(&state[0].emergency_abort)) {
-            if (pthread_cond_wait(&c->cv_input, &c->mu) != 0) { c->cancelled = 1; break; }
+            /* Parity-1: a private CV cannot be woken cross-process (parent
+               ring_abort sets shared emergency_abort but cannot broadcast
+               this process-private condvar; no supervisor thread added).
+               Bounded timed slices (50 ms) re-evaluate the condition so an
+               external abort is observed within one slice. Normal turn
+               handoff is still immediate via cv_input broadcasts; internal
+               cancellation still wakes instantly via fr_dist_wake_all. */
+            struct timespec _ts;
+            clock_gettime(CLOCK_REALTIME, &_ts);
+            _ts.tv_nsec += 50000000L;              /* +50 ms */
+            if (_ts.tv_nsec >= 1000000000L) { _ts.tv_nsec -= 1000000000L; _ts.tv_sec++; }
+            int _wrc = pthread_cond_timedwait(&c->cv_input, &c->mu, &_ts);
+            if (_wrc == ETIMEDOUT) continue;       /* slice expired: re-evaluate */
+            if (_wrc != 0) { c->cancelled = 1; break; }
         }
         /* after waiting + before any read: re-establish read permission. */
         if (c->cancelled || c->failed ||

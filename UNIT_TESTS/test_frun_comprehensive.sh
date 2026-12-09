@@ -1822,6 +1822,219 @@ if in_section L; then
 fi
 
 # ----------
+# LB1 (parity-1): ordinary NUMA ingest SIGKILL must be detected via the
+# ingest death pipe (ring_poll type 5, INGEST_DEATH) and fail loud:
+# FATAL + ring_abort -> checkpoint + non-zero exit, bounded. Before
+# parity-1 the ingest subshell had no death pipe/PID: SIGKILL was
+# structurally undetectable and the reactor hung. LA3-clone shape;
+# FORKRUN_TEST_INGEST_PIDFILE (parent-written $INGEST_P) targets the kill.
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/ingest_death"; mkdir -p "$_MD"
+    rm -f "$_MD/ingest.pid" "$_MD/chk.out" "$_MD/err.txt" "$_MD/facts.sh"
+
+    (
+        export FORKRUN_TEST_INGEST_PIDFILE="$_MD/ingest.pid"
+        timeout -s KILL 60 bash -c "source '$FRUN_SOURCE';
+            ( while :; do seq 100000 || break; done ) | frun --nodes=@2 -k -l 100 --checkpoint-file '$_MD/chk.out' printf '%s\n'" &
+        WPID=$!
+        _waited=0
+        while [[ ! -s "$_MD/ingest.pid" ]] && (( _waited < 3000 )); do
+            sleep 0.01; (( _waited++ ))
+        done
+        sleep 1
+        _victim="$(head -n 1 "$_MD/ingest.pid" 2>/dev/null)"
+        _lb1_live=0; _lb1_sent=0; _lb1_dead=0
+        if [[ -n "$_victim" ]] && kill -0 "$_victim" 2>/dev/null; then
+            _lb1_live=1
+            if kill -9 "$_victim" 2>/dev/null; then
+                _lb1_sent=1
+                _k=0
+                while kill -0 "$_victim" 2>/dev/null && (( _k < 200 )); do
+                    sleep 0.01; ((_k++))
+                done
+                kill -0 "$_victim" 2>/dev/null || _lb1_dead=1
+            fi
+        fi
+        wait $WPID 2>/dev/null; _lb1_rc=$?
+        declare -p _lb1_rc _lb1_live _lb1_sent _lb1_dead > "$_MD/facts.sh"
+    ) >/dev/null 2>"$_MD/err.txt" || true
+
+    _lb1_rc=137 _lb1_live=0 _lb1_sent=0 _lb1_dead=0
+    [[ -f "$_MD/facts.sh" ]] && source "$_MD/facts.sh"
+    _lb1_fatal=0; grep -q "Ingest died unexpectedly" "$_MD/err.txt" 2>/dev/null && _lb1_fatal=1
+    _lb1_gen=0; grep -q "Generating checkpoint" "$_MD/err.txt" 2>/dev/null && _lb1_gen=1
+    _lb1_cp=0; [[ -s "$_MD/chk.out" ]] && _lb1_cp=1
+    _lb1_facts="rc=$_lb1_rc live=$_lb1_live sent=$_lb1_sent dead=$_lb1_dead fatal=$_lb1_fatal gen=$_lb1_gen cp=$_lb1_cp"
+
+    if (( _lb1_dead == 1 )) && (( _lb1_fatal == 1 )) && (( _lb1_cp == 1 )) && (( _lb1_rc != 0 )); then
+        TEST_RESULTS["LB1: NUMA ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"]="PASS"
+        _print_result PASS "LB1: NUMA ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"
+        ((PASSED_TESTS++))
+    else
+        TEST_RESULTS["LB1: NUMA ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"]="FAIL"
+        TEST_ERRORS["LB1: NUMA ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"]="$_lb1_facts"
+        ((FAILED_TESTS++)); _print_result FAIL "LB1: NUMA ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)" "$_lb1_facts"
+    fi
+fi
+
+# ----------
+# LB2 (parity-1): DPL ingest-wrapper SIGKILL. Same detection contract as
+# LB1 through the real seven-argument DPL builtin (experiment wrapper
+# shape): the ingest subshell hosts coordinator + executor pthreads;
+# SIGKILL of the subshell PID is detected by the same death pipe.
+# Global abort only — no executor respawn (by design).
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/dpl_ingest_death"; mkdir -p "$_MD"
+    rm -f "$_MD/ingest.pid" "$_MD/chk.out" "$_MD/err.txt" "$_MD/facts.sh"
+    cat > "$_MD/funcs.sh" <<'FUNCEOF'
+ring_numa_ingest() {
+  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"
+}
+FUNCEOF
+
+    (
+        export FORKRUN_TEST_INGEST_PIDFILE="$_MD/ingest.pid"
+        timeout -s KILL 60 bash -c "source '$FRUN_SOURCE'; source '$_MD/funcs.sh';
+            ( while :; do seq 100000 || break; done ) | FORKRUN_EXTRA_FUNCS='ring_numa_ingest' FORKRUN_EXTRA_VARS='FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 frun --nodes=@2 -k -l 100 --checkpoint-file '$_MD/chk.out' printf '%s\n'" &
+        WPID=$!
+        _waited=0
+        while [[ ! -s "$_MD/ingest.pid" ]] && (( _waited < 3000 )); do
+            sleep 0.01; (( _waited++ ))
+        done
+        sleep 1
+        _victim="$(head -n 1 "$_MD/ingest.pid" 2>/dev/null)"
+        _lb2_live=0; _lb2_sent=0; _lb2_dead=0; _lb2_threads=0
+        if [[ -n "$_victim" ]] && kill -0 "$_victim" 2>/dev/null; then
+            _lb2_live=1
+            _lb2_threads=$(ls "/proc/$_victim/task" 2>/dev/null | wc -l)
+            if kill -9 "$_victim" 2>/dev/null; then
+                _lb2_sent=1
+                _k=0
+                while kill -0 "$_victim" 2>/dev/null && (( _k < 200 )); do
+                    sleep 0.01; ((_k++))
+                done
+                kill -0 "$_victim" 2>/dev/null || _lb2_dead=1
+            fi
+        fi
+        wait $WPID 2>/dev/null; _lb2_rc=$?
+        declare -p _lb2_rc _lb2_live _lb2_sent _lb2_dead _lb2_threads > "$_MD/facts.sh"
+    ) >/dev/null 2>"$_MD/err.txt" || true
+
+    _lb2_rc=137 _lb2_live=0 _lb2_sent=0 _lb2_dead=0 _lb2_threads=0
+    [[ -f "$_MD/facts.sh" ]] && source "$_MD/facts.sh"
+    _lb2_fatal=0; grep -q "Ingest died unexpectedly" "$_MD/err.txt" 2>/dev/null && _lb2_fatal=1
+    _lb2_cp=0; [[ -s "$_MD/chk.out" ]] && _lb2_cp=1
+    _lb2_facts="rc=$_lb2_rc live=$_lb2_live sent=$_lb2_sent dead=$_lb2_dead threads=$_lb2_threads fatal=$_lb2_fatal cp=$_lb2_cp"
+
+    if (( _lb2_dead == 1 )) && (( _lb2_fatal == 1 )) && (( _lb2_cp == 1 )) && (( _lb2_rc != 0 )) && (( _lb2_threads >= 2 )); then
+        TEST_RESULTS["LB2: DPL ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"]="PASS"
+        _print_result PASS "LB2: DPL ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"
+        ((PASSED_TESTS++))
+    else
+        TEST_RESULTS["LB2: DPL ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"]="FAIL"
+        TEST_ERRORS["LB2: DPL ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)"]="$_lb2_facts"
+        ((FAILED_TESTS++)); _print_result FAIL "LB2: DPL ingest SIGKILL fails loud (INGEST_DEATH + checkpoint)" "$_lb2_facts"
+    fi
+fi
+
+# ----------
+# LB3 (parity-1, Gate 5): UMA ingest SIGKILL -> abort + checkpoint, then
+# whole-run --resume finishes byte-exact. Trickle FIFO keeps the ingest
+# alive mid-stream (finite 50k input; feeder killed in cleanup). Resume
+# procedure is the existing M4 one (truncate to the stderr byte count).
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/ingest_death_resume"; mkdir -p "$_MD"
+    seq 1 50000 > "$_MD/input.txt"
+    rm -f "$_MD/ingest.pid" "$_MD/chk.out" "$_MD/out1.txt" "$_MD/err1.txt" "$_MD/out2.txt" "$_MD/err2.txt" "$_MD/in.fifo"
+    mkfifo "$_MD/in.fifo"
+
+    (
+        export FORKRUN_TEST_INGEST_PIDFILE="$_MD/ingest.pid"
+        ( head -n 20000 "$_MD/input.txt"; sleep 30; tail -n +20001 "$_MD/input.txt" ) > "$_MD/in.fifo" 2>/dev/null &
+        _feeder=$!
+        timeout -s KILL 60 bash -c "source '$FRUN_SOURCE'; frun -k -l 100 --checkpoint-file '$_MD/chk.out' printf '%s\n' < '$_MD/in.fifo'" >"$_MD/out1.txt" 2>"$_MD/err1.txt" &
+        WPID=$!
+        _waited=0
+        while [[ ! -s "$_MD/ingest.pid" ]] && (( _waited < 3000 )); do
+            sleep 0.01; (( _waited++ ))
+        done
+        _sz=0; _waited=0
+        while (( _sz < 20000 )) && (( _waited < 3000 )); do
+            _sz=$(stat -c %s "$_MD/out1.txt" 2>/dev/null || echo 0); sleep 0.01; (( _waited++ ))
+        done
+        _victim="$(head -n 1 "$_MD/ingest.pid" 2>/dev/null)"
+        _lb3_live=0; _lb3_sent=0
+        if [[ -n "$_victim" ]] && kill -0 "$_victim" 2>/dev/null; then
+            _lb3_live=1
+            kill -9 "$_victim" 2>/dev/null && _lb3_sent=1
+        fi
+        wait $WPID 2>/dev/null; _lb3_rc=$?
+        kill $_feeder 2>/dev/null
+        declare -p _lb3_rc _lb3_live _lb3_sent > "$_MD/facts.sh"
+    ) >/dev/null 2>/dev/null || true
+
+    _lb3_rc=0 _lb3_live=0 _lb3_sent=0
+    [[ -f "$_MD/facts.sh" ]] && source "$_MD/facts.sh"
+    _lb3_fatal=0; grep -q "Ingest died unexpectedly" "$_MD/err1.txt" 2>/dev/null && _lb3_fatal=1
+    _lb3_cp=0; [[ -s "$_MD/chk.out" ]] && _lb3_cp=1
+    _lb3_exact=0
+    if (( _lb3_fatal == 1 )) && (( _lb3_cp == 1 )) && (( _lb3_rc != 0 )); then
+        _lb3_bytes=$(grep -oP 'truncate your output file to exactly \K[0-9]+' "$_MD/err1.txt" 2>/dev/null | head -n 1)
+        if [[ -n "$_lb3_bytes" ]]; then
+            head -c "$_lb3_bytes" "$_MD/out1.txt" > "$_MD/out1t.txt" && mv "$_MD/out1t.txt" "$_MD/out1.txt"
+        fi
+        timeout -s KILL 60 bash -c "source '$FRUN_SOURCE'; frun -k -l 100 --resume '$_MD/chk.out' --checkpoint-file '$_MD/chk.out' printf '%s\n' < '$_MD/input.txt'" >"$_MD/out2.txt" 2>"$_MD/err2.txt"
+        _lb3_rrc=$?
+        cat "$_MD/out1.txt" "$_MD/out2.txt" > "$_MD/combined.txt" 2>/dev/null
+        if (( _lb3_rrc == 0 )) && diff -q "$_MD/input.txt" "$_MD/combined.txt" &>/dev/null; then
+            _lb3_exact=1
+        fi
+    fi
+    _lb3_facts="rc=$_lb3_rc live=$_lb3_live sent=$_lb3_sent fatal=$_lb3_fatal cp=$_lb3_cp exact=$_lb3_exact"
+
+    if (( _lb3_exact == 1 )); then
+        TEST_RESULTS["LB3: UMA ingest SIGKILL -> checkpoint + byte-exact resume"]="PASS"
+        _print_result PASS "LB3: UMA ingest SIGKILL -> checkpoint + byte-exact resume"
+        ((PASSED_TESTS++))
+    else
+        TEST_RESULTS["LB3: UMA ingest SIGKILL -> checkpoint + byte-exact resume"]="FAIL"
+        TEST_ERRORS["LB3: UMA ingest SIGKILL -> checkpoint + byte-exact resume"]="$_lb3_facts"
+        ((FAILED_TESTS++)); _print_result FAIL "LB3: UMA ingest SIGKILL -> checkpoint + byte-exact resume" "$_lb3_facts"
+    fi
+fi
+
+# ----------
+# LB4 (parity-1): a clean early-exit (head closes stdout -> reason-1
+# abort) must NOT be misclassified as an ingest death. The ingest exits
+# via its expected emergency path; the handler consults the abort
+# reason first (D6 ordering) and stays silent. LA4-clone for ingest.
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/ingest_clean_abort"; mkdir -p "$_MD"
+    _lb4_out="$(timeout -s KILL 60 bash -c "source '$FRUN_SOURCE';
+        seq 100000 | frun --nodes=@2 -k printf '%s\n' | head -n 5
+        printf '%s' \"\${PIPESTATUS[1]}\" >'$_MD/frun.rc'" 2>"$_MD/err.txt")"
+    _lb4_rc="$(cat "$_MD/frun.rc" 2>/dev/null || echo TIMEOUT)"
+    if [[ "$_lb4_rc" == 0 ]] && [[ "$(wc -l <<<"$_lb4_out")" -eq 5 ]] \
+        && ! grep -q "Ingest died unexpectedly" "$_MD/err.txt"; then
+        TEST_RESULTS["LB4: Clean abort emits no spurious ingest FATAL"]="PASS"
+        _print_result PASS "LB4: Clean abort emits no spurious ingest FATAL"
+        ((PASSED_TESTS++))
+    else
+        TEST_RESULTS["LB4: Clean abort emits no spurious ingest FATAL"]="FAIL"
+        TEST_ERRORS["LB4: Clean abort emits no spurious ingest FATAL"]="rc=$_lb4_rc"
+        ((FAILED_TESTS++))
+    fi
+fi
+
+# ----------
 # F15: NUMA steal over-claim must not orphan the thief's own chunks at EOF.
 # A thief that over-claims the victim's queue used to exit outright; chunks
 # published to the thief's OWN queue since (indexer lag; ingest's

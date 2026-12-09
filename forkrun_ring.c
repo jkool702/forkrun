@@ -1017,7 +1017,7 @@ static int ring_exec_splice_main(int argc, char **argv) {
   X(ring_numa_stats, ring_numa_stats_main, "ring_numa_stats",                  \
     "Print NUMA telemetry")                                                    \
   X(ring_list, ring_list_main, "ring_list [VAR]", "List loadables")            \
-  X(ring_poll, ring_poll_main, "ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs]", "Poll FDs") \
+  X(ring_poll, ring_poll_main, "ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] [ingest_pairs]", "Poll FDs") \
   X(ring_revert_output, ring_revert_output_main, "ring_revert_output <fd>", "Revert partial output") \
   X(ring_ack_init, ring_ack_init_main, "ring_ack_init <fd>", "Sync output offset") \
   X(ring_escrow_put, ring_escrow_put_main, "ring_escrow_put <node> <idx> <cnt> <kills>", "Deposit to escrow") \
@@ -9038,6 +9038,11 @@ static int ring_poll_main(int argc, char **argv) {
     // fd_indexer_death_r list; UMA/flat mode passes an empty/unset string).
     const char *indexer_pairs = (argc >= 7 && argv[6][0] != '\0') ? argv[6] : NULL;
 
+    // Optional 7th arg: ingest-death pair list (WO-NUMA-DPL-INGEST-DEATH-
+    // DETECTION-PARITY-1). When omitted the reactor behaves exactly as
+    // before (old bash callers pass nothing here).
+    const char *ingest_pairs = (argc >= 8 && argv[7][0] != '\0') ? argv[7] : NULL;
+
     int max_poll = 8192;
     struct pollfd *pfds = malloc(max_poll * sizeof(struct pollfd));
     if (!pfds) return EXECUTION_FAILURE;
@@ -9087,6 +9092,15 @@ static int ring_poll_main(int argc, char **argv) {
     // per-class limits.
     if (indexer_pairs) {
         ring_poll_load_list(indexer_pairs, 4, 0, pfds, meta, &p_cnt,
+                            &core_cnt, max_poll);
+    }
+
+    // 3c. Load Ingest Death Pipe (kernel-observable liveness; POLLHUP on
+    // ingest SIGKILL/OOM). Not core_cnt, same treatment as indexer: an
+    // ingest death reports via INGEST_DEATH, it never keeps a drained
+    // loop alive. Draws on the same single max_poll ceiling (see 3b).
+    if (ingest_pairs) {
+        ring_poll_load_list(ingest_pairs, 5, 0, pfds, meta, &p_cnt,
                             &core_cnt, max_poll);
     }
 
@@ -9214,10 +9228,11 @@ static int ring_poll_main(int argc, char **argv) {
                     return EXECUTION_SUCCESS;
                 }
             } else {
-                // --- DEATH PIPES (Scanner, Worker, or Indexer) ---
+                // --- DEATH PIPES (Scanner, Worker, Indexer, or Ingest) ---
                 const char *ev = "WORKER_DEATH";
                 if (meta[i].type == 1) ev = "SCAN_DEATH";
                 else if (meta[i].type == 4) ev = "INDEXER_DEATH";
+                else if (meta[i].type == 5) ev = "INGEST_DEATH";
                 bind_variable("POLL_EVENT", ev, 0);
                 char arg_buf[32];
                 snprintf(arg_buf, sizeof(arg_buf), "%lld", (long long)meta[i].id);

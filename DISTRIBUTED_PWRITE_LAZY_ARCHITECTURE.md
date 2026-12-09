@@ -93,6 +93,21 @@ intermediate destination; no assembly.
   (input turnstile, ordered publish, claim); fail wakes; cancel in-flight; no indefinite block;
   partial startup cleanup; thread-create fail; sync fail; no incomplete publish; no reclaim before
   consume+reclaim; existing error/exit semantics.
+- **External abort wake (parity-1).** A parent-side `ring_abort` sets shared
+  `emergency_abort` and blasts `evfd_ingest_eof`/`evfd_chunk_done`
+  (`pull_fire_alarm_reason`). DPL's input read co-polls `evfd_ingest_eof` (real
+  cross-process wake; on abort it returns cancelled *without draining* the
+  eventfd). The private `cv_input` condvar cannot be broadcast cross-process,
+  so the input-turn wait uses bounded 50 ms `pthread_cond_timedwait` slices
+  that re-evaluate the abort condition — turn handoff and internal
+  cancellation remain immediate via broadcasts; the slice only bounds
+  external-abort latency. Capacity wait unchanged (alarm-blasted
+  `evfd_chunk_done`). No `pthread_cancel`, no input `O_NONBLOCK` change, no
+  supervisor thread. Failure publishes no EOF sentinel. In the Bash frontend
+  the ingest subshell is death-pipe supervised (`INGEST_DEATH`, type 5):
+  abrupt ingest-process death → reap/classify → excuse-if-abort-in-flight →
+  otherwise global `ring_abort` + checkpoint. No executor respawn (claim
+  state is process-private; whole-run `--resume` is the recovery path).
 - **Instrumentation.** per-node + totals: selected nodes, executor count, affinity established,
   mempolicy success + `set_mempolicy` count==1/executor, claims acquired, bytes acquired,
   bytes materialized, write failures, input vs materialization timing, shutdown/cancellation.

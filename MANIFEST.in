@@ -8,6 +8,9 @@
 
 # C sources needed for building the substrate
 include forkrun_ring.c
+# forkrun_ring.c textually #includes this at its tail (DPL NUMA ingest);
+# omitting it breaks the sdist substrate build (parity-1 Gate 4 fix).
+include distributed_pwrite_lazy.c
 include forkrun_cleanroom.c
 include forkrun_substrate.h
 include forkrun_trace.h

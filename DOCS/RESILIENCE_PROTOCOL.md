@@ -19,6 +19,8 @@ To detect worker deaths instantly and reliably—even uncatchable signals like `
 
 This guarantees absolute, immediate failure detection without requiring the orchestrator to actively ping or `wait()` on worker PIDs in a polling loop.
 
+**Ingest coverage (parity-1):** the ingest subshells — NUMA `ring_numa_ingest` (including the opt-in `distributed-pwrite-lazy` mode, whose executors are threads *inside* that process) and UMA `ring_copy` — carry the same death-pipe contract (`ring_poll` type 5, `INGEST_DEATH`, non-core like `INDEXER_DEATH`). The parent captures the ingest PID at fork and closes its write-end copy before any later child forks, so kernel teardown on SIGKILL/OOM is observable. Classification is the single `INGEST_DEATH` reactor arm: reap → consult abort-in-flight reason → excuse only an established emergency-path exit, otherwise `ring_abort` (checkpoint + non-zero exit). Clean ingest exit (status 0) is dropped silently; downstream EOF/drain is unchanged. There is deliberately **no ingest respawn**: unpublished ingest claim state is private to the ingest process, so the safe disposition is whole-run abort + `--resume`.
+
 ---
 
 ## §2. Transient Failure: Parent-Side Transaction Recovery (W-PY29)

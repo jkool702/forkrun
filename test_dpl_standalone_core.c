@@ -22,6 +22,7 @@
 #include <sys/syscall.h>
 #include <sys/mman.h>
 #include <sys/wait.h>
+#include <sys/eventfd.h>
 
 /* production-name stubs for standalone link (test-only; production pulls these from forkrun_ring.c) */
 #define EXECUTION_FAILURE 1
@@ -62,6 +63,42 @@ static int memfd_new(void){
 /* run N executors over an infd with given selected nodes; returns after join. */
 struct run_cfg { struct fr_dist_ctx *c; int node; struct fr_dist_node_stat *st; };
 static void *run_exec(void *a){ struct run_cfg *r=a; struct fr_dist_worker w={r->c,r->node,r->st}; return fr_dist_executor(&w); }
+
+/* parity-1 external-abort blast, mirroring pull_fire_alarm_reason's first-winner
+   effects relevant here: emergency_abort published + 999999 written to BOTH
+   evfd_ingest_eof and evfd_chunk_done (assigned eventfds, if any). */
+static void ext_abort_blast(void){
+    pull_fire_alarm_reason(2);
+    uint64_t blast = 999999;
+    if (evfd_ingest_eof >= 0) (void)!write(evfd_ingest_eof, &blast, 8);
+    if (evfd_chunk_done >= 0) (void)!write(evfd_chunk_done, &blast, 8);
+}
+
+static int dist_test_ctx_init(struct fr_dist_ctx *c, int infd, int outfd,
+                              int num_nodes, int global_nodes,
+                              unsigned long Q, unsigned long total_known){
+    memset(c,0,sizeof(*c));
+    c->infd=infd; c->outfd=outfd; c->num_nodes=num_nodes;
+    c->global_num_nodes=global_nodes; c->Q=Q; c->total_known=total_known;
+    c->eof_claim=~0ul; c->wake_r=-1; c->wake_w=-1; c->capacity=16;
+    int w2[2]; if(pipe(w2)!=0) return -1;
+    c->wake_r=w2[0]; c->wake_w=w2[1];
+    fcntl(c->wake_r,F_SETFL,O_NONBLOCK); fcntl(c->wake_w,F_SETFL,O_NONBLOCK);
+    if(pthread_mutex_init(&c->mu,NULL)!=0) return -1;
+    if(pthread_cond_init(&c->cv_input,NULL)!=0||pthread_cond_init(&c->cv_publish,NULL)!=0||pthread_cond_init(&c->cv_done,NULL)!=0) return -1;
+    c->claim_done=calloc(16,sizeof(int)); c->claim_off=calloc(16,sizeof(unsigned long));
+    c->claim_len=calloc(16,sizeof(unsigned long)); c->claim_node=calloc(16,sizeof(int));
+    if(!c->claim_done||!c->claim_off||!c->claim_len||!c->claim_node) return -1;
+    c->last_target=-1;
+    return 0;
+}
+
+static void dist_test_ctx_teardown(struct fr_dist_ctx *c){
+    close(c->infd); close(c->outfd); close(c->wake_r); close(c->wake_w);
+    free(c->claim_done);free(c->claim_off);free(c->claim_len);free(c->claim_node);
+    pthread_cond_destroy(&c->cv_input);pthread_cond_destroy(&c->cv_publish);
+    pthread_cond_destroy(&c->cv_done); pthread_mutex_destroy(&c->mu);
+}
 
 int main(void){
     /* ---- arithmetic + capacity (M0A preserved) ---- */
@@ -199,6 +236,95 @@ int main(void){
     /* `fr_dist_read_claim` FR_DIST_READ_CANCELLED on `fr_dist_wake_all`. */
     /* partial thread startup + executor-setup failure: `fr_dist_setup_node` stub returns 0 in test seam;
        production failure `fr_dist_fail`,`EXECUTION_FAILURE`,`fr_dist_wake_all`,join,close wake,free,destroy. */
+
+    /* ---- parity-1 C: external abort wakes executor blocked in input poll ---- */
+    {
+        struct SharedState *save_state=state; struct GlobalState *save_g=g_state;
+        struct GlobalState gsC; memset(&gsC,0,sizeof gsC); g_state=&gsC;
+        struct SharedState ssC[NODES]; memset(ssC,0,sizeof ssC); state=ssC;
+        int save_eof=evfd_ingest_eof;
+        evfd_ingest_eof = eventfd(0, EFD_NONBLOCK);
+        CHECK(evfd_ingest_eof>=0,"C evfd_ingest_eof");
+        int ip[2]; CHECK(pipe(ip)==0,"C pipe");   /* writer OPEN, no data: reader blocks in poll */
+        struct fr_dist_ctx cc;
+        CHECK(dist_test_ctx_init(&cc, ip[0], memfd_new(), 2, NODES, Q, ~0ul)==0,"C ctx");
+        struct fr_dist_node_stat cs[2]; memset(cs,0,sizeof cs);
+        int sel2[2]={1,3}; struct run_cfg rc2[2]; pthread_t th2[2];
+        for(int k=0;k<2;k++){ rc2[k].c=&cc; rc2[k].node=sel2[k]; rc2[k].st=&cs[k];
+            CHECK(pthread_create(&th2[k],NULL,run_exec,&rc2[k])==0,"C create"); }
+        usleep(150000);   /* claim-0 executor now blocked in fr_dist_read_claim poll */
+        CHECK(cc.total_acquired==0,"C blocked: nothing acquired pre-abort");
+        alarm(10);        /* watchdog: a stranded executor fails loudly, not silently */
+        ext_abort_blast();
+        for(int k=0;k<2;k++) pthread_join(th2[k],NULL);
+        alarm(0);
+        CHECK(cc.total_claims==0&&cc.next_publish==0,"C no claim fabricated on external abort");
+        CHECK(gsC.ingest_publish_idx==0,"C nothing published");
+        evfd_ingest_eof=save_eof;
+        dist_test_ctx_teardown(&cc); close(ip[1]);
+        state=save_state; g_state=save_g;
+    }
+
+    /* ---- parity-1 D: external abort wakes executor blocked on cv_input ---- */
+    {
+        struct SharedState *save_state=state; struct GlobalState *save_g=g_state;
+        struct GlobalState gsD; memset(&gsD,0,sizeof gsD); g_state=&gsD;
+        struct SharedState ssD[NODES]; memset(ssD,0,sizeof ssD); state=ssD;
+        int save_eof=evfd_ingest_eof;
+        evfd_ingest_eof = eventfd(0, EFD_NONBLOCK);
+        CHECK(evfd_ingest_eof>=0,"D evfd_ingest_eof");
+        int ip[2]; CHECK(pipe(ip)==0,"D pipe");   /* empty: claim0 blocks in read, claim1 on cv_input */
+        struct fr_dist_ctx cc;
+        CHECK(dist_test_ctx_init(&cc, ip[0], memfd_new(), 2, NODES, Q, ~0ul)==0,"D ctx");
+        struct fr_dist_node_stat cs[2]; memset(cs,0,sizeof cs);
+        int sel2[2]={1,3}; struct run_cfg rc2[2]; pthread_t th2[2];
+        for(int k=0;k<2;k++){ rc2[k].c=&cc; rc2[k].node=sel2[k]; rc2[k].st=&cs[k];
+            CHECK(pthread_create(&th2[k],NULL,run_exec,&rc2[k])==0,"D create"); }
+        usleep(200000);   /* both blocked: one in poll, one in cv_input timed slices */
+        CHECK(cc.total_acquired==0,"D blocked: nothing acquired pre-abort");
+        alarm(10);
+        ext_abort_blast();
+        for(int k=0;k<2;k++) pthread_join(th2[k],NULL);
+        alarm(0);
+        CHECK(cc.total_claims==0&&cc.next_publish==0&&cc.published_count==0,"D no publish on cv external abort");
+        CHECK(gsD.ingest_publish_idx==0,"D nothing published");
+        evfd_ingest_eof=save_eof;
+        dist_test_ctx_teardown(&cc); close(ip[1]);
+        state=save_state; g_state=save_g;
+    }
+
+    /* ---- parity-1 E: external abort during capacity wait (regression) ---- */
+    {
+        struct SharedState *save_state=state; struct GlobalState *save_g=g_state;
+        struct GlobalState gsE; memset(&gsE,0,sizeof gsE); g_state=&gsE;
+        struct SharedState ssE[NODES]; memset(ssE,0,sizeof ssE); state=ssE;
+        for(int n=0;n<NODES;n++) ssE[n].chunk_buffer_limit=4;
+        ssE[1].chunk_queue_head=4; ssE[1].chunk_queue_tail=0;   /* node1 queue FULL (Qn==L) */
+        int save_eof=evfd_ingest_eof, save_done=evfd_chunk_done;
+        evfd_ingest_eof = eventfd(0, EFD_NONBLOCK);
+        evfd_chunk_done = eventfd(0, EFD_NONBLOCK|EFD_SEMAPHORE);
+        CHECK(evfd_ingest_eof>=0&&evfd_chunk_done>=0,"E evfds");
+        int ip[2]; CHECK(pipe(ip)==0,"E pipe");
+        char payload[16]; for(int k=0;k<16;k++) payload[k]=(char)('a'+k);
+        CHECK(write(ip[1],payload,16)==16,"E feed one claim");   /* writer stays open */
+        struct fr_dist_ctx cc;
+        CHECK(dist_test_ctx_init(&cc, ip[0], memfd_new(), 1, NODES, Q, ~0ul)==0,"E ctx");
+        struct fr_dist_node_stat cs; memset(&cs,0,sizeof cs);
+        struct run_cfg rc1; rc1.c=&cc; rc1.node=1; rc1.st=&cs; pthread_t th1;
+        CHECK(pthread_create(&th1,NULL,run_exec,&rc1)==0,"E create");
+        usleep(200000);   /* claim0 materialized, publisher blocked in capacity wait */
+        CHECK(__atomic_load_n(&cc.total_claims,__ATOMIC_SEQ_CST)==1,"E claim acquired pre-abort");
+        CHECK(cc.next_publish==0&&ssE[1].chunk_queue_head==4,"E blocked on full queue pre-abort");
+        alarm(10);
+        ext_abort_blast();
+        pthread_join(th1,NULL);
+        alarm(0);
+        CHECK(cc.next_publish==0&&cc.published_count==0&&ssE[1].chunk_queue_head==4,"E capacity wait woke, nothing published");
+        CHECK(gsE.ingest_publish_idx==0,"E no EOF/publish on abort");
+        evfd_ingest_eof=save_eof; evfd_chunk_done=save_done;
+        dist_test_ctx_teardown(&cc); close(ip[1]);
+        state=save_state; g_state=save_g;
+    }
 
     /* ---- bounds: last valid + first out-of-range ---- */
     { struct fr_dist_ctx a; memset(&a,0,sizeof a); a.capacity=4; a.next_claim=0;
