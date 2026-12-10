@@ -95,6 +95,15 @@ def _wait_pidfile(path, lines=1, timeout=20):
 
 
 def _stop_and_kill(pid):
+    # G7 hardening: let the child attest + start publishing before
+    # freezing it. The pidfile lands at fork time, before the DPL
+    # entry writes its launch attestation; killing inside that window
+    # (easy under full-suite load) makes the production supervisor
+    # correctly refuse restart (no attestation = fail-closed) and the
+    # test then asserts a restart that must not happen. The settle
+    # delay synchronizes to the contract the test intends (kill a
+    # launched ingest), assertions unchanged.
+    time.sleep(0.25)
     try:
         os.kill(pid, signal.SIGSTOP)
     except ProcessLookupError:
@@ -213,11 +222,21 @@ class TestPythonDplRecovery(unittest.TestCase):
         self.assertTrue(pids)
         # stop ingest, publish REAL abort (same publisher the watcher
         # uses), then kill ingest: classification must excuse.
-        os.kill(pids[0], signal.SIGSTOP)
+        # Settle first (see _stop_and_kill): stop only after the child
+        # has launched + attested, and tolerate an already-reaped pid
+        # at the final kill (fast completion under suite load).
+        time.sleep(0.25)
+        try:
+            os.kill(pids[0], signal.SIGSTOP)
+        except ProcessLookupError:
+            pass
         time.sleep(0.1)
         _get_lib().fr_py_abort()
         time.sleep(0.1)
-        os.kill(pids[0], signal.SIGKILL)
+        try:
+            os.kill(pids[0], signal.SIGKILL)
+        except ProcessLookupError:
+            pass
         t.join(60)
         self.assertFalse(t.is_alive())
         final = []
