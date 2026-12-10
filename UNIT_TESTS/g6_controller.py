@@ -368,6 +368,123 @@ class Cell:
             frontier = nxt
         return out
 
+    @staticmethod
+    def _proc_snapshot(pid):
+        """Read-only /proc snapshot of one process + its threads.
+        Never signals, never reads eventfd contents (identity only)."""
+        info = {"pid": pid}
+        base = f"/proc/{pid}"
+        try:
+            with open(f"{base}/stat") as f:
+                parts = f.read().rsplit(") ", 1)[-1].split()
+            info["state"] = parts[0]
+            info["ppid"] = int(parts[1])
+        except Exception as e:
+            info["stat_error"] = repr(e)
+            return info
+        try:
+            info["wchan"] = open(f"{base}/wchan").read().strip()
+        except Exception:
+            pass
+        try:
+            info["cmdline"] = open(f"{base}/cmdline", "rb").read() \
+                .replace(b"\x00", b" ").decode(errors="replace").strip()
+        except Exception:
+            pass
+        try:
+            info["fds"] = {fd: os.readlink(f"{base}/fd/{fd}")
+                           for fd in sorted(os.listdir(f"{base}/fd"),
+                                            key=lambda x: int(x)
+                                            if x.isdigit() else 0)}
+        except Exception:
+            pass
+        threads = {}
+        try:
+            for tid in os.listdir(f"{base}/task"):
+                t = {}
+                try:
+                    t["syscall"] = open(f"{base}/task/{tid}/syscall") \
+                        .read().strip()
+                except Exception as e:
+                    t["syscall_error"] = repr(e)
+                try:
+                    t["state"] = open(f"{base}/task/{tid}/stat") \
+                        .read().rsplit(") ", 1)[-1].split()[0]
+                except Exception:
+                    pass
+                try:
+                    t["wchan"] = open(f"{base}/task/{tid}/wchan") \
+                        .read().strip()
+                except Exception:
+                    pass
+                threads[tid] = t
+        except Exception:
+            pass
+        info["threads"] = threads
+        return info
+
+    def snapshot_diagnostics(self, descendants):
+        """G7A failure-time snapshot, taken before any kill. Written to
+        <workdir>/failure-diagnostics.json and returned for result.json."""
+        evs = parse_trace(self.trace)
+        from collections import Counter
+        counts = Counter(e["event"] for e in evs)
+        last_enter_no_return = None
+        for e in reversed(evs):
+            if e["event"] == "WAIT_ENTER" and not has_return(
+                    evs, e["pid"], e["tid"], e["seq"]):
+                last_enter_no_return = e
+                break
+        heads = {}
+        for e in evs:
+            if e["event"] == "HEAD_PUBLISH":
+                h = heads.setdefault(e["pid"], {"count": 0, "max_major": -1})
+                h["count"] += 1
+                h["max_major"] = max(h["max_major"], int(e["major"]))
+        snap = {
+            "mono_ns": mono_ns(),
+            "phase_checks": {k: v for k, v in self.checks.items()
+                             if k not in ("queue_block_evidence",
+                                          "meta_block_evidence")},
+            "driver_pid": self.proc.pid if self.proc else None,
+            "descendant_pids": descendants,
+            "processes": {},
+            "trace_path": self.trace,
+            "trace_event_counts": dict(counts),
+            "trace_lines": len(evs),
+            "trace_tail": evs[-50:],
+            "last_wait_enter_without_return": last_enter_no_return,
+            "head_publish_by_pid": heads,
+            "pidfile": read_pidfile(self.pidfile),
+            "release_dirs": {},
+            "timeline": self.timeline[-20:],
+        }
+        pids = set(descendants)
+        if self.proc is not None:
+            pids.add(self.proc.pid)
+        for pid in read_pidfile(self.pidfile):
+            pids.add(pid)
+        for pid in sorted(pids):
+            snap["processes"][str(pid)] = self._proc_snapshot(pid)
+        for name, d in (("queue", self.qdir), ("fnuma1", self.fdir)):
+            try:
+                snap["release_dirs"][name] = {
+                    n: os.stat(os.path.join(d, n)).st_mtime_ns
+                    for n in sorted(os.listdir(d))}
+            except Exception as e:
+                snap["release_dirs"][name] = repr(e)
+        try:
+            with open(os.path.join(self.wd, "failure-diagnostics.json"),
+                      "w") as f:
+                json.dump(snap, f, indent=1, default=str)
+        except Exception:
+            pass
+        self.log("failure_diagnostics_captured",
+                 pids=sorted(pids), trace_lines=len(evs))
+        return {"path": os.path.join(self.wd, "failure-diagnostics.json"),
+                "trace_event_counts": dict(counts),
+                "last_wait_enter_without_return": last_enter_no_return}
+
     def kill_ingest(self, pid):
         self.log("sigkill_ingest", pid=pid)
         self.checks["kill_mono_ns"] = mono_ns()
@@ -471,7 +588,7 @@ class Cell:
                 self.checks["replacement_resumed_after_release"] = bool(
                     wait_trace(self.trace, resume_pred, 60, self.proc))
 
-            rc = self.proc.wait(timeout=180)
+            rc = self.proc.wait(timeout=self.args.wait_timeout)
             self.checks["pipeline_rc"] = rc
             self.log("pipeline_exited", rc=rc)
         except _CellAbort:
@@ -491,6 +608,10 @@ class Cell:
                 try:
                     self.proc.wait(timeout=15)
                 except subprocess.TimeoutExpired:
+                    # G7A: preserve full failure-time diagnostics BEFORE
+                    # any process is killed.
+                    self.checks["failure_diagnostics"] = \
+                        self.snapshot_diagnostics(descendants)
                     self.proc.terminate()
                     try:
                         self.proc.wait(timeout=5)
@@ -628,6 +749,8 @@ def main():
     ap.add_argument("--repo", default=os.path.dirname(
         os.path.dirname(os.path.abspath(__file__))))
     ap.add_argument("--queue-kill", action="store_true")
+    ap.add_argument("--wait-timeout", type=int, default=180,
+                    help="bounded pipeline wait after releases (G7A soak: 60)")
     args = ap.parse_args()
     if args.frontend == "bash" and not args.frun_copy:
         ap.error("--frun-copy required for bash")
