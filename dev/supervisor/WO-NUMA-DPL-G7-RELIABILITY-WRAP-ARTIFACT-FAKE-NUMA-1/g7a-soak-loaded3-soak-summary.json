@@ -1,0 +1,70 @@
+{
+ "runs_target": 50,
+ "results": [
+  {
+   "run": 1,
+   "rc": 0,
+   "seconds": 1.37,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 2,
+   "rc": 0,
+   "seconds": 1.34,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 3,
+   "rc": 0,
+   "seconds": 1.35,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 4,
+   "rc": 0,
+   "seconds": 1.28,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 5,
+   "rc": 0,
+   "seconds": 1.29,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 6,
+   "rc": 0,
+   "seconds": 1.26,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 7,
+   "rc": 0,
+   "seconds": 1.35,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 8,
+   "rc": 3,
+   "seconds": 76.18,
+   "ok": false,
+   "leaked_pids": [],
+   "cell_pass": false
+  }
+ ],
+ "pass": false
+}

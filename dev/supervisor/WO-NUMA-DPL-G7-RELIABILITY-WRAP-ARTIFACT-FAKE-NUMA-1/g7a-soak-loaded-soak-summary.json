@@ -1,0 +1,150 @@
+{
+ "runs_target": 30,
+ "results": [
+  {
+   "run": 1,
+   "rc": 0,
+   "seconds": 0.82,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 2,
+   "rc": 0,
+   "seconds": 0.79,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 3,
+   "rc": 0,
+   "seconds": 0.77,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 4,
+   "rc": 0,
+   "seconds": 0.77,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 5,
+   "rc": 0,
+   "seconds": 0.79,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 6,
+   "rc": 0,
+   "seconds": 0.86,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 7,
+   "rc": 0,
+   "seconds": 0.85,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 8,
+   "rc": 0,
+   "seconds": 0.86,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 9,
+   "rc": 0,
+   "seconds": 0.84,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 10,
+   "rc": 0,
+   "seconds": 0.89,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 11,
+   "rc": 0,
+   "seconds": 0.91,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 12,
+   "rc": 0,
+   "seconds": 0.76,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 13,
+   "rc": 0,
+   "seconds": 0.76,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 14,
+   "rc": 0,
+   "seconds": 0.85,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 15,
+   "rc": 0,
+   "seconds": 0.77,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 16,
+   "rc": 0,
+   "seconds": 0.85,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 17,
+   "rc": 0,
+   "seconds": 0.79,
+   "ok": true,
+   "leaked_pids": [],
+   "cell_pass": true
+  },
+  {
+   "run": 18,
+   "rc": 3,
+   "seconds": 75.76,
+   "ok": false,
+   "leaked_pids": [],
+   "cell_pass": false
+  }
+ ],
+ "pass": false
+}
