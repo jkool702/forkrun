@@ -451,13 +451,22 @@ static int fr_dist_capacity_ok(struct fr_dist_ctx *c, int target, uint64_t major
     if (L < 4) L = 4;   /* production floor min_buf>=4/default 4; scanner reads same */
 #ifdef FR_DIST_TEST_CRASHPOINTS
     if (fr_dist_adm_enabled()) {
-        fr_dist_adm_qdeny = (Qn < 0 || Qn >= (int64_t)L) ? 1 : 0;
+        fr_dist_adm_qdeny = (Qn >= (int64_t)L) ? 1 : 0;
         fr_dist_adm_fvalid = 0; fr_dist_adm_fdeny = 0; fr_dist_adm_pinned = 0;
         fr_dist_adm_oldest = major; fr_dist_adm_h = h; fr_dist_adm_t = t;
         fr_dist_adm_qn = Qn; fr_dist_adm_L = L;
     }
 #endif
-    if (Qn < 0 || Qn >= (int64_t)L) return 0;   /* Q_n < current_buffer_limit */
+    /* G7A fix: deny iff Q_n >= current_buffer_limit — the ordinary
+       ingest gate form (`(h-t) < limit`, forkrun_ring.c). A negative Q_n
+       is a scanner over-claim reservation (tail fetch-added past head
+       in the F15 race; the claiming scanner waits in meta-wait for
+       ready to pass its slot). Denying publication there deadlocks:
+       producer waits for tail progress, scanner waits for the publish
+       that restores Q_n=0. Admitting it writes the very slot the
+       over-claiming scanner reserved; F-NUMA1 below still bounds meta
+       recycling independently. */
+    if (Qn >= (int64_t)L) return 0;   /* Q_n < current_buffer_limit */
     /* F-NUMA1 P: `major < oldest + META_RING_SIZE/2`. `oldest=min(indexer_major,scan_claim_major)` over unfinished
        (`h > min(chunk_ready_head,chunk_queue_tail)`); per-node; `P` separate from Q_n/R/C/RING_SIZE. */
     int num_nodes = c->global_num_nodes;

@@ -432,6 +432,16 @@ int main(void){
         CHECK(!fr_dist_capacity_ok(&z,0,META_RING_SIZE/2),"stalls at exact half-ring"); /* major==oldest+HALF */
         /* advancing indexer/scanner progress allows resume */
         ss3[0].indexer_major=1; ss3[0].scan_claim_major=1; CHECK(fr_dist_capacity_ok(&z,0,META_RING_SIZE/2),"progress resumes");
+        /* G7A regression: scanner over-claim (tail>head, Q_n<0) must NOT
+           deny the restoring publish — ordinary ingest gate admits it
+           (`(h-t)<limit`); denying it deadlocks against the scanner's
+           meta-wait (reproduced in G7A loaded soak: h=742 t=743 Qn=-1). */
+        ss3[0].chunk_queue_head=1; ss3[0].chunk_queue_tail=2; ss3[0].chunk_ready_head=1; ss3[0].indexer_major=0; ss3[0].scan_claim_major=0;
+        CHECK(fr_dist_capacity_ok(&z,0,1),"scanner over-claim admits restoring publish");
+        /* ...but F-NUMA1 still denies at the window boundary under over-claim */
+        ss3[0].chunk_ready_head=0; ss3[0].chunk_queue_head=1; ss3[0].chunk_queue_tail=2; ss3[0].indexer_major=0; ss3[0].scan_claim_major=0;
+        CHECK(!fr_dist_capacity_ok(&z,0,META_RING_SIZE/2),"over-claim still F-bounded at half-ring");
+        ss3[0].chunk_queue_head=0;ss3[0].chunk_queue_tail=0;ss3[0].chunk_ready_head=0;
         /* NOT conflating claim id vs queue idx vs major vs RING_SIZE */
         ss3[0].chunk_queue_head=0;ss3[0].chunk_queue_tail=0;ss3[0].chunk_ready_head=0;ss3[0].indexer_major=0;ss3[0].scan_claim_major=0;
     }
