@@ -383,6 +383,61 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     return 0;
 }
 
+#ifdef FR_DIST_TEST_CRASHPOINTS
+/* G6 test-only admission observer (WO-NUMA-DPL-G6-COMBINED-PRESSURE-RESTART-1).
+   Observation only: the stash below copies locals the live predicate call
+   already loaded (and which branch it actually took); it never re-evaluates,
+   feeds back, or alters a decision, a wait, or production state. Emits to
+   $FR_DIST_TEST_ADMISSION_TRACE (one bounded write per record); env unset =
+   one cached TLS check and no emission. Absent entirely without
+   FR_DIST_TEST_CRASHPOINTS — no production build carries it. */
+#include <stdarg.h>
+#include <sys/syscall.h>
+static __thread int fr_dist_adm_on = -1;
+static __thread unsigned long fr_dist_adm_seq = 0;
+static __thread int fr_dist_adm_qdeny = 0, fr_dist_adm_fvalid = 0,
+    fr_dist_adm_fdeny = 0, fr_dist_adm_pinned = 0;
+static __thread uint64_t fr_dist_adm_oldest = 0, fr_dist_adm_h = 0,
+    fr_dist_adm_t = 0;
+static __thread int64_t fr_dist_adm_qn = 0;
+static __thread uint32_t fr_dist_adm_L = 0;
+static int fr_dist_adm_enabled(void) {
+    if (fr_dist_adm_on < 0) {
+        const char *p = getenv("FR_DIST_TEST_ADMISSION_TRACE");
+        fr_dist_adm_on = (p && p[0]) ? 1 : 0;
+    }
+    return fr_dist_adm_on;
+}
+static void fr_dist_adm_fmt(const char *event, const char *fmt, ...) {
+    if (!fr_dist_adm_enabled()) return;
+    const char *path = getenv("FR_DIST_TEST_ADMISSION_TRACE");
+    char detail[900];
+    va_list ap; va_start(ap, fmt);
+    vsnprintf(detail, sizeof(detail), fmt, ap);
+    va_end(ap);
+    struct timespec ts; clock_gettime(CLOCK_MONOTONIC, &ts);
+    char buf[1400];
+    int len = snprintf(buf, sizeof(buf),
+        "FR_DIST_ADMISSION_TRACE_V1 event=%s pid=%d tid=%ld seq=%lu mono_ns=%lu %s\n",
+        event, (int)getpid(), (long)syscall(SYS_gettid), fr_dist_adm_seq,
+        (unsigned long)ts.tv_sec * 1000000000ul + (unsigned long)ts.tv_nsec,
+        detail);
+    if (len <= 0) return;
+    size_t want = (size_t)len < sizeof(buf) ? (size_t)len : sizeof(buf) - 1;
+    int fd;
+    do { fd = open(path, O_WRONLY | O_CREAT | O_APPEND, 0600); } while (fd < 0 && errno == EINTR);
+    if (fd < 0) return;
+    size_t off = 0;
+    while (off < want) {
+        ssize_t w;
+        do { w = write(fd, buf + off, want - off); } while (w < 0 && errno == EINTR);
+        if (w <= 0) break;
+        off += (size_t)w;
+    }
+    close(fd);
+}
+#endif /* FR_DIST_TEST_CRASHPOINTS (G6 observer) */
+
 /* M3 production backpressure. Called WITHOUT holding c->mu. `evfd_chunk_done` is a wake HINT (EFD_SEMAPHORE,
    shared global); NOT a strict admission credit; recheck authoritative predicates after every wake. No `c->mu`/production
    lock across wait; no lost wakeup (check before wait; recheck after). No synthetic abort value as EOF. */
@@ -394,6 +449,14 @@ static int fr_dist_capacity_ok(struct fr_dist_ctx *c, int target, uint64_t major
     int64_t Qn = (int64_t)(h - t);
     uint32_t L = __atomic_load_n(&state[0].chunk_buffer_limit, __ATOMIC_RELAXED);   /* production current_buffer_limit */
     if (L < 4) L = 4;   /* production floor min_buf>=4/default 4; scanner reads same */
+#ifdef FR_DIST_TEST_CRASHPOINTS
+    if (fr_dist_adm_enabled()) {
+        fr_dist_adm_qdeny = (Qn < 0 || Qn >= (int64_t)L) ? 1 : 0;
+        fr_dist_adm_fvalid = 0; fr_dist_adm_fdeny = 0; fr_dist_adm_pinned = 0;
+        fr_dist_adm_oldest = major; fr_dist_adm_h = h; fr_dist_adm_t = t;
+        fr_dist_adm_qn = Qn; fr_dist_adm_L = L;
+    }
+#endif
     if (Qn < 0 || Qn >= (int64_t)L) return 0;   /* Q_n < current_buffer_limit */
     /* F-NUMA1 P: `major < oldest + META_RING_SIZE/2`. `oldest=min(indexer_major,scan_claim_major)` over unfinished
        (`h > min(chunk_ready_head,chunk_queue_tail)`); per-node; `P` separate from Q_n/R/C/RING_SIZE. */
@@ -411,7 +474,19 @@ static int fr_dist_capacity_ok(struct fr_dist_ctx *c, int target, uint64_t major
             if (!pinned || pin < oldest) { oldest = pin; pinned = true; }
         }
     }
-    if (pinned && !(major < oldest + FR_DIST_META_HALF)) return 0;
+#ifdef FR_DIST_TEST_CRASHPOINTS
+    if (fr_dist_adm_enabled()) {
+        fr_dist_adm_fvalid = 1;
+        fr_dist_adm_pinned = pinned ? 1 : 0;
+        fr_dist_adm_oldest = oldest;
+    }
+#endif
+    if (pinned && !(major < oldest + FR_DIST_META_HALF)) {
+#ifdef FR_DIST_TEST_CRASHPOINTS
+        if (fr_dist_adm_enabled()) fr_dist_adm_fdeny = 1;
+#endif
+        return 0;
+    }
     return 1;
 }
 
@@ -421,14 +496,64 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort)) return -1;
-        if (fr_dist_capacity_ok(c, target, major)) return 0;
+        if (fr_dist_capacity_ok(c, target, major)) {
+#ifdef FR_DIST_TEST_CRASHPOINTS
+            if (fr_dist_adm_enabled())
+                fr_dist_adm_fmt("ADMISSION_PASS",
+                    "target=%d major=%llu queue_result=PASS meta_evaluated=%d f_result=%s h=%llu t=%llu Qn=%lld L=%u pinned=%d oldest=%llu",
+                    target, (unsigned long long)major,
+                    fr_dist_adm_qdeny ? 0 : fr_dist_adm_fvalid,
+                    fr_dist_adm_qdeny ? "SKIPPED" :
+                    (fr_dist_adm_fdeny ? "DENY" : (fr_dist_adm_fvalid ? (fr_dist_adm_pinned ? "PASS" : "NOT_EVALUATED") : "NOT_REACHED")),
+                    (unsigned long long)fr_dist_adm_h, (unsigned long long)fr_dist_adm_t,
+                    (long long)fr_dist_adm_qn, (unsigned)fr_dist_adm_L,
+                    fr_dist_adm_pinned, (unsigned long long)fr_dist_adm_oldest);
+#endif
+            return 0;
+        }
+#ifdef FR_DIST_TEST_CRASHPOINTS
+        if (fr_dist_adm_enabled()) {
+            fr_dist_adm_seq++;
+            fr_dist_adm_fmt("ADMISSION_BLOCK",
+                "target=%d major=%llu queue_result=%s meta_evaluated=%d f_result=%s reason=%s h=%llu t=%llu Qn=%lld L=%u pinned=%d oldest=%llu half=%llu",
+                target, (unsigned long long)major,
+                fr_dist_adm_qdeny ? "DENY" : "PASS",
+                fr_dist_adm_qdeny ? 0 : fr_dist_adm_fvalid,
+                fr_dist_adm_qdeny ? "SKIPPED" :
+                (fr_dist_adm_fdeny ? "DENY" : (fr_dist_adm_fvalid ? (fr_dist_adm_pinned ? "PASS" : "NOT_EVALUATED") : "NOT_REACHED")),
+                fr_dist_adm_qdeny ? "QUEUE_CAPACITY" : (fr_dist_adm_fdeny ? "FNUMA1" : "OTHER"),
+                (unsigned long long)fr_dist_adm_h, (unsigned long long)fr_dist_adm_t,
+                (long long)fr_dist_adm_qn, (unsigned)fr_dist_adm_L,
+                fr_dist_adm_pinned, (unsigned long long)fr_dist_adm_oldest,
+                (unsigned long long)FR_DIST_META_HALF);
+        }
+#endif
         int efd = evfd_chunk_done; int wr = c->wake_r; int np = 0; struct pollfd pf[2];
         if (efd >= 0) { pf[np].fd=efd; pf[np].events=POLLIN; pf[np].revents=0; np++; }
         if (wr >= 0) { pf[np].fd=wr; pf[np].events=POLLIN; pf[np].revents=0; np++; }
         if (np == 0) { /* no wakeup fd; can't block; but predicate recheck... no polling loop: recheck once */
             return fr_dist_capacity_ok(c, target, major) ? 0 : -1;
         }
+#ifdef FR_DIST_TEST_CRASHPOINTS
+        if (fr_dist_adm_enabled())
+            fr_dist_adm_fmt("WAIT_ENTER",
+                "target=%d major=%llu np=%d efd=%d wake_r=%d wait_function=poll timeout=-1",
+                target, (unsigned long long)major, np, efd, wr);
+#endif
         int pr = poll(pf, (nfds_t)np, -1);
+#ifdef FR_DIST_TEST_CRASHPOINTS
+        {   /* capture errno before the emit can clobber it; restore after,
+               so the original EINTR check below sees the poll's errno. */
+            int _adm_errno = errno;
+            if (fr_dist_adm_enabled())
+                fr_dist_adm_fmt("WAIT_RETURN",
+                    "target=%d major=%llu pr=%d errno=%d revents0=%d revents_last=%d token_readable=%d",
+                    target, (unsigned long long)major, pr, pr < 0 ? _adm_errno : 0,
+                    np > 0 ? pf[0].revents : 0, np > 0 ? pf[np - 1].revents : 0,
+                    (efd >= 0 && np > 0 && (pf[0].revents & POLLIN)) ? 1 : 0);
+            errno = _adm_errno;
+        }
+#endif
         if (pr < 0) { if (errno==EINTR) continue; return -1; }
         /* cancellation before any further publication */
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
@@ -481,6 +606,13 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         t_state->chunk_queue[q_idx & META_RING_MASK] = major;
         __atomic_store_n(&t_state->chunk_queue_head, q_idx + 1, __ATOMIC_RELEASE);
         (void)fr_dist_crash_at(10);  /* test-only: head committed, before publish_idx */
+#ifdef FR_DIST_TEST_CRASHPOINTS
+        if (fr_dist_adm_enabled())
+            fr_dist_adm_fmt("HEAD_PUBLISH",
+                "target=%d major=%llu q_idx=%llu raw_len=%llu",
+                target, (unsigned long long)major, (unsigned long long)q_idx,
+                (unsigned long long)raw_len);
+#endif
         __atomic_store_n(&g_state->ingest_publish_idx, major + 1, __ATOMIC_RELEASE);
         (void)fr_dist_crash_at(11);  /* test-only: publish_idx stored, before wake */
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
@@ -560,6 +692,13 @@ static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
     uint64_t blast = 999999;
     if (evfd_ingest_eof >= 0) sys_write(evfd_ingest_eof, &blast, 8);
     (void)fr_dist_crash_at(21);   /* test-only: blast done, before clean exit */
+#ifdef FR_DIST_TEST_CRASHPOINTS
+    if (fr_dist_adm_enabled())
+        fr_dist_adm_fmt("EOF_PUBLISH",
+            "target=%d major=%llu eof_idx=%llu total_claims=%lu",
+            target_node_eof, (unsigned long long)major, (unsigned long long)cur,
+            c->total_claims);
+#endif
     /* NOTE: no synthetic `evfd_chunk_done` success token. */
 }
 

@@ -2632,6 +2632,50 @@ PYEOF
 fi
 
 # ----------
+# LN (G6): combined admission-pressure transition + kill during the
+# F-NUMA1 wait (stock Bash cell + queue-only companion). One uninterrupted
+# production run: queue DENY (metadata skipped) -> scanner release ->
+# queue PASS / F-NUMA1 DENY at major 2048 -> producer verified blocked in
+# poll() (/proc syscall + observer trace) -> SIGKILL exact ingest PID ->
+# production INGEST_DEATH handler launches exactly one attach-v1 ->
+# replacement re-blocks on the same window -> metadata hold released ->
+# resume, one EOF sentinel, byte-exact output. Controller:
+# UNIT_TESTS/g6_controller.py; artifacts: build_dpl_g6_artifacts.sh.
+# Needs $FORKRUN_G6_TEST_FRUN (frun copy with g6 test loadable).
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/g6_combined"; mkdir -p "$_MD"
+    _ln_fail=""; _ln_ran=0
+    if [[ -n "${FORKRUN_G6_TEST_FRUN:-}" && -f "${FORKRUN_G6_TEST_FRUN:-}" ]]; then
+        for _ln_mode in combined queuekill; do
+            _ln_extra=""
+            [[ "$_ln_mode" == "queuekill" ]] && _ln_extra="--queue-kill"
+            mkdir -p "$_MD/$_ln_mode"
+            timeout -s KILL 400 python3 "$SCRIPT_DIR/g6_controller.py" \
+                --workdir "$_MD/$_ln_mode" --result "$_MD/$_ln_mode/result.json" \
+                --frontend bash --frun-copy "$FORKRUN_G6_TEST_FRUN" $_ln_extra \
+                > "$_MD/$_ln_mode.controller.log" 2>&1
+            _ln_rc=$?
+            (( _ln_ran++ ))
+            [[ "$_ln_rc" == 0 ]] || _ln_fail+=" $_ln_mode(rc=$_ln_rc);"
+        done
+    fi
+    if (( _ln_ran > 0 )) && [[ -z "$_ln_fail" ]]; then
+        TEST_RESULTS["LN: G6 combined pressure restart (Bash stock)"]="PASS"
+        _print_result PASS "LN: G6 combined pressure restart (Bash stock)"
+        ((PASSED_TESTS++))
+    elif (( _ln_ran == 0 )); then
+        TEST_RESULTS["LN: G6 combined pressure restart (Bash stock)"]="SKIP"; ((SKIPPED_TESTS++))
+        _print_result SKIP "LN: G6 combined pressure restart (Bash stock)" "needs FORKRUN_G6_TEST_FRUN (g6 test frun copy)"
+    else
+        TEST_RESULTS["LN: G6 combined pressure restart (Bash stock)"]="FAIL"
+        TEST_ERRORS["LN: G6 combined pressure restart (Bash stock)"]="$_ln_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LN: G6 combined pressure restart (Bash stock)" "$_ln_fail"
+    fi
+fi
+
+# ----------
 # F15: NUMA steal over-claim must not orphan the thief's own chunks at EOF.
 # A thief that over-claims the victim's queue used to exit outright; chunks
 # published to the thief's OWN queue since (indexer lag; ingest's
