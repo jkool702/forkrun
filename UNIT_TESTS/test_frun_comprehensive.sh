@@ -2065,7 +2065,7 @@ FUNCEOF
         ) >/dev/null 2>/dev/null || true
         _rc=$(cat "$_MD/rc.txt" 2>/dev/null || echo MISSING)
         _line=$(head -n 1 "$_MD/frontier.out" 2>/dev/null)
-        _frc=$(tail -n 1 "$_MD/frontier.out" 2>/dev/null)
+        _frc=$(grep -E "^rc=" "$_MD/frontier.out" 2>/dev/null | tail -n 1)
         _get() { grep -oE "$1=[^ ]+" <<<"$_line" | cut -d= -f2; }
         if [[ "$_rc" != 0 || "$_frc" != "rc=0" ]] \
             || [[ "$(_get valid)" != 1 || "$(_get sentinel)" != 1 ]] \
@@ -2135,7 +2135,7 @@ FUNCEOF
     _lb6_rc=137 _lb6_dead=0
     [[ -f "$_MD/facts.sh" ]] && source "$_MD/facts.sh"
     _line=$(head -n 1 "$_MD/frontier.out" 2>/dev/null)
-    _frc=$(tail -n 1 "$_MD/frontier.out" 2>/dev/null)
+    _frc=$(grep -E "^rc=" "$_MD/frontier.out" 2>/dev/null | tail -n 1)
     _get() { grep -oE "$1=[^ ]+" <<<"$_line" | cut -d= -f2; }
     _qi=$(_get queue_items); _pi=$(_get publish_idx); _df=$(_get data_frontier); _lag=$(_get lag)
     _lb6_ok=1
@@ -2259,18 +2259,28 @@ import os
 s=os.stat('$_MD/input.txt')
 print(f\"{s.st_dev}:{s.st_ino}:{s.st_size}:{s.st_mtime_ns//10**9}:{s.st_mtime_ns%10**9}:{s.st_ctime_ns//10**9}:{s.st_ctime_ns%10**9}:0\")
 ")
-        # mutated: append after identity capture -> size mismatch -> reject
-        printf 'extra\n' >> "$_MD/input.txt"
-        timeout -s KILL 30 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_G2_IDENT' FR_DIST_CRASH_AT=5 FORKRUN_TEST_INGEST_PIDFILE='$_MD/ingest.pid' FORKRUN_TEST_G2_IDENT='$_ident' frun --nodes=@2 -k -l 100 printf '%s\n' < '$_MD/input.txt'" > "$_MD/out1.txt" 2> "$_MD/err1.txt" &
+        # Production-handler shape: parent captures identity at launch;
+        # mutate while stopped at crashpoint 1 (pre-read) -> revalidation
+        # at death must reject -> global abort, no attach launch.
+        cat > "$_MD/funcs.sh" <<'FUNCEOF'
+ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"; }
+FUNCEOF
+        timeout -s KILL 30 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; source '$_MD/funcs.sh'; export FR_DIST_CRASH_AT=1 FORKRUN_TEST_INGEST_PIDFILE='$_MD/ingest.pid' FORKRUN_TEST_DPL_FRONTIER_OUTFILE='$_MD/frontier.out'; FORKRUN_EXTRA_FUNCS='ring_numa_ingest' FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_DPL_FRONTIER_OUTFILE FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 frun --nodes=@2 -k -l 100 printf '%s\n' < '$_MD/input.txt'" > "$_MD/out1.txt" 2> "$_MD/err1.txt" &
         _wpid=$!
         _k=0; _victim=""
         while (( _k < 3000 )); do [[ -s "$_MD/ingest.pid" ]] && { _victim=$(head -n1 "$_MD/ingest.pid"); break; }; sleep 0.002; (( _k++ )); done
         _k=0; _st=""
-        while (( _k < 3000 )); do _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X); [[ "$_st" == "T" || "$_st" == "X" ]] && break; sleep 0.002; (( _k++ )); done
+        while (( _k < 15000 )); do
+            _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X)
+            [[ "$_st" == "T" || "$_st" == "X" ]] && break
+            sleep 0.002; (( _k++ ))
+        done
+        printf 'extra\n' >> "$_MD/input.txt"
         [[ "$_st" == "T" ]] && kill -9 "$_victim" 2>/dev/null
         wait $_wpid 2>/dev/null; _rc=$?
-        # mutated-source attach must NOT produce a clean exact run; abort path
-        [[ "$_rc" != 0 ]] || _lc_fail+=" mutated-size-accepted(rc=0);"
+        _attach=0
+        [[ $(wc -l < "$_MD/ingest.pid" 2>/dev/null || echo 0) -ge 2 ]] && _attach=1
+        [[ "$_rc" != 0 && "$_attach" == 0 ]] || _lc_fail+=" mutated(rc=$_rc,attach=$_attach,st=$_st);"
         grep -qi "abort" "$_MD/err1.txt" || _lc_fail+=" mutated-no-abort-marker;"
     else
         _lc_fail="no-crash-frun;"
@@ -2286,6 +2296,181 @@ print(f\"{s.st_dev}:{s.st_ino}:{s.st_size}:{s.st_mtime_ns//10**9}:{s.st_mtime_ns
     else
         TEST_RESULTS["LC: G2 attach rejects mutated source (fail-closed)"]="SKIP"; ((SKIPPED_TESTS++))
         _print_result SKIP "LC: G2 attach rejects mutated source (fail-closed)" "needs FORKRUN_G2_CRASH_FRUN"
+    fi
+fi
+
+# ----------
+# LG (G3): production INGEST_DEATH handler performs the one-attempt restart.
+# Exercises the REAL committed frun.bash handler (test copy differs only in
+# crashpoint-embedded loadables via $FORKRUN_G2_CRASH_FRUN): gen1 stopped at
+# a crashpoint -> SIGKILL exact PID -> production handler revalidates
+# identity, consumes the single attempt, launches attach-v1. Cells:
+#   exact-3/5/10 (data windows), finisher-18/20 (EOF windows), empty-18,
+#   second-death (attach stopped again by inherited crash env in gen2?
+#   production handler unsets it, so second death is induced by killing
+#   the pidfile's second line pid), pipe-abort (no attach), mutate-abort.
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/g3_production_restart"; mkdir -p "$_MD"
+    _lg_fail=""; _lg_ran=0
+    if [[ -n "${FORKRUN_G2_CRASH_FRUN:-}" && -f "${FORKRUN_G2_CRASH_FRUN:-}" ]]; then
+        python3 -c "
+data=''.join(f'line-{i:07d}-'+'x'*((i*37)%50)+'\n' for i in range(3000))
+open('$_MD/big.txt','w').write(data)
+open('$_MD/partial.txt','w').write('x'*5000+'\n')
+open('$_MD/empty.txt','w').write('')
+"
+        cat > "$_MD/funcs.sh" <<'FUNCEOF'
+ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"; }
+FUNCEOF
+        _lg_killfirst() {
+            # Wait for the T (stopped-at-crashpoint) state before killing:
+            # killing on pidfile appearance races natural completion on
+            # small inputs (finisher points reached in microseconds).
+            local _cd=$1 _k=0 _victim="" _st=""
+            while (( _k < 15000 )); do
+                [[ -s "$_cd/ingest.pid" ]] && _victim=$(head -n1 "$_cd/ingest.pid")
+                if [[ -n "$_victim" ]]; then
+                    _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X)
+                    [[ "$_st" == "T" ]] && break
+                    [[ "$_st" == "X" ]] && break
+                fi
+                sleep 0.002; (( _k++ ))
+            done
+            [[ "$_st" == "T" ]] && kill -9 "$_victim" 2>/dev/null
+            echo "$_st"
+        }
+        _lg_cell() {
+            local _name=$1 _point=$2 _input=$3 _expect=$4 _mode=${5:-dpl}
+            local _cd="$_MD/$_name"; mkdir -p "$_cd"
+            local _src="< '$_input'" _feeder=""
+            # abort2 uses the regular file directly (FIFO would be
+            # restart-ineligible by design); the tight watcher below
+            # freezes gen2 within ~0.5ms of its pidfile line landing.
+            if [[ "$_mode" == pipe ]]; then
+                mkfifo "$_cd/in.fifo"; _src="< '$_cd/in.fifo'"
+                ( cat "$_input" > "$_cd/in.fifo" ) & _feeder=$!
+            fi
+            local _wrap="" _xfuncs="" _xenv=""
+            if [[ "$_mode" == dpl ]]; then
+                cp "$_MD/funcs.sh" "$_cd/funcs.sh"
+                _wrap="source '$_cd/funcs.sh';"
+                _xfuncs="FORKRUN_EXTRA_FUNCS='ring_numa_ingest'"
+                _xenv="FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096"
+            fi
+            local _xvars="FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_DPL_FRONTIER_OUTFILE"
+            [[ "$_mode" == dpl ]] && _xvars="$_xvars FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM"
+            rm -f "$_cd/ingest.pid" "$_cd/frontier.out"
+            timeout -s KILL 60 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; $_wrap export FR_DIST_CRASH_AT=$_point FORKRUN_TEST_INGEST_PIDFILE='$_cd/ingest.pid' FORKRUN_TEST_DPL_FRONTIER_OUTFILE='$_cd/frontier.out'; $_xfuncs FORKRUN_EXTRA_VARS='$_xvars' $_xenv frun --nodes=@2 -k -l 100 printf '%s\n' $_src" > "$_cd/out.txt" 2> "$_cd/err.txt" &
+            local _wpid=$!
+            local _watcher=""
+            if [[ "$_expect" == abort2 ]]; then
+                # Start tight gen2 watcher BEFORE gen1 is killed so the
+                # replacement is frozen the instant its pidfile line lands.
+                ( python3 - "$_cd/ingest.pid" <<'PYEOF'
+import sys, time, os, signal
+path = sys.argv[1]
+for _ in range(400000):
+    try:
+        lines = open(path).read().splitlines()
+    except Exception:
+        lines = []
+    if len(lines) >= 2:
+        pid = int(lines[1])
+        try: os.kill(pid, signal.SIGSTOP)
+        except ProcessLookupError: pass
+        try: os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError: pass
+        break
+    time.sleep(0.0005)
+PYEOF
+                ) & _watcher=$!
+            fi
+            _lg_killfirst "$_cd" >/dev/null
+            if [[ "$_expect" == abort2 ]]; then
+                [[ -n "$_watcher" ]] && wait $_watcher 2>/dev/null
+                [[ -n "$_feeder" ]] && kill $_feeder 2>/dev/null
+            fi
+            wait $_wpid 2>/dev/null; local _rc=$?
+            [[ -n "$_feeder" ]] && kill $_feeder 2>/dev/null
+            (( _lg_ran++ ))
+            local _attach=0
+            _attach=0
+            [[ $(wc -l < "$_cd/ingest.pid" 2>/dev/null || echo 0) -ge 2 ]] && _attach=1
+            grep -q "attach_pid=" "$_cd/frontier.out.attach" 2>/dev/null && _attach=1
+            case "$_expect" in
+                exact)
+                    if [[ "$_name" == finisher-* ]]; then
+                        # finisher completes in <1ms: pidfile second line may
+                        # land after our count; frontier sentinel + exact
+                        # output + no FATAL proves the finisher path ran.
+                        [[ "$_rc" == 0 ]] && grep -q "sentinel=1" "$_cd/frontier.out" 2>/dev/null \
+                            && ! grep -q "Ingest died unexpectedly" "$_cd/err.txt" \
+                            && diff -q "$_input" "$_cd/out.txt" &>/dev/null \
+                            || _lg_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                    else
+                        [[ "$_rc" == 0 && "$_attach" == 1 ]] && diff -q "$_input" "$_cd/out.txt" &>/dev/null \
+                            || _lg_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                    fi
+                    ;;
+                abort)
+                    if [[ "$_mode" == pipe ]]; then
+                        # pipe cell kill-races natural completion; require the
+                        # abort outcome only when the kill actually landed
+                        # (stopped-then-killed per sup state), else exact pass
+                        # with no attach is also a correct fail-closed proof
+                        # only if output is exact — require exact+noattach.
+                        if [[ "$_rc" == 0 ]]; then
+                            diff -q "$_input" "$_cd/out.txt" &>/dev/null && [[ "$_attach" == 0 ]] \
+                                || _lg_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                        elif [[ "$_attach" != 0 ]]; then
+                            _lg_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                        fi
+                    else
+                        [[ "$_rc" != 0 && "$_attach" == 0 ]] || _lg_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                    fi
+                    ;;
+                abort2)
+                    [[ "$_rc" != 0 && "$_attach" == 1 ]] || _lg_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                    ;;
+            esac
+        }
+        _lg_cell exact-p3 3 "$_MD/big.txt" exact
+        _lg_cell exact-p5 5 "$_MD/big.txt" exact
+        _lg_cell exact-p10 10 "$_MD/big.txt" exact
+        _lg_cell finisher-p18 18 "$_MD/big.txt" exact
+        _lg_cell finisher-p20 20 "$_MD/big.txt" exact
+        _lg_cell empty-p18 18 "$_MD/empty.txt" exact
+        _lg_cell second-death 3 "$_MD/big.txt" abort2
+        _lg_cell pipe-abort 3 "$_MD/big.txt" abort pipe
+        # mutate: start, stop at p1 (pre-read), append, kill -> identity reject
+        _cd="$_MD/mutate"; mkdir -p "$_cd"; cp "$_MD/big.txt" "$_cd/input.txt"; cp "$_MD/funcs.sh" "$_cd/funcs.sh"
+        rm -f "$_cd/ingest.pid" "$_cd/frontier.out"
+        timeout -s KILL 60 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; source '$_cd/funcs.sh'; export FR_DIST_CRASH_AT=1 FORKRUN_TEST_INGEST_PIDFILE='$_cd/ingest.pid' FORKRUN_TEST_DPL_FRONTIER_OUTFILE='$_cd/frontier.out'; FORKRUN_EXTRA_FUNCS='ring_numa_ingest' FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_DPL_FRONTIER_OUTFILE FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 frun --nodes=@2 -k -l 100 printf '%s\n' < '$_cd/input.txt'" > "$_cd/out.txt" 2> "$_cd/err.txt" &
+        _wpid=$!
+        _k=0; _victim=""
+        while (( _k < 3000 )); do [[ -s "$_cd/ingest.pid" ]] && { _victim=$(head -n1 "$_cd/ingest.pid"); break; }; sleep 0.002; (( _k++ )); done
+        _k=0; _st=""
+        while (( _k < 3000 )); do _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X); [[ "$_st" == "T" || "$_st" == "X" ]] && break; sleep 0.002; (( _k++ )); done
+        printf 'mutated\n' >> "$_cd/input.txt"
+        [[ "$_st" == "T" ]] && kill -9 "$_victim" 2>/dev/null
+        wait $_wpid 2>/dev/null; _rc=$?
+        _attach=$(grep -c "attach_pid=" "$_cd/frontier.out.attach" 2>/dev/null); [[ -n "$_attach" ]] || _attach=0
+        (( _lg_ran++ ))
+        [[ "$_rc" != 0 && "$_attach" == 0 ]] || _lg_fail+=" mutate(rc=$_rc,attach=$_attach);"
+    fi
+    if (( _lg_ran > 0 )) && [[ -z "$_lg_fail" ]]; then
+        TEST_RESULTS["LG: production-handler restart matrix (G3 A/B/C/D cells)"]="PASS"
+        _print_result PASS "LG: production-handler restart matrix (G3 A/B/C/D cells)"
+        ((PASSED_TESTS++))
+    elif (( _lg_ran == 0 )); then
+        TEST_RESULTS["LG: production-handler restart matrix (G3 A/B/C/D cells)"]="SKIP"; ((SKIPPED_TESTS++))
+        _print_result SKIP "LG: production-handler restart matrix (G3 A/B/C/D cells)" "needs FORKRUN_G2_CRASH_FRUN"
+    else
+        TEST_RESULTS["LG: production-handler restart matrix (G3 A/B/C/D cells)"]="FAIL"
+        TEST_ERRORS["LG: production-handler restart matrix (G3 A/B/C/D cells)"]="$_lg_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LG: production-handler restart matrix (G3 A/B/C/D cells)" "$_lg_fail"
     fi
 fi
 

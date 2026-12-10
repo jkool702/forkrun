@@ -39,6 +39,10 @@
     "usage": "ring_dpl_frontier",
     "doc": "Read published DPL frontier (read-only)"
   },
+  "ring_dpl_source_identity": {
+    "usage": "ring_dpl_source_identity <fd> [revalidate]",
+    "doc": "Capture DPL source identity (read-only)"
+  },
   "ring_dump_resume": {
     "usage": "ring_dump_resume [bytes]",
     "doc": "Dump checkpoint state"

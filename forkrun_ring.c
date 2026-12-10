@@ -1018,6 +1018,8 @@ static int ring_exec_splice_main(int argc, char **argv) {
     "Print NUMA telemetry")                                                    \
   X(ring_dpl_frontier, ring_dpl_frontier_main, "ring_dpl_frontier",            \
     "Read published DPL frontier (read-only)")                                 \
+  X(ring_dpl_source_identity, ring_dpl_source_identity_main, "ring_dpl_source_identity <fd> [revalidate]", \
+    "Capture DPL source identity (read-only)")                                 \
   X(ring_list, ring_list_main, "ring_list [VAR]", "List loadables")            \
   X(ring_poll, ring_poll_main, "ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] [ingest_pairs]", "Poll FDs") \
   X(ring_revert_output, ring_revert_output_main, "ring_revert_output <fd>", "Revert partial output") \
@@ -10647,5 +10649,56 @@ static int ring_dpl_frontier_main(int argc, char **argv) {
     else printf("none");
     printf(" lag=%llu\n", (unsigned long long)lag);
     free(heads);
+    return EXECUTION_SUCCESS;
+}
+
+/* G3 parent-side source identity capture (read-only): fstat + seekability
+   probe (lseek SEEK_CUR; never moves the offset, never reads bytes).
+   eligible=1 iff S_ISREG, size>=0 and current offset==0 (G2 origin
+   contract). Ineligible-but-readable sources are rc0 with eligible=0;
+   only fstat/lseek runtime errors are rc1. Output is the exact attach-v1
+   identity tuple when eligible. */
+static int ring_dpl_source_identity_main(int argc, char **argv) {
+    if (argc < 2) {
+        fprintf(stderr, "ring_dpl_source_identity: fd argument required\n");
+        return EXECUTION_FAILURE;
+    }
+    char *end = NULL;
+    long fd_l = strtol(argv[1], &end, 10);
+    if (end == argv[1] || *end != '\0' || fd_l < 0 || fd_l > INT_MAX) {
+        fprintf(stderr, "ring_dpl_source_identity: bad fd '%s'\n", argv[1]);
+        return EXECUTION_FAILURE;
+    }
+    int fd = (int)fd_l;
+    struct stat st;
+    if (fstat(fd, &st) != 0) {
+        fprintf(stderr, "ring_dpl_source_identity: fstat(%d) failed\n", fd);
+        return EXECUTION_FAILURE;
+    }
+    if (!S_ISREG(st.st_mode)) {
+        printf("DPL_SOURCE_IDENTITY_V1 eligible=0 reason=type\n");
+        return EXECUTION_SUCCESS;
+    }
+    if (st.st_size < 0) {
+        printf("DPL_SOURCE_IDENTITY_V1 eligible=0 reason=size\n");
+        return EXECUTION_SUCCESS;
+    }
+    /* Optional argv[2]=="revalidate": identity fields only (current OFD
+       offset legitimately advanced in the failed generation). */
+    int revalidate = (argc >= 3 && strcmp(argv[2], "revalidate") == 0);
+    off_t cur = lseek(fd, 0, SEEK_CUR);
+    if (cur < 0) {
+        printf("DPL_SOURCE_IDENTITY_V1 eligible=0 reason=seek\n");
+        return EXECUTION_SUCCESS;
+    }
+    if (cur != 0 && !revalidate) {
+        printf("DPL_SOURCE_IDENTITY_V1 eligible=0 reason=origin\n");
+        return EXECUTION_SUCCESS;
+    }
+    printf("DPL_SOURCE_IDENTITY_V1 eligible=1 ident=%llu:%llu:%llu:%lld:%lld:%lld:%lld:0\n",
+           (unsigned long long)st.st_dev, (unsigned long long)st.st_ino,
+           (unsigned long long)st.st_size,
+           (long long)st.st_mtim.tv_sec, (long long)st.st_mtim.tv_nsec,
+           (long long)st.st_ctim.tv_sec, (long long)st.st_ctim.tv_nsec);
     return EXECUTION_SUCCESS;
 }
