@@ -119,6 +119,10 @@
     "usage": "ring_numa_ingest <infd> <outfd> <nodes> [ordered]",
     "doc": "Run NUMA topological ingest"
   },
+  "ring_numa_ingest_distributed_pwrite_lazy": {
+    "usage": "ring_numa_ingest_distributed_pwrite_lazy <infd> <outfd> <nodes> [ordered] [mode] [nodes] [Q]",
+    "doc": "Opt-in distributed pwrite_lazy NUMA ingest (experimental)"
+  },
   "ring_numa_scanner": {
     "usage": "ring_numa_scanner <memfd> <node_id> <spawn_fd> <nodes>",
     "doc": "Run unified NUMA scanner"

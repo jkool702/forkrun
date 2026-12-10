@@ -64,6 +64,7 @@ typedef enum fr_convention {
     X(ring_map, FR_CONV_ARGC_ARGV) \
     X(ring_memfd_create, FR_CONV_ARGC_ARGV) \
     X(ring_numa_ingest, FR_CONV_ARGC_ARGV) \
+    X(ring_numa_ingest_distributed_pwrite_lazy, FR_CONV_ARGC_ARGV) \
     X(ring_numa_scanner, FR_CONV_ARGC_ARGV) \
     X(ring_numa_stats, FR_CONV_ARGC_ARGV) \
     X(ring_order, FR_CONV_ARGC_ARGV) \

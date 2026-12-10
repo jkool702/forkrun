@@ -112,6 +112,10 @@ SCHEMA = {
     "ring_numa_ingest": _e(ARGC_ARGV,
                            "ring_numa_ingest <infd> <outfd> <nodes> [ordered]",
                            "Run NUMA topological ingest"),
+    "ring_numa_ingest_distributed_pwrite_lazy": _e(
+        ARGC_ARGV,
+        "ring_numa_ingest_distributed_pwrite_lazy <infd> <outfd> <nodes> [ordered] [mode] [nodes] [Q]",
+        "Opt-in distributed pwrite_lazy NUMA ingest (experimental)"),
     "ring_indexer_numa": _e(ARGC_ARGV, "ring_indexer_numa <memfd> <node_id>",
                             "Run NUMA chunk indexer"),
     "ring_numa_scanner": _e(
