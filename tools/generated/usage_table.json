@@ -35,6 +35,10 @@
     "usage": "ring_destroy",
     "doc": "Destroy ring"
   },
+  "ring_dpl_frontier": {
+    "usage": "ring_dpl_frontier",
+    "doc": "Read published DPL frontier (read-only)"
+  },
   "ring_dump_resume": {
     "usage": "ring_dump_resume [bytes]",
     "doc": "Dump checkpoint state"

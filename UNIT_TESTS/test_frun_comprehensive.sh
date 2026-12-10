@@ -2035,6 +2035,132 @@ if in_section L; then
 fi
 
 # ----------
+# LB5 (G1): ring_dpl_frontier captures the exact published frontier at
+# ingest reap on NORMAL DPL completion (nonempty + empty-input sentinel).
+# Parent-side hook (FORKRUN_TEST_DPL_FRONTIER_OUTFILE) fires in the
+# INGEST_DEATH arm after reap; clean exit must yield sentinel=1 with
+# publish_idx==eof_idx==queue_items and data_frontier==ceil(bytes/Q).
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/dpl_frontier_normal"; mkdir -p "$_MD"
+    cat > "$_MD/funcs.sh" <<'FUNCEOF'
+ring_numa_ingest() {
+  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"
+}
+FUNCEOF
+    seq 1 2000 > "$_MD/input.txt"
+    : > "$_MD/empty.txt"
+    _lb5_fail=""
+    for _case in normal empty; do
+        rm -f "$_MD/frontier.out" "$_MD/out.txt" "$_MD/err.txt"
+        _in="$_MD/input.txt"; [[ "$_case" == empty ]] && _in="$_MD/empty.txt"
+        _bytes=$(stat -c %s "$_MD/input.txt")
+        _claims=$(( (_bytes + 4095) / 4096 )); [[ "$_case" == empty ]] && _claims=0
+        (
+            export FORKRUN_TEST_DPL_FRONTIER_OUTFILE="$_MD/frontier.out"
+            timeout -s KILL 60 bash -c "source '$FRUN_SOURCE'; source '$_MD/funcs.sh';
+                FORKRUN_EXTRA_FUNCS='ring_numa_ingest' FORKRUN_EXTRA_VARS='FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 frun --nodes=@2 -k printf '%s\n' < '$_in'" >"$_MD/out.txt" 2>"$_MD/err.txt"
+            echo $? > "$_MD/rc.txt"
+        ) >/dev/null 2>/dev/null || true
+        _rc=$(cat "$_MD/rc.txt" 2>/dev/null || echo MISSING)
+        _line=$(head -n 1 "$_MD/frontier.out" 2>/dev/null)
+        _frc=$(tail -n 1 "$_MD/frontier.out" 2>/dev/null)
+        _get() { grep -oE "$1=[^ ]+" <<<"$_line" | cut -d= -f2; }
+        if [[ "$_rc" != 0 || "$_frc" != "rc=0" ]] \
+            || [[ "$(_get valid)" != 1 || "$(_get sentinel)" != 1 ]] \
+            || [[ "$(_get data_frontier)" != "$_claims" ]] \
+            || [[ "$(_get queue_items)" != "$((_claims + 1))" ]] \
+            || [[ "$(_get publish_idx)" != "$((_claims + 1))" ]] \
+            || [[ "$(_get eof_idx)" != "$((_claims + 1))" ]] \
+            || [[ "$(_get sentinel_major)" != "$_claims" ]] \
+            || [[ "$(_get lag)" != 0 ]]; then
+            _lb5_fail+=" case=$_case rc=$_rc frc=$_frc line=<$_line> want_claims=$_claims;"
+        fi
+        if [[ "$_case" == normal ]] && ! diff -q "$_MD/input.txt" "$_MD/out.txt" &>/dev/null; then
+            _lb5_fail+=" case=normal output-mismatch;"
+        fi
+    done
+    if [[ -z "$_lb5_fail" ]]; then
+        TEST_RESULTS["LB5: DPL frontier capture at clean reap (nonempty + empty sentinel)"]="PASS"
+        _print_result PASS "LB5: DPL frontier capture at clean reap (nonempty + empty sentinel)"
+        ((PASSED_TESTS++))
+    else
+        TEST_RESULTS["LB5: DPL frontier capture at clean reap (nonempty + empty sentinel)"]="FAIL"
+        TEST_ERRORS["LB5: DPL frontier capture at clean reap (nonempty + empty sentinel)"]="$_lb5_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LB5: DPL frontier capture at clean reap (nonempty + empty sentinel)" "$_lb5_fail"
+    fi
+fi
+
+# ----------
+# LB6 (G1): frontier capture after abrupt DPL ingest SIGKILL (LB2 shape +
+# FORKRUN_TEST_DPL_FRONTIER_OUTFILE): parent reads the surviving shared
+# prefix at reap — sentinel absent, lag in {0,1}, frontier == queue_items.
+# Classification/abort behavior unchanged (asserted as in LB2).
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/dpl_frontier_kill"; mkdir -p "$_MD"
+    rm -f "$_MD/ingest.pid" "$_MD/chk.out" "$_MD/frontier.out" "$_MD/err.txt" "$_MD/facts.sh"
+    cat > "$_MD/funcs.sh" <<'FUNCEOF'
+ring_numa_ingest() {
+  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"
+}
+FUNCEOF
+
+    (
+        export FORKRUN_TEST_INGEST_PIDFILE="$_MD/ingest.pid"
+        export FORKRUN_TEST_DPL_FRONTIER_OUTFILE="$_MD/frontier.out"
+        timeout -s KILL 60 bash -c "source '$FRUN_SOURCE'; source '$_MD/funcs.sh';
+            ( while :; do seq 100000 || break; done ) | FORKRUN_EXTRA_FUNCS='ring_numa_ingest' FORKRUN_EXTRA_VARS='FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 frun --nodes=@2 -k -l 100 --checkpoint-file '$_MD/chk.out' printf '%s\n'" &
+        WPID=$!
+        _waited=0
+        while [[ ! -s "$_MD/ingest.pid" ]] && (( _waited < 3000 )); do
+            sleep 0.01; (( _waited++ ))
+        done
+        sleep 1
+        _victim="$(head -n 1 "$_MD/ingest.pid" 2>/dev/null)"
+        _lb6_dead=0
+        if [[ -n "$_victim" ]] && kill -0 "$_victim" 2>/dev/null && kill -9 "$_victim" 2>/dev/null; then
+            _k=0
+            while kill -0 "$_victim" 2>/dev/null && (( _k < 200 )); do
+                sleep 0.01; ((_k++))
+            done
+            kill -0 "$_victim" 2>/dev/null || _lb6_dead=1
+        fi
+        wait $WPID 2>/dev/null; _lb6_rc=$?
+        declare -p _lb6_rc _lb6_dead > "$_MD/facts.sh"
+    ) >/dev/null 2>"$_MD/err.txt" || true
+
+    _lb6_rc=137 _lb6_dead=0
+    [[ -f "$_MD/facts.sh" ]] && source "$_MD/facts.sh"
+    _line=$(head -n 1 "$_MD/frontier.out" 2>/dev/null)
+    _frc=$(tail -n 1 "$_MD/frontier.out" 2>/dev/null)
+    _get() { grep -oE "$1=[^ ]+" <<<"$_line" | cut -d= -f2; }
+    _qi=$(_get queue_items); _pi=$(_get publish_idx); _df=$(_get data_frontier); _lag=$(_get lag)
+    _lb6_ok=1
+    [[ "$_lb6_dead" == 1 && "$_lb6_rc" != 0 ]] || _lb6_ok=0
+    grep -q "Ingest died unexpectedly" "$_MD/err.txt" 2>/dev/null || _lb6_ok=0
+    [[ -s "$_MD/chk.out" ]] || _lb6_ok=0
+    [[ "$_frc" == "rc=0" && "$(_get valid)" == 1 && "$(_get sentinel)" == 0 ]] || _lb6_ok=0
+    [[ "$_df" == "$_qi" ]] || _lb6_ok=0
+    [[ "$_lag" == 0 || "$_lag" == 1 ]] || _lb6_ok=0
+    [[ "$_qi" == "$_pi" || "$_qi" == "$((_pi + 1))" ]] || _lb6_ok=0
+    [[ "$_qi" =~ ^[0-9]+$ && "$_qi" -ge 1 ]] || _lb6_ok=0
+    _lb6_facts="rc=$_lb6_rc dead=$_lb6_dead line=<$_line>"
+
+    if (( _lb6_ok == 1 )); then
+        TEST_RESULTS["LB6: DPL frontier capture after SIGKILL (valid prefix, lag<=1)"]="PASS"
+        _print_result PASS "LB6: DPL frontier capture after SIGKILL (valid prefix, lag<=1)"
+        ((PASSED_TESTS++))
+    else
+        TEST_RESULTS["LB6: DPL frontier capture after SIGKILL (valid prefix, lag<=1)"]="FAIL"
+        TEST_ERRORS["LB6: DPL frontier capture after SIGKILL (valid prefix, lag<=1)"]="$_lb6_facts"
+        ((FAILED_TESTS++)); _print_result FAIL "LB6: DPL frontier capture after SIGKILL (valid prefix, lag<=1)" "$_lb6_facts"
+    fi
+fi
+
+# ----------
 # F15: NUMA steal over-claim must not orphan the thief's own chunks at EOF.
 # A thief that over-claims the victim's queue used to exit outright; chunks
 # published to the thief's OWN queue since (indexer lag; ingest's

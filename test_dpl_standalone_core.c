@@ -326,6 +326,59 @@ int main(void){
         state=save_state; g_state=save_g;
     }
 
+    /* ---- G1 deterministic frontier reconciliation (same helper as accessor) ---- */
+    {
+        uint64_t H,P,smj,lag; int sent;
+        const uint64_t UNPOSTED = ~(uint64_t)0;
+        struct fr_dpl_frontier_term td  = {4096, 4, 1, 4, 1};   /* data terminal, major4/node1 */
+        struct fr_dpl_frontier_term ts  = {0,    4, 1, 4, 1};   /* sentinel terminal major4/node1 */
+        struct fr_dpl_frontier_term te0 = {0,    0, 0, 0, 0};   /* empty-input sentinel */
+        struct fr_dpl_frontier_term tpart = {7,  2, 0, 2, 0};   /* partial final, major2/node0 */
+        struct fr_dpl_frontier_term twrap = {4096, 4999, 1, 4999, 1};
+        struct fr_dpl_frontier_term twraps = {0, 4999, 1, 4999, 1};
+        uint64_t h0[4]={0,0,0,0}, h1[4]={1,0,0,0}, h52[4]={3,2,0,0}, hnonc[4]={5,0,4,0},
+                 hone[4]={0,7,0,0}, hwrap[4]={3000,2000,0,0}, hovf[4]={UINT64_MAX,1,0,0};
+        /* valid */
+        CHECK(fr_dpl_frontier_reconcile(4,h0,0,UNPOSTED,NULL,&H,&P,&sent,&smj,&lag)==0&&H==0&&P==0&&!sent&&lag==0,"G1 fresh");
+        CHECK(fr_dpl_frontier_reconcile(4,h1,0,UNPOSTED,&te0,&H,&P,&sent,&smj,&lag)==0&&H==1&&P==0&&sent&&smj==0&&lag==1,"G1 empty sentinel lag");
+        CHECK(fr_dpl_frontier_reconcile(4,h1,1,UNPOSTED,&te0,&H,&P,&sent,&smj,&lag)==0&&P==0&&sent&&lag==0,"G1 empty sentinel indexed");
+        CHECK(fr_dpl_frontier_reconcile(4,h1,1,1,&te0,&H,&P,&sent,&smj,&lag)==0&&P==0&&sent,"G1 empty fully posted");
+        CHECK(fr_dpl_frontier_reconcile(4,h52,4,UNPOSTED,&td,&H,&P,&sent,&smj,&lag)==0&&H==5&&P==5&&!sent&&lag==1,"G1 data head-before-index window");
+        CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&td,&H,&P,&sent,&smj,&lag)==0&&P==5&&lag==0,"G1 data fully indexed");
+        { uint64_t hp[4]={2,1,0,0};
+          CHECK(fr_dpl_frontier_reconcile(4,hp,3,UNPOSTED,&tpart,&H,&P,&sent,&smj,&lag)==0&&P==3&&!sent,"G1 partial final no sentinel"); }
+        CHECK(fr_dpl_frontier_reconcile(4,h52,4,UNPOSTED,&ts,&H,&P,&sent,&smj,&lag)==0&&H==5&&P==4&&sent&&smj==4&&lag==1,"G1 sentinel head-before-index");
+        CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&ts,&H,&P,&sent,&smj,&lag)==0&&P==4&&sent,"G1 sentinel indexed eof pending");
+        CHECK(fr_dpl_frontier_reconcile(4,h52,5,5,&ts,&H,&P,&sent,&smj,&lag)==0&&P==4&&sent,"G1 sentinel fully posted");
+        { struct fr_dpl_frontier_term tn={4096,8,2,8,2};
+          CHECK(fr_dpl_frontier_reconcile(4,hnonc,9,UNPOSTED,&tn,&H,&P,&sent,&smj,&lag)==0&&P==9,"G1 noncontiguous nodes 0,2"); }
+        { struct fr_dpl_frontier_term to={4096,6,1,6,1};
+          CHECK(fr_dpl_frontier_reconcile(4,hone,7,UNPOSTED,&to,&H,&P,&sent,&smj,&lag)==0&&P==7,"G1 all on one node"); }
+        CHECK(fr_dpl_frontier_reconcile(4,hwrap,5000,UNPOSTED,&twrap,&H,&P,&sent,&smj,&lag)==0&&H==5000&&P==5000,"G1 metadata wrap data");
+        CHECK(fr_dpl_frontier_reconcile(4,hwrap,5000,5000,&twraps,&H,&P,&sent,&smj,&lag)==0&&P==4999&&sent&&smj==4999,"G1 metadata wrap sentinel");
+        /* invalid */
+        CHECK(fr_dpl_frontier_reconcile(4,h52,6,UNPOSTED,&td,&H,&P,&sent,&smj,&lag)!=0,"G1 pub ahead of heads");
+        CHECK(fr_dpl_frontier_reconcile(4,h52,3,UNPOSTED,&td,&H,&P,&sent,&smj,&lag)!=0,"G1 lag two rejected");
+        CHECK(fr_dpl_frontier_reconcile(4,hovf,0,UNPOSTED,NULL,&H,&P,&sent,&smj,&lag)!=0,"G1 sum overflow");
+        CHECK(fr_dpl_frontier_reconcile(0,h0,0,UNPOSTED,NULL,&H,&P,&sent,&smj,&lag)!=0,"G1 zero nodes");
+        CHECK(fr_dpl_frontier_reconcile(513,h0,0,UNPOSTED,NULL,&H,&P,&sent,&smj,&lag)!=0,"G1 too many nodes");
+        { struct fr_dpl_frontier_term bad={0,4,1,3,1}; /* sentinel meta but queue holds major3 */
+          CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&bad,&H,&P,&sent,&smj,&lag)!=0,"G1 sentinel nonterminal queue major"); }
+        { struct fr_dpl_frontier_term bad={4096,3,1,4,1};
+          CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&bad,&H,&P,&sent,&smj,&lag)!=0,"G1 terminal major mismatch"); }
+        { struct fr_dpl_frontier_term bad={4096,4,2,4,1};
+          CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&bad,&H,&P,&sent,&smj,&lag)!=0,"G1 target/queue node mismatch"); }
+        CHECK(fr_dpl_frontier_reconcile(4,h52,5,5,&td,&H,&P,&sent,&smj,&lag)!=0,"G1 eof posted without sentinel");
+        CHECK(fr_dpl_frontier_reconcile(4,h52,5,99,&ts,&H,&P,&sent,&smj,&lag)!=0,"G1 eof index wrong value");
+        CHECK(fr_dpl_frontier_reconcile(4,h0,0,1,NULL,&H,&P,&sent,&smj,&lag)!=0,"G1 eof posted at H=0");
+        CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,NULL,&H,&P,&sent,&smj,&lag)!=0,"G1 term required when H>0");
+        CHECK(fr_dpl_frontier_reconcile(4,h0,0,UNPOSTED,&te0,&H,&P,&sent,&smj,&lag)!=0,"G1 term forbidden when H=0");
+        { struct fr_dpl_frontier_term bad={4096,4,3,4,3};
+          CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&bad,&H,&P,&sent,&smj,&lag)!=0,"G1 queue node head zero"); }
+        { struct fr_dpl_frontier_term bad={4096,4,1,9,1};
+          CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&bad,&H,&P,&sent,&smj,&lag)!=0,"G1 queue major mismatch data"); }
+    }
+
     /* ---- bounds: last valid + first out-of-range ---- */
     { struct fr_dist_ctx a; memset(&a,0,sizeof a); a.capacity=4; a.next_claim=0;
       CHECK(fr_dist_alloc_claim(&a)==0&&fr_dist_alloc_claim(&a)==1&&fr_dist_alloc_claim(&a)==2&&fr_dist_alloc_claim(&a)==3,"last valid");

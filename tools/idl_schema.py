@@ -146,6 +146,8 @@ SCHEMA = {
     "ring_version": _e(ARGC_ARGV, "ring_version [-t|-o|-m|-g|-f|-a]",
                       "Show build metadata"),
     "ring_numa_stats": _e(ARGC_ARGV, "ring_numa_stats", "Print NUMA telemetry"),
+    "ring_dpl_frontier": _e(ARGC_ARGV, "ring_dpl_frontier",
+                            "Read published DPL frontier (read-only)"),
     "ring_list": _e(ARGC_ARGV, "ring_list [VAR]", "List loadables"),
     "ring_poll": _e(
         ARGC_ARGV,

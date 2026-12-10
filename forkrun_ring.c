@@ -1016,6 +1016,8 @@ static int ring_exec_splice_main(int argc, char **argv) {
     "Show build metadata")                                                     \
   X(ring_numa_stats, ring_numa_stats_main, "ring_numa_stats",                  \
     "Print NUMA telemetry")                                                    \
+  X(ring_dpl_frontier, ring_dpl_frontier_main, "ring_dpl_frontier",            \
+    "Read published DPL frontier (read-only)")                                 \
   X(ring_list, ring_list_main, "ring_list [VAR]", "List loadables")            \
   X(ring_poll, ring_poll_main, "ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] [ingest_pairs]", "Poll FDs") \
   X(ring_revert_output, ring_revert_output_main, "ring_revert_output <fd>", "Revert partial output") \
@@ -10566,3 +10568,84 @@ static int ring_tui_main(int argc, char **argv) {
     return EXECUTION_SUCCESS;
 }
 #include "distributed_pwrite_lazy.c"
+
+/* G1 read-only published-frontier accessor (WO-NUMA-DPL-G1-...-1).
+   Observational only: reads the shared publication state with acquire loads
+   and derives the exact published data-claim frontier via the same pure
+   helper the unit tests exercise (fr_dpl_frontier_reconcile, above via the
+   DPL include). Precondition (documented contract): the ingest publisher is
+   definitively dead/reaped — no live-writer snapshot coherence is provided
+   or needed. Mutates nothing: no stores, no eventfd access, no locks. The
+   commit record is each node's chunk_queue_head release store (publisher);
+   ingest_publish_idx legitimately lags the head sum by at most one. */
+static int ring_dpl_frontier_main(int argc, char **argv) {
+    (void)argc; (void)argv;
+    if (!g_state || !state || allocated_num_nodes < 1 ||
+        allocated_num_nodes > FR_MAX_LOGICAL_NODES) {
+        fprintf(stderr, "ring_dpl_frontier: no configured pipeline state\n");
+        return EXECUTION_FAILURE;
+    }
+    int N = (int)allocated_num_nodes;
+    uint64_t *heads = (uint64_t *)malloc((size_t)N * sizeof(uint64_t));
+    if (!heads) {
+        fprintf(stderr, "ring_dpl_frontier: allocation failed\n");
+        return EXECUTION_FAILURE;
+    }
+    uint64_t Hpre = 0;
+    int overflow = 0;
+    for (int n = 0; n < N; n++) {
+        heads[n] = __atomic_load_n(&state[n].chunk_queue_head, __ATOMIC_ACQUIRE);
+        if (heads[n] > UINT64_MAX - Hpre) overflow = 1;
+        else Hpre += heads[n];
+    }
+    uint64_t publish_idx = __atomic_load_n(&g_state->ingest_publish_idx, __ATOMIC_ACQUIRE);
+    uint64_t eof_raw = __atomic_load_n(&g_state->ingest_eof_idx, __ATOMIC_ACQUIRE);
+    struct fr_dpl_frontier_term term;
+    const struct fr_dpl_frontier_term *term_p = NULL;
+    int term_matches = 0;
+    if (!overflow && Hpre > 0) {
+        uint64_t M = Hpre - 1;
+        int term_node = -1;
+        for (int n = 0; n < N; n++) {
+            if (heads[n] == 0) continue;
+            uint64_t qmajor = state[n].chunk_queue[(heads[n] - 1) & META_RING_MASK];
+            if (qmajor == M) { term_matches++; term_node = n; }
+        }
+        if (term_matches == 1) {
+            struct ChunkMeta *meta = &g_state->meta_ring[M & META_RING_MASK];
+            term.raw_length = meta->raw_length;
+            term.major_id = meta->major_id;
+            term.target_node = meta->target_node;
+            term.queue_major = M;
+            term.queue_node = term_node;
+            term_p = &term;
+        }
+    }
+    uint64_t H = 0, P = 0, sentinel_major = 0, lag = 0;
+    int sentinel = 0;
+    int rc = overflow ? -1
+             : fr_dpl_frontier_reconcile(N, heads, publish_idx, eof_raw, term_p,
+                                         &H, &P, &sentinel, &sentinel_major, &lag);
+    if (rc != 0) {
+        fprintf(stderr,
+                "ring_dpl_frontier: invalid frontier state (publish_idx=%llu eof_idx_raw=%llu%s)\n",
+                (unsigned long long)publish_idx, (unsigned long long)eof_raw,
+                eof_raw == ~(uint64_t)0 ? " unposted" : "");
+        free(heads);
+        return EXECUTION_FAILURE;
+    }
+    printf("DPL_FRONTIER_V1 valid=1 global_nodes=%d heads=", N);
+    for (int n = 0; n < N; n++)
+        printf("%s%d:%llu", n ? "," : "", n, (unsigned long long)heads[n]);
+    printf(" queue_items=%llu publish_idx=%llu eof_idx=",
+           (unsigned long long)H, (unsigned long long)publish_idx);
+    if (eof_raw == ~(uint64_t)0) printf("none");
+    else printf("%llu", (unsigned long long)eof_raw);
+    printf(" sentinel=%d data_frontier=%llu sentinel_major=", sentinel,
+           (unsigned long long)P);
+    if (sentinel) printf("%llu", (unsigned long long)sentinel_major);
+    else printf("none");
+    printf(" lag=%llu\n", (unsigned long long)lag);
+    free(heads);
+    return EXECUTION_SUCCESS;
+}

@@ -80,5 +80,28 @@ class TestIngestDeathContract(unittest.TestCase):
         self.assertNotIn("pthread_cancel", DPL)
 
 
+class TestFrontierAccessorContract(unittest.TestCase):
+    """G1: publication commit ordering + read-only accessor guards."""
+
+    def test_head_store_precedes_publish_idx_store(self):
+        pub = DPL[DPL.index("fr_dist_publish_locked"):DPL.index("fr_dist_publish_eof")]
+        self.assertLess(pub.index("__atomic_store_n(&t_state->chunk_queue_head"),
+                        pub.index("__atomic_store_n(&g_state->ingest_publish_idx"))
+        eof = DPL[DPL.index("fr_dist_publish_eof"):]
+        self.assertLess(eof.index("__atomic_store_n(&t_state_eof->chunk_queue_head"),
+                        eof.index("__atomic_store_n(&g_state->ingest_eof_idx"))
+
+    def test_accessor_is_read_only(self):
+        ring = (ROOT / "forkrun_ring.c").read_text()
+        region = ring[ring.index("static int ring_dpl_frontier_main"):]
+        self.assertNotIn("__atomic_store", region)
+        self.assertNotIn("sys_write", region)
+        self.assertIn("fr_dpl_frontier_reconcile(N, heads", region)
+        self.assertIn("DPL_FRONTIER_V1", region)
+
+    def test_single_helper_definition(self):
+        self.assertEqual(DPL.count("static int fr_dpl_frontier_reconcile"), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

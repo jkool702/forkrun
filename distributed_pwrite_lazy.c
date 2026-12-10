@@ -540,6 +540,76 @@ static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
     /* NOTE: no synthetic `evfd_chunk_done` success token. */
 }
 
+/* G1 pure frontier reconciliation (no globals, no locks): given a snapshot of
+   per-global-node chunk_queue_head values, ingest_publish_idx, the raw
+   ingest_eof_idx word (~0 = unposted) and the terminal published entry's
+   metadata/queue snapshot, derive the exact published data-claim frontier.
+   The per-node head release store is the publication commit (fr_dist_publish_locked);
+   ingest_publish_idx legitimately lags it by at most one entry. Returns 0 when
+   the snapshot is a reachable publication state, -1 otherwise (fail closed:
+   callers must not repair or normalize inconsistent state). Shared verbatim by
+   the production accessor (ring_dpl_frontier_main in forkrun_ring.c) and the
+   deterministic unit tests — one algorithm, one implementation. */
+struct fr_dpl_frontier_term {
+    uint64_t raw_length;    /* meta_ring[terminal].raw_length (0 iff sentinel) */
+    uint64_t major_id;      /* meta_ring[terminal].major_id */
+    uint32_t target_node;   /* meta_ring[terminal].target_node */
+    uint64_t queue_major;   /* major stored in the terminal queue slot */
+    int queue_node;         /* global node whose queue holds the terminal slot last */
+};
+
+static int fr_dpl_frontier_reconcile(int global_nodes, const uint64_t *heads,
+                                     uint64_t publish_idx, uint64_t eof_idx_raw,
+                                     const struct fr_dpl_frontier_term *term,
+                                     uint64_t *out_queue_items,
+                                     uint64_t *out_data_frontier,
+                                     int *out_sentinel,
+                                     uint64_t *out_sentinel_major,
+                                     uint64_t *out_lag)
+{
+    if (!heads || !out_queue_items || !out_data_frontier || !out_sentinel ||
+        !out_sentinel_major || !out_lag)
+        return -1;
+    if (global_nodes < 1 || global_nodes > FR_DIST_MAX_NODES)
+        return -1;
+    uint64_t H = 0;
+    for (int n = 0; n < global_nodes; n++) {
+        if (heads[n] > UINT64_MAX - H) return -1;   /* checked sum */
+        H += heads[n];
+    }
+    if (publish_idx > H) return -1;                 /* index ahead of heads */
+    uint64_t lag = H - publish_idx;
+    if (lag > 1) return -1;                         /* only the one-store window */
+    const int eof_unposted = (eof_idx_raw == ~(uint64_t)0);
+    int sentinel = 0;
+    uint64_t sentinel_major = 0;
+    if (H == 0) {
+        if (term != NULL) return -1;
+        if (!eof_unposted) return -1;               /* EOF posted with no sentinel */
+    } else {
+        if (term == NULL) return -1;
+        uint64_t M = H - 1;                          /* terminal published major */
+        if (term->major_id != M || term->queue_major != M) return -1;
+        if (term->queue_node < 0 || term->queue_node >= global_nodes) return -1;
+        if (heads[term->queue_node] == 0) return -1;
+        if (term->target_node != (uint32_t)term->queue_node) return -1;
+        if (term->raw_length == 0) {                 /* EOF sentinel (data never len 0) */
+            sentinel = 1;
+            sentinel_major = M;
+        }
+    }
+    if (!eof_unposted) {
+        if (!sentinel) return -1;                    /* EOF index without sentinel */
+        if (eof_idx_raw != sentinel_major + 1) return -1;
+    }
+    *out_queue_items = H;
+    *out_data_frontier = sentinel ? H - 1 : H;
+    *out_sentinel = sentinel;
+    *out_sentinel_major = sentinel_major;
+    *out_lag = lag;
+    return 0;
+}
+
 struct fr_dist_worker { struct fr_dist_ctx *c; int node; struct fr_dist_node_stat *st; };
 
 static void *fr_dist_executor(void *arg) {

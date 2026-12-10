@@ -43,6 +43,7 @@ typedef enum fr_convention {
     X(ring_cleanup_waiter, FR_CONV_ARGC_ARGV) \
     X(ring_copy, FR_CONV_ARGC_ARGV) \
     X(ring_destroy, FR_CONV_ARGC_ARGV) \
+    X(ring_dpl_frontier, FR_CONV_ARGC_ARGV) \
     X(ring_dump_resume, FR_CONV_ARGC_ARGV) \
     X(ring_escrow_put, FR_CONV_ARGC_ARGV) \
     X(ring_exec, FR_CONV_ARGC_ARGV) \
