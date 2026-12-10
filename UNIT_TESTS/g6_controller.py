@@ -238,14 +238,15 @@ class Cell:
                 "FORKRUN_TEST_INDEXER_PIDFILE": self.indexer_pidfile,
                 "FORKRUN_TEST_DPL_FRONTIER_OUTFILE": self.frontier_out,
                 "FORKRUN_NUMA_INGEST": "distributed-pwrite-lazy",
-                "FORKRUN_NUMA_INGEST_NODES": "0,1",
+                "FORKRUN_NUMA_INGEST_NODES": ",".join(
+                    str(n) for n in range(self.args.nodes)),
                 "FORKRUN_NUMA_INGEST_CLAIM": str(Q),
                 "FORKRUN_NUMA_INGEST_REPORT": self.report,
             })
             cmd = (
                 f"source {shlex.quote(self.args.frun_copy)}; "
                 f"FORKRUN_EXTRA_VARS={shlex.quote(extra)} "
-                f"frun --nodes=@2 -k -l 100 printf '%s\\n' < {shlex.quote(inp)}"
+                f"frun --nodes=@{self.args.nodes} -k -l 100 printf '%s\\n' < {shlex.quote(inp)}"
             )
             argv = ["timeout", "-s", "KILL", "240", "bash", "-c", cmd]
         else:
@@ -254,7 +255,7 @@ class Cell:
                 f.write(_DRIVER % {
                     "repo_python": os.path.join(self.args.repo, "python"),
                     "input": inp, "output": self.out_path,
-                    "mode": self.args.frontend,
+                    "mode": self.args.frontend, "nodes": self.args.nodes,
                 })
             env["FORKRUN_LIB"] = self.args.py_lib
             argv = [sys.executable, driver]
@@ -725,12 +726,12 @@ _src = %(input)r
 _dst = %(output)r
 _mode = %(mode)r
 if _mode == "python-locked":
-    _out = forkrun.map(_upper, _src, nodes="@2", workers=4, dpl=True,
+    _out = forkrun.map(_upper, _src, nodes="@%(nodes)d", workers=4, dpl=True,
                        dpl_q="4096", order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 else:
     _data = b"".join(bytes(_x) for _x in forkrun.stream(
-        _upper, _src, nodes="@2", workers=4, dpl=True, dpl_q="4096",
+        _upper, _src, nodes="@%(nodes)d", workers=4, dpl=True, dpl_q="4096",
         order="index"))
 with open(_dst, "wb") as _f:
     _f.write(_data)
@@ -749,6 +750,7 @@ def main():
     ap.add_argument("--repo", default=os.path.dirname(
         os.path.dirname(os.path.abspath(__file__))))
     ap.add_argument("--queue-kill", action="store_true")
+    ap.add_argument("--nodes", type=int, default=2)
     ap.add_argument("--wait-timeout", type=int, default=180,
                     help="bounded pipeline wait after releases (G7A soak: 60)")
     args = ap.parse_args()
