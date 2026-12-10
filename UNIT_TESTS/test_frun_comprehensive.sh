@@ -2676,6 +2676,41 @@ if in_section L; then
 fi
 
 # ----------
+# LO (G7B): production metadata-ring wrap-around + recovery after wrap
+# (Bash stock). 12000 majors = 2.93 traversals of META_RING_SIZE=4096 with
+# an F-hold window episode, SIGSTOP-frozen SIGKILL at verified frontier
+# >4096, exactly one attach, slot reuse to 8192+, byte-exact, EOF=1.
+# Controller: UNIT_TESTS/g7b_wrap_controller.py. Needs $FORKRUN_G6_TEST_FRUN.
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/g7b_wrap"; mkdir -p "$_MD"
+    _lo_fail=""; _lo_ran=0
+    if [[ -n "${FORKRUN_G6_TEST_FRUN:-}" && -f "${FORKRUN_G6_TEST_FRUN:-}" ]]; then
+        timeout -s KILL 900 python3 "$SCRIPT_DIR/g7b_wrap_controller.py" \
+            --workdir "$_MD/bash" --result "$_MD/bash/result.json" \
+            --frontend bash --frun-copy "$FORKRUN_G6_TEST_FRUN" \
+            --hold-f --kill-after-major 5000 \
+            > "$_MD/bash.controller.log" 2>&1
+        _lo_rc=$?
+        (( _lo_ran++ ))
+        [[ "$_lo_rc" == 0 ]] || _lo_fail+=" bash(rc=$_lo_rc);"
+    fi
+    if (( _lo_ran > 0 )) && [[ -z "$_lo_fail" ]]; then
+        TEST_RESULTS["LO: G7B metadata-ring wrap-around + recovery (Bash stock)"]="PASS"
+        _print_result PASS "LO: G7B metadata-ring wrap-around + recovery (Bash stock)"
+        ((PASSED_TESTS++))
+    elif (( _lo_ran == 0 )); then
+        TEST_RESULTS["LO: G7B metadata-ring wrap-around + recovery (Bash stock)"]="SKIP"; ((SKIPPED_TESTS++))
+        _print_result SKIP "LO: G7B metadata-ring wrap-around + recovery (Bash stock)" "needs FORKRUN_G6_TEST_FRUN (g6 test frun copy)"
+    else
+        TEST_RESULTS["LO: G7B metadata-ring wrap-around + recovery (Bash stock)"]="FAIL"
+        TEST_ERRORS["LO: G7B metadata-ring wrap-around + recovery (Bash stock)"]="$_lo_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LO: G7B metadata-ring wrap-around + recovery (Bash stock)" "$_lo_fail"
+    fi
+fi
+
+# ----------
 # F15: NUMA steal over-claim must not orphan the thief's own chunks at EOF.
 # A thief that over-claims the victim's queue used to exit outright; chunks
 # published to the thief's OWN queue since (indexer lag; ingest's

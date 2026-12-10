@@ -57,6 +57,33 @@ def _run_cell(test, frontend, queue_kill=False):
         test.assertTrue(c["head_publish_union_complete"])
 
 
+WRAP_CONTROLLER = os.path.join(REPO, "UNIT_TESTS", "g7b_wrap_controller.py")
+
+
+def _run_wrap_cell(test, frontend):
+    """G7B: 12000 majors (2.93 meta-ring traversals), F-hold episode,
+    kill at verified frontier >4096, one attach, byte-exact, EOF=1."""
+    test.assertTrue(os.path.isfile(WRAP_CONTROLLER))
+    with tempfile.TemporaryDirectory(prefix="g7bpy-") as wd:
+        result = os.path.join(wd, "result.json")
+        argv = [sys.executable, WRAP_CONTROLLER,
+                "--workdir", wd, "--result", result,
+                "--frontend", frontend, "--py-lib", G6_LIB,
+                "--repo", REPO, "--hold-f", "--kill-after-major", "5000"]
+        proc = subprocess.run(argv, timeout=900,
+                              stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True)
+        test.assertEqual(proc.returncode, 0,
+                         f"g7b wrap cell {frontend} failed:\n"
+                         f"{proc.stdout[-4000:]}")
+        data = json.load(open(result))
+        test.assertTrue(data["pass"], f"g7b result not pass: {data['checks']}")
+        c = data["checks"]
+        test.assertEqual(c["head_publish_total"], 12000)
+        test.assertTrue(c["output_byte_exact"])
+        test.assertEqual(c["eof_publish_count"], 1)
+
+
 @unittest.skipUnless(G6_LIB and os.path.isfile(G6_LIB),
                      "needs FORKRUN_G6_TEST_LIB (g6 test substrate)")
 class TestPythonG6CombinedPressure(unittest.TestCase):
@@ -68,6 +95,12 @@ class TestPythonG6CombinedPressure(unittest.TestCase):
 
     def test_locked_queue_only_blocked_death(self):
         _run_cell(self, "python-locked", queue_kill=True)
+
+    def test_locked_wrap_around_recovery(self):
+        _run_wrap_cell(self, "python-locked")
+
+    def test_stream_wrap_around_recovery(self):
+        _run_wrap_cell(self, "python-stream")
 
 
 class TestG6ProductionSeparation(unittest.TestCase):
