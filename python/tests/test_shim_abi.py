@@ -348,7 +348,14 @@ class TestShimBindings(unittest.TestCase):
         # layout changed. Extern 62 -> 65; static stays 17 (the recorder
         # is named frk_* deliberately -- it is not part of the
         # fr_py_* ABI).
-        self.assertEqual((n_ext, n_st), (65, 17),
+        # G4: FOUR extern entries, DPL frontend parity (additive read-only
+        # accessors + invocation; no signature/layout changes):
+        #   fr_py_dpl_ingest           direct DPL entry (fresh + attach)
+        #   fr_py_dpl_launch           attestation reader
+        #   fr_py_dpl_source_identity  identity tuple reader
+        #   fr_py_dpl_frontier         G1 frontier reader
+        # Extern 65 -> 69; static stays 17.
+        self.assertEqual((n_ext, n_st), (69, 17),
                          "ABI surface changed (extern=%d static=%d) — "
                          "if intentional, regenerate + justify in the "
                          "behavior-delta audit" % (n_ext, n_st))

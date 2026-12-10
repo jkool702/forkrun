@@ -99,6 +99,26 @@
     "linkage": "extern",
     "return": "int"
   },
+  "fr_py_dpl_frontier": {
+    "args": "uint64_t *out",
+    "linkage": "extern",
+    "return": "int"
+  },
+  "fr_py_dpl_ingest": {
+    "args": "int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity",
+    "linkage": "extern",
+    "return": "int"
+  },
+  "fr_py_dpl_launch": {
+    "args": "uint64_t *out",
+    "linkage": "extern",
+    "return": "int"
+  },
+  "fr_py_dpl_source_identity": {
+    "args": "int fd, int revalidate, uint64_t *out",
+    "linkage": "extern",
+    "return": "int"
+  },
   "fr_py_drain_loop": {
     "args": "int signal_r, const int *out_fds, int num_workers, int results_fd, int drain_mode",
     "linkage": "extern",

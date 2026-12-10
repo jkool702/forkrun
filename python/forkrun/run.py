@@ -477,6 +477,7 @@ _MAP_STREAM_KWARGS = frozenset((
     "output",
     "checkpoint_file", "strict_poison", "signal_policy",
     "c_worker_loop", "c_spawn_loop",
+    "dpl", "dpl_nodes", "dpl_q",
 ))
 
 
@@ -5252,9 +5253,12 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
             b = kwargs.get("bytes")
         # Same bundle as the UMA sites, plus the three NUMA-only keys
         # (and without `nodes`, which the NUMA executor does not take).
+        _dpl_cfg = ({"nodes": kwargs.get("dpl_nodes") or "",
+                     "q": kwargs.get("dpl_q")} if kwargs.get("dpl") else None)
         numa = dict(base, order=order, mode=mode,
                     numa_map=numa_map_str, num_nodes=num_nodes,
-                    node_cpus=node_cpus, splice=(mode == "splice"))
+                    node_cpus=node_cpus, splice=(mode == "splice"),
+                    dpl_cfg=_dpl_cfg)
         with _signal_guard(kwargs.get("signal_policy", "default")) as _sg:
             with _RUN_LOCK:
                 out = _execute_numa_locked(
@@ -5680,7 +5684,7 @@ def stream(payload: Any, source: Any, **kwargs: Any) -> Iterator[Any]:
         return _guarded_gen(
             _signal_guard(kwargs.get("signal_policy", "default")),
             _numa_stream_gen(
-            payload, source,
+            payload, source, dpl_cfg=({"nodes": kwargs.get("dpl_nodes") or "", "q": kwargs.get("dpl_q")} if kwargs.get("dpl") else None),
             lines=kwargs.get("lines"),
             bytes_=(kwargs.get("bytes") or _SPLICE_DEFAULT_BYTES
                     if engine_mode == "splice" else kwargs.get("bytes")),
@@ -9484,7 +9488,10 @@ def _poll_ingest_once(lib, helpers, pipe):
 
     Unifies the _poll_ingest twins (NUMA locked/stream): records
     definitive outcomes (pipe consumed/closed inside); raises on
-    error. Same rule both callers.
+    error. Same rule both callers. G4: on unexpected DPL ingest error
+    with a valid launch attestation and matching source identity, launch
+    exactly one attach-v1 replacement (attempt consumed before fork);
+    every other path is the established abort.
     """
     if helpers["ingest_kind"] is not None:
         return
@@ -9496,11 +9503,94 @@ def _poll_ingest_once(lib, helpers, pipe):
         helpers["ingest_code"] = code
         pipe["ingest_death"] = None
         if kind == "error":
-            if not _helper_death_excused("error", False, lib):
-                lib.fr_py_abort()
-                raise RuntimeError(
-                    "forkrun: NUMA ingest failed (status %r)"
-                    % (code,))
+            if _helper_death_excused("error", False, lib):
+                return
+            # G4 restart branch (abort not active — excuse check above
+            # already consulted the authoritative reason first).
+            if (pipe.get("dpl_cfg") is not None
+                    and not helpers.get("dpl_attempted")
+                    and pipe.get("dpl_ident")):
+                launched = _dpl_try_restart(lib, helpers, pipe)
+                if launched:
+                    helpers["ingest_kind"] = None
+                    return
+            lib.fr_py_abort()
+            raise RuntimeError(
+                "forkrun: NUMA ingest failed (status %r)"
+                % (code,))
+        if kind == "clean" and pipe.get("dpl_cfg") is not None:
+            # G4 clean-exit EOF validation via the G1 accessor.
+            try:
+                import ctypes as _ct
+                _out = (_ct.c_uint64 * 5)()
+                _rc = lib.fr_py_dpl_frontier(_out)
+            except Exception:
+                _rc = -1
+            if _rc != 0 or _out[2] != 1 or _out[0] != _out[1] + 1:
+                if not _helper_death_excused("error", False, lib):
+                    lib.fr_py_abort()
+                    raise RuntimeError(
+                        "forkrun: DPL ingest exited without committed EOF")
+
+
+def _dpl_try_restart(lib, helpers, pipe):
+    """Validate attestation+identity, consume the one attempt, fork the
+    attach replacement. Returns True iff a replacement was launched.
+    Any ambiguity returns False (caller aborts)."""
+    try:
+        import ctypes as _ct
+        out = (_ct.c_uint64 * 14)()
+        if lib.fr_py_dpl_launch(out) != 0 or out[0] != 1 or out[5] != 1:
+            return False
+        cfg = pipe["dpl_cfg"]
+        # Attested values must match the launch-time capture.
+        exp_nodes = cfg.get("nodes") or ""
+        mask_csv = ",".join(
+            str(n) for n in range(int(out[3]))
+            if out[6 + (n // 64)] & (1 << (n % 64))) if out[3] else ""
+        if exp_nodes and mask_csv != exp_nodes:
+            return False
+        if int(out[3]) != int(pipe.get("num_nodes") or out[3]):
+            return False
+        r = _dpl_identity_str(lib, pipe["src_fd"], revalidate=True)
+        if r is None or r[0] != pipe.get("dpl_ident"):
+            return False
+        if lib.fr_py_abort_reason() not in (0, -1):
+            return False
+        helpers["dpl_attempted"] = 1
+        death_r, death_w = os.pipe()
+        pid = _childreg.fork_child('ingest')
+        if pid == 0:
+            try:
+                os.close(death_r)
+            except OSError:
+                pass
+            try:
+                scrub_fds(pipe["engine_fds"]
+                          | {pipe["src_fd"], pipe["memfd"], death_w})
+                rc = lib.fr_py_dpl_ingest(
+                    pipe["src_fd"], pipe["memfd"], int(out[3]),
+                    mask_csv.encode(), str(int(out[4])).encode(), 1,
+                    pipe["dpl_ident"].encode())
+            except BaseException:
+                rc = 1
+            os._exit(rc if isinstance(rc, int) and 0 <= rc < 256 else 1)
+        try:
+            os.close(death_w)
+        except OSError:
+            pass
+        pipe["ingest_pid"] = pid
+        pipe["ingest_death"] = death_r
+        _pf = os.environ.get("FORKRUN_TEST_INGEST_PIDFILE")
+        if _pf:
+            try:
+                with open(_pf, "a") as _fh:
+                    _fh.write("%d\n" % pid)
+            except OSError:
+                pass
+        return True
+    except Exception:
+        return False
 
 
 def _pipeline_quiescent(helpers, num_nodes):
@@ -11364,7 +11454,25 @@ def _pump_debug_log(msg):
         pass
 
 
-def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds):
+def _dpl_identity_str(lib, fd, revalidate=False):
+    """G4: identity tuple via the shared C helper (None if unavailable)."""
+    try:
+        fn = lib.fr_py_dpl_source_identity
+    except AttributeError:
+        return None
+    import ctypes as _ct
+    out = (_ct.c_uint64 * 8)()
+    rc = fn(int(fd), 1 if revalidate else 0, out)
+    if rc < 0:
+        return None
+    vals = list(out)
+    if rc == 0:
+        return ("^ineligible^", vals)
+    return (":".join(str(v) for v in vals[:7]) + ":0", vals)
+
+
+def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds,
+                        dpl_cfg=None):
     """Fork fallow-phys + N indexers + N scanners + ingest (W-PY21).
 
     All children scrub to their keep set and never return (os._exit
@@ -11459,6 +11567,13 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds):
         scanner_pids.append(pid)
         scanner_deaths.append(death_r)
 
+    # G4: capture source identity in the surviving parent BEFORE the
+    # ingest child can read (restart eligibility only; never fatal).
+    _dpl_ident = None
+    if dpl_cfg is not None:
+        _r = _dpl_identity_str(lib, src_fd)
+        if _r is not None and _r[0] != "^ineligible^":
+            _dpl_ident = _r[0]
     ingest_death_r, ingest_death_w = os.pipe()
     ingest_pid = _childreg.fork_child('ingest')
     if ingest_pid == 0:
@@ -11468,7 +11583,13 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds):
             pass
         try:
             scrub_fds(engine_fds | {src_fd, memfd, ingest_death_w})
-            rc = lib.fr_py_numa_ingest(src_fd, memfd, num_nodes)
+            if dpl_cfg is not None:
+                rc = lib.fr_py_dpl_ingest(
+                    src_fd, memfd, num_nodes,
+                    (dpl_cfg.get("nodes") or "").encode(),
+                    str(dpl_cfg.get("q") or "").encode(), 0, None)
+            else:
+                rc = lib.fr_py_numa_ingest(src_fd, memfd, num_nodes)
         except BaseException:
             rc = 1
         os._exit(rc if isinstance(rc, int) and 0 <= rc < 256 else 1)
@@ -11476,6 +11597,14 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds):
         os.close(ingest_death_w)
     except OSError:
         pass
+    if _dpl_ident is not None:
+        _pf = os.environ.get("FORKRUN_TEST_INGEST_PIDFILE")
+        if _pf:
+            try:
+                with open(_pf, "w") as _fh:
+                    _fh.write("%d\n" % ingest_pid)
+            except OSError:
+                pass
 
     return {"fallow_pid": fallow_pid, "fallow_w": fallow_w,
             "spawn_r": spawn_r, "spawn_w": spawn_w,
@@ -11484,7 +11613,10 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds):
             "scanner_pids": scanner_pids,
             "scanner_deaths": scanner_deaths,
             "ingest_pid": ingest_pid,
-            "ingest_death": ingest_death_r}
+            "ingest_death": ingest_death_r,
+            "dpl_cfg": dpl_cfg, "dpl_ident": _dpl_ident,
+            "src_fd": src_fd, "memfd": memfd,
+            "engine_fds": engine_fds}
 
 
 def _numa_drain_audit(lib, num_nodes, forked, wid_node,
@@ -11824,7 +11956,7 @@ def _ordered_completeness_certificate(expected, actual, *, label,
             % (where, label, detail))
 
 
-def _execute_numa_locked(payload, source, *, sink, lines, bytes_,
+def _execute_numa_locked(payload, source, *, sink, lines, bytes_, dpl_cfg=None,
                          workers, on_error, views=True, strict_poison=False, collect, order,
                          mode="python", numa_map="", num_nodes=2,
                          node_cpus=None, splice=False, c_drain=True):
@@ -11890,7 +12022,8 @@ def _execute_numa_locked(payload, source, *, sink, lines, bytes_,
     pipe = None
     state = None
     helpers = {"fallow_rc": None, "ingest_kind": None,
-               "ingest_code": None, "index": {}, "scan": {}}
+               "ingest_code": None, "index": {}, "scan": {},
+               "dpl_attempted": 0}
     forked = set()
     t_start = _time.monotonic()
     try:
@@ -11927,7 +12060,8 @@ def _execute_numa_locked(payload, source, *, sink, lines, bytes_,
         trap_r, trap_w = os.pipe()
 
         pipe = _numa_fork_pipeline(lib, memfd, src_fd, num_nodes,
-                                   engine_fds)
+                                   engine_fds, dpl_cfg=dpl_cfg)
+        pipe["num_nodes"] = num_nodes
         fallow_w = pipe["fallow_w"]
         # W-PYSPAWNWIRE: hand the reactor the scanner's spawn read end and
         # keep the write end parked as a spare, so the reactor's watch set
@@ -11935,12 +12069,15 @@ def _execute_numa_locked(payload, source, *, sink, lines, bytes_,
         # both (it walks state.spawn_r and ctx["spawn_w"]).
         state_spawn_r = pipe.get("spawn_r", -1)
         state_spawn_w = pipe.get("spawn_w", -1)
-        if must_close:
+        if must_close and dpl_cfg is None:
             try:
                 os.close(src_fd)
             except OSError:
                 pass
             must_close = False
+        # G4: with DPL configured the parent keeps src_fd open for the run
+        # (identity revalidation + attach child inherit the same OFD);
+        # teardown still owns it via must_close below.
 
         # wid → node blocks (stable for the run: respawns reuse the
         # wid, hence the same memfd and the same claim ring).
@@ -12351,7 +12488,7 @@ def _execute_numa_locked(payload, source, *, sink, lines, bytes_,
                               spare_signal_w=signal_w)
 
 
-def _numa_stream_gen(payload, source, *, lines, bytes_, workers,
+def _numa_stream_gen(payload, source, *, lines, bytes_, workers, dpl_cfg=None,
                        on_error, strict_poison, mode, order, orchestrator, numa_map,
                        num_nodes, node_cpus, splice=False, c_drain=True):
     # stream() over the NUMA pipeline: live drain while the ingest
@@ -12362,10 +12499,10 @@ def _numa_stream_gen(payload, source, *, lines, bytes_, workers,
         payload, source, lines=lines, bytes_=bytes_, workers=workers,
         on_error=on_error, strict_poison=strict_poison, mode=mode, order=order,
         numa_map=numa_map, num_nodes=num_nodes, node_cpus=node_cpus,
-        splice=splice, c_drain=c_drain)
+        splice=splice, c_drain=c_drain, dpl_cfg=dpl_cfg)
 
 
-def _execute_numa_stream(payload, source, *, lines, bytes_, workers,
+def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=None,
                          on_error, strict_poison=False, mode="python", order="none",
                          numa_map="", num_nodes=2, node_cpus=None,
                          stats=None, splice=False, c_drain=True):
@@ -12426,7 +12563,8 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers,
     pipe = None
     state = None
     helpers = {"fallow_rc": None, "ingest_kind": None,
-               "ingest_code": None, "index": {}, "scan": {}}
+               "ingest_code": None, "index": {}, "scan": {},
+               "dpl_attempted": 0}
     forked = set()
     pump_state = {"done": False, "t_start": _time.monotonic(),
                   "stalled": False}
@@ -12461,7 +12599,8 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers,
         trap_r, trap_w = os.pipe()
 
         pipe = _numa_fork_pipeline(lib, memfd, src_fd, num_nodes,
-                                   engine_fds)
+                                   engine_fds, dpl_cfg=dpl_cfg)
+        pipe["num_nodes"] = num_nodes
         fallow_w = pipe["fallow_w"]
         # W-PYSPAWNWIRE: hand the reactor the scanner's spawn read end and
         # keep the write end parked as a spare, so the reactor's watch set
@@ -12469,7 +12608,7 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers,
         # both (it walks state.spawn_r and ctx["spawn_w"]).
         state_spawn_r = pipe.get("spawn_r", -1)
         state_spawn_w = pipe.get("spawn_w", -1)
-        if must_close:
+        if must_close and dpl_cfg is None:
             try:
                 os.close(src_fd)
             except OSError:

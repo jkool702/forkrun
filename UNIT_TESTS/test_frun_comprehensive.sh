@@ -2546,6 +2546,92 @@ FUNCEOF
 fi
 
 # ----------
+# LM (G4): stock Bash canonical DPL launch (env selection, no wrapper):
+# FORKRUN_NUMA_INGEST=distributed-pwrite-lazy reaches the DPL entry,
+# attestation is written, first-death restart works, second death aborts.
+# Crashpoint loadable copy required (same as LB7/LG gating).
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/g4_canonical"; mkdir -p "$_MD"
+    _lm_fail=""; _lm_ran=0
+    if [[ -n "${FORKRUN_G2_CRASH_FRUN:-}" && -f "${FORKRUN_G2_CRASH_FRUN:-}" ]]; then
+        python3 -c "
+data=''.join(f'line-{i:07d}-'+'x'*((i*37)%50)+'\n' for i in range(3000))
+open('$_MD/big.txt','w').write(data)
+open('$_MD/empty.txt','w').write('')
+"
+        _lm_cell() {
+            local _name=$1 _point=$2 _input=$3 _expect=$4
+            local _cd="$_MD/$_name"; mkdir -p "$_cd"
+            rm -f "$_cd/ingest.pid" "$_cd/frontier.out" "$_cd/frontier.out.attach"
+            timeout -s KILL 60 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; export FR_DIST_CRASH_AT=$_point FORKRUN_TEST_INGEST_PIDFILE='$_cd/ingest.pid' FORKRUN_TEST_DPL_FRONTIER_OUTFILE='$_cd/frontier.out'; FORKRUN_NUMA_INGEST='distributed-pwrite-lazy' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_DPL_FRONTIER_OUTFILE FORKRUN_NUMA_INGEST FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' frun --nodes=@2 -k -l 100 printf '%s\n' < '$_input'" > "$_cd/out.txt" 2> "$_cd/err.txt" &
+            local _wpid=$! _k=0 _victim="" _st="" _watcher=""
+            if [[ "$_expect" == abort2 ]]; then
+                ( python3 - "$_cd/ingest.pid" <<'PYEOF'
+import sys, time, os, signal
+path = sys.argv[1]
+for _ in range(400000):
+    try:
+        lines = open(path).read().splitlines()
+    except Exception:
+        lines = []
+    if len(lines) >= 2:
+        pid = int(lines[1])
+        try: os.kill(pid, signal.SIGSTOP)
+        except ProcessLookupError: pass
+        try: os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError: pass
+        break
+    time.sleep(0.0005)
+PYEOF
+                ) & _watcher=$!
+            fi
+            while (( _k < 15000 )); do
+                [[ -s "$_cd/ingest.pid" ]] && _victim=$(head -n1 "$_cd/ingest.pid")
+                if [[ -n "$_victim" ]]; then
+                    _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X)
+                    [[ "$_st" == "T" || "$_st" == "X" ]] && break
+                fi
+                sleep 0.002; (( _k++ ))
+            done
+            [[ "$_st" == "T" ]] && kill -9 "$_victim" 2>/dev/null
+            [[ -n "$_watcher" ]] && wait $_watcher 2>/dev/null
+            wait $_wpid 2>/dev/null; local _rc=$?
+            (( _lm_ran++ ))
+            local _attach=0
+            [[ $(wc -l < "$_cd/ingest.pid" 2>/dev/null || echo 0) -ge 2 ]] && _attach=1
+            grep -q "attach_pid=" "$_cd/frontier.out.attach" 2>/dev/null && _attach=1
+            case "$_expect" in
+                exact)
+                    [[ "$_rc" == 0 && "$_attach" == 1 ]] && diff -q "$_input" "$_cd/out.txt" &>/dev/null \
+                        || _lm_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                    ;;
+                abort2)
+                    [[ "$_rc" != 0 && "$_attach" == 1 ]] || _lm_fail+=" $_name(rc=$_rc,attach=$_attach);"
+                    ;;
+            esac
+            grep -q "valid=1" "$_cd/frontier.out" 2>/dev/null || _lm_fail+=" $_name(no-attestation-capture);"
+        }
+        _lm_cell canon-p3 3 "$_MD/big.txt" exact
+        _lm_cell canon-second 3 "$_MD/big.txt" abort2
+        _lm_cell canon-empty-p18 18 "$_MD/empty.txt" exact
+    fi
+    if (( _lm_ran > 0 )) && [[ -z "$_lm_fail" ]]; then
+        TEST_RESULTS["LM: stock Bash canonical DPL launch + restart"]="PASS"
+        _print_result PASS "LM: stock Bash canonical DPL launch + restart"
+        ((PASSED_TESTS++))
+    elif (( _lm_ran == 0 )); then
+        TEST_RESULTS["LM: stock Bash canonical DPL launch + restart"]="SKIP"; ((SKIPPED_TESTS++))
+        _print_result SKIP "LM: stock Bash canonical DPL launch + restart" "needs FORKRUN_G2_CRASH_FRUN"
+    else
+        TEST_RESULTS["LM: stock Bash canonical DPL launch + restart"]="FAIL"
+        TEST_ERRORS["LM: stock Bash canonical DPL launch + restart"]="$_lm_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LM: stock Bash canonical DPL launch + restart" "$_lm_fail"
+    fi
+fi
+
+# ----------
 # F15: NUMA steal over-claim must not orphan the thief's own chunks at EOF.
 # A thief that over-claims the victim's queue used to exit outright; chunks
 # published to the thief's OWN queue since (indexer lag; ingest's

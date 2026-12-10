@@ -1691,7 +1691,13 @@ _forkrun_checkpoint_signal() {
                 DPL_LAUNCHED=0
                 unset _dpl_ident_out
                 ring_pipe fd_ingest_death_r fd_ingest_death_w || ring_abort
-                ( exec {fd_ingest_death_r}<&- {fd_trap_ack_w}>&-; ring_numa_ingest ${fd0} ${fd_write} $FORKRUN_NUM_NODES $ordered_flag || ring_abort ) &
+                if [[ "${FORKRUN_NUMA_INGEST:-}" == "distributed-pwrite-lazy" && "$(type -t ring_numa_ingest 2>/dev/null)" != "function" ]]; then
+                    # Canonical stock DPL launch (G4): direct builtin with the
+                    # exact DPL argument vector; entry attests DPL_LAUNCH_V1.
+                    ( exec {fd_ingest_death_r}<&- {fd_trap_ack_w}>&-; builtin ring_numa_ingest_distributed_pwrite_lazy ${fd0} ${fd_write} $FORKRUN_NUM_NODES "distributed-pwrite-lazy" "$DPL_NODES_CSV" "$DPL_Q" || ring_abort ) &
+                else
+                    ( exec {fd_ingest_death_r}<&- {fd_trap_ack_w}>&-; ring_numa_ingest ${fd0} ${fd_write} $FORKRUN_NUM_NODES $ordered_flag || ring_abort ) &
+                fi
                 INGEST_P=$!
                 exec {fd_ingest_death_w}>&-
                 # Test-only ingest PID hook (indexer pidfile pattern, :1704):

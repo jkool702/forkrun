@@ -1761,6 +1761,106 @@ int fr_py_abort_reason(void) {
     return (int)__atomic_load_n(&g_state->abort_reason, __ATOMIC_ACQUIRE);
 }
 
+/* G4 DPL invocation (additive): direct call into the production DPL entry
+   with explicit arguments (no Bash get_string_value dependence).
+   mode_nodes_csv/q_str may be NULL/"" for defaults; attach!=0 appends
+   attach-v1 + identity. Returns engine rc. */
+int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
+                     const char *nodes_csv, const char *q_str,
+                     int attach, const char *identity) {
+    char a0[] = "ring_numa_ingest_distributed_pwrite_lazy";
+    char a1[32], a2[32], a3[32];
+    char *argv[10];
+    int argc = 0;
+    if (infd < 0 || outfd < 0 || num_nodes < 1 || num_nodes > 512)
+        return 1;
+    argv[argc++] = a0;
+    snprintf(a1, sizeof(a1), "%d", infd); argv[argc++] = a1;
+    snprintf(a2, sizeof(a2), "%d", outfd); argv[argc++] = a2;
+    snprintf(a3, sizeof(a3), "%d", num_nodes); argv[argc++] = a3;
+    argv[argc++] = (char *)"distributed-pwrite-lazy";
+    argv[argc++] = (char *)(nodes_csv ? nodes_csv : "");
+    argv[argc++] = (char *)(q_str ? q_str : "");
+    if (attach) {
+        if (!identity || !identity[0]) return 1;
+        argv[argc++] = (char *)"attach-v1";
+        argv[argc++] = (char *)identity;
+    }
+    argv[argc] = NULL;
+    return ring_numa_ingest_distributed_pwrite_lazy_main(argc, argv);
+}
+
+/* G4 attestation reader: fills token/infd/outfd/global/q/mode/mask[8].
+   Returns 0 ok (token may be 0 = unattested), -1 no state. */
+int fr_py_dpl_launch(uint64_t *out) {
+    if (!g_state || !out) return -1;
+    out[0] = __atomic_load_n(&g_state->dpl_launch_token, __ATOMIC_ACQUIRE);
+    out[1] = __atomic_load_n(&g_state->dpl_launch_infd, __ATOMIC_ACQUIRE);
+    out[2] = __atomic_load_n(&g_state->dpl_launch_outfd, __ATOMIC_ACQUIRE);
+    out[3] = __atomic_load_n(&g_state->dpl_launch_global_nodes, __ATOMIC_ACQUIRE);
+    out[4] = __atomic_load_n(&g_state->dpl_launch_q, __ATOMIC_ACQUIRE);
+    out[5] = __atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE);
+    for (int w = 0; w < 8; w++)
+        out[6 + w] = __atomic_load_n(&g_state->dpl_launch_selected_mask[w], __ATOMIC_ACQUIRE);
+    return 0;
+}
+
+/* G4 identity reader: same tuple semantics as ring_dpl_source_identity.
+   out = dev,ino,size,mtim_s,mtim_ns,ctim_s,ctim_ns,cur_offset.
+   Returns 1 eligible (REG+size>=0+seekable+(revalidate||cur==0)), 0 ineligible,
+   -1 runtime error. Never moves the offset. */
+int fr_py_dpl_source_identity(int fd, int revalidate, uint64_t *out) {
+    if (!out || fd < 0) return -1;
+    struct stat st;
+    if (fstat(fd, &st) != 0) return -1;
+    out[0] = (uint64_t)st.st_dev; out[1] = (uint64_t)st.st_ino;
+    out[2] = st.st_size >= 0 ? (uint64_t)st.st_size : 0;
+    out[3] = (uint64_t)st.st_mtim.tv_sec; out[4] = (uint64_t)st.st_mtim.tv_nsec;
+    out[5] = (uint64_t)st.st_ctim.tv_sec; out[6] = (uint64_t)st.st_ctim.tv_nsec;
+    off_t cur = lseek(fd, 0, SEEK_CUR);
+    if (cur < 0) return 0;
+    out[7] = (uint64_t)cur;
+    if (!S_ISREG(st.st_mode) || st.st_size < 0) return 0;
+    if (cur != 0 && !revalidate) return 0;
+    return 1;
+}
+
+/* G4 frontier reader: same terminal scan + G1 helper as ring_dpl_frontier.
+   out = H,P,sentinel,sentinel_major,lag. Returns 0 valid, -1 invalid. */
+int fr_py_dpl_frontier(uint64_t *out) {
+    if (!g_state || !state || !out) return -1;
+    int N = (int)allocated_num_nodes;
+    if (N < 1 || N > FR_MAX_LOGICAL_NODES) return -1;
+    uint64_t heads[512];
+    uint64_t Hpre = 0; int ovf = 0;
+    for (int n = 0; n < N; n++) {
+        heads[n] = __atomic_load_n(&state[n].chunk_queue_head, __ATOMIC_ACQUIRE);
+        if (heads[n] > UINT64_MAX - Hpre) ovf = 1; else Hpre += heads[n];
+    }
+    uint64_t pub = __atomic_load_n(&g_state->ingest_publish_idx, __ATOMIC_ACQUIRE);
+    uint64_t eofr = __atomic_load_n(&g_state->ingest_eof_idx, __ATOMIC_ACQUIRE);
+    struct fr_dpl_frontier_term term;
+    const struct fr_dpl_frontier_term *tp = NULL;
+    if (!ovf && Hpre > 0) {
+        uint64_t M = Hpre - 1; int tn = -1, matches = 0;
+        for (int n = 0; n < N; n++) {
+            if (heads[n] && state[n].chunk_queue[(heads[n] - 1) & META_RING_MASK] == M) { matches++; tn = n; }
+        }
+        if (matches == 1) {
+            struct ChunkMeta *mm = &g_state->meta_ring[M & META_RING_MASK];
+            term.raw_length = mm->raw_length; term.major_id = mm->major_id;
+            term.target_node = mm->target_node; term.queue_major = M; term.queue_node = tn;
+            tp = &term;
+        }
+    }
+    uint64_t H = 0, P = 0, smj = 0, lag = 0; int sent = 0;
+    if (ovf) return -1;
+    if (fr_dpl_frontier_reconcile(N, heads, pub, eofr, tp, &H, &P, &sent, &smj, &lag) != 0)
+        return -1;
+    out[0] = H; out[1] = P; out[2] = (uint64_t)sent; out[3] = smj; out[4] = lag;
+    return 0;
+}
+
 /* Number of batches that crossed the poison threshold (parent-side
  * diagnostic: g_state is MAP_SHARED, so the parent observes worker
  * increments without IPC). */

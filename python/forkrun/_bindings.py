@@ -274,6 +274,22 @@ def _setup_signatures(lib) -> None:
         lib.fr_py_numa_ingest.argtypes = [ctypes.c_int, ctypes.c_int,
                                           ctypes.c_int]
         lib.fr_py_numa_ingest.restype = ctypes.c_int
+        # G4 DPL surface (optional; callers feature-check).
+        try:
+            lib.fr_py_dpl_ingest.argtypes = [ctypes.c_int, ctypes.c_int,
+                                             ctypes.c_int, ctypes.c_char_p,
+                                             ctypes.c_char_p, ctypes.c_int,
+                                             ctypes.c_char_p]
+            lib.fr_py_dpl_ingest.restype = ctypes.c_int
+            lib.fr_py_dpl_launch.argtypes = [ctypes.POINTER(ctypes.c_uint64)]
+            lib.fr_py_dpl_launch.restype = ctypes.c_int
+            lib.fr_py_dpl_source_identity.argtypes = [
+                ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_uint64)]
+            lib.fr_py_dpl_source_identity.restype = ctypes.c_int
+            lib.fr_py_dpl_frontier.argtypes = [ctypes.POINTER(ctypes.c_uint64)]
+            lib.fr_py_dpl_frontier.restype = ctypes.c_int
+        except AttributeError:
+            pass
     except AttributeError:
         pass
     try:
