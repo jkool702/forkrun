@@ -94,16 +94,30 @@ def _wait_pidfile(path, lines=1, timeout=20):
     return []
 
 
+def _wait_attested(timeout=15):
+    """Poll the production launch attestation (shared g_state, read via
+    the existing shim accessor) until the DPL entry has attested.
+    G7 hardening: the pidfile lands at fork time, before attestation;
+    killing inside that window (easy under full-suite load) makes the
+    supervisor correctly refuse restart (no attestation = fail-closed)
+    and the test flakes. Kill only after attestation — the contract
+    these tests intend — assertions unchanged."""
+    import ctypes as _ct
+    buf = (_ct.c_uint64 * 14)()
+    lib = _get_lib()
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        try:
+            if lib.fr_py_dpl_launch(buf) == 0 and buf[0] == 1:
+                return True
+        except Exception:
+            pass
+        time.sleep(0.002)
+    return False
+
+
 def _stop_and_kill(pid):
-    # G7 hardening: let the child attest + start publishing before
-    # freezing it. The pidfile lands at fork time, before the DPL
-    # entry writes its launch attestation; killing inside that window
-    # (easy under full-suite load) makes the production supervisor
-    # correctly refuse restart (no attestation = fail-closed) and the
-    # test then asserts a restart that must not happen. The settle
-    # delay synchronizes to the contract the test intends (kill a
-    # launched ingest), assertions unchanged.
-    time.sleep(0.25)
+    _wait_attested()
     try:
         os.kill(pid, signal.SIGSTOP)
     except ProcessLookupError:
@@ -222,10 +236,10 @@ class TestPythonDplRecovery(unittest.TestCase):
         self.assertTrue(pids)
         # stop ingest, publish REAL abort (same publisher the watcher
         # uses), then kill ingest: classification must excuse.
-        # Settle first (see _stop_and_kill): stop only after the child
-        # has launched + attested, and tolerate an already-reaped pid
-        # at the final kill (fast completion under suite load).
-        time.sleep(0.25)
+        # Stop only after the child has launched + attested (see
+        # _stop_and_kill), and tolerate an already-reaped pid at the
+        # final kill (fast completion under suite load).
+        _wait_attested()
         try:
             os.kill(pids[0], signal.SIGSTOP)
         except ProcessLookupError:
