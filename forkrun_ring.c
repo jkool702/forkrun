@@ -1020,6 +1020,8 @@ static int ring_exec_splice_main(int argc, char **argv) {
     "Read published DPL frontier (read-only)")                                 \
   X(ring_dpl_source_identity, ring_dpl_source_identity_main, "ring_dpl_source_identity <fd> [revalidate]", \
     "Capture DPL source identity (read-only)")                                 \
+  X(ring_dpl_launch, ring_dpl_launch_main, "ring_dpl_launch",                  \
+    "Read DPL launch attestation (read-only)")                                 \
   X(ring_list, ring_list_main, "ring_list [VAR]", "List loadables")            \
   X(ring_poll, ring_poll_main, "ring_poll <spawn_fd> <scan_pairs> <work_pairs> [timer] [trap_ack] [indexer_pairs] [ingest_pairs]", "Poll FDs") \
   X(ring_revert_output, ring_revert_output_main, "ring_revert_output <fd>", "Revert partial output") \
@@ -1763,6 +1765,18 @@ struct GlobalState {
   struct WorkerTxn worker_txn[MAX_TXN_WORKERS] ALIGNED(CACHE_LINE);
 
   struct ChunkMeta meta_ring[META_RING_SIZE];
+
+  // G3-closure: DPL launch attestation (additive tail). Written ONLY by the
+  // DPL entry point after full argument validation, token stored LAST with
+  // release semantics; read by the surviving parent after ingest reap via
+  // ring_dpl_launch. 0 = no DPL launch attested this run.
+  uint64_t dpl_launch_token ALIGNED(CACHE_LINE);   /* 0 none, 1 fresh attested */
+  uint64_t dpl_launch_infd;
+  uint64_t dpl_launch_outfd;
+  uint64_t dpl_launch_global_nodes;
+  uint64_t dpl_launch_q;
+  uint64_t dpl_launch_mode_code;                    /* 1 = distributed-pwrite-lazy */
+  uint64_t dpl_launch_selected_mask[8];             /* 512-node bitmask */
 };
 
 // SharedState: Per-NUMA-socket lock-free ring and state counters.
@@ -10700,5 +10714,49 @@ static int ring_dpl_source_identity_main(int argc, char **argv) {
            (unsigned long long)st.st_size,
            (long long)st.st_mtim.tv_sec, (long long)st.st_mtim.tv_nsec,
            (long long)st.st_ctim.tv_sec, (long long)st.st_ctim.tv_nsec);
+    return EXECUTION_SUCCESS;
+}
+
+/* G3-closure launch attestation reader (read-only). Token==0 is a valid
+   "no DPL launch" observation (rc0, valid=0); a torn/inconsistent record
+   (mode_code mismatch, mask bits outside global domain) is rc1. */
+static int ring_dpl_launch_main(int argc, char **argv) {
+    (void)argc; (void)argv;
+    if (!g_state) {
+        printf("DPL_LAUNCH_V1 valid=0 reason=nostate\n");
+        return EXECUTION_SUCCESS;
+    }
+    uint64_t token = __atomic_load_n(&g_state->dpl_launch_token, __ATOMIC_ACQUIRE);
+    if (token == 0) {
+        printf("DPL_LAUNCH_V1 valid=0 token=0\n");
+        return EXECUTION_SUCCESS;
+    }
+    uint64_t infd = __atomic_load_n(&g_state->dpl_launch_infd, __ATOMIC_ACQUIRE);
+    uint64_t outfd = __atomic_load_n(&g_state->dpl_launch_outfd, __ATOMIC_ACQUIRE);
+    uint64_t gn = __atomic_load_n(&g_state->dpl_launch_global_nodes, __ATOMIC_ACQUIRE);
+    uint64_t q = __atomic_load_n(&g_state->dpl_launch_q, __ATOMIC_ACQUIRE);
+    uint64_t mc = __atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE);
+    if (token != 1 || mc != 1 || gn < 1 || gn > FR_MAX_LOGICAL_NODES || q == 0) {
+        fprintf(stderr, "ring_dpl_launch: inconsistent attestation token=%llu mode=%llu gn=%llu\n",
+                (unsigned long long)token, (unsigned long long)mc, (unsigned long long)gn);
+        return EXECUTION_FAILURE;
+    }
+    uint64_t mask[8];
+    for (int w = 0; w < 8; w++)
+        mask[w] = __atomic_load_n(&g_state->dpl_launch_selected_mask[w], __ATOMIC_ACQUIRE);
+    for (uint64_t n = gn; n < 512; n++)
+        if (mask[n / 64] & (1ull << (n % 64))) {
+            fprintf(stderr, "ring_dpl_launch: mask bit %llu outside global domain\n",
+                    (unsigned long long)n);
+            return EXECUTION_FAILURE;
+        }
+    printf("DPL_LAUNCH_V1 valid=1 token=1 infd=%llu outfd=%llu global_nodes=%llu q=%llu mode=distributed-pwrite-lazy mask=",
+           (unsigned long long)infd, (unsigned long long)outfd,
+           (unsigned long long)gn, (unsigned long long)q);
+    int first = 1;
+    for (uint64_t n = 0; n < gn; n++)
+        if (mask[n / 64] & (1ull << (n % 64)))
+            printf("%s%llu", first ? "" : ",", (unsigned long long)n), first = 0;
+    printf("\n");
     return EXECUTION_SUCCESS;
 }

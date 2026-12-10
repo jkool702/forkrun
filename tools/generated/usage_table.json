@@ -39,6 +39,10 @@
     "usage": "ring_dpl_frontier",
     "doc": "Read published DPL frontier (read-only)"
   },
+  "ring_dpl_launch": {
+    "usage": "ring_dpl_launch",
+    "doc": "Read DPL launch attestation (read-only)"
+  },
   "ring_dpl_source_identity": {
     "usage": "ring_dpl_source_identity <fd> [revalidate]",
     "doc": "Capture DPL source identity (read-only)"

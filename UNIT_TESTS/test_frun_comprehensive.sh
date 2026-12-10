@@ -2475,6 +2475,77 @@ PYEOF
 fi
 
 # ----------
+# LH (G3-closure B): abort already active at INGEST_DEATH classification.
+# Gen1 stopped at crashpoint 1; SIGINT to the parent cleanroom sets the
+# authoritative abort (trap -> ring_abort, reason published synchronously);
+# THEN kill gen1. Production handler must select ABORT_ALREADY_ACTIVE,
+# skip identity revalidation, leave attempt unused, launch nothing.
+# Repeated 3x; handler trace (test-only env) is the classification proof.
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/g3_abort_inflight"; mkdir -p "$_MD"
+    _lh_fail=""; _lh_ran=0
+    if [[ -n "${FORKRUN_G2_CRASH_FRUN:-}" && -f "${FORKRUN_G2_CRASH_FRUN:-}" ]]; then
+        seq 1 5000 > "$_MD/input.txt"
+        cat > "$_MD/funcs.sh" <<'FUNCEOF'
+ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"; }
+FUNCEOF
+        for _iter in 1 2 3; do
+            _cd="$_MD/it$_iter"; mkdir -p "$_cd"
+            rm -f "$_cd/ingest.pid" "$_cd/frontier.out" "$_cd/frontier.out.attach" "$_cd/classify.trace" "$_cd/cleanroom.pid"
+            timeout -s KILL 60 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; source '$_MD/funcs.sh'; export FR_DIST_CRASH_AT=1 FORKRUN_TEST_INGEST_PIDFILE='$_cd/ingest.pid' FORKRUN_TEST_DPL_FRONTIER_OUTFILE='$_cd/frontier.out' FORKRUN_TEST_DPL_CLASSIFY_TRACE='$_cd/classify.trace' FORKRUN_TEST_CLEANROOM_PIDFILE='$_cd/cleanroom.pid'; FORKRUN_EXTRA_FUNCS='ring_numa_ingest' FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_DPL_FRONTIER_OUTFILE FORKRUN_TEST_DPL_CLASSIFY_TRACE FORKRUN_TEST_CLEANROOM_PIDFILE FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 frun --nodes=@2 -k -l 100 printf '%s\n' < '$_MD/input.txt'" > "$_cd/out.txt" 2> "$_cd/err.txt" &
+            _wpid=$!
+            _k=0; _victim=""
+            while (( _k < 15000 )); do
+                [[ -s "$_cd/ingest.pid" ]] && _victim=$(head -n1 "$_cd/ingest.pid")
+                if [[ -n "$_victim" ]]; then
+                    _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X)
+                    [[ "$_st" == "T" || "$_st" == "X" ]] && break
+                fi
+                sleep 0.002; (( _k++ ))
+            done
+            # Abort mechanism: kill stopped gen1, wait for the handler to
+            # reach its test-sync gate (frontier capture written), publish
+            # a real abort via SIGHUP to the cleanroom (trap calls
+            # ring_abort synchronously), confirm reason visible in stderr,
+            # then release the handler to classify with reason != 0.
+            _crpid=$(cat "$_cd/cleanroom.pid" 2>/dev/null)
+            [[ "$_st" == "T" ]] && kill -9 "$_victim" 2>/dev/null
+            _k=0
+            while (( _k < 15000 )) && ! grep -q "capture=handler" "$_cd/frontier.out" 2>/dev/null; do sleep 0.002; (( _k++ )); done
+            [[ -n "$_crpid" ]] && kill -HUP "$_crpid" 2>/dev/null
+            _k=0
+            while (( _k < 3000 )) && ! grep -q "Caught SIGHUP" "$_cd/err.txt" 2>/dev/null; do sleep 0.002; (( _k++ )); done
+            _abort_seen=0; grep -q "Caught SIGHUP" "$_cd/err.txt" 2>/dev/null && _abort_seen=1
+            : > "$_cd/classify.trace.release"
+            wait $_wpid 2>/dev/null; _rc=$?
+            (( _lh_ran++ ))
+            _pids=$(wc -l < "$_cd/ingest.pid" 2>/dev/null || echo 0)
+            _attachrec=0; [[ -s "$_cd/frontier.out.attach" ]] && _attachrec=1
+            _trace=$(cat "$_cd/classify.trace" 2>/dev/null)
+            if [[ "$_abort_seen" != 1 || "$_rc" == 0 || "$_pids" != 1 || "$_attachrec" != 0 ]] \
+                || ! grep -q "reason=[1-9]" <<<"$_trace" \
+                || ! grep -q "branch=ABORT_ALREADY_ACTIVE" <<<"$_trace"; then
+                _lh_fail+=" it$_iter(rc=$_rc,pids=$_pids,attach=$_attachrec,abort=$_abort_seen,trace=<$_trace>);"
+            fi
+        done
+    fi
+    if (( _lh_ran > 0 )) && [[ -z "$_lh_fail" ]]; then
+        TEST_RESULTS["LH: abort-in-flight wins over restart (3x, handler trace)"]="PASS"
+        _print_result PASS "LH: abort-in-flight wins over restart (3x, handler trace)"
+        ((PASSED_TESTS++))
+    elif (( _lh_ran == 0 )); then
+        TEST_RESULTS["LH: abort-in-flight wins over restart (3x, handler trace)"]="SKIP"; ((SKIPPED_TESTS++))
+        _print_result SKIP "LH: abort-in-flight wins over restart (3x, handler trace)" "needs FORKRUN_G2_CRASH_FRUN"
+    else
+        TEST_RESULTS["LH: abort-in-flight wins over restart (3x, handler trace)"]="FAIL"
+        TEST_ERRORS["LH: abort-in-flight wins over restart (3x, handler trace)"]="$_lh_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LH: abort-in-flight wins over restart (3x, handler trace)" "$_lh_fail"
+    fi
+fi
+
+# ----------
 # F15: NUMA steal over-claim must not orphan the thief's own chunks at EOF.
 # A thief that over-claims the victim's queue used to exit outright; chunks
 # published to the thief's OWN queue since (indexer lag; ingest's

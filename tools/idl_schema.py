@@ -148,6 +148,8 @@ SCHEMA = {
     "ring_numa_stats": _e(ARGC_ARGV, "ring_numa_stats", "Print NUMA telemetry"),
     "ring_dpl_frontier": _e(ARGC_ARGV, "ring_dpl_frontier",
                             "Read published DPL frontier (read-only)"),
+    "ring_dpl_launch": _e(ARGC_ARGV, "ring_dpl_launch",
+                         "Read DPL launch attestation (read-only)"),
     "ring_dpl_source_identity": _e(ARGC_ARGV, "ring_dpl_source_identity <fd> [revalidate]",
                                   "Capture DPL source identity (read-only)"),
     "ring_list": _e(ARGC_ARGV, "ring_list [VAR]", "List loadables"),

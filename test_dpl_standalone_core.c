@@ -37,7 +37,7 @@
 
 struct ChunkMeta { uint64_t raw_offset,raw_length; uint32_t target_node; uint64_t major_id; uint64_t actual_end,cum_lines; };
 struct SharedState { uint64_t chunk_queue_head; uint64_t chunk_queue[META_RING_SIZE]; uint32_t indexer_waiters; uint64_t stats_chunks_assigned; int emergency_abort; uint64_t read_idx,write_idx,scanner_finished; int escrow_pending; int ingest_complete; uint64_t chunk_queue_tail,chunk_ready_head,indexer_major,scan_claim_major; uint32_t chunk_buffer_limit; };
-struct GlobalState { struct ChunkMeta meta_ring[META_RING_SIZE]; uint64_t ingest_publish_idx; int emergency_abort; int abort_reason; uint64_t ingest_eof_idx; };
+struct GlobalState { struct ChunkMeta meta_ring[META_RING_SIZE]; uint64_t ingest_publish_idx; int emergency_abort; int abort_reason; uint64_t ingest_eof_idx; uint64_t dpl_launch_token,dpl_launch_infd,dpl_launch_outfd,dpl_launch_global_nodes,dpl_launch_q,dpl_launch_mode_code; uint64_t dpl_launch_selected_mask[8]; };
 struct SharedState *state; struct GlobalState *g_state;
 int *evfd_indexer_arr; int evfd_ingest_eof=-1; int evfd_chunk_done=-1; int evfd_ingest_data=-1;
 int allocated_num_nodes=4;

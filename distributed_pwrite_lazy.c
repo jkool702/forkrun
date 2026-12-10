@@ -1102,6 +1102,26 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         fcntl(c.wake_w, F_SETFD, FD_CLOEXEC);
     }
 
+    /* G3-closure launch attestation: fresh DPL entries only, after ALL
+       argument validation, before any input read or executor spawn. Fields
+       first (relaxed), fence, token release LAST. Attach never re-attests
+       (gen1 attestation is the contract the parent validates against). */
+    if (!attach_mode && g_state) {
+        uint64_t mask[8] = {0};
+        for (int k = 0; k < n_nodes; k++)
+            if (nodes[k] >= 0 && nodes[k] < FR_DIST_MAX_NODES)
+                mask[nodes[k] / 64] |= (1ull << (nodes[k] % 64));
+        for (int w = 0; w < 8; w++)
+            __atomic_store_n(&g_state->dpl_launch_selected_mask[w], mask[w], __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_infd, (uint64_t)infd, __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_outfd, (uint64_t)outfd, __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_global_nodes, (uint64_t)global_num_nodes, __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_q, (uint64_t)Q, __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_mode_code, 1, __ATOMIC_RELAXED);
+        __atomic_thread_fence(__ATOMIC_SEQ_CST);
+        __atomic_store_n(&g_state->dpl_launch_token, 1, __ATOMIC_RELEASE);
+    }
+
     /* G2 attach: repair the legal one-entry publish-index lag (idempotent
        release store to the authoritative head sum), then either finish a
        committed EOF (finisher-only) or reposition the source and continue
