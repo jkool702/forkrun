@@ -19,7 +19,14 @@ for nn in ./*.so; do
 mm="${nn#*forkrun_ring.}"
 mm="${mm%.so}"
 mm="${mm//-/_}"
-b64[$mm]="$(_forkrun_file_to_base64 "$nn")"
+# G7C: dereference before encoding. The encoder sizes the artifact with
+# `stat -c %s`, which on a symlink reports the LENGTH OF THE TARGET PATH
+# (42 for a staging symlink), silently producing a corrupt header
+# (`0 42`) whose payload then truncates on decode. CI feeds regular
+# files (find -exec mv), so production was unaffected; staged symlink
+# trees (local test builders) hit it. Encode the resolved regular file.
+nn_resolved="$(readlink -f "$nn")"
+b64[$mm]="$(_forkrun_file_to_base64 "$nn_resolved")"
 done
 {          
 while IFS= read -r line; do

@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - 'forkrun_ring.c'
+      - 'distributed_pwrite_lazy.c'
       - 'forkrun_substrate.h'
       - 'ring_loadables/forkrun_plugin.h'
       - 'META'

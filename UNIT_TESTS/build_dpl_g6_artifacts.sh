@@ -133,8 +133,12 @@ gcc -shared -o "$OUT/libforkrun_python_g6.so" "$OUT/_shim_g6.o" "$OUT/_stubs_g6.
 
 # frun copy: production text, payload region regenerated with the repo's
 # own encoder (extracted with the exact-`}` method the freshness verifier
-# uses; ring_loadables/update_frun_base64.bash's extractor truncates the
-# encoder at an inner `}` and produces corrupt headers — measured).
+# uses). G7C correction of the G6 diagnosis: update_frun_base64.bash's
+# extractor is fine (162 lines, identical); the corrupt `0 42` header
+# came from encoding SYMLINKED staging files — `stat -c %s` on a symlink
+# reports the target-path length, not the file size. The updater now
+# dereferences (readlink -f); this builder encodes the regular file
+# directly, which was always correct.
 (
     set +u  # the b64 codec functions from frun.bash are not nounset-clean
     . <( { capture=false; while IFS= read -r line; do
