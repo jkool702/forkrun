@@ -2161,6 +2161,135 @@ FUNCEOF
 fi
 
 # ----------
+# LB7 (G2): DPL restart-attach fault matrix. Test-only supervisor in a copy
+# of frun.bash under the test dir (crashpoint loadable rebuilt into the copy
+# is NOT used; the suite's normal loadable carries attach mode, and the
+# crashpoint build is required — see _MD/crash build note: this test SKIPs
+# unless $FORKRUN_G2_CRASH_SO was built with -DFR_DIST_TEST_CRASHPOINTS and
+# injected via the copy's b64 swap done by the runner environment).
+# Kill windows: 1 after-FAA, 3 read-returned, 5 mid-pwrite(partial),
+# 6 pwrite-done, 9 meta-before-head, 10 head-before-publish_idx,
+# 18 sentinel-head, 19 publish_idx-before-eof_idx, 20 eof_idx-before-blast.
+# Each: stop-at-boundary -> SIGKILL exact ingest PID -> attach-v1 resumes
+# -> byte-exact output. Production INGEST_DEATH policy unchanged (the
+# attach launch exists only in the test copy's handler arm).
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/g2_attach_matrix"; mkdir -p "$_MD"
+    _lb7_fail=""; _lb7_ran=0
+    if [[ -n "${FORKRUN_G2_CRASH_FRUN:-}" && -f "${FORKRUN_G2_CRASH_FRUN:-}" ]]; then
+        python3 -c "
+data=''.join(f'line-{i:07d}-'+'x'*((i*37)%50)+'\n' for i in range(3000))
+open('$_MD/big.txt','w').write(data)
+open('$_MD/partial.txt','w').write('x'*5000+'\n')
+open('$_MD/empty.txt','w').write('')
+"
+        _lb7_cell() {
+            local _name=$1 _point=$2 _input=$3
+            local _cd="$_MD/$_name"; mkdir -p "$_cd"
+            local _ident
+            _ident=$(python3 -c "
+import os
+s=os.stat('$_input')
+print(f\"{s.st_dev}:{s.st_ino}:{s.st_size}:{s.st_mtime_ns//10**9}:{s.st_mtime_ns%10**9}:{s.st_ctime_ns//10**9}:{s.st_ctime_ns%10**9}:0\")
+")
+            rm -f "$_cd/ingest.pid" "$_cd/sup.log"
+            timeout -s KILL 60 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_G2_IDENT FORKRUN_TEST_G2_LOG' FR_DIST_CRASH_AT=$_point FORKRUN_TEST_INGEST_PIDFILE='$_cd/ingest.pid' FORKRUN_TEST_G2_IDENT='$_ident' FORKRUN_TEST_G2_LOG='$_cd/sup.log' frun --nodes=@2 -k -l 100 printf '%s\n' < '$_input'" > "$_cd/out.txt" 2> "$_cd/err.txt" &
+            local _wpid=$! _victim="" _k=0 _st=""
+            while (( _k < 3000 )); do
+                [[ -s "$_cd/ingest.pid" ]] && { _victim=$(head -n1 "$_cd/ingest.pid"); break; }
+                sleep 0.002; (( _k++ ))
+            done
+            if [[ -n "$_victim" ]]; then
+                _k=0
+                while (( _k < 3000 )); do
+                    _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X)
+                    [[ "$_st" == "T" || "$_st" == "X" ]] && break
+                    sleep 0.002; (( _k++ ))
+                done
+                [[ "$_st" == "T" ]] && kill -9 "$_victim" 2>/dev/null
+            fi
+            wait $_wpid 2>/dev/null; local _rc=$?
+            (( _lb7_ran++ ))
+            if [[ "$_rc" != 0 ]] || ! diff -q "$_input" "$_cd/out.txt" &>/dev/null; then
+                _lb7_fail+=" $_name(rc=$_rc,st=$_st);"
+            fi
+        }
+        _lb7_cell big-p1 1 "$_MD/big.txt"
+        _lb7_cell big-p3 3 "$_MD/big.txt"
+        _lb7_cell big-p5 5 "$_MD/big.txt"
+        _lb7_cell big-p6 6 "$_MD/big.txt"
+        _lb7_cell big-p9 9 "$_MD/big.txt"
+        _lb7_cell big-p10 10 "$_MD/big.txt"
+        _lb7_cell partial-p18 18 "$_MD/partial.txt"
+        _lb7_cell partial-p19 19 "$_MD/partial.txt"
+        _lb7_cell partial-p20 20 "$_MD/partial.txt"
+        _lb7_cell empty-p18 18 "$_MD/empty.txt"
+    fi
+    if (( _lb7_ran > 0 )) && [[ -z "$_lb7_fail" ]]; then
+        TEST_RESULTS["LB7: G2 attach crashpoint matrix (10 windows, byte-exact)"]="PASS"
+        _print_result PASS "LB7: G2 attach crashpoint matrix (10 windows, byte-exact)"
+        ((PASSED_TESTS++))
+    elif (( _lb7_ran == 0 )); then
+        TEST_RESULTS["LB7: G2 attach crashpoint matrix (10 windows, byte-exact)"]="SKIP"; ((SKIPPED_TESTS++))
+        _print_result SKIP "LB7: G2 attach crashpoint matrix (10 windows, byte-exact)" "needs FORKRUN_G2_CRASH_FRUN (crashpoint b64 copy)"
+    else
+        TEST_RESULTS["LB7: G2 attach crashpoint matrix (10 windows, byte-exact)"]="FAIL"
+        TEST_ERRORS["LB7: G2 attach crashpoint matrix (10 windows, byte-exact)"]="$_lb7_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LB7: G2 attach crashpoint matrix (10 windows, byte-exact)" "$_lb7_fail"
+    fi
+fi
+
+# ----------
+# LC (G2): attach rejects unsupported/changed sources before mutation.
+# Pipe input via FIFO and mutated-size regular file: the test-copy handler
+# launches attach-v1; it must fail (rc!=0 overall abort path preserved in
+# the copy), and no frontier outfile credit is taken. Production handler
+# in the repo frun.bash is untouched by G2.
+# ----------
+if in_section L; then
+    ((TOTAL_TESTS++))
+    _MD="$TEST_DIR/g2_attach_reject"; mkdir -p "$_MD"
+    _lc_fail=""
+    if [[ -n "${FORKRUN_G2_CRASH_FRUN:-}" && -f "${FORKRUN_G2_CRASH_FRUN:-}" ]]; then
+        seq 1 3000 > "$_MD/input.txt"
+        _ident=$(python3 -c "
+import os
+s=os.stat('$_MD/input.txt')
+print(f\"{s.st_dev}:{s.st_ino}:{s.st_size}:{s.st_mtime_ns//10**9}:{s.st_mtime_ns%10**9}:{s.st_ctime_ns//10**9}:{s.st_ctime_ns%10**9}:0\")
+")
+        # mutated: append after identity capture -> size mismatch -> reject
+        printf 'extra\n' >> "$_MD/input.txt"
+        timeout -s KILL 30 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_G2_IDENT' FR_DIST_CRASH_AT=5 FORKRUN_TEST_INGEST_PIDFILE='$_MD/ingest.pid' FORKRUN_TEST_G2_IDENT='$_ident' frun --nodes=@2 -k -l 100 printf '%s\n' < '$_MD/input.txt'" > "$_MD/out1.txt" 2> "$_MD/err1.txt" &
+        _wpid=$!
+        _k=0; _victim=""
+        while (( _k < 3000 )); do [[ -s "$_MD/ingest.pid" ]] && { _victim=$(head -n1 "$_MD/ingest.pid"); break; }; sleep 0.002; (( _k++ )); done
+        _k=0; _st=""
+        while (( _k < 3000 )); do _st=$(awk '{print $3}' /proc/$_victim/stat 2>/dev/null || echo X); [[ "$_st" == "T" || "$_st" == "X" ]] && break; sleep 0.002; (( _k++ )); done
+        [[ "$_st" == "T" ]] && kill -9 "$_victim" 2>/dev/null
+        wait $_wpid 2>/dev/null; _rc=$?
+        # mutated-source attach must NOT produce a clean exact run; abort path
+        [[ "$_rc" != 0 ]] || _lc_fail+=" mutated-size-accepted(rc=0);"
+        grep -qi "abort" "$_MD/err1.txt" || _lc_fail+=" mutated-no-abort-marker;"
+    else
+        _lc_fail="no-crash-frun;"
+    fi
+    if [[ -z "$_lc_fail" ]]; then
+        TEST_RESULTS["LC: G2 attach rejects mutated source (fail-closed)"]="PASS"
+        _print_result PASS "LC: G2 attach rejects mutated source (fail-closed)"
+        ((PASSED_TESTS++))
+    elif [[ -n "${FORKRUN_G2_CRASH_FRUN:-}" ]]; then
+        TEST_RESULTS["LC: G2 attach rejects mutated source (fail-closed)"]="FAIL"
+        TEST_ERRORS["LC: G2 attach rejects mutated source (fail-closed)"]="$_lc_fail"
+        ((FAILED_TESTS++)); _print_result FAIL "LC: G2 attach rejects mutated source (fail-closed)" "$_lc_fail"
+    else
+        TEST_RESULTS["LC: G2 attach rejects mutated source (fail-closed)"]="SKIP"; ((SKIPPED_TESTS++))
+        _print_result SKIP "LC: G2 attach rejects mutated source (fail-closed)" "needs FORKRUN_G2_CRASH_FRUN"
+    fi
+fi
+
+# ----------
 # F15: NUMA steal over-claim must not orphan the thief's own chunks at EOF.
 # A thief that over-claims the victim's queue used to exit outright; chunks
 # published to the thief's OWN queue since (indexer lag; ingest's

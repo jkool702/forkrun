@@ -108,6 +108,22 @@ intermediate destination; no assembly.
   abrupt ingest-process death → reap/classify → excuse-if-abort-in-flight →
   otherwise global `ring_abort` + checkpoint. No executor respawn (claim
   state is process-private; whole-run `--resume` is the recovery path).
+- **Restart attach (G2, seekable files only).** Opt-in `attach-v1` argv:
+  the replacement coordinator re-derives the published frontier from shared
+  heads (G1 helper), derives the byte frontier from the final published
+  data claim's metadata (never `P*Q` blindly; partial-final must end at
+  source size), validates the inherited fd against the original
+  `(dev,ino,size,mtim,ctim,origin=0)` identity, repairs only the legal
+  one-entry publish-index lag, skips first-run preseed, `lseek`s the shared
+  OFD to the byte frontier, seeds absolute baselines
+  (`next_claim=input_turn=next_publish=total_claims=published_count=P`,
+  byte counters `=B`), and rematerializes every unpublished claim in full.
+  Committed sentinel → finisher-only (repair publish/eof idx, re-blast
+  counter eventfd, never republish). Non-regular/non-seekable/changed
+  sources and any inconsistency reject before shared mutation; production
+  `INGEST_DEATH` policy (abort) is unchanged — automatic restart is G3.
+  Immutability is an eligibility assumption guarded by the identity tuple,
+  not a proof against adversarial mutation preserving metadata.
 - **Instrumentation.** per-node + totals: selected nodes, executor count, affinity established,
   mempolicy success + `set_mempolicy` count==1/executor, claims acquired, bytes acquired,
   bytes materialized, write failures, input vs materialization timing, shutdown/cancellation.

@@ -40,6 +40,7 @@ struct SharedState { uint64_t chunk_queue_head; uint64_t chunk_queue[META_RING_S
 struct GlobalState { struct ChunkMeta meta_ring[META_RING_SIZE]; uint64_t ingest_publish_idx; int emergency_abort; int abort_reason; uint64_t ingest_eof_idx; };
 struct SharedState *state; struct GlobalState *g_state;
 int *evfd_indexer_arr; int evfd_ingest_eof=-1; int evfd_chunk_done=-1; int evfd_ingest_data=-1;
+int allocated_num_nodes=4;
 uint32_t *g_logical_to_phys_map;
 void pull_fire_alarm_reason(uint8_t r){ (void)r; if(g_state) __atomic_store_n(&g_state->emergency_abort,1,__ATOMIC_SEQ_CST); if(state) __atomic_store_n(&state[0].emergency_abort,1,__ATOMIC_SEQ_CST); }
 long sys_write(int fd,const void*b,unsigned long n){ ssize_t w=write(fd,b,(size_t)n); return (long)(w<0?-1:w); }
@@ -377,6 +378,31 @@ int main(void){
           CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&bad,&H,&P,&sent,&smj,&lag)!=0,"G1 queue node head zero"); }
         { struct fr_dpl_frontier_term bad={4096,4,1,9,1};
           CHECK(fr_dpl_frontier_reconcile(4,h52,5,UNPOSTED,&bad,&H,&P,&sent,&smj,&lag)!=0,"G1 queue major mismatch data"); }
+    }
+
+    /* ---- G2 attach derivation + identity (same production helpers) ---- */
+    {
+        unsigned long B; int lt; int sel2[2]={0,2};
+        struct fr_dpl_attach_meta mfull={8192,4096,2,2};
+        struct fr_dpl_attach_meta mpart={8192,100,2,2};
+        struct fr_dpl_attach_meta mbadoff={4096,4096,2,2};
+        struct fr_dpl_attach_meta mbadlen={8192,0,2,2};
+        struct fr_dpl_attach_meta mbadnode={8192,4096,2,1};
+        CHECK(fr_dpl_attach_derive(4096,20000,3,0,&mfull,sel2,2,&B,&lt)==0&&B==12288&&lt==2,"G2 derive full");
+        CHECK(fr_dpl_attach_derive(4096,8292,3,1,&mpart,sel2,2,&B,&lt)==0&&B==8292,"G2 derive partial-final==size");
+        CHECK(fr_dpl_attach_derive(4096,20000,3,0,&mpart,sel2,2,&B,&lt)!=0,"G2 partial-not-at-size rejected");
+        CHECK(fr_dpl_attach_derive(4096,20000,3,0,&mbadoff,sel2,2,&B,&lt)!=0,"G2 offset discontinuity");
+        CHECK(fr_dpl_attach_derive(4096,20000,3,0,&mbadlen,sel2,2,&B,&lt)!=0,"G2 zero length rejected");
+        CHECK(fr_dpl_attach_derive(4096,20000,3,0,&mbadnode,sel2,2,&B,&lt)!=0,"G2 target not selected");
+        CHECK(fr_dpl_attach_derive(4096,20000,3,0,NULL,sel2,2,&B,&lt)!=0,"G2 missing meta P>0");
+        CHECK(fr_dpl_attach_derive(4096,20000,0,0,NULL,sel2,2,&B,&lt)==0&&B==0&&lt==-1,"G2 P=0 baseline");
+        CHECK(fr_dpl_attach_derive(4096,100,1,0,&mfull,sel2,2,&B,&lt)!=0,"G2 B beyond size");
+        uint64_t idv[8];
+        CHECK(fr_dist_parse_identity("2049:123456:20000:1700000000:42:1700000001:7:0",idv)==0&&idv[1]==123456&&idv[7]==0,"G2 identity parse");
+        CHECK(fr_dist_parse_identity("2049:123456:20000:1700000000:42:1700000001:7",idv)!=0,"G2 identity short");
+        CHECK(fr_dist_parse_identity("-1:2:3:4:5:6:7:0",idv)!=0,"G2 identity negative");
+        CHECK(fr_dist_parse_identity("99999999999999999999999:2:3:4:5:6:7:0",idv)!=0,"G2 identity overflow");
+        CHECK(fr_dist_parse_identity("1:2:3:4:5:6:7:0:9",idv)!=0,"G2 identity extra field");
     }
 
     /* ---- bounds: last valid + first out-of-range ---- */

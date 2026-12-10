@@ -93,7 +93,20 @@ struct fr_dist_ctx {
     unsigned long total_acquired;
     unsigned long total_materialized;
     unsigned long total_write_failures;
+    /* G2 restart-attach: absolute origin of this generation's claim 0 in the
+       source (0 fresh; byte frontier B on attach). Claim i's raw offset is
+       claim_origin + (i - claim_base) * Q; fresh runs keep origin==base==0
+       so the formula reduces to the original i*Q. */
+    unsigned long claim_base;
+    unsigned long claim_origin;
+    unsigned long published_bytes;
 };
+
+#ifdef FR_DIST_TEST_CRASHPOINTS
+static int fr_dist_crash_at(int n);
+#else
+#define fr_dist_crash_at(n) 0
+#endif
 
 static unsigned long fr_dist_now_ns(void) {
     struct timespec ts;
@@ -443,6 +456,7 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
            No later claim passes earlier blocked claim (ordered `next_publish`); concurrent executors can't reserve
            same `q_idx` (ordered `c->mu` + `chunk_queue_head` under ordered `next_publish`). Recheck after wake. */
         pthread_mutex_unlock(&c->mu);
+        (void)fr_dist_crash_at(8);   /* test-only: at capacity wait entry */
         int cap_rc = fr_dist_wait_capacity(c, target, major);
         pthread_mutex_lock(&c->mu);
         if (cap_rc != 0 ||
@@ -461,11 +475,14 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         atomic_store_relaxed(&meta->actual_end, 0);
         atomic_store_relaxed(&meta->cum_lines, 0);
 
+        (void)fr_dist_crash_at(9);   /* test-only: meta/slot written, before head */
         struct SharedState *t_state = &state[target];
         uint64_t q_idx = __atomic_load_n(&t_state->chunk_queue_head, __ATOMIC_RELAXED);
         t_state->chunk_queue[q_idx & META_RING_MASK] = major;
         __atomic_store_n(&t_state->chunk_queue_head, q_idx + 1, __ATOMIC_RELEASE);
+        (void)fr_dist_crash_at(10);  /* test-only: head committed, before publish_idx */
         __atomic_store_n(&g_state->ingest_publish_idx, major + 1, __ATOMIC_RELEASE);
+        (void)fr_dist_crash_at(11);  /* test-only: publish_idx stored, before wake */
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
         __atomic_fetch_add(&t_state->stats_chunks_assigned, 1, __ATOMIC_RELAXED);
         uint64_t w = __atomic_load_n(&t_state->indexer_waiters, __ATOMIC_RELAXED);
@@ -475,6 +492,7 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         c->last_target = target;   /* ordinary last_target=target_node */
         c->next_publish++;
         c->published_count++;
+        __atomic_fetch_add(&c->published_bytes, raw_len, __ATOMIC_RELAXED);
     }
     pthread_cond_broadcast(&c->cv_publish);
     if (c->next_publish >= c->total_claims) pthread_cond_broadcast(&c->cv_done);
@@ -517,12 +535,15 @@ static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
     meta_eof->major_id = major;
     atomic_store_relaxed(&meta_eof->actual_end, 0);
     atomic_store_relaxed(&meta_eof->cum_lines, 0);
+    (void)fr_dist_crash_at(17);   /* test-only: sentinel meta written, before head */
 
     struct SharedState *t_state_eof = &state[target_node_eof];
     uint64_t q_idx_eof = __atomic_load_n(&t_state_eof->chunk_queue_head, __ATOMIC_RELAXED);
     t_state_eof->chunk_queue[q_idx_eof & META_RING_MASK] = major;
     __atomic_store_n(&t_state_eof->chunk_queue_head, q_idx_eof + 1, __ATOMIC_RELEASE);
+    (void)fr_dist_crash_at(18);   /* test-only: sentinel head committed */
     __atomic_store_n(&g_state->ingest_publish_idx, major + 1, __ATOMIC_RELEASE);
+    (void)fr_dist_crash_at(19);   /* test-only: publish_idx stored, before eof_idx */
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     __atomic_fetch_add(&t_state_eof->stats_chunks_assigned, 1, __ATOMIC_RELAXED);
     uint64_t w_eof = __atomic_load_n(&t_state_eof->indexer_waiters, __ATOMIC_RELAXED);
@@ -534,9 +555,11 @@ static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
        not declaring downstream completion. */
     uint64_t cur = major + 1;
     __atomic_store_n(&g_state->ingest_eof_idx, cur, __ATOMIC_RELEASE);
+    (void)fr_dist_crash_at(20);   /* test-only: eof_idx stored, before blast */
     __atomic_thread_fence(__ATOMIC_SEQ_CST);
     uint64_t blast = 999999;
     if (evfd_ingest_eof >= 0) sys_write(evfd_ingest_eof, &blast, 8);
+    (void)fr_dist_crash_at(21);   /* test-only: blast done, before clean exit */
     /* NOTE: no synthetic `evfd_chunk_done` success token. */
 }
 
@@ -610,6 +633,60 @@ static int fr_dpl_frontier_reconcile(int global_nodes, const uint64_t *heads,
     return 0;
 }
 
+/* G2 pure attach derivation (no globals): from a validated G1 frontier
+   snapshot plus the final published data claim's metadata, derive the byte
+   frontier B and restart baselines. `data_meta` is NULL iff P==0.
+   Rejects: offset discontinuity, length outside (0,Q], B beyond source,
+   partial-final inconsistency (len<Q but B != total). */
+struct fr_dpl_attach_meta {
+    uint64_t raw_offset;
+    uint64_t raw_length;
+    uint64_t major_id;
+    uint32_t target_node;
+};
+
+static int fr_dpl_attach_derive(unsigned long Q, unsigned long total,
+                                uint64_t P, int sentinel,
+                                const struct fr_dpl_attach_meta *data_meta,
+                                const int *selected, int n_selected,
+                                unsigned long *out_B, int *out_last_target)
+{
+    if (!out_B || !out_last_target || Q == 0) return -1;
+    if (P == 0) {
+        if (data_meta != NULL) return -1;
+        *out_B = 0; *out_last_target = -1; return 0;
+    }
+    (void)sentinel;
+    if (data_meta == NULL) return -1;
+    uint64_t M = P - 1;
+    if (data_meta->major_id != M) return -1;
+    if (M != 0 && Q > UINT64_MAX / M) return -1;
+    uint64_t expect_off = M * (uint64_t)Q;
+    if (data_meta->raw_offset != expect_off) return -1;
+    if (data_meta->raw_length == 0 || data_meta->raw_length > (uint64_t)Q) return -1;
+    if (data_meta->raw_length > UINT64_MAX - data_meta->raw_offset) return -1;
+    uint64_t B = data_meta->raw_offset + data_meta->raw_length;
+    if (B > (uint64_t)total) return -1;
+    if (data_meta->raw_length < (uint64_t)Q && B != (uint64_t)total) return -1;
+    int known = 0;
+    for (int k = 0; k < n_selected; k++)
+        if (selected[k] == (int)data_meta->target_node) known = 1;
+    if (!known) return -1;
+    *out_B = (unsigned long)B;
+    *out_last_target = (int)data_meta->target_node;
+    return 0;
+}
+
+#ifdef FR_DIST_TEST_CRASHPOINTS
+#include <signal.h>
+static int fr_dist_crash_at(int n) {
+    const char *e = getenv("FR_DIST_CRASH_AT");
+    if (!e || !e[0]) return 0;
+    char *end = NULL; long v = strtol(e, &end, 10);
+    return (end != e && v == n) ? (raise(SIGSTOP), 1) : 0;
+}
+#endif
+
 struct fr_dist_worker { struct fr_dist_ctx *c; int node; struct fr_dist_node_stat *st; };
 
 static void *fr_dist_executor(void *arg) {
@@ -633,11 +710,16 @@ static void *fr_dist_executor(void *arg) {
 
         /* bounded claim allocation on existing `next_claim`; i < capacity; no wrap; no OOB. */
         unsigned long i = fr_dist_alloc_claim(c);
+        (void)fr_dist_crash_at(1);   /* test-only: immediately after FAA */
         if (i == FR_DIST_CLAIM_NONE) { fr_dist_fail(c); break; }   /* not holding c->mu */
 
         /* known total: don't claim past EOF. i*Q checked; no overflow. */
         unsigned long raw_off = 0;
-        if (!fr_dist_claim_off_ok(i, c->Q, &raw_off)) { fr_dist_fail(c); break; }
+        /* G2: absolute offset = origin + (i-base)*Q (fresh: base=origin=0 → i*Q). */
+        if (!fr_dist_claim_off_ok(i - c->claim_base, c->Q, &raw_off) ||
+            raw_off > ULONG_MAX - c->claim_origin) { fr_dist_fail(c); break; }
+        raw_off += c->claim_origin;
+        (void)fr_dist_crash_at(2);   /* test-only: before input-turn wait */
         if (c->total_known != ~0ul) {
             if (raw_off >= c->total_known) break;   /* known EOF: not a failure; no read */
             /* `i*Q>=total` can't be reached while raw_off<total; keep explicit. */
@@ -693,6 +775,7 @@ static void *fr_dist_executor(void *arg) {
 
         unsigned long t0 = fr_dist_now_ns();
         long got = fr_dist_read_claim(c, staging, want);   /* interruptible; no timeout; no `mu`. */
+        (void)fr_dist_crash_at(3);   /* test-only: read returned, before descriptor commit */
 
         pthread_mutex_lock(&c->mu);
         if (got == FR_DIST_READ_CANCELLED) {            /* cancelled/failed/abort; no publish; not failing under mu */
@@ -752,8 +835,15 @@ static void *fr_dist_executor(void *arg) {
         __atomic_fetch_add(&c->total_acquired, len, __ATOMIC_SEQ_CST);
         /* `total_claims` already set to i+1 under c->mu; no unconditional fetch_add. */
 
+        (void)fr_dist_crash_at(4);   /* test-only: descriptor committed, before pwrite */
         /* ---- independent ordered-destination materialization: pwrite_lazy ---- */
         unsigned long t2 = fr_dist_now_ns();
+#ifdef FR_DIST_TEST_CRASHPOINTS
+        if (fr_dist_crash_at(5) && len >= 2) {   /* test-only: genuine partial pwrite */
+            (void)!pwrite(c->outfd, staging, len / 2, (off_t)raw_off);
+            (void)fr_dist_crash_at(55);
+        }
+#endif
         if (fr_dist_pwrite_full(c->outfd, staging, len, raw_off) != 0) {
             st->write_failures++; c->total_write_failures++;
             fr_dist_fail(c); break;                 /* no incomplete publish; wake all; not holding c->mu */
@@ -763,10 +853,12 @@ static void *fr_dist_executor(void *arg) {
         __atomic_fetch_add(&c->total_materialized, len, __ATOMIC_SEQ_CST);
 
         /* no hole-punch here; production ring_fallow reclaims after consume+reclaim */
+        (void)fr_dist_crash_at(6);   /* test-only: pwrite complete, before claim_done */
 
         /* mark done + ordered publication (no premature publication) */
         pthread_mutex_lock(&c->mu);
         c->claim_done[i] = 1;
+        (void)fr_dist_crash_at(7);   /* test-only: claim_done set, before publish */
         fr_dist_publish_locked(c, c->num_nodes);
         pthread_mutex_unlock(&c->mu);
     }
@@ -821,11 +913,30 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
     fclose(f);
 }
 
+/* G2 attach identity: dev:ino:size:mtim_s:mtim_ns:ctim_s:ctim_ns:origin,
+   all decimal u64 (origin must be 0 — fresh DPL always starts at offset 0). */
+static int fr_dist_parse_identity(const char *s, uint64_t out[8]) {
+    if (!s || !s[0]) return -1;
+    char tmp[256]; snprintf(tmp, sizeof(tmp), "%s", s);
+    char *save = NULL; int k = 0;
+    for (char *t = strtok_r(tmp, ":", &save); t; t = strtok_r(NULL, ":", &save)) {
+        if (k >= 8 || t[0] == '-') return -1;
+        char *e = NULL; errno = 0;
+        unsigned long long v = strtoull(t, &e, 10);
+        if (errno == ERANGE || e == t || *e != '\0') return -1;
+        out[k++] = (uint64_t)v;
+    }
+    return k == 8 ? 0 : -1;
+}
+
 static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) {
-    /* args: infd outfd num_nodes [ordered] [mode] [nodes-csv] [claim-quantum] */
+    /* args: infd outfd num_nodes [ordered] [mode] [nodes-csv] [claim-quantum]
+       G2 attach: + [attach-v1] [identity-csv] */
     if (argc < 4) return EXECUTION_FAILURE;
     int infd = atoi(argv[1]); int outfd = atoi(argv[2]); int num_nodes = atoi(argv[3]);
     if (infd < 0 || outfd < 0) return EXECUTION_FAILURE;
+    int attach_mode = (argc >= 8 && argv[7] && strcmp(argv[7], "attach-v1") == 0);
+    if (argc >= 8 && argv[7] && argv[7][0] && !attach_mode) return EXECUTION_FAILURE;
 
     /* explicit opt-in only */
     const char *mode = (argc >= 5 && argv[4] && argv[4][0]) ? argv[4] : get_string_value("FORKRUN_NUMA_INGEST");
@@ -878,14 +989,93 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     struct stat st; unsigned long total = ~0ul;
     if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) total = (unsigned long)st.st_size;
 
+    /* G2 attach preflight (all validation before any shared mutation):
+       seekable regular file + identity match + no abort in flight +
+       G1 frontier reconciliation + byte-frontier derivation. */
+    uint64_t att_P = 0, att_B = 0, att_lag = 0;
+    int att_sentinel = 0, att_last_target = -1;
+    if (attach_mode) {
+        if (argc < 9 || !argv[8]) return EXECUTION_FAILURE;
+        uint64_t ident[8];
+        if (fr_dist_parse_identity(argv[8], ident) != 0) return EXECUTION_FAILURE;
+        if (ident[7] != 0) return EXECUTION_FAILURE;      /* nonzero origin unsupported */
+        if (total == ~0ul) return EXECUTION_FAILURE;      /* not a sized regular file */
+        if ((uint64_t)st.st_dev != ident[0] || (uint64_t)st.st_ino != ident[1] ||
+            (uint64_t)st.st_size != ident[2] ||
+            (uint64_t)st.st_mtim.tv_sec != ident[3] || (uint64_t)st.st_mtim.tv_nsec != ident[4] ||
+            (uint64_t)st.st_ctim.tv_sec != ident[5] || (uint64_t)st.st_ctim.tv_nsec != ident[6])
+            return EXECUTION_FAILURE;                     /* identity mismatch: fail closed */
+        if (lseek(infd, 0, SEEK_CUR) < 0) return EXECUTION_FAILURE;  /* seekability probe */
+        if (atomic_load_relaxed(&state[0].emergency_abort)) return EXECUTION_FAILURE;
+        if (!g_state || !state || global_num_nodes > (int)allocated_num_nodes)
+            return EXECUTION_FAILURE;
+        int N = global_num_nodes;
+        uint64_t *heads = (uint64_t *)calloc((size_t)N, sizeof(uint64_t));
+        if (!heads) return EXECUTION_FAILURE;
+        uint64_t Hpre = 0; int ovf = 0;
+        for (int n = 0; n < N; n++) {
+            heads[n] = __atomic_load_n(&state[n].chunk_queue_head, __ATOMIC_ACQUIRE);
+            if (heads[n] > UINT64_MAX - Hpre) ovf = 1; else Hpre += heads[n];
+        }
+        uint64_t pub_idx = __atomic_load_n(&g_state->ingest_publish_idx, __ATOMIC_ACQUIRE);
+        uint64_t eof_raw = __atomic_load_n(&g_state->ingest_eof_idx, __ATOMIC_ACQUIRE);
+        struct fr_dpl_frontier_term term; const struct fr_dpl_frontier_term *term_p = NULL;
+        struct fr_dpl_attach_meta dmeta; const struct fr_dpl_attach_meta *dmeta_p = NULL;
+        uint64_t H = 0, smj = 0;
+        if (!ovf && Hpre > 0) {
+            uint64_t M = Hpre - 1; int tnode = -1, matches = 0;
+            for (int n = 0; n < N; n++) {
+                if (heads[n] == 0) continue;
+                if (state[n].chunk_queue[(heads[n] - 1) & META_RING_MASK] == M) { matches++; tnode = n; }
+            }
+            if (matches == 1) {
+                struct ChunkMeta *tm = &g_state->meta_ring[M & META_RING_MASK];
+                term.raw_length = tm->raw_length; term.major_id = tm->major_id;
+                term.target_node = tm->target_node; term.queue_major = M; term.queue_node = tnode;
+                term_p = &term;
+            }
+        }
+        int rc = ovf ? -1 : fr_dpl_frontier_reconcile(N, heads, pub_idx, eof_raw, term_p,
+                                                      &H, &att_P, &att_sentinel, &smj, &att_lag);
+        if (rc != 0) { free(heads); return EXECUTION_FAILURE; }
+        if (att_sentinel) {
+            if (att_P > 0) {
+                uint64_t dm = att_P - 1;
+                struct ChunkMeta *mm = &g_state->meta_ring[dm & META_RING_MASK];
+                dmeta.raw_offset = mm->raw_offset; dmeta.raw_length = mm->raw_length;
+                dmeta.major_id = mm->major_id; dmeta.target_node = mm->target_node;
+                dmeta_p = &dmeta;
+            }
+        } else if (att_P > 0) {
+            struct ChunkMeta *mm = &g_state->meta_ring[(att_P - 1) & META_RING_MASK];
+            dmeta.raw_offset = mm->raw_offset; dmeta.raw_length = mm->raw_length;
+            dmeta.major_id = mm->major_id; dmeta.target_node = mm->target_node;
+            dmeta_p = &dmeta;
+        }
+        if (fr_dpl_attach_derive(Q, total, att_P, att_sentinel, dmeta_p,
+                                 nodes, n_nodes, &att_B, &att_last_target) != 0) {
+            free(heads); return EXECUTION_FAILURE;
+        }
+        free(heads);
+    }
+
     /* M0A: capacity `ceil(total/Q)+4` or finite unknown cap; checked overflow + calloc representability. */
     unsigned long capacity;
     if (!fr_dist_capacity_compute(total, Q, &capacity)) return EXECUTION_FAILURE;
 
+    if (attach_mode && (total == ~0ul || att_P >= capacity)) return EXECUTION_FAILURE;
     struct fr_dist_ctx c; memset(&c, 0, sizeof(c));
     c.infd = infd; c.outfd = outfd; c.num_nodes = num_nodes; c.global_num_nodes = global_num_nodes; c.Q = Q; c.total_known = total;
-    c.next_claim = 0; c.input_turn = 0; c.eof_claim = ~0ul; c.next_publish = 0; c.total_claims = 0;
-    c.cancelled = 0; c.failed = 0; c.capacity = capacity; c.published_count = 0; c.last_target = -1;
+    c.eof_claim = ~0ul;
+    c.cancelled = 0; c.failed = 0; c.capacity = capacity;
+    /* G2: absolute baselines (fresh: P=B=0, identical to historical init). */
+    c.next_claim = (unsigned long)att_P; c.input_turn = (unsigned long)att_P;
+    c.next_publish = (unsigned long)att_P; c.total_claims = (unsigned long)att_P;
+    c.published_count = (unsigned long)att_P;
+    c.total_acquired = (unsigned long)att_B; c.total_materialized = (unsigned long)att_B;
+    c.published_bytes = (unsigned long)att_B;
+    c.last_target = att_last_target;
+    c.claim_base = (unsigned long)att_P; c.claim_origin = (unsigned long)att_B;
     c.wake_r = -1; c.wake_w = -1; c.nodes = nodes;
     c.claim_done = calloc(capacity, sizeof(int));
     c.claim_off = calloc(capacity, sizeof(unsigned long));
@@ -910,6 +1100,43 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         fcntl(c.wake_w, F_SETFL, O_NONBLOCK);
         fcntl(c.wake_r, F_SETFD, FD_CLOEXEC);
         fcntl(c.wake_w, F_SETFD, FD_CLOEXEC);
+    }
+
+    /* G2 attach: repair the legal one-entry publish-index lag (idempotent
+       release store to the authoritative head sum), then either finish a
+       committed EOF (finisher-only) or reposition the source and continue
+       with executors. All validation already passed above. */
+    if (attach_mode) {
+        uint64_t H = att_P + (att_sentinel ? 1 : 0);
+        if (att_lag == 1) {
+            __atomic_store_n(&g_state->ingest_publish_idx, H, __ATOMIC_RELEASE);
+            __atomic_thread_fence(__ATOMIC_SEQ_CST);
+        }
+        if (att_sentinel) {
+            uint64_t eof_raw = __atomic_load_n(&g_state->ingest_eof_idx, __ATOMIC_ACQUIRE);
+            if (eof_raw == ~(uint64_t)0) {
+                __atomic_store_n(&g_state->ingest_eof_idx, H, __ATOMIC_RELEASE);
+                __atomic_thread_fence(__ATOMIC_SEQ_CST);
+            }
+            uint64_t blast = 999999;
+            if (evfd_ingest_eof >= 0) sys_write(evfd_ingest_eof, &blast, 8);
+            fr_dist_report(&c, get_string_value("FORKRUN_NUMA_INGEST_REPORT"));
+            free(c.claim_done); free(c.claim_off); free(c.claim_len); free(c.claim_node); free(c.stats);
+            if (c.wake_r >= 0) close(c.wake_r);
+            if (c.wake_w >= 0) close(c.wake_w);
+            pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
+            pthread_mutex_destroy(&c.mu);
+            return EXECUTION_SUCCESS;
+        }
+        if (lseek(infd, (off_t)att_B, SEEK_SET) < 0 ||
+            lseek(infd, 0, SEEK_CUR) != (off_t)att_B) {
+            free(c.claim_done); free(c.claim_off); free(c.claim_len); free(c.claim_node); free(c.stats);
+            if (c.wake_r >= 0) close(c.wake_r);
+            if (c.wake_w >= 0) close(c.wake_w);
+            pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
+            pthread_mutex_destroy(&c.mu);
+            return EXECUTION_FAILURE;
+        }
     }
 
     pthread_t *threads = calloc((size_t)num_nodes, sizeof(pthread_t));
@@ -941,8 +1168,10 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     }
 
     /* M3: DPL dispatch occurs BEFORE ordinary `num_nodes*2` `evfd_chunk_done` pre-seed; do required init exactly once.
-       `evfd_chunk_done` `EFD_NONBLOCK|EFD_SEMAPHORE`,`sys_write(...,1)`,`POLLIN`,recheck; not synthetic-abort; reset drained at ring_init. */
-    {
+       `evfd_chunk_done` `EFD_NONBLOCK|EFD_SEMAPHORE`,`sys_write(...,1)`,`POLLIN`,recheck; not synthetic-abort; reset drained at ring_init.
+       G2 attach: skip — first-run tokens/state already exist; re-seeding is
+       unproven and unnecessary (predicates recheck authoritative state). */
+    if (!attach_mode) {
         uint64_t one = 1;
         for (int n = 0; n < c.global_num_nodes * 2; n++)
             if (evfd_chunk_done >= 0) sys_write(evfd_chunk_done, &one, 8);
@@ -956,7 +1185,14 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
                  atomic_load_relaxed(&state[0].emergency_abort);
     pthread_mutex_lock(&c.mu);
     fr_dist_publish_locked(&c, num_nodes);
-    unsigned long published_bytes = 0; for (unsigned long i = 0; i < c.total_claims; i++) published_bytes += c.claim_len[i];
+    /* G2: cumulative accounting — published_bytes counter (seeded with B on
+       attach) replaces the fresh-run sum over claim_len[0..total_claims),
+       which would read uninitialized below-base slots after attach. */
+    unsigned long published_bytes = __atomic_load_n(&c.published_bytes, __ATOMIC_RELAXED);
+    if (!attach_mode) {
+        published_bytes = 0;
+        for (unsigned long i = 0; i < c.total_claims; i++) published_bytes += c.claim_len[i];
+    }
     if (c.total_acquired != c.total_materialized || c.total_materialized != published_bytes) failed = 1;
     if (c.next_publish != c.total_claims || c.published_count != c.total_claims || c.total_claims != c.next_publish) failed = 1;
     /* cancellation is NOT successful EOF; failure does NOT publish ordinary EOF. */
