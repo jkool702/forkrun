@@ -355,7 +355,8 @@ class ReactorState:
 
         pid = _childreg.fork_child('worker')
         if pid == 0:
-            # Child — never returns.
+            # Child — never returns. (fork_child already refreshed the
+            # inherited stdio buffers — see _childreg.fork_child.)
             try:
                 os.close(death_r)
             except OSError:

@@ -34,8 +34,10 @@ PID-reuse hazard that makes an unowned pid dangerous: the check is
 "is it still my child?", not "was it ever my child?".
 """
 
+import io as _io
 import os
 import signal as _signal
+import sys as _sys
 import time
 
 from . import _signals
@@ -91,6 +93,25 @@ def fork_child(owner):
             # __exit__ (run as the child leaves this `with`) is a
             # no-op instead of decrementing the parent's depth.
             _signals.after_fork_child()
+            # Fresh stdio buffers in the child (G7): the inherited
+            # buffered writers may carry a lock held by another thread
+            # at fork time (e.g. a test harness printing progress from
+            # the main thread while a worker thread forks). A Python
+            # child that later flushes (worker _flush before ack) then
+            # deadlocks forever on the inherited lock — measured as a
+            # full-suite wedge (child in _io__Buffered_flush ->
+            # PyThread_acquire_lock, parent reactor selecting forever,
+            # _RUN_LOCK held by the orphaned thread). Same fds (1/2),
+            # new buffers: output still lands in the same place, and
+            # the parent's pending buffered data is not duplicated by
+            # the child. C-only children never touch the wrappers.
+            try:
+                _sys.stdout = _io.TextIOWrapper(
+                    _io.FileIO(1, "w", closefd=False))
+                _sys.stderr = _io.TextIOWrapper(
+                    _io.FileIO(2, "w", closefd=False))
+            except Exception:
+                pass
         else:
             adopt(pid, owner)
     return pid
