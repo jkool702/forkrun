@@ -121,10 +121,15 @@ bash-headers:
 		exit 1; \
 	fi
 
+# G7C: distributed_pwrite_lazy.c is textually included by forkrun_ring.c
+# (tail #include) — it MUST be a prerequisite of both engine objects or
+# make silently reuses a stale shim/canary object after DPL-only edits
+# (measured: post-fix substrate kept the pre-fix predicate; the
+# reproducibility gate caught it only via a touch-forced rebuild).
 substratestubs.o: substratestubs.c forkrun_substrate.h $(CCSTAMP)
 	$(CC) $(CFLAGS) -c substratestubs.c -o $@
 
-forkrun_ring_canary.o: forkrun_ring.c forkrun_substrate.h $(CCSTAMP) | bash-headers
+forkrun_ring_canary.o: forkrun_ring.c distributed_pwrite_lazy.c forkrun_substrate.h $(CCSTAMP) | bash-headers
 	# NOTE: no -D_GNU_SOURCE here — the TU must set its own FTMs (before any
 	# libc include). A CLI define would mask exactly the include-order bug
 	# class the canary exists to catch.
@@ -134,7 +139,7 @@ $(OUT): forkrun_ring_canary.o $(CANARY_STUBS)
 	$(CC) -shared -o $@ forkrun_ring_canary.o $(CANARY_STUBS) \
 		-Wl,--no-undefined $(ALLOWED_DEPS) $(LDFLAGS_REPRO)
 
-forkrun_python_shim.o: python/forkrun/_shim.c forkrun_ring.c forkrun_substrate.h ring_loadables/forkrun_plugin.h $(CCSTAMP) | bash-headers
+forkrun_python_shim.o: python/forkrun/_shim.c forkrun_ring.c distributed_pwrite_lazy.c forkrun_substrate.h ring_loadables/forkrun_plugin.h $(CCSTAMP) | bash-headers
 	# NOTE: same FTM hygiene as the canary — no -D_GNU_SOURCE on the CLI.
 	# _shim.c's first directive includes forkrun_ring.c, so the engine's
 	# FTM block still precedes the first libc include in this TU.
