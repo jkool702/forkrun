@@ -5,9 +5,734 @@
  "production_default_q_bytes": 2097152,
  "sizes": {
   "medium": 268435456,
-  "large": 10737418240
+  "large": 10737418240,
+  "p2g": 2147483648
  },
  "cells": [
+  {
+   "benchmark_id": "discard-bash-w1-large-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "tags": [
+    "discard"
+   ]
+  },
+  {
+   "benchmark_id": "discard-bash-w1-large-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "tags": [
+    "discard"
+   ]
+  },
+  {
+   "benchmark_id": "discard-bash-w1-large-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "tags": [
+    "discard"
+   ]
+  },
+  {
+   "benchmark_id": "discard-pylocked-w1-large-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "tags": [
+    "discard"
+   ]
+  },
+  {
+   "benchmark_id": "discard-pylocked-w1-large-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "tags": [
+    "discard"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-heavy-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "ML-HEAVY",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_heavy",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-heavy-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "ML-HEAVY",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_heavy",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-light-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-light-p2g-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-light-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-medium-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-medium-p2g-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-medium-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "tags": [
+    "plugin",
+    "yyjson"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-medium-yyjson-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "tags": [
+    "plugin",
+    "yyjson"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-HEAVY",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_heavy",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-heavy-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "ML-HEAVY",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_heavy",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-light-p2g-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-light-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-medium-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-medium-p2g-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-medium-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "tags": [
+    "plugin",
+    "yyjson"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-medium-yyjson-p2g-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "tags": [
+    "plugin",
+    "yyjson"
+   ]
+  },
   {
    "benchmark_id": "prod-bash-w1-large-dpl-n2-w14-q2M",
    "mode": "dpl",
@@ -29,6 +754,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -57,6 +784,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -83,6 +812,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -111,6 +842,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -136,6 +869,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -162,6 +897,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -190,6 +927,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -216,6 +955,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -244,6 +985,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -269,6 +1012,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -295,6 +1040,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -323,6 +1070,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -349,6 +1098,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -377,6 +1128,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -402,6 +1155,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -428,6 +1183,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -456,6 +1213,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -482,6 +1241,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core",
@@ -509,6 +1270,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -537,6 +1300,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -562,6 +1327,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -588,6 +1355,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -616,6 +1385,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -642,6 +1413,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -670,6 +1443,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -695,6 +1470,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -721,6 +1498,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -749,6 +1528,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -775,6 +1556,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -803,6 +1586,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -828,6 +1613,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -854,6 +1641,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -882,6 +1671,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -908,6 +1699,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -936,6 +1729,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -961,6 +1756,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -987,6 +1784,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1015,6 +1814,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1041,6 +1842,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1069,6 +1872,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1094,6 +1899,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1120,6 +1927,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1148,6 +1957,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1174,6 +1985,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1202,6 +2015,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1227,6 +2042,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1253,6 +2070,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1281,6 +2100,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1307,6 +2128,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core",
@@ -1334,6 +2157,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1362,6 +2187,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1387,6 +2214,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1413,6 +2242,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1441,6 +2272,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1467,6 +2300,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1495,6 +2330,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1520,6 +2357,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core"
@@ -1548,6 +2387,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core",
@@ -1577,6 +2418,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "core",
@@ -1604,6 +2447,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1630,6 +2475,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1656,6 +2503,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1684,6 +2533,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1712,6 +2563,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1740,6 +2593,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1766,6 +2621,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1792,6 +2649,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1818,6 +2677,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1846,6 +2707,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1874,6 +2737,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1902,6 +2767,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "q-sweep"
@@ -1930,6 +2797,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -1958,6 +2827,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -1986,6 +2857,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2014,6 +2887,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2042,6 +2917,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2070,6 +2947,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2095,6 +2974,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2120,6 +3001,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2145,6 +3028,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2173,6 +3058,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2201,6 +3088,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2229,6 +3118,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2257,6 +3148,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2285,6 +3178,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2313,6 +3208,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2338,6 +3235,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2363,6 +3262,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2388,6 +3289,8 @@
    "reps": 5,
    "timeout_s": 600,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "worker-scaling"
@@ -2414,6 +3317,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0"
@@ -2440,6 +3345,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "correctness",
@@ -2467,6 +3374,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0"
@@ -2493,6 +3402,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0"
@@ -2519,6 +3430,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0"
@@ -2545,6 +3458,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "distributed-mmap",
@@ -2574,6 +3489,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "distributed-mmap",
@@ -2603,6 +3520,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "correctness",
@@ -2632,6 +3551,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": false,
    "tags": [
     "q-sweep",
@@ -2661,6 +3582,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": false,
    "tags": [
     "q-sweep",
@@ -2688,6 +3611,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "distributed-mmap",
@@ -2717,6 +3642,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "distributed-mmap",
@@ -2744,6 +3671,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "distributed-mmap",
@@ -2773,6 +3702,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "distributed-mmap",
@@ -2800,6 +3731,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0",
@@ -2829,6 +3762,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0",
@@ -2858,6 +3793,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "correctness",
@@ -2887,6 +3824,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": false,
    "tags": [
     "q-sweep",
@@ -2916,6 +3855,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": false,
    "tags": [
     "q-sweep",
@@ -2943,6 +3884,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0",
@@ -2972,6 +3915,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0",
@@ -2999,6 +3944,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0",
@@ -3028,6 +3975,8 @@
    "reps": 5,
    "timeout_s": 300,
    "validation": "sha256-exact-vs-expected-transform",
+   "payload_kind": null,
+   "plugin_fn": null,
    "mandatory": true,
    "tags": [
     "stage0",

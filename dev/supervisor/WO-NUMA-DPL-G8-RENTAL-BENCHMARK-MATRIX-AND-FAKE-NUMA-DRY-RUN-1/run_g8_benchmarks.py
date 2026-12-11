@@ -96,9 +96,36 @@ def gen_block(workload):
     raise ValueError(workload)
 
 
+def _ml_block_bytes(variant):
+    """One deterministic 65536-record ML block via the established
+    generator (python/benchmarks/ml/ml_data_gen.py, seed 42)."""
+    ml_dir = os.path.join(REPO, "python", "benchmarks", "ml")
+    if ml_dir not in sys.path:
+        sys.path.insert(0, ml_dir)
+    from ml_data_gen import generate_data
+    block_path = os.path.join(FIXDIR, f".block-{variant}.jsonl")
+    if not (os.path.exists(block_path) and os.path.getsize(block_path) > 0):
+        generate_data(block_path, 65536, variant=variant)
+    return open(block_path, "rb").read()
+
+
 def fixture_path(workload, size_class):
     """Deterministic block-repeat fixture; returns (path, sha256, upper_sha)."""
     os.makedirs(FIXDIR, exist_ok=True)
+    if workload.startswith("ML-"):
+        variant = workload.split("-", 1)[1].lower()
+        path = os.path.join(FIXDIR, f"{workload}-{size_class}.bin")
+        want = SIZES[size_class]
+        if os.path.exists(path) and os.path.getsize(path) == want:
+            return path
+        block = _ml_block_bytes(variant)
+        with open(path, "wb") as f:
+            remaining = want
+            while remaining > 0:
+                f.write(block[:remaining])
+                remaining -= len(block)
+        assert os.path.getsize(path) == want
+        return path
     eff = "W2" if workload == "W4" else workload
     path = os.path.join(FIXDIR, f"{eff}-{size_class}.bin")
     want = SIZES[size_class]
@@ -119,6 +146,10 @@ def fixture_path(workload, size_class):
 def fixture_hashes(workload, size_class):
     """(input_sha, upper_sha) computed streaming over the block pattern
     (block-aligned, so blockwise transforms are exact)."""
+    if workload.startswith("ML-"):
+        p = fixture_path(workload, size_class)
+        h = sha256_file(p)
+        return h, h
     eff = "W2" if workload == "W4" else workload
     block = gen_block(eff)
     n = SIZES[size_class] // len(block)
@@ -157,6 +188,10 @@ def env_snapshot():
         "loadavg": open("/proc/loadavg").read().strip(),
         "governor": read("/sys/devices/system/cpu/cpu0/cpufreq/"
                          "scaling_governor"),
+        "thp_enabled": read("/sys/kernel/mm/transparent_hugepage/enabled"),
+        "thp_shmem_enabled": read(
+            "/sys/kernel/mm/transparent_hugepage/shmem_enabled"),
+        "thp_defrag": read("/sys/kernel/mm/transparent_hugepage/defrag"),
         "source_commit": open(os.path.join(REPO, ".git/HEAD")).read().strip()[:12]
         if os.path.exists(os.path.join(REPO, ".git/HEAD")) else None,
     }
@@ -221,10 +256,23 @@ def _burn(b):
     return d
 
 _payload = {"W1": _upper, "W2": _json_sum, "W3": _json_sum,
-            "W4": _burn}[%(workload)r]
+            "W4": _burn}.get(%(workload)r, _upper)
+_plugin = %(plugin)r
+def _discard_fn(b):
+    return None
 _mode = %(frontend)r
 _src = %(src)r
-if _mode == "python-locked":
+if _plugin:
+    _out = forkrun.map(_plugin, _src, mode="plugin", nodes=%(nodes)r,
+                       workers=%(workers)d, dpl=%(dpl)r,
+                       dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r, order="index")
+    _data = b"".join(bytes(_x) for _x in _out)
+elif %(discard)r:
+    _out = forkrun.map(_discard_fn, _src, nodes=%(nodes)r,
+                       workers=%(workers)d, dpl=%(dpl)r,
+                       dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r, order="index")
+    _data = b"".join(bytes(_x) for _x in _out)
+elif _mode == "python-locked":
     _out = forkrun.map(_payload, _src, nodes=%(nodes)r, workers=%(workers)d,
                        dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r,
                        dpl_q=%(q)r, order="index")
@@ -237,7 +285,7 @@ open(%(out)r, "wb").write(_data)
 '''
 
 
-def bash_command(cell, inp, out_path, report_path, pidf):
+def bash_command(cell, inp, out_path, report_path, pidf, plugins=None):
     env = dict(os.environ)
     parts = [f"source {FRUN}"]
     extra = ["FORKRUN_TEST_INGEST_PIDFILE"]
@@ -254,7 +302,18 @@ def bash_command(cell, inp, out_path, report_path, pidf):
     args = [f"--nodes=@{cell['global_nodes']}"]  # explicit even for UMA=1:
     # bare `frun` would auto-detect the fake-NUMA topology (not UMA)
     args += ["-k", "-j", str(cell["workers"])]
-    if cell["workload"] == "W4":
+    if cell.get("payload_kind") == "plugin":
+        # C plugin: dlopen'ed in workers, zero argv/fork-per-batch tax.
+        # -l 1000 mirrors the ML bench batch-lines class.
+        so = (plugins or {})[cell["plugin_fn"]]
+        args += ["-C", f"{so}:{cell['plugin_fn']}", "-l", "1000"]
+        payload = ""  # -C replaces the command entirely
+    elif cell.get("payload_kind") == "discard":
+        # builtin no-op with -s splice delivery: no fork, no argv, no
+        # output records (ingest+dispatch ceiling probe).
+        args.append("-s")
+        payload = ":"
+    elif cell["workload"] == "W4":
         args.append("-s")
         payload = BURNWRAP
     else:
@@ -278,19 +337,24 @@ def shlex_quote(s):
     return "'" + s.replace("'", "'\\''") + "'"
 
 
-def py_command(cell, inp, out_path, pidf, drivers_dir):
+def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None):
     driver = os.path.join(drivers_dir, cell["benchmark_id"] + ".py")
     nodes = "1" if cell["global_nodes"] == 1 else f"@{cell['global_nodes']}"
     dpl_nodes = "" if cell["selected_nodes"] == list(range(cell["global_nodes"])) \
         else ",".join(str(n) for n in cell["selected_nodes"])
+    plugin_spec = None
+    if cell.get("payload_kind") == "plugin":
+        plugin_spec = f"{(plugins or {})[cell['plugin_fn']]}:{cell['plugin_fn']}"
     with open(driver, "w") as f:
         f.write(PY_DRIVER_TMPL % {
             "repo": REPO, "workload": cell["workload"],
-            "payload": PY_PAYLOADS[cell["workload"]],
+            "payload": PY_PAYLOADS.get(cell["workload"], "_upper"),
             "frontend": cell["frontend"], "src": inp, "out": out_path,
             "nodes": nodes, "workers": cell["workers"],
             "dpl": cell["mode"] == "dpl", "dpl_nodes": dpl_nodes,
             "q": str(cell["q_bytes"]) if cell["q_bytes"] else "",
+            "plugin": plugin_spec,
+            "discard": cell.get("payload_kind") == "discard",
         })
     env = dict(os.environ)
     env["FORKRUN_TEST_INGEST_PIDFILE"] = pidf
@@ -358,7 +422,8 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         out_sha = None
         out_bytes = None
     elif cell["frontend"] == "bash":
-        argv, env = bash_command(cell, inp, out_path, report_path, pidf)
+        argv, env = bash_command(cell, inp, out_path, report_path, pidf,
+                                 ctx.get("plugins"))
         argv = ["timeout", "-s", "KILL", str(cell["timeout_s"])] + argv
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
             proc = subprocess.run(argv, env=env, stdout=subprocess.DEVNULL,
@@ -374,10 +439,14 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         evidence["pidfile_present"] = os.path.exists(pidf)
         out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
         out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
-        integrity = rc == 0 and out_sha == ctx["expected"][
-            (cell["workload"], cell["size_class"], cell["frontend"])]
+        if str(cell.get("validation", "")).startswith("self-consistent"):
+            integrity = rc == 0
+        else:
+            integrity = rc == 0 and out_sha == ctx["expected"][
+                (cell["workload"], cell["size_class"], cell["frontend"])]
     else:
-        argv, env = py_command(cell, inp, out_path, pidf, ctx["drivers"])
+        argv, env = py_command(cell, inp, out_path, pidf, ctx["drivers"],
+                               ctx.get("plugins"))
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
             proc = subprocess.run(argv, env=env, stdout=subprocess.DEVNULL,
                                   stderr=se, cwd=REPO,
@@ -386,8 +455,11 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         evidence["pidfile_present_dpl_evidence"] = os.path.exists(pidf)
         out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
         out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
-        integrity = rc == 0 and out_sha == ctx["expected"][
-            (cell["workload"], cell["size_class"], cell["frontend"])]
+        if str(cell.get("validation", "")).startswith("self-consistent"):
+            integrity = rc == 0
+        else:
+            integrity = rc == 0 and out_sha == ctx["expected"][
+                (cell["workload"], cell["size_class"], cell["frontend"])]
     elapsed = time.monotonic_ns() - t0
     ru1 = resource.getrusage(resource.RUSAGE_CHILDREN)
     rec = {
@@ -417,6 +489,13 @@ def run_one(cell, rep_kind, rep_idx, ctx):
     recsize = {"W1": 16, "W2": 128, "W3": 1024, "W4": 128}.get(cell["workload"])
     if recsize and elapsed:
         rec["records_per_second"] = (cell["input_bytes"] // recsize) * 1e9 // elapsed
+    if cell.get("payload_kind") == "plugin" and ctx.get("plugins"):
+        so = ctx["plugins"].get(cell["plugin_fn"])
+        if so:
+            try:
+                rec["evidence"]["plugin_so_sha256"] = sha256_file(so)[:16]
+            except Exception:
+                pass
     return rec
 
 
@@ -431,6 +510,44 @@ def stats(records):
     mad = statistics.median([abs(v - med) for v in vals])
     out = {"n": len(vals), "median_Bps": med, "min_Bps": vals[0],
            "max_Bps": vals[-1], "mad_Bps": mad}
+    return out
+
+
+def build_plugins(cells, outdir):
+    """Compile ML C plugins (same flags as bench_ml_pipeline).
+    Returns {fn: so_path} for every plugin_fn the selected cells need."""
+    wanted = {}
+    for c in cells:
+        if c.get("payload_kind") == "plugin":
+            wanted[c["plugin_fn"]] = True
+    if not wanted:
+        return {}
+    pdir = os.path.join(outdir, "plugins")
+    os.makedirs(pdir, exist_ok=True)
+    ml_dir = os.path.join(REPO, "python", "benchmarks", "ml")
+    out = {}
+    for fn in sorted(wanted):
+        variant = fn.removeprefix("ml_process_")
+        if variant == "medium_yyjson":
+            src, extra = "ml_plugin_yyjson.c", ["yyjson.c"]
+            so_name = "ml_plugin_yyjson.so"
+        else:
+            src, extra = f"ml_plugin_{variant}.c", []
+            so_name = f"ml_plugin_{variant}.so"
+        so_path = os.path.join(pdir, so_name)
+        if not os.path.exists(so_path):
+            cmd = ["gcc", "-O3", "-shared", "-fPIC", "-march=native",
+                   "-I", os.path.join(REPO, "ring_loadables"),
+                   "-o", so_path,
+                   os.path.join(ml_dir, "plugins", src)] + \
+                  [os.path.join(ml_dir, "plugins", e) for e in extra] + ["-lm"]
+            proc = subprocess.run(cmd, capture_output=True, text=True,
+                                  timeout=300)
+            if proc.returncode != 0:
+                raise RuntimeError(f"plugin build failed {fn}:\n{proc.stderr[-2000:]}")
+        out[fn] = so_path
+        print(f"plugin {fn} -> {so_path} sha256={sha256_file(so_path)[:16]}…",
+              flush=True)
     return out
 
 
@@ -481,6 +598,7 @@ def main():
     if args.cells:
         want = set(args.cells.split(","))
         cells = [c for c in cells if c["benchmark_id"] in want]
+    ctx["plugins"] = build_plugins(cells, args.outdir)
     random.Random(args.seed).shuffle(cells)
     runs_path = os.path.join(args.outdir, "runs.jsonl")
     summary = {}
