@@ -9,9 +9,12 @@ recovery semantics are unchanged -- this test proves the placement
 half by direct observation:
 
 - during a slow DPL run in a driver subprocess, the test process
-  samples every grandchild's Cpus_allowed_list by role (stack
-  identified): aware mode restricts scanner/worker masks to node
-  subsets; blind mode leaves the inherited (full) mask intact;
+  samples every grandchild's Cpus_allowed_list (refreshed every
+  sighting): blind mode must leave every descendant's inherited
+  mask intact (role-free assertion -- see NOTE at _mask_of;
+  aware-side affinity is indistinguishable on this fake host
+  where every node's cpulist is the full set, so the DPL report
+  carries the aware proof);
 - ingest executors proven by the DPL report (their threads live
   only for the ingest phase): blind = zero mempolicy calls,
   affinity_ok/mempolicy_ok 0, placement_mode numa-blind;
@@ -129,31 +132,13 @@ def _mask_of(path):
     return None
 
 
-def _role_of(pid):
-    try:
-        st = subprocess.run(["eu-stack", "-p", str(pid)],
-                            capture_output=True, text=True,
-                            timeout=10).stdout
-    except Exception:
-        return "other"
-    if "ring_numa_scanner" in st:
-        return "scanner"
-    if "ring_indexer" in st:
-        return "indexer"
-    if "fr_py_dpl_ingest" in st or "ring_numa_ingest" in st:
-        return "ingest"
-    if "ring_order" in st:
-        return "orderer"
-    if "fallow" in st:
-        return "fallow"
-    if "fr_py_claim" in st or "do_lockfree_claim" in st:
-        return "worker"
-    try:
-        if len(os.listdir("/proc/%d/task" % pid)) > 1:
-            return "ingest"
-    except Exception:
-        pass
-    return "other"
+# NOTE: an earlier version of this test identified children by role
+# via eu-stack sampling.  That proved load-fragile (it passed
+# standalone but failed inside the nested release suite, where stack
+# sampling races pipeline startup).  The blind assertion is now
+# role-free: EVERY descendant mask must equal the parent mask, which
+# subsumes scanner/worker/indexer/ingest pinning without naming
+# processes.
 
 
 @unittest.skipUnless(_SUBSTRATE.exists(), "substrate not built")
@@ -176,8 +161,8 @@ class TestDplNumaBlind(unittest.TestCase):
 
     def _run_sampled(self, **kw):
         """Spawn the slow driver; sample its children's affinity
-        masks by role while it runs.  Returns (stdout, masks) with
-        masks: pid -> (role, mask-set)."""
+        masks while it runs.  Returns (stdout, masks, report) with
+        masks: pid|(pid,tid) -> final mask-set."""
         report = os.path.join(self._tmp, "ingest-report.json")
         code = _DRIVER % (str(REPO / "python"), report, self.corpus,
                           kw, self.corpus)
@@ -186,24 +171,20 @@ class TestDplNumaBlind(unittest.TestCase):
             stderr=subprocess.STDOUT, text=True,
             start_new_session=True)
         masks = {}
-        first_seen = {}
-        role_tried = {}
-        role_attempts = {}
-        deadline = time.time() + 180
+        deadline = time.time() + 240
         while proc.poll() is None and time.time() < deadline:
-            now = time.time()
             for pid in _descendants(proc.pid):
-                if pid not in masks:
-                    masks[pid] = ("other", None)
-                    first_seen.setdefault(pid, now)
                 # Refresh the mask EVERY sighting: a child pins itself
                 # shortly after fork, so the discovery-time sample
                 # races the pin and can read the inherited mask.
+                # Record the SET of masks ever observed per pid: a
+                # pinned child passes through inherited->pinned, so
+                # the assertion below uses the FINAL mask per pid
+                # (last sighting overwrites), matching settled state.
                 try:
-                    masks[pid] = (masks[pid][0],
-                                  _mask_of("/proc/%d/status" % pid))
+                    masks[pid] = _mask_of("/proc/%d/status" % pid)
                 except Exception:
-                    pass
+                    masks.setdefault(pid, None)
                 # Ingest executor threads (sampled while they live).
                 try:
                     tids = os.listdir("/proc/%d/task" % pid)
@@ -213,38 +194,10 @@ class TestDplNumaBlind(unittest.TestCase):
                     for t in tids:
                         key = (pid, int(t))
                         try:
-                            masks[key] = ("ingest", _mask_of(
-                                "/proc/%d/task/%s/status" % (pid, t)))
+                            masks[key] = _mask_of(
+                                "/proc/%d/task/%s/status" % (pid, t))
                         except Exception:
-                            masks.setdefault(key, ("ingest", None))
-            # One role identification per cycle: fewest-attempts
-            # first (never starve later pids behind one unidentifiable
-            # pid), and only for settled pids (age > 2 s) -- helpers
-            # enter their C loops a moment after fork, so early
-            # samples only see the Python prelude.
-            pending = [p for p in _descendants(proc.pid)
-                       if masks.get(p, ("other", None))[0] == "other"
-                       and now - first_seen.get(p, now) > 2.0]
-            if pending:
-                pid = min(pending,
-                          key=lambda p: (role_attempts.get(p, 0),
-                                         first_seen.get(p, now)))
-                if now - role_tried.get(pid, 0) > 0.4 or \
-                        role_tried.get(pid, 0) == 0:
-                    role_tried[pid] = now
-                    role_attempts[pid] = role_attempts.get(pid, 0) + 1
-                    role = _role_of(pid)
-                    if role != "other" and pid in masks:
-                        masks[pid] = (role, masks[pid][1])
-                    elif role == "other" and pid in masks:
-                        # Settled Python child with no C frames: worker.
-                        try:
-                            cmd = open("/proc/%d/cmdline" % pid,
-                                       "rb").read()
-                        except Exception:
-                            cmd = b""
-                        if b"python" in cmd:
-                            masks[pid] = ("worker", masks[pid][1])
+                            masks.setdefault(key, None)
             time.sleep(0.1)
         out, _ = proc.communicate(timeout=30)
         self.assertEqual(proc.returncode, 0,
@@ -252,12 +205,12 @@ class TestDplNumaBlind(unittest.TestCase):
         return out, masks, report
 
     @staticmethod
-    def _by_role(masks):
-        out = {}
-        for role, mask in masks.values():
-            if mask is not None:
-                out.setdefault(role, set()).add(frozenset(mask))
-        return out
+    def _mask_summary(masks):
+        """(distinct pids sampled, set of final masks over all
+        sampled processes and ingest threads)."""
+        pids = {k for k in masks if isinstance(k, int)}
+        seen = {frozenset(m) for m in masks.values() if m is not None}
+        return len(pids), seen
 
     def test_blind_imposes_no_placement_and_attests_mode2(self):
         if not self._multi:
@@ -275,18 +228,19 @@ class TestDplNumaBlind(unittest.TestCase):
             self.assertEqual(nd["set_mempolicy_calls"], 0)
             self.assertEqual(nd["affinity_ok"], 0)
             self.assertEqual(nd["mempolicy_ok"], 0)
-        by_role = self._by_role(masks)
-        for needed in ("scanner", "worker"):
-            self.assertIn(needed, by_role,
-                          "no %s sampled (got %r)"
-                          % (needed, sorted(by_role)))
-            self.assertEqual(
-                by_role[needed], {frozenset(self.parent_mask)},
-                "blind mode restricted %s affinity: %r"
-                % (needed, by_role[needed]))
-        if "ingest" in by_role:
-            self.assertEqual(by_role["ingest"],
-                             {frozenset(self.parent_mask)})
+        # Role-free blind proof: EVERY descendant process/thread
+        # sampled must carry exactly the inherited parent mask.
+        # Any imposed pin (scanner/worker/indexer/ingest) would
+        # show up as a restricted final mask.
+        npids, seen = self._mask_summary(masks)
+        self.assertGreaterEqual(
+            npids, 11,
+            "too few descendants sampled (%d) -- pipeline did not run"
+            % npids)
+        self.assertEqual(
+            seen, {frozenset(self.parent_mask)},
+            "blind mode restricted some descendant affinity: %r"
+            % ([sorted(m) for m in seen],))
 
     def test_aware_still_pins_and_attests_mode1(self):
         if not self._multi:
@@ -304,20 +258,18 @@ class TestDplNumaBlind(unittest.TestCase):
             self.assertEqual(nd["affinity_ok"], 1)
             self.assertEqual(nd["mempolicy_ok"], 1)
             self.assertGreaterEqual(nd["set_mempolicy_calls"], 1)
-        by_role = self._by_role(masks)
-        for needed in ("scanner", "worker"):
-            self.assertIn(needed, by_role,
-                          "no %s sampled (got %r)"
-                          % (needed, sorted(by_role)))
+        npids, seen = self._mask_summary(masks)
+        self.assertGreaterEqual(npids, 11,
+                                "too few descendants sampled (%d)"
+                                % npids)
         # NOTE: on this fake-NUMA host every node's cpulist is 0-27,
         # so aware pinning is affinity-indistinguishable from blind
         # here; the report fields above are the aware-side proof.
         # What must hold regardless: pinning never widens the mask.
-        for role, ms in by_role.items():
-            for mm in ms:
-                self.assertTrue(set(mm) <= self.parent_mask,
-                                "aware %s mask widened beyond parent: %r"
-                                % (role, sorted(mm)))
+        for mm in seen:
+            self.assertTrue(set(mm) <= self.parent_mask,
+                            "aware mask widened beyond parent: %r"
+                            % (sorted(mm),))
 
     def test_blind_requires_dpl_and_multinode(self):
         import forkrun

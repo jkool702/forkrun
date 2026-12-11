@@ -97,8 +97,11 @@ hidden change — the frozen diff is 5 flagged lines, listed here.
 ## Validation (fake-NUMA, functional only)
 
 `python/tests/test_dpl_numa_blind.py` (4 tests, all pass):
-- blind: sampled scanner/worker affinity masks == inherited
-  parent mask (no restriction); report mempolicy calls 0,
+- blind: EVERY sampled descendant process/thread final affinity
+  mask == inherited parent mask (role-free assertion; an earlier
+  stack-identified variant proved load-fragile inside the nested
+  release suite and was replaced -- see test file NOTE); report
+  mempolicy calls 0,
   affinity_ok/mempolicy_ok 0; live attestation mode 2; ordered
   output byte-exact.
 - aware twin: attestation mode 1; report affinity_ok/
