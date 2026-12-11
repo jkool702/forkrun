@@ -6,8 +6,12 @@ Commands are generated from the manifest only. Per run: warmup reps
 direct-child rusage deltas, sha256 output validation, path evidence
 (DPL report / pidfile), one JSONL record per run (WO §41 schema).
 Section batches run sequentially; order shuffled by --seed.
-Stage0 binaries are invoked directly from the extracted acdfa285
-tree at $G8_STAGE0_SRC (default /tmp/opencode/g8-stage0-src/stage0).
+Stage0 binaries are invoked directly from the in-repo stage0/ tree
+(landed byte-for-byte from acdfa285 by Track 2B of
+WO-NUMA-DPL-PRE-RENTAL-READINESS-FOUR-TRACKS-1; build with the
+stage0 Makefiles into the tree or point $G8_STAGE0_SRC at a built
+copy).  $G8_STAGE0_SRC overrides; the legacy extracted-tree default
+/tmp/opencode/g8-stage0-src/stage0 is the last-resort fallback.
 """
 import argparse
 import hashlib
@@ -23,8 +27,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 FRUN = os.path.join(REPO, "frun.bash")
 BURNWRAP = os.path.join(HERE, "payloads", "burnwrap")
+_REPO_STAGE0 = os.path.join(REPO, "stage0")
 STAGE0_SRC = os.environ.get(
-    "G8_STAGE0_SRC", "/tmp/opencode/g8-stage0-src/stage0")
+    "G8_STAGE0_SRC",
+    _REPO_STAGE0 if os.path.isdir(_REPO_STAGE0)
+    else "/tmp/opencode/g8-stage0-src/stage0")
 def _is_tmpfs(path):
     """True if `path` resolves under a tmpfs mount (via /proc/mounts;
     os.statvfs does not expose f_type)."""
