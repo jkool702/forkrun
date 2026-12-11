@@ -85,6 +85,16 @@ run before measuring).
 
 ## 5. Execution (exact order)
 
+**THP ordering (owner direction, G8): run the THP=always tier FIRST**
+(`enabled=always`, `shmem_enabled=always` — record both in env.json),
+including the plugin/discard ceiling cells where THP matters most
+(memfd PMD backing; dry-run reference: `frun -s :` ceiling roughly
+2.8 → 4.2 GB/s with THP on). Run any no-THP (`madvise`/`never`)
+repetitions **last**, only if rental time remains — never let a
+no-THP rerun consume time needed for the THP tier. Never flip THP
+mid-batch: env.json is per-outdir, so a mid-batch flip would
+silently mix tiers in one results file. Flip only between outdirs.
+
 Run sections sequentially (runner shuffles cells within a section by
 seed; never concurrent):
 
