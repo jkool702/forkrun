@@ -23,7 +23,7 @@ Q_SWEEP = [262144, 1048576, 4194304]
 
 def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
-         tags=()):
+         tags=(), integrity=None):
     return {
         "benchmark_id": cid,
         "mode": mode,
@@ -37,6 +37,7 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         "q_bytes": q,
         "stage0_variant": stage0_variant,
         "prefault_mode": prefault,
+        "integrity_mode": integrity,
         "warmup": 1 if mode == "stage0" else 2,
         "reps": 5,
         "timeout_s": 600 if workload == "W4" else 300,
@@ -52,7 +53,8 @@ def build():
     def add(c, *tags):
         key = (c["mode"], c["frontend"], c["workload"], c["size_class"],
                c["workers"], c["global_nodes"], tuple(c["selected_nodes"]),
-               c["q_bytes"], c["stage0_variant"], c["prefault_mode"])
+               c["q_bytes"], c["stage0_variant"], c["prefault_mode"],
+               c.get("integrity_mode"))
         if key in cells:
             cells[key]["tags"] = sorted(set(cells[key]["tags"]) | set(tags))
             return
@@ -121,12 +123,18 @@ def build():
              tags=("core", "noncontiguous")))
 
     # --- Stage0 (source acdfa285, extracted tree; see DESIGN) ---
+    # Integrity split (measured G8): full mode = consumer runs two
+    # scalar FNV-1a passes/byte on one thread (~450MB/s ceiling — that
+    # is what the first dry run measured). Headline throughput therefore
+    # uses diagnostic (ordering+accounting still enforced, no FNV
+    # passes — the historical multi-GB/s regime), with full-integrity
+    # spot cells per binary family for byte-content correctness.
     for variant, pref in (("uma_direct", "none"), ("lazy", "lazy"),
                           ("serial_madvise", "serial"),
                           ("pipeline_madvise", "pipeline")):
         add(cell(f"stage0-base-{variant}-n2", "stage0", "stage0", "W1",
                  "large", 1, 2, [0, 1], stage0_variant=variant,
-                 prefault=pref, tags=("stage0",)))
+                 prefault=pref, tags=("stage0",), integrity="diagnostic"))
     for dest in ("pwrite", "mmap"):
         for prep, pref in (("lazy", "lazy"), ("serial_madvise", "serial"),
                            ("pipeline_madvise", "pipeline")):
@@ -135,14 +143,25 @@ def build():
                          "stage0", "W1", "large", 1, n, list(range(n)),
                          q=1048576, stage0_variant=f"{dest}_{prep}",
                          prefault=pref, tags=("stage0", "distributed-mmap"
-                                              if dest == "mmap" else "stage0-dist")))
+                                              if dest == "mmap" else "stage0-dist"),
+                         integrity="diagnostic"))
     # distributed Q sensitivity subset (mmap/pwrite lazy, N4)
     for dest in ("mmap", "pwrite"):
         for q in (262144, 4194304):
             add(cell(f"stage0-dist-{dest}-lazy-n4-q{q//1024}K", "stage0",
                      "stage0", "W1", "large", 1, 4, [0, 1, 2, 3], q=q,
                      stage0_variant=f"{dest}_lazy", prefault="lazy",
-                     mandatory=False, tags=("stage0", "q-sweep")))
+                     mandatory=False, tags=("stage0", "q-sweep"),
+                     integrity="diagnostic"))
+    # full-integrity correctness spot cells (one per binary family)
+    add(cell("stage0-base-lazy-n2-fullinteg", "stage0", "stage0", "W1",
+             "large", 1, 2, [0, 1], stage0_variant="lazy", prefault="lazy",
+             tags=("stage0", "correctness"), integrity="full"))
+    for dest in ("mmap", "pwrite"):
+        add(cell(f"stage0-dist-{dest}-lazy-n4-q1M-fullinteg", "stage0",
+                 "stage0", "W1", "large", 1, 4, [0, 1, 2, 3], q=1048576,
+                 stage0_variant=f"{dest}_lazy", prefault="lazy",
+                 tags=("stage0", "correctness"), integrity="full"))
 
     manifest = {
         "schema": "g8-benchmark-manifest/1",

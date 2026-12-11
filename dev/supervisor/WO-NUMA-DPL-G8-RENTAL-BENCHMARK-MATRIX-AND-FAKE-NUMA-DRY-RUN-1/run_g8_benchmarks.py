@@ -265,7 +265,8 @@ def stage0_command(cell, inp, json_out):
             STAGE0_SRC, "dist_ingest/prefault_pipeline/prefault_pipeline")
         argv = [binary, "--mode", cell["stage0_variant"],
                 "--slot-size", "2097152", "--slots-per-node", "2",
-                "--nodes", nodes_csv, "--json-out", json_out]
+                "--nodes", nodes_csv, "--json-out", json_out,
+                "--integrity-mode", cell.get("integrity_mode") or "full"]
     else:
         dest, prep = cell["stage0_variant"].split("_", 1)
         binary = os.path.join(
@@ -275,7 +276,8 @@ def stage0_command(cell, inp, json_out):
                   524288: "512K", 2097152: "2M"}[cell["q_bytes"]]
         argv = [binary, "--dest", dest, "--prep", prep,
                 "--claim-size", qlabel, "--nodes", nodes_csv,
-                "--json-out", json_out]
+                "--json-out", json_out,
+                "--integrity-mode", cell.get("integrity_mode") or "full"]
     return argv
 
 
@@ -353,6 +355,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         "mode": cell["mode"], "frontend": cell["frontend"],
         "stage0_variant": cell["stage0_variant"],
         "prefault_mode": cell["prefault_mode"],
+        "integrity_mode": cell.get("integrity_mode"),
         "workload": cell["workload"], "size_class": cell["size_class"],
         "input_bytes": cell["input_bytes"],
         "input_hash": ctx["hashes"][(cell["workload"], cell["size_class"])][0],
