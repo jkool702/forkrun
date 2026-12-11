@@ -1,0 +1,31 @@
+forkrun v3.6.2 release checklist
+============================================================
+  [PASS] Version: __version__ is 0.18.0
+  [PASS] Version: setup.py agrees with __version__
+  [PASS] Version: CHANGELOG has v3.6.2 and 0.18.0
+  [PASS] Docs: CHANGELOG v3.6.2 heading is final (no (unreleased))
+  [PASS] Docs: no (unreleased) heading on a tagged version
+  [SKIP] Tag: v3.6.2 not already taken
+         (not applicable here; set FORKRUN_RELEASE_CHECK_TAGS=1 to include)
+  [PASS] Version: META maps v3.6.2
+  [PASS] Version: built engine is v3.6.2
+  [PASS] Docs: CHANGELOG/DOCS_ALL section structure matches
+  [PASS] Tests: full suite passes
+  [PASS] Canary: substrate links with no bash linkage
+  [PASS] UDF helper: no test-only version override in the shipped artifact
+  [PASS] IDL: schema checks pass
+  [PASS] IDL: generated artifacts match (gen_idl.py --check)
+  [PASS] Bench: decision-record figures match the committed artifacts
+  [PASS] Docs: DOCS_ALL.md matches its source documents
+  [PASS] Reproducible: two substrate builds are byte-identical
+  [PASS] Wheel: PEP 600 manylinux tag that the binary actually honors
+  [PASS] Wheel: METADATA is complete
+  [PASS] sdist: builds and contains all C sources
+  [PASS] Docs: python README matches release version
+  [SKIP] Bundle: six CPython wheels + sdist, checksums and provenance
+         (no release bundle supplied; set FORKRUN_RELEASE_BUNDLE=<dir> to validate the six-wheel matrix + sdist)
+  [PASS] Wheel: embedded .so reports v3.6.2
+  [PASS] Tree: no uncommitted changes
+  [PASS] Engine: frozen files untouched (tree + history)
+============================================================
+ALL CHECKS PASSED — ready to tag v3.6.2
