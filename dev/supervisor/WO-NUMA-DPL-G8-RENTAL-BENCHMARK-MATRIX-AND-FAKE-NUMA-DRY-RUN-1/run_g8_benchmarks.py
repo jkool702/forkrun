@@ -59,7 +59,11 @@ def _default_fixture_dir():
 
 FIXDIR = _default_fixture_dir()
 
-SIZES = {"medium": 268435456, "large": 4294967296}
+# Sizes come ONLY from the manifest (single source of truth). A private
+# copy here drifted once (large stayed 4GiB while the manifest said
+# 10GiB; fixtures were generated at 4GiB and every large-cell rate was
+# inflated 2.5x) — caught by fixture-size assertion in fixture_path.
+SIZES = {}
 
 
 def sha256_file(path):
@@ -107,6 +111,8 @@ def fixture_path(workload, size_class):
         for _ in range(want // len(block)):
             f.write(block)
             h.update(block)
+    got = os.path.getsize(path)
+    assert got == want, f"fixture {path}: wrote {got} bytes, want {want}"
     return path
 
 
@@ -439,6 +445,7 @@ def main():
                     help="comma-separated benchmark_id filter (repeatability reruns)")
     args = ap.parse_args()
     manifest = json.load(open(args.manifest))
+    SIZES.update(manifest["sizes"])
     os.makedirs(args.outdir, exist_ok=True)
     tmp = os.path.join(args.outdir, "tmp")
     drivers = os.path.join(args.outdir, "drivers")
