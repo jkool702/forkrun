@@ -385,6 +385,78 @@ def stage0_command(cell, inp, json_out):
     return argv
 
 
+def _descendants(root):
+    ppid = {}
+    try:
+        names = os.listdir("/proc")
+    except OSError:
+        return []
+    for n in names:
+        if not n.isdigit():
+            continue
+        try:
+            parts = open(f"/proc/{n}/stat").read().rsplit(") ", 1)[-1].split()
+            ppid[int(n)] = int(parts[1])
+        except Exception:
+            continue
+    out, frontier, seen = [], [root], {root}
+    while frontier:
+        nxt = []
+        for p in frontier:
+            for pid, pp in ppid.items():
+                if pp == p and pid not in seen:
+                    seen.add(pid)
+                    out.append(pid)
+                    nxt.append(pid)
+        frontier = nxt
+    return out
+
+
+def _run_timed(argv, env, timeout_s, stderr_fh):
+    """Run one cell subprocess with protocol-principle unwind on timeout
+    (EOF_PROTOCOL §2: abort blast wakes every waiter). On timeout:
+    snapshot descendants, SIGINT the driver (forkrun's own signal
+    handling publishes the abort and unwinds the pipeline), grace
+    10 s, then SIGKILL the driver and any exact descendant PIDs
+    still alive. Never kills a process group. Returns (rc, evidence)."""
+    import signal as _signal
+    proc = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
+                            stderr=stderr_fh, cwd=REPO)
+    ev = {}
+    try:
+        rc = proc.wait(timeout=timeout_s)
+        return rc, ev
+    except subprocess.TimeoutExpired:
+        pass
+    desc = _descendants(proc.pid)
+    ev["timeout_descendants"] = desc
+    try:
+        proc.send_signal(_signal.SIGINT)
+    except OSError:
+        pass
+    try:
+        rc = proc.wait(timeout=10)
+        ev["unwind"] = "sigint-graceful"
+    except subprocess.TimeoutExpired:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+        rc = proc.wait(timeout=10)
+        ev["unwind"] = "sigkill-after-grace"
+    leaked = []
+    for pid in desc:
+        if os.path.exists(f"/proc/{pid}"):
+            try:
+                os.kill(pid, _signal.SIGKILL)
+                leaked.append(pid)
+            except OSError:
+                pass
+    if leaked:
+        ev["killed_leaked_descendants"] = leaked
+    return rc, ev
+
+
 def run_one(cell, rep_kind, rep_idx, ctx):
     out_path = os.path.join(ctx["tmp"], "out.bin")
     report_path = os.path.join(ctx["tmp"], "report.json")
@@ -426,10 +498,8 @@ def run_one(cell, rep_kind, rep_idx, ctx):
                                  ctx.get("plugins"))
         argv = ["timeout", "-s", "KILL", str(cell["timeout_s"])] + argv
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
-            proc = subprocess.run(argv, env=env, stdout=subprocess.DEVNULL,
-                                  stderr=se, cwd=REPO,
-                                  timeout=cell["timeout_s"] + 30)
-        rc = proc.returncode
+            rc, ev_extra = _run_timed(argv, env, cell["timeout_s"] + 30, se)
+            evidence.update(ev_extra)
         evidence["dpl_report_present"] = os.path.exists(report_path)
         if evidence["dpl_report_present"]:
             try:
@@ -448,10 +518,8 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         argv, env = py_command(cell, inp, out_path, pidf, ctx["drivers"],
                                ctx.get("plugins"))
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
-            proc = subprocess.run(argv, env=env, stdout=subprocess.DEVNULL,
-                                  stderr=se, cwd=REPO,
-                                  timeout=cell["timeout_s"] + 30)
-        rc = proc.returncode
+            rc, ev_extra = _run_timed(argv, env, cell["timeout_s"] + 30, se)
+            evidence.update(ev_extra)
         evidence["pidfile_present_dpl_evidence"] = os.path.exists(pidf)
         out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
         out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
