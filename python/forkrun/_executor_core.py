@@ -446,14 +446,27 @@ def report_poison(lib, *, strict_poison=False, npois=None):
 # ---------------------------------------------------------------------------
 
 def init_engine(lib, *, lines, bytes_, topology=None, num_nodes=1,
-                 numa_map="", spec=None):
+                 numa_map="", spec=None, numa_blind=False):
     """Call fr_py_init / fr_py_init_numa. Single selection site.
 
     W-REL6-5: ``topology`` defaults from ``spec`` (explicit wins).
+    Track 3: ``numa_blind`` arms the engine's FORKRUN_NUMA_BLIND env
+    read (via fr_py_set_dpl_blind) BEFORE init, on every NUMA init --
+    always set (0 or 1), so no state leaks between runs in-process.
+    A substrate lacking the setter cannot honour blind: fail loudly
+    rather than silently running NUMA-aware.
     """
     if topology is None:
         topology = spec.topology if spec is not None else "uma"
     if topology == "numa":
+        setter = getattr(lib, "fr_py_set_dpl_blind", None)
+        if setter is not None:
+            setter(1 if numa_blind else 0)
+        elif numa_blind:
+            raise RuntimeError(
+                "dpl_numa_blind=True needs fr_py_set_dpl_blind -- "
+                "rebuild the substrate ('make -f Makefile.substrate "
+                "python-substrate')")
         # Call-site-exact form (matches the inlined bodies this
         # replaces): falsy map -> NULL, else encoded/passed through.
         rc = lib.fr_py_init_numa(lines or 0, bytes_ or 0,

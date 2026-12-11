@@ -1359,7 +1359,7 @@ fr_py_txn_out_fd = -1;
      * logical→physical map; best-effort, never fatal — UMA paths
      * never reach here, so UMA behavior is unchanged). */
     if ((global_num_nodes > 1 || g_explicit_pinning) &&
-        g_logical_to_phys_map)
+        g_logical_to_phys_map && !g_numa_blind)
         pin_to_numa_node(
             g_logical_to_phys_map[my_numa_node]);
     __atomic_fetch_add(&state[my_numa_node].active_workers, 1,
@@ -1780,16 +1780,36 @@ int fr_py_abort_reason(void) {
     return (int)__atomic_load_n(&g_state->abort_reason, __ATOMIC_ACQUIRE);
 }
 
+/* Track 3: arm/disarm NUMA-blind placement for the NEXT init epoch.
+   The engine reads FORKRUN_NUMA_BLIND at ring_init (single mechanism
+   shared with Bash/launcher transports); this setter is the Python
+   frontend's transport -- callers set it explicitly (0 or 1) before
+   every fr_py_init_numa so no state leaks between runs in one
+   process.  Returns the previous env state (informational). */
+int fr_py_set_dpl_blind(int blind) {
+    int was = (getenv("FORKRUN_NUMA_BLIND") &&
+               strcmp(getenv("FORKRUN_NUMA_BLIND"), "1") == 0) ? 1 : 0;
+    if (blind)
+        setenv("FORKRUN_NUMA_BLIND", "1", 1);
+    else
+        unsetenv("FORKRUN_NUMA_BLIND");
+    return was;
+}
+
 /* G4 DPL invocation (additive): direct call into the production DPL entry
    with explicit arguments (no Bash get_string_value dependence).
    mode_nodes_csv/q_str may be NULL/"" for defaults; attach!=0 appends
-   attach-v1 + identity. Returns engine rc. */
+   attach-v1 + identity. Returns engine rc.
+   Track 3: blind!=0 appends "numa-blind-v1" (placement-free
+   executors; attestation mode_code 1->2).  Signature change is
+   internal-only (ctypes + launcher updated in lockstep; the exported
+   symbol set is unchanged, so the ABI census does not move). */
 int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
                      const char *nodes_csv, const char *q_str,
-                     int attach, const char *identity) {
+                     int attach, const char *identity, int blind) {
     char a0[] = "ring_numa_ingest_distributed_pwrite_lazy";
     char a1[32], a2[32], a3[32];
-    char *argv[10];
+    char *argv[12];
     int argc = 0;
     if (infd < 0 || outfd < 0 || num_nodes < 1 || num_nodes > 512)
         return 1;
@@ -1805,6 +1825,8 @@ int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
         argv[argc++] = (char *)"attach-v1";
         argv[argc++] = (char *)identity;
     }
+    if (blind)
+        argv[argc++] = (char *)"numa-blind-v1";
     argv[argc] = NULL;
     return ring_numa_ingest_distributed_pwrite_lazy_main(argc, argv);
 }

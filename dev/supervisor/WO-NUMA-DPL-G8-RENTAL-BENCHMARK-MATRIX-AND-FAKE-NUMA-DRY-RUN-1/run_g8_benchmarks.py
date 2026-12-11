@@ -274,22 +274,25 @@ _t0 = _time.perf_counter_ns()
 if _plugin:
     _out = forkrun.map(_plugin, _src, mode="plugin", nodes=%(nodes)r,
                        workers=%(workers)d, dpl=%(dpl)r,
-                       dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r, order="index")
+                       dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
+                       dpl_numa_blind=%(blind)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 elif %(discard)r:
     _out = forkrun.map(_discard_fn, _src, nodes=%(nodes)r,
                        workers=%(workers)d, dpl=%(dpl)r,
-                       dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r, order="index")
+                       dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
+                       dpl_numa_blind=%(blind)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 elif _mode == "python-locked":
     _out = forkrun.map(_payload, _src, nodes=%(nodes)r, workers=%(workers)d,
                        dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r,
-                       dpl_q=%(q)r, order="index")
+                       dpl_q=%(q)r, dpl_numa_blind=%(blind)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 else:
     _data = b"".join(bytes(_x) for _x in forkrun.stream(
         _payload, _src, nodes=%(nodes)r, workers=%(workers)d,
-        dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r, order="index"))
+        dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
+                       dpl_numa_blind=%(blind)r, order="index"))
 print("G8_MAP_NS=%%d" %% (_time.perf_counter_ns() - _t0), flush=True)
 open(%(out)r, "wb").write(_data)
 '''
@@ -309,9 +312,14 @@ def bash_command(cell, inp, out_path, report_path, pidf, plugins=None):
         })
         extra += ["FORKRUN_NUMA_INGEST", "FORKRUN_NUMA_INGEST_NODES",
                   "FORKRUN_NUMA_INGEST_CLAIM", "FORKRUN_NUMA_INGEST_REPORT"]
+        if cell.get("placement") == "blind":
+            env["FORKRUN_NUMA_BLIND"] = "1"
+            extra += ["FORKRUN_NUMA_BLIND"]
     args = [f"--nodes=@{cell['global_nodes']}"]  # explicit even for UMA=1:
     # bare `frun` would auto-detect the fake-NUMA topology (not UMA)
     args += ["-k", "-j", str(cell["workers"])]
+    if cell.get("placement") == "blind":
+        args.append("--dpl-numa-blind")
     if cell.get("payload_kind") == "plugin":
         # C plugin: dlopen'ed in workers, zero argv/fork-per-batch tax.
         # -l 1000 mirrors the ML bench batch-lines class.
@@ -347,7 +355,8 @@ def shlex_quote(s):
     return "'" + s.replace("'", "'\\''") + "'"
 
 
-def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None):
+def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None,
+               report_path=None):
     driver = os.path.join(drivers_dir, cell["benchmark_id"] + ".py")
     nodes = "1" if cell["global_nodes"] == 1 else f"@{cell['global_nodes']}"
     dpl_nodes = "" if cell["selected_nodes"] == list(range(cell["global_nodes"])) \
@@ -362,12 +371,19 @@ def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None):
             "frontend": cell["frontend"], "src": inp, "out": out_path,
             "nodes": nodes, "workers": cell["workers"],
             "dpl": cell["mode"] == "dpl", "dpl_nodes": dpl_nodes,
+            "blind": cell.get("placement") == "blind",
             "q": str(cell["q_bytes"]) if cell["q_bytes"] else "",
             "plugin": plugin_spec,
             "discard": cell.get("payload_kind") == "discard",
         })
     env = dict(os.environ)
     env["FORKRUN_TEST_INGEST_PIDFILE"] = pidf
+    if cell["mode"] == "dpl" and report_path:
+        # DPL report evidence for in-process cells too (the ingest
+        # child inherits env; fr_dist_report_path falls back to
+        # getenv under the Python substrate).  Placement attestation
+        # for blind cells rides in this report.
+        env["FORKRUN_NUMA_INGEST_REPORT"] = report_path
     if cell.get("payload_kind") == "plugin_cleanroom":
         # Lean-parent exec path: workers fork from the C launcher
         # (~3MB RSS), not from this Python driver.
@@ -548,7 +564,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
                 (cell["workload"], cell["size_class"], cell["frontend"])]
     else:
         argv, env = py_command(cell, inp, out_path, pidf, ctx["drivers"],
-                               ctx.get("plugins"))
+                               ctx.get("plugins"), report_path)
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
             rc, ev_extra, out_text = _run_timed(
                 argv, env, cell["timeout_s"] + 30, se, capture_stdout=True)
@@ -561,6 +577,12 @@ def run_one(cell, rep_kind, rep_idx, ctx):
             if _m:
                 evidence["map_ns"] = int(_m.group(1))
         evidence["pidfile_present_dpl_evidence"] = os.path.exists(pidf)
+        evidence["dpl_report_present"] = os.path.exists(report_path)
+        if evidence["dpl_report_present"]:
+            try:
+                evidence["dpl_report"] = json.load(open(report_path))
+            except Exception:
+                pass
         out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
         out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
         if str(cell.get("validation", "")).startswith("self-consistent"):
@@ -584,6 +606,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         "input_hash": ctx["hashes"][(cell["workload"], cell["size_class"])][0],
         "output_bytes": out_bytes, "output_hash": out_sha,
         "workers": cell["workers"], "global_nodes": cell["global_nodes"],
+        "placement": cell.get("placement", "aware"),
         "selected_nodes": cell["selected_nodes"], "q_bytes": cell["q_bytes"],
         "warmup_or_measured": rep_kind, "repetition": rep_idx,
         "elapsed_ns": elapsed, "wall_ns": wall_ns,

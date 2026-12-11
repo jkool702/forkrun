@@ -477,7 +477,7 @@ _MAP_STREAM_KWARGS = frozenset((
     "output",
     "checkpoint_file", "strict_poison", "signal_policy",
     "c_worker_loop", "c_spawn_loop",
-    "dpl", "dpl_nodes", "dpl_q",
+    "dpl", "dpl_nodes", "dpl_q", "dpl_numa_blind",
 ))
 
 
@@ -1050,6 +1050,32 @@ def _cleanroom_dpl_servable(dpl_cfg, num_nodes, numa_map_str):
     except ValueError:
         return False
     return got == list(range(num_nodes))
+
+
+def _dpl_cfg_from_kwargs(kwargs, num_nodes=None):
+    """Single constructor for the DPL config dict (Track 3).
+
+    Returns None when dpl is not requested.  `blind` (NUMA-blind
+    placement: no executor affinity/mempolicy, no scanner/indexer/
+    worker pinning; shard architecture unchanged) requires an actual
+    multi-node DPL request -- rejected loudly here rather than
+    silently ignored on a path that cannot honour it.
+    """
+    blind = bool(kwargs.get("dpl_numa_blind"))
+    if blind and not kwargs.get("dpl"):
+        raise ValueError(
+            "dpl_numa_blind=True requires dpl=True (NUMA-blind is a "
+            "DPL placement mode, not a standalone ingest mode)")
+    if blind and num_nodes is not None and num_nodes < 2:
+        raise ValueError(
+            "dpl_numa_blind=True requires a multi-node topology "
+            "(nodes>1 with dpl=True); NUMA-blind placement is "
+            "meaningless on a single node")
+    if not kwargs.get("dpl"):
+        return None
+    return {"nodes": kwargs.get("dpl_nodes") or "",
+            "q": kwargs.get("dpl_q"),
+            "blind": blind}
 
 
 def _cleanroom_eligible(source, raw_mode, num_nodes, order, strict_poison,
@@ -2217,6 +2243,8 @@ def _execute_cleanroom(source, *, lines, bytes_, workers, plugin_path,
         # enforced at dispatch and again in the launcher). Empty q =
         # DPL default, exactly as the in-process shim treats "".
         argv += ["--dpl-q", str(dpl_cfg.get("q") or "")]
+        if dpl_cfg.get("blind"):
+            argv += ["--dpl-blind"]
     if spawn_argv:
         # Stage 3: the command vector travels as DISTINCT elements.
         #
@@ -3713,7 +3741,7 @@ _C07_DROP_SEEN = [0]
 
 
 def _init_engine_and_fds(*, lines, bytes_, spec, num_nodes=None,
-                         numa_map=None):
+                         numa_map=None, numa_blind=False):
     """W-DEDUP-INIT: snapshot -> load -> fr_py_init -> engine_fds.
 
     This four-step idiom was repeated verbatim at ten executor entry
@@ -3732,7 +3760,8 @@ def _init_engine_and_fds(*, lines, bytes_, spec, num_nodes=None,
                           spec=spec)
     else:
         _core_init_engine(lib, lines=lines or 0, bytes_=bytes_ or 0,
-                          num_nodes=num_nodes, numa_map=numa_map, spec=spec)
+                          num_nodes=num_nodes, numa_map=numa_map, spec=spec,
+                          numa_blind=numa_blind)
     # Engine fds for child keep sets (W-PY16 addendum scrub).
     return lib, snapshot_fds() - pre_fds
 
@@ -3751,7 +3780,7 @@ def _open_source(source):
 
 
 def _init_engine_source(source, *, lines, bytes_, spec, num_nodes=None,
-                        numa_map=None):
+                        numa_map=None, numa_blind=False):
     """Open the source BEFORE allocating the process-global engine.
 
     ORDER IS THE DECISION. `_open_source` raises on ordinary USER input
@@ -3775,7 +3804,8 @@ def _init_engine_source(source, *, lines, bytes_, spec, num_nodes=None,
     try:
         lib, engine_fds = _init_engine_and_fds(
             lines=lines, bytes_=bytes_, spec=spec,
-            num_nodes=num_nodes, numa_map=numa_map)
+            num_nodes=num_nodes, numa_map=numa_map,
+            numa_blind=numa_blind)
     except BaseException:
         if must_close:
             try:
@@ -5179,6 +5209,11 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
     c_drain = _validate_c_drain(kwargs.get("c_drain"))
     output = _resolve_output(kwargs.get("output"))
     numa_map_str, num_nodes, node_cpus = _resolve_numa(nodes)
+    # Track 3: build (and thereby validate) the DPL config ONCE here,
+    # before dispatch splits -- an invalid blind combination raises
+    # on every path, including UMA, instead of being silently dropped
+    # by whichever branch does not consume dpl_cfg.
+    _dpl_cfg_early = _dpl_cfg_from_kwargs(kwargs, num_nodes)
     # W-PY26: gate the C worker loop to its envelope (mode/plugin +
     # UMA + symbol). Spec extraction (dialect check) happens after
     # _coerce_payload per branch below.
@@ -5236,8 +5271,8 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
         # Without this, dpl=True + FORKRUN_CLEANROOM_NUMA=1 silently ran
         # LEGACY ingest in the launcher — same output, wrong ingest
         # mode than requested. Identity guard declines to in-process.
-        _dpl_cfg = ({"nodes": kwargs.get("dpl_nodes") or "",
-                     "q": kwargs.get("dpl_q")} if kwargs.get("dpl") else None)
+        # (Built+validated once, above dispatch: _dpl_cfg_early.)
+        _dpl_cfg = _dpl_cfg_early
         _dpl_idmap_ok = _cleanroom_dpl_servable(_dpl_cfg, num_nodes,
                                                 numa_map_str)
         if _cleanroom_multinode_route_enabled(mode):
@@ -5712,6 +5747,10 @@ def stream(payload: Any, source: Any, **kwargs: Any) -> Iterator[Any]:
     kwargs = dict(kwargs, c_drain=c_drain)
     numa_map_str, num_nodes, node_cpus = _resolve_numa(
         kwargs.get("nodes", "auto"))
+    # Track 3: validate the blind combination eagerly on every
+    # stream() path (the dispatch-site helper call below would miss
+    # the cleanroom-stream early return, silently ignoring blind).
+    _dpl_cfg_from_kwargs(kwargs, num_nodes)
     if kwargs.get("resume") is not None or \
             kwargs.get("checkpoint_file") is not None:
         # W-PY22: gate BEFORE dispatch (NUMA/splice/non-reactor never
@@ -5732,7 +5771,7 @@ def stream(payload: Any, source: Any, **kwargs: Any) -> Iterator[Any]:
         return _guarded_gen(
             _signal_guard(kwargs.get("signal_policy", "default")),
             _numa_stream_gen(
-            payload, source, dpl_cfg=({"nodes": kwargs.get("dpl_nodes") or "", "q": kwargs.get("dpl_q")} if kwargs.get("dpl") else None),
+            payload, source, dpl_cfg=_dpl_cfg_from_kwargs(kwargs, num_nodes),
             lines=kwargs.get("lines"),
             bytes_=(kwargs.get("bytes") or _SPLICE_DEFAULT_BYTES
                     if engine_mode == "splice" else kwargs.get("bytes")),
@@ -9588,9 +9627,13 @@ def _dpl_try_restart(lib, helpers, pipe):
     try:
         import ctypes as _ct
         out = (_ct.c_uint64 * 14)()
-        if lib.fr_py_dpl_launch(out) != 0 or out[0] != 1 or out[5] != 1:
-            return False
         cfg = pipe["dpl_cfg"]
+        # Attested mode must match the requested placement (Track 3:
+        # 1 = NUMA-aware, 2 = NUMA-blind); a mismatch means the
+        # gen-1 launch was not the run the caller asked for.
+        _exp_mode = 2 if cfg.get("blind") else 1
+        if lib.fr_py_dpl_launch(out) != 0 or out[0] != 1 or out[5] != _exp_mode:
+            return False
         # Attested values must match the launch-time capture.
         exp_nodes = cfg.get("nodes") or ""
         mask_csv = ",".join(
@@ -9619,7 +9662,8 @@ def _dpl_try_restart(lib, helpers, pipe):
                 rc = lib.fr_py_dpl_ingest(
                     pipe["src_fd"], pipe["memfd"], int(out[3]),
                     mask_csv.encode(), str(int(out[4])).encode(), 1,
-                    pipe["dpl_ident"].encode())
+                    pipe["dpl_ident"].encode(),
+                    1 if pipe["dpl_cfg"].get("blind") else 0)
             except BaseException:
                 rc = 1
             os._exit(rc if isinstance(rc, int) and 0 <= rc < 256 else 1)
@@ -11635,7 +11679,8 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds,
                 rc = lib.fr_py_dpl_ingest(
                     src_fd, memfd, num_nodes,
                     (dpl_cfg.get("nodes") or "").encode(),
-                    str(dpl_cfg.get("q") or "").encode(), 0, None)
+                    str(dpl_cfg.get("q") or "").encode(), 0, None,
+                    1 if dpl_cfg.get("blind") else 0)
             else:
                 rc = lib.fr_py_numa_ingest(src_fd, memfd, num_nodes)
         except BaseException:
@@ -12038,7 +12083,8 @@ def _execute_numa_locked(payload, source, *, sink, lines, bytes_, dpl_cfg=None,
     _zc = bool(views)
     lib, engine_fds, src_fd, must_close = _init_engine_source(
         source, lines=lines, bytes_=bytes_, spec=_spec,
-        num_nodes=num_nodes, numa_map=numa_map)
+        num_nodes=num_nodes, numa_map=numa_map,
+        numa_blind=bool(dpl_cfg and dpl_cfg.get("blind")))
 
     # C0.7 expected-side baseline -- see the UMA reactor executor for
     # why this is a local captured before any fork rather than a global.
@@ -12585,7 +12631,8 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
                          order=order)
     lib, engine_fds, src_fd, must_close = _init_engine_source(
         source, lines=lines, bytes_=bytes_, spec=_spec,
-        num_nodes=num_nodes, numa_map=numa_map)
+        num_nodes=num_nodes, numa_map=numa_map,
+        numa_blind=bool(dpl_cfg and dpl_cfg.get("blind")))
 
     # C0.7: this generator is a live engine run just like the blocking
     # NUMA executor. It used to acquire no depth at all, so a map()

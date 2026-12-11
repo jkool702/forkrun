@@ -689,7 +689,8 @@ class TestCleanroomNumaRouting(unittest.TestCase):
         with open(cls.corpus, "rb") as fh:
             cls.corpus_bytes = fh.read()
 
-    def _map(self, *, numa_opt_in, order="index", nodes="@2", dpl=False):
+    def _map(self, *, numa_opt_in, order="index", nodes="@2", dpl=False,
+             blind=False):
         """Run forkrun.map in a child and report the cleanroom globals."""
         code = (
             "import os, sys, importlib, warnings\n"
@@ -714,7 +715,9 @@ class TestCleanroomNumaRouting(unittest.TestCase):
                 if numa_opt_in else ""),
                "%s:copy_slow" % self.plugin, self.corpus, nodes, order,
                BATCH,
-               ", dpl=True, dpl_q='2097152'" if dpl else "",
+               (", dpl=True, dpl_q='2097152'"
+                + (", dpl_numa_blind=True" if blind else ""))
+               if dpl else "",
                self.corpus, nodes))
         env = dict(os.environ)
         env["FORKRUN_CLEANROOM"] = "map-plugin"
@@ -779,6 +782,26 @@ class TestCleanroomNumaRouting(unittest.TestCase):
             self.assertIn("cleanroom DPL v1 requires identity",
                           proc.stdout,
                           "decline did not name the contract: %s"
+                          % proc.stdout)
+
+    def test_dpl_blind_multinode_route_is_complete(self):
+        """Track 3: --dpl-blind reaches the launcher's DPL ingest.
+
+        Same identity contract as test_dpl_multinode_route_*: on an
+        identity-map host the launcher serves (verdict complete)
+        with blind placement; elsewhere the dispatch guard declines
+        loudly and the in-process DPL path still returns exact
+        output.  Either way EXACT holds and the verdict matches the
+        host's map identity.
+        """
+        proc = self._map(numa_opt_in=True, dpl=True, blind=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        self.assertIn("EXACT True", proc.stdout)
+        m = re.search(r"^MAPSTR (.+)$", proc.stdout, re.M)
+        self.assertIsNotNone(m, proc.stdout)
+        if m.group(1).strip() == "0,1":
+            self.assertIn("'verdict': 'complete'", proc.stdout,
+                          "identity map but launcher did not serve: %s"
                           % proc.stdout)
 
     def test_unordered_multinode_route_is_complete(self):

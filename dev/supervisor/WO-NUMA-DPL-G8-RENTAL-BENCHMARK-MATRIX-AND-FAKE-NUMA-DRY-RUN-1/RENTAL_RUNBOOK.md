@@ -114,6 +114,20 @@ re-execute a representative subset (≥6 cells across modes) in a
 second batch with a different seed into `results-rental-repeat/`
 and compare schemas/checksums/variance before accepting.
 
+**NUMA-blind DPL arm (Track 3, WO-NUMA-DPL-PRE-RENTAL-…-1):** the
+manifest carries paired blind twins of four aware DPL cells
+(`placement: "blind"`, tags `numa-blind`):
+`discard-{pylocked,bash}-w1-large-dpl-blind-n4-w14-q2M` and
+`plugin-{pylocked,bash}-ml-light-p2g-dpl-blind-n4-w14-q2M`.
+Shard count, workers, Q, corpus, payload, and timing boundary are
+identical to their aware twins; only enforced placement differs
+(no executor affinity/mempolicy, no scanner/indexer/worker
+pinning; attestation mode_code 2, report `placement_mode:
+"numa-blind"`). Run aware and blind twins back-to-back under the
+same THP state to separate distributed-scheduling benefit from
+NUMA-locality benefit. Blind is a control mode — its existence
+implies nothing about the final DPL architecture.
+
 ## 6. Monitoring & stop conditions
 
 Before each section: load < 2×cores, available RAM > 50%, no orphan

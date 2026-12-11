@@ -24,7 +24,7 @@ Q_SWEEP = [262144, 1048576, 4194304]
 def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
-         validation=None):
+         validation=None, placement="aware"):
     return {
         "benchmark_id": cid,
         "mode": mode,
@@ -46,6 +46,7 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         "payload_kind": payload_kind,
         "plugin_fn": plugin_fn,
         "mandatory": mandatory,
+        "placement": placement,
         "tags": sorted(set(tags)),
     }
 
@@ -58,7 +59,7 @@ def build():
                c["workers"], c["global_nodes"], tuple(c["selected_nodes"]),
                c["q_bytes"], c["stage0_variant"], c["prefault_mode"],
                c.get("integrity_mode"), c.get("payload_kind"),
-               c.get("plugin_fn"))
+               c.get("plugin_fn"), c.get("placement", "aware"))
         if key in cells:
             cells[key]["tags"] = sorted(set(cells[key]["tags"]) | set(tags))
             return
@@ -253,6 +254,32 @@ def build():
              q=Q_DEFAULT, payload_kind="plugin_cleanroom",
              plugin_fn="ml_process_medium_yyjson", validation=_SC,
              tags=("plugin", "cleanroom", "yyjson")))
+
+    # --- NUMA-blind DPL arm (Track 3, WO-NUMA-DPL-PRE-RENTAL-...-1) ---
+    # Paired twins of the aware DPL cells below: identical shard count,
+    # workers, Q, corpus, payload, timing -- only enforced placement
+    # differs (no executor affinity/mempolicy, no scanner/indexer/
+    # worker pinning).  The rental comparison isolates distributed
+    # scheduling benefit from NUMA-locality benefit.  Blind semantics
+    # are control measurements: blind != final architecture claim.
+    add(cell("discard-pylocked-w1-large-dpl-blind-n4-w14-q2M", "dpl",
+             "python-locked", "W1", "large", 14, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             placement="blind", tags=("discard", "numa-blind")))
+    add(cell("discard-bash-w1-large-dpl-blind-n4-w14-q2M", "dpl", "bash",
+             "W1", "large", 14, 4, [0, 1, 2, 3], q=Q_DEFAULT,
+             payload_kind="discard", validation=_SC,
+             placement="blind", tags=("discard", "numa-blind")))
+    add(cell("plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M", "dpl",
+             "python-locked", "ML-LIGHT", "p2g", 14, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_light", validation=_SC,
+             placement="blind", tags=("plugin", "numa-blind")))
+    add(cell("plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M", "dpl",
+             "bash", "ML-LIGHT", "p2g", 14, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_light", validation=_SC,
+             placement="blind", tags=("plugin", "numa-blind")))
 
     manifest = {
         "schema": "g8-benchmark-manifest/1",

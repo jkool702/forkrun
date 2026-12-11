@@ -35,6 +35,7 @@
    "payload_kind": "plugin_cleanroom",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "cleanroom",
     "plugin"
@@ -66,6 +67,7 @@
    "payload_kind": "plugin_cleanroom",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "cleanroom",
     "plugin"
@@ -97,6 +99,7 @@
    "payload_kind": "plugin_cleanroom",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "cleanroom",
     "plugin"
@@ -128,6 +131,7 @@
    "payload_kind": "plugin_cleanroom",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "cleanroom",
     "plugin"
@@ -159,10 +163,43 @@
    "payload_kind": "plugin_cleanroom",
    "plugin_fn": "ml_process_medium_yyjson",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "cleanroom",
     "plugin",
     "yyjson"
+   ]
+  },
+  {
+   "benchmark_id": "discard-bash-w1-large-dpl-blind-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "discard",
+    "numa-blind"
    ]
   },
   {
@@ -191,6 +228,7 @@
    "payload_kind": "discard",
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "discard"
    ]
@@ -221,6 +259,7 @@
    "payload_kind": "discard",
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "discard"
    ]
@@ -248,8 +287,41 @@
    "payload_kind": "discard",
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "discard"
+   ]
+  },
+  {
+   "benchmark_id": "discard-pylocked-w1-large-dpl-blind-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "discard",
+    "numa-blind"
    ]
   },
   {
@@ -278,6 +350,7 @@
    "payload_kind": "discard",
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "discard"
    ]
@@ -305,6 +378,7 @@
    "payload_kind": "discard",
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "discard"
    ]
@@ -335,6 +409,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_heavy",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -362,7 +437,40 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_heavy",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "numa-blind",
     "plugin"
    ]
   },
@@ -392,6 +500,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -422,6 +531,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -449,6 +559,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -479,6 +590,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -509,6 +621,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -536,6 +649,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -566,6 +680,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium_yyjson",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin",
     "yyjson"
@@ -594,6 +709,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium_yyjson",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin",
     "yyjson"
@@ -625,6 +741,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_heavy",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -652,7 +769,40 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_heavy",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "numa-blind",
     "plugin"
    ]
   },
@@ -682,6 +832,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -712,6 +863,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -739,6 +891,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_light",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -769,6 +922,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -799,6 +953,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -826,6 +981,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin"
    ]
@@ -856,6 +1012,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium_yyjson",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin",
     "yyjson"
@@ -884,6 +1041,7 @@
    "payload_kind": "plugin",
    "plugin_fn": "ml_process_medium_yyjson",
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "plugin",
     "yyjson"
@@ -913,6 +1071,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -943,6 +1102,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -971,6 +1131,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1001,6 +1162,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1028,6 +1190,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1056,6 +1219,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1086,6 +1250,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1114,6 +1279,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1144,6 +1310,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1171,6 +1338,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1199,6 +1367,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1229,6 +1398,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1257,6 +1427,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1287,6 +1458,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1314,6 +1486,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1342,6 +1515,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1372,6 +1546,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1400,6 +1575,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core",
     "noncontiguous"
@@ -1429,6 +1605,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1459,6 +1636,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1486,6 +1664,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1514,6 +1693,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1544,6 +1724,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1572,6 +1753,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1602,6 +1784,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1629,6 +1812,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1657,6 +1841,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1687,6 +1872,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1715,6 +1901,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1745,6 +1932,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1772,6 +1960,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1800,6 +1989,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1830,6 +2020,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1858,6 +2049,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1888,6 +2080,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1915,6 +2108,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1943,6 +2137,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -1973,6 +2168,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2001,6 +2197,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2031,6 +2228,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2058,6 +2256,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2086,6 +2285,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2116,6 +2316,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2144,6 +2345,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2174,6 +2376,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2201,6 +2404,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2229,6 +2433,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2259,6 +2464,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2287,6 +2493,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core",
     "noncontiguous"
@@ -2316,6 +2523,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2346,6 +2554,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2373,6 +2582,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2401,6 +2611,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2431,6 +2642,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2459,6 +2671,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2489,6 +2702,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2516,6 +2730,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core"
    ]
@@ -2546,6 +2761,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core",
     "streaming"
@@ -2577,6 +2793,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "core",
     "streaming"
@@ -2606,6 +2823,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2634,6 +2852,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2662,6 +2881,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2692,6 +2912,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2722,6 +2943,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2752,6 +2974,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2780,6 +3003,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2808,6 +3032,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2836,6 +3061,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2866,6 +3092,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2896,6 +3123,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2926,6 +3154,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "q-sweep"
    ]
@@ -2956,6 +3185,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -2986,6 +3216,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3016,6 +3247,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3046,6 +3278,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3076,6 +3309,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3106,6 +3340,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3133,6 +3368,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3160,6 +3396,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3187,6 +3424,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3217,6 +3455,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3247,6 +3486,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3277,6 +3517,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3307,6 +3548,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3337,6 +3579,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3367,6 +3610,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3394,6 +3638,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3421,6 +3666,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3448,6 +3694,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "worker-scaling"
    ]
@@ -3476,6 +3723,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0"
    ]
@@ -3504,6 +3752,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "correctness",
     "stage0"
@@ -3533,6 +3782,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0"
    ]
@@ -3561,6 +3811,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0"
    ]
@@ -3589,6 +3840,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0"
    ]
@@ -3617,6 +3869,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "distributed-mmap",
     "stage0"
@@ -3648,6 +3901,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "distributed-mmap",
     "stage0"
@@ -3679,6 +3933,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "correctness",
     "stage0"
@@ -3710,6 +3965,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": false,
+   "placement": "aware",
    "tags": [
     "q-sweep",
     "stage0"
@@ -3741,6 +3997,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": false,
+   "placement": "aware",
    "tags": [
     "q-sweep",
     "stage0"
@@ -3770,6 +4027,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "distributed-mmap",
     "stage0"
@@ -3801,6 +4059,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "distributed-mmap",
     "stage0"
@@ -3830,6 +4089,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "distributed-mmap",
     "stage0"
@@ -3861,6 +4121,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "distributed-mmap",
     "stage0"
@@ -3890,6 +4151,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0",
     "stage0-dist"
@@ -3921,6 +4183,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0",
     "stage0-dist"
@@ -3952,6 +4215,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "correctness",
     "stage0"
@@ -3983,6 +4247,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": false,
+   "placement": "aware",
    "tags": [
     "q-sweep",
     "stage0"
@@ -4014,6 +4279,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": false,
+   "placement": "aware",
    "tags": [
     "q-sweep",
     "stage0"
@@ -4043,6 +4309,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0",
     "stage0-dist"
@@ -4074,6 +4341,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0",
     "stage0-dist"
@@ -4103,6 +4371,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0",
     "stage0-dist"
@@ -4134,6 +4403,7 @@
    "payload_kind": null,
    "plugin_fn": null,
    "mandatory": true,
+   "placement": "aware",
    "tags": [
     "stage0",
     "stage0-dist"

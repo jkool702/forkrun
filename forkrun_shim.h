@@ -8,7 +8,7 @@
  *
  * Scope: declarations, argument types, return types only.
  * No semantic contracts (see test_invariant_gate.py §3/§6/§9).
- * Extern entries are the dlsym-visible ABI surface (69);
+ * Extern entries are the dlsym-visible ABI surface (70);
  * static entries are internal (17, listed with linkage in
  * shim_signatures.json, omitted here).
  *
@@ -46,7 +46,7 @@ uint64_t fr_py_data_ready_node(int node);
 int fr_py_destroy(void);
 int fr_py_diag_node(int node, uint64_t *out);
 int fr_py_dpl_frontier(uint64_t *out);
-int fr_py_dpl_ingest(int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity);
+int fr_py_dpl_ingest(int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity, int blind);
 int fr_py_dpl_launch(uint64_t *out);
 int fr_py_dpl_source_identity(int fd, int revalidate, uint64_t *out);
 int fr_py_drain_loop(int signal_r, const int *out_fds, int num_workers, int results_fd, int drain_mode);
@@ -80,6 +80,7 @@ int fr_py_recover_worker(int wid, int incarnation, int output_fd, int exit_code)
 int fr_py_resume_snapshot(uint64_t *horizon, uint64_t *stdout_bytes, struct FrPyInterval *jagged, uint32_t *count_out, uint32_t max_jagged);
 int fr_py_scan(int fd);
 int fr_py_scan_with_spawn(int fd, int spawn_w);
+int fr_py_set_dpl_blind(int blind);
 int fr_py_set_order_pipe(int fd);
 int fr_py_set_output_fd(int fd);
 int fr_py_set_resume_state(uint64_t horizon, uint64_t stdout_bytes, const struct FrPyInterval *jagged, uint32_t jagged_count);

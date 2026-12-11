@@ -189,7 +189,7 @@ typedef int (*fn_worker_plugin_loop_numa)(int wid, const char *path,
 /* G8: DPL ingest + attestation reader (shim entries since G4). */
 typedef int (*fn_dpl_ingest)(int infd, int outfd, int num_nodes,
                              const char *nodes_csv, const char *q_str,
-                             int attach, const char *identity);
+                             int attach, const char *identity, int blind);
 typedef int (*fn_dpl_launch)(uint64_t *out14);
 
 struct opts {
@@ -234,6 +234,11 @@ struct opts {
                            (G8 cleanroom DPL v1: fresh runs only, identity
                            numa-map required; ingest-death restart is the
                            reactor path's, not the launcher's yet) */
+    int dpl_blind;      /* Track 3: --dpl-blind (requires --dpl-q);
+                           placement-free DPL ingest, attestation
+                           mode_code 2.  Armed via FORKRUN_NUMA_BLIND
+                           env before fr_py_init_numa (single engine
+                           mechanism, shared with Bash/Python). */
     int order_index;    /* run the C orderer (NUMA only) */
 };
 
@@ -2547,6 +2552,8 @@ int main(int argc, char **argv) {
             o.numa_map = argv[++i];
         else if (!strcmp(argv[i], "--dpl-q") && i + 1 < argc)
             o.dpl_q = argv[++i];
+        else if (!strcmp(argv[i], "--dpl-blind"))
+            o.dpl_blind = 1;
         else if (!strcmp(argv[i], "--order") && i + 1 < argc) {
             const char *m = argv[++i];
             if (!strcmp(m, "none"))       o.order_index = 0;
@@ -2620,6 +2627,10 @@ int main(int argc, char **argv) {
     }
     if (o.dpl_q && o.num_nodes < 2) {
         fprintf(stderr, "forkrun-cleanroom: --dpl-q requires --nodes > 1\n");
+        return 64;
+    }
+    if (o.dpl_blind && !o.dpl_q) {
+        fprintf(stderr, "forkrun-cleanroom: --dpl-blind requires --dpl-q\n");
         return 64;
     }
     if (o.num_nodes > 1) {
@@ -3025,6 +3036,13 @@ int main(int argc, char **argv) {
         return 72;
     }
     {
+        /* Track 3: arm NUMA-blind BEFORE init (the engine reads the
+         * env at ring_init; children inherit the global).  Always
+         * set/unset explicitly so inherited env cannot leak in. */
+        if (o.dpl_blind)
+            setenv("FORKRUN_NUMA_BLIND", "1", 1);
+        else
+            unsetenv("FORKRUN_NUMA_BLIND");
         int irc = numa
             ? p_init_numa(o.lines, o.bytes, o.num_nodes, o.numa_map)
             : p_init(o.lines, o.bytes);
@@ -3190,7 +3208,8 @@ int main(int argc, char **argv) {
                      * validated above, so numa_map is exactly the
                      * selected-logical-nodes csv the shim expects. */
                     rc = p_dpl_ingest(o.source_fd, memfd, o.num_nodes,
-                                      o.numa_map, o.dpl_q, 0, NULL);
+                                      o.numa_map, o.dpl_q, 0, NULL,
+                                      o.dpl_blind);
                     if (rc == 0 && p_dpl_launch) {
                         uint64_t abuf[14];
                         if (p_dpl_launch(abuf) == 0)

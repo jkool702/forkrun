@@ -355,7 +355,13 @@ class TestShimBindings(unittest.TestCase):
         #   fr_py_dpl_source_identity  identity tuple reader
         #   fr_py_dpl_frontier         G1 frontier reader
         # Extern 65 -> 69; static stays 17.
-        self.assertEqual((n_ext, n_st), (69, 17),
+        # Track 3 (WO-NUMA-DPL-PRE-RENTAL-READINESS-FOUR-TRACKS-1): ONE
+        # new extern, fr_py_set_dpl_blind (NUMA-blind DPL arm/disarm
+        # for the next init epoch).  fr_py_dpl_ingest gains a trailing
+        # `blind` parameter (same symbol; ctypes + launcher updated in
+        # lockstep) -- no other signature or layout changes.
+        # Extern 69 -> 70; static stays 17.
+        self.assertEqual((n_ext, n_st), (70, 17),
                          "ABI surface changed (extern=%d static=%d) — "
                          "if intentional, regenerate + justify in the "
                          "behavior-delta audit" % (n_ext, n_st))

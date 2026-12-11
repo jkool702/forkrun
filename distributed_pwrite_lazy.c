@@ -100,6 +100,13 @@ struct fr_dist_ctx {
     unsigned long claim_base;
     unsigned long claim_origin;
     unsigned long published_bytes;
+    /* Track 3 NUMA-blind: executors impose NO node affinity and NO
+       memory policy (ordinary OS placement).  Shard ownership and
+       publication are identical; only fr_dist_setup_node's placement
+       syscalls are skipped.  Attestation mode_code is 2 (vs 1 aware).
+       Set from the "numa-blind-v1" argv token (shim/Bash transport);
+       never from ambient env here -- the caller owns the contract. */
+    int numa_blind;
 };
 
 #ifdef FR_DIST_TEST_CRASHPOINTS
@@ -315,9 +322,20 @@ static unsigned long fr_dist_alloc_claim(struct fr_dist_ctx *c) {
     }
 }
 
-/* exactly-once thread-local NUMA policy + affinity. no mbind. no silent fallback. */
+/* exactly-once thread-local NUMA policy + affinity. no mbind. no silent fallback.
+   Track 3 NUMA-blind: skip BOTH placement syscalls (affinity +
+   mempolicy) and record them as not applied (affinity_ok/mempolicy_ok
+   stay 0, set_mempolicy_calls stays 0).  The thread keeps the
+   caller's inherited affinity/policy -- blind mode imposes nothing
+   and also relaxes nothing external (cpuset/cgroup limits set by the
+   caller still bind, by inheritance). */
 static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_node_stat *st) {
     int phys = node;
+    if (c->numa_blind) {
+        if (node < 0 || node >= c->global_num_nodes) return -1;
+        st->node = node; st->started = 1;
+        return 0;
+    }
 #ifdef FR_DIST_TEST_STUB_SETUP
     /* test-only compile-time seam; NOT production; no NUMA syscalls; no physical-placement claim. */
     if (node < 0 || node >= c->global_num_nodes) return -1;
@@ -1019,6 +1037,14 @@ static void *fr_dist_executor(void *arg) {
 }
 
 /* instrumentation + honest reporting (diagnostic; not hot-path placement proof) */
+/* Report path transport: Bash shell var first (get_string_value), env
+   fallback second -- the Python substrate's get_string_value stub
+   returns NULL unconditionally, which silently disabled the report
+   for every in-process/Python DPL run until Track 3. */
+static const char *fr_dist_report_path(void) {
+    const char *p = get_string_value("FORKRUN_NUMA_INGEST_REPORT");
+    return p ? p : getenv("FORKRUN_NUMA_INGEST_REPORT");
+}
 static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
     /* `move_pages`/NUMA-map placement is provided outside hot path where platform permits;
        requested vs established policy vs OBSERVED physical page placement are distinct;
@@ -1030,10 +1056,13 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"total_write_failures\":%lu,\"cancelled\":%d,\"failed\":%d,"
                "\"set_mempolicy_success_total\":%lu,\"one_shared_memfd\":true,"
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
-               "\"ordered_input_acquisition\":true,\"ordered_publication\":true,\"nodes\":[",
+               "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
+               "\"numa_blind\":%s,\"placement_mode\":\"%s\",\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
-               c->total_write_failures, c->cancelled, c->failed, (unsigned long)0);
+               c->total_write_failures, c->cancelled, c->failed, (unsigned long)0,
+               c->numa_blind ? "true" : "false",
+               c->numa_blind ? "numa-blind" : "numa-aware");
     unsigned long sp = 0; for (int i = 0; i < c->num_nodes; i++) sp += (unsigned long)c->stats[i].set_mempolicy_calls;
     /* rewrite header total properly */
     rewind(f);
@@ -1042,10 +1071,13 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"total_write_failures\":%lu,\"cancelled\":%d,\"failed\":%d,"
                "\"set_mempolicy_success_total\":%lu,\"one_shared_memfd\":true,"
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
-               "\"ordered_input_acquisition\":true,\"ordered_publication\":true,\"nodes\":[",
+               "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
+               "\"numa_blind\":%s,\"placement_mode\":\"%s\",\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
-               c->total_write_failures, c->cancelled, c->failed, sp);
+               c->total_write_failures, c->cancelled, c->failed, sp,
+               c->numa_blind ? "true" : "false",
+               c->numa_blind ? "numa-blind" : "numa-aware");
     for (int i = 0; i < c->num_nodes; i++) {
         struct fr_dist_node_stat *s = &c->stats[i];
         fprintf(f, "%s{\"node\":%d,\"started\":%d,\"affinity_ok\":%d,\"mempolicy_ok\":%d,"
@@ -1083,8 +1115,28 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     if (argc < 4) return EXECUTION_FAILURE;
     int infd = atoi(argv[1]); int outfd = atoi(argv[2]); int num_nodes = atoi(argv[3]);
     if (infd < 0 || outfd < 0) return EXECUTION_FAILURE;
-    int attach_mode = (argc >= 8 && argv[7] && strcmp(argv[7], "attach-v1") == 0);
-    if (argc >= 8 && argv[7] && argv[7][0] && !attach_mode) return EXECUTION_FAILURE;
+    /* Track 3: trailing option tokens from argv[7] on.  Recognized:
+       "attach-v1" (next token = identity csv) and "numa-blind-v1".
+       Order-independent; unknown token fails closed, exactly as an
+       unrecognized argv[7] did before blind existed.  A blind attach
+       MUST repeat the token (restart preserves placement mode
+       explicitly; gen1 attestation still governs validation). */
+    int attach_mode = 0;
+    int numa_blind = 0;
+    const char *attach_identity = NULL;
+    for (int ai = 7; ai < argc; ai++) {
+        if (!argv[ai] || !argv[ai][0]) continue;
+        if (strcmp(argv[ai], "attach-v1") == 0) {
+            if (attach_mode || ai + 1 >= argc || !argv[ai + 1] || !argv[ai + 1][0])
+                return EXECUTION_FAILURE;
+            attach_mode = 1;
+            attach_identity = argv[++ai];
+        } else if (strcmp(argv[ai], "numa-blind-v1") == 0) {
+            numa_blind = 1;
+        } else {
+            return EXECUTION_FAILURE;
+        }
+    }
 
     /* explicit opt-in only */
     const char *mode = (argc >= 5 && argv[4] && argv[4][0]) ? argv[4] : get_string_value("FORKRUN_NUMA_INGEST");
@@ -1143,9 +1195,9 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     uint64_t att_P = 0, att_B = 0, att_lag = 0;
     int att_sentinel = 0, att_last_target = -1;
     if (attach_mode) {
-        if (argc < 9 || !argv[8]) return EXECUTION_FAILURE;
+        if (!attach_identity) return EXECUTION_FAILURE;
         uint64_t ident[8];
-        if (fr_dist_parse_identity(argv[8], ident) != 0) return EXECUTION_FAILURE;
+        if (fr_dist_parse_identity(attach_identity, ident) != 0) return EXECUTION_FAILURE;
         if (ident[7] != 0) return EXECUTION_FAILURE;      /* nonzero origin unsupported */
         if (total == ~0ul) return EXECUTION_FAILURE;      /* not a sized regular file */
         if ((uint64_t)st.st_dev != ident[0] || (uint64_t)st.st_ino != ident[1] ||
@@ -1225,6 +1277,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     c.last_target = att_last_target;
     c.claim_base = (unsigned long)att_P; c.claim_origin = (unsigned long)att_B;
     c.wake_r = -1; c.wake_w = -1; c.nodes = nodes;
+    c.numa_blind = numa_blind;
     c.claim_done = calloc(capacity, sizeof(int));
     c.claim_off = calloc(capacity, sizeof(unsigned long));
     c.claim_len = calloc(capacity, sizeof(unsigned long));
@@ -1265,7 +1318,10 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         __atomic_store_n(&g_state->dpl_launch_outfd, (uint64_t)outfd, __ATOMIC_RELAXED);
         __atomic_store_n(&g_state->dpl_launch_global_nodes, (uint64_t)global_num_nodes, __ATOMIC_RELAXED);
         __atomic_store_n(&g_state->dpl_launch_q, (uint64_t)Q, __ATOMIC_RELAXED);
-        __atomic_store_n(&g_state->dpl_launch_mode_code, 1, __ATOMIC_RELAXED);
+        /* mode_code: 1 = NUMA-aware DPL, 2 = NUMA-blind DPL (Track 3).
+           Consumers validate against the mode they requested. */
+        __atomic_store_n(&g_state->dpl_launch_mode_code,
+                         (uint64_t)(numa_blind ? 2 : 1), __ATOMIC_RELAXED);
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
         __atomic_store_n(&g_state->dpl_launch_token, 1, __ATOMIC_RELEASE);
     }
@@ -1288,7 +1344,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             }
             uint64_t blast = 999999;
             if (evfd_ingest_eof >= 0) sys_write(evfd_ingest_eof, &blast, 8);
-            fr_dist_report(&c, get_string_value("FORKRUN_NUMA_INGEST_REPORT"));
+            fr_dist_report(&c, fr_dist_report_path());
             free(c.claim_done); free(c.claim_off); free(c.claim_len); free(c.claim_node); free(c.stats);
             if (c.wake_r >= 0) close(c.wake_r);
             if (c.wake_w >= 0) close(c.wake_w);
@@ -1373,7 +1429,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     }
     pthread_mutex_unlock(&c.mu);
 
-    fr_dist_report(&c, get_string_value("FORKRUN_NUMA_INGEST_REPORT"));
+    fr_dist_report(&c, fr_dist_report_path());
 
     /* restore memory policy on this thread (executors were separate threads) */
     unsigned long z = 0; syscall(__NR_set_mempolicy, MPOL_DEFAULT, &z, 0);

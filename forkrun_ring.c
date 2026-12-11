@@ -1470,6 +1470,19 @@ static uint32_t global_num_nodes = 0;
 static uint32_t allocated_num_nodes = 0;
 static uint32_t *g_logical_to_phys_map = NULL;
 static uint8_t g_explicit_pinning = 0; // NEW
+/* Track 3 (WO-NUMA-DPL-PRE-RENTAL-READINESS-FOUR-TRACKS-1): NUMA-blind
+ * DPL placement mode.  When set (FORKRUN_NUMA_BLIND=1 at ring_init),
+ * the engine does not node-pin indexer/scanner/worker processes; the
+ * DPL ingest executors additionally skip affinity+mempolicy in
+ * fr_dist_setup_node (distributed_pwrite_lazy.c).  Shard ownership,
+ * routing, and the logical->physical map are unchanged -- this flag
+ * gates ONLY the sched_setaffinity pin calls below.  Default 0:
+ * existing behavior byte-identical when unset.  Minimal frozen-file
+ * change, justified in TRACK3_NUMA_BLIND.md: the pin sites are
+ * engine-internal with no existing disable knob, and poisoning
+ * g_logical_to_phys_map (the only DPL-side lever) breaks worker node
+ * resolution (reverse lookups at the claim/inc sites). */
+static uint8_t g_numa_blind = 0;
 
 // EscrowPacket: Used as an optimistic transaction recovery queue. If a worker
 // process fails or is killed mid-execution, its active transaction is
@@ -2406,6 +2419,14 @@ static int ring_init_main(int argc, char **argv) {
     fprintf(stderr, "forkrun[DEBUG] Enabled\n");
   } else
     g_debug = 0;
+
+  /* Track 3: NUMA-blind DPL (see g_numa_blind).  Assigned (not OR-ed)
+   * so every init epoch starts from the caller's explicit request;
+   * forked children inherit the value. */
+  {
+    const char *blind_env = get_string_value("FORKRUN_NUMA_BLIND");
+    g_numa_blind = (blind_env && strcmp(blind_env, "1") == 0) ? 1 : 0;
+  }
 
   global_num_nodes = 0;
   g_explicit_pinning = 0; // NEW
@@ -3707,7 +3728,7 @@ static int ring_indexer_numa_main(int argc, char **argv) {
   int my_node_id = atoi(argv[2]);
 
   int phys_node = g_logical_to_phys_map ? g_logical_to_phys_map[my_node_id] : 0;
-  if (pin_to_numa_node(phys_node) != 0 && g_debug) {
+  if (!g_numa_blind && pin_to_numa_node(phys_node) != 0 && g_debug) {
     fprintf(stderr,
             "forkrun [DEBUG] Failed to pin indexer %d to phys node %d\n",
             my_node_id, phys_node);
@@ -4284,7 +4305,7 @@ uint64_t chunk_bounds[16] = {0};
     atomic_store_relaxed(&local_state->tail_idx, 0);
 
   // ---- NEW: Pin scanner ----
-  if (g_logical_to_phys_map) {
+  if (g_logical_to_phys_map && !g_numa_blind) {
     int _pin_rc = 0;
     if (is_numa && (uint32_t)my_node_id < global_num_nodes) {
       _pin_rc = pin_to_numa_node(g_logical_to_phys_map[my_node_id]);
@@ -8000,7 +8021,8 @@ static int ring_worker_main(int argc, char **argv) {
         g_fr_config.ring_node_id < (int)global_num_nodes)
       my_numa_node = node = g_fr_config.ring_node_id;
     // CHANGED: Trigger pinning for explicit map even if nodes == 1
-    if ((global_num_nodes > 1 || g_explicit_pinning) && g_logical_to_phys_map) {
+    if ((global_num_nodes > 1 || g_explicit_pinning) && g_logical_to_phys_map &&
+        !g_numa_blind) {
       /* W-REL6-4.2: finish the empty failure arm (was a bare {}) --
        * log once under g_debug, mirroring the indexer site. */
       if (pin_to_numa_node(g_logical_to_phys_map[node]) != 0 && g_debug) {
@@ -10736,7 +10758,8 @@ static int ring_dpl_launch_main(int argc, char **argv) {
     uint64_t gn = __atomic_load_n(&g_state->dpl_launch_global_nodes, __ATOMIC_ACQUIRE);
     uint64_t q = __atomic_load_n(&g_state->dpl_launch_q, __ATOMIC_ACQUIRE);
     uint64_t mc = __atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE);
-    if (token != 1 || mc != 1 || gn < 1 || gn > FR_MAX_LOGICAL_NODES || q == 0) {
+    /* Track 3: mode_code 1 = NUMA-aware DPL, 2 = NUMA-blind DPL. */
+    if (token != 1 || mc < 1 || mc > 2 || gn < 1 || gn > FR_MAX_LOGICAL_NODES || q == 0) {
         fprintf(stderr, "ring_dpl_launch: inconsistent attestation token=%llu mode=%llu gn=%llu\n",
                 (unsigned long long)token, (unsigned long long)mc, (unsigned long long)gn);
         return EXECUTION_FAILURE;
@@ -10750,9 +10773,10 @@ static int ring_dpl_launch_main(int argc, char **argv) {
                     (unsigned long long)n);
             return EXECUTION_FAILURE;
         }
-    printf("DPL_LAUNCH_V1 valid=1 token=1 infd=%llu outfd=%llu global_nodes=%llu q=%llu mode=distributed-pwrite-lazy mask=",
+    printf("DPL_LAUNCH_V1 valid=1 token=1 infd=%llu outfd=%llu global_nodes=%llu q=%llu mode=distributed-pwrite-lazy placement=%s mask=",
            (unsigned long long)infd, (unsigned long long)outfd,
-           (unsigned long long)gn, (unsigned long long)q);
+           (unsigned long long)gn, (unsigned long long)q,
+           mc == 2 ? "numa-blind" : "numa-aware");
     int first = 1;
     for (uint64_t n = 0; n < gn; n++)
         if (mask[n / 64] & (1ull << (n % 64)))

@@ -279,8 +279,17 @@ def _setup_signatures(lib) -> None:
             lib.fr_py_dpl_ingest.argtypes = [ctypes.c_int, ctypes.c_int,
                                              ctypes.c_int, ctypes.c_char_p,
                                              ctypes.c_char_p, ctypes.c_int,
-                                             ctypes.c_char_p]
+                                             ctypes.c_char_p, ctypes.c_int]
             lib.fr_py_dpl_ingest.restype = ctypes.c_int
+            # Track 3: blind-mode arm/disarm for the next init epoch.
+            # Optional symbol; init_engine feature-checks it (a stale
+            # substrate without it cannot honour blind and must fail
+            # loudly there, never silently run aware).
+            try:
+                lib.fr_py_set_dpl_blind.argtypes = [ctypes.c_int]
+                lib.fr_py_set_dpl_blind.restype = ctypes.c_int
+            except AttributeError:
+                pass
             lib.fr_py_dpl_launch.argtypes = [ctypes.POINTER(ctypes.c_uint64)]
             lib.fr_py_dpl_launch.restype = ctypes.c_int
             lib.fr_py_dpl_source_identity.argtypes = [
