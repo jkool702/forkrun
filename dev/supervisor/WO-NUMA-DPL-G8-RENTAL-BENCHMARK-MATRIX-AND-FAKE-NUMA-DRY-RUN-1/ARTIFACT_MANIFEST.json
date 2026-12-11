@@ -1,0 +1,35 @@
+{
+ "source_commit": "1ba13bf372b08b9a3cab9e42f0da039f6189f5c1",
+ "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
+ "frun_bash_sha256": "e1beca7a155fa4c6a3b6a68117f9bd5d3f5f86ee159e5c32b59629754a42919e",
+ "python_substrate_sha256": "1eb8d2c67b3da6feed529646fa58a7c01f7ae4be2a1f72a1893a9a93fda3d185",
+ "libs_x86_64_v2_sha256": "463364583a1ab6050a2d8c02f6a38cc14c3fc7f0c3580fd1b5dab31fff8b16c8",
+ "libs_x86_64_v3_sha256": "afdef69891a7ed0db17caa71136d5cecacfee001f25405da2d7ddda9f6cb4096",
+ "libs_x86_64_v4_sha256": "c44797578ed01ad0282e3b5adcfc4e98fca7b65f1875c3b1570fee1832aca255",
+ "stage0_binaries_built_in_tmp": {
+  "prefault_pipeline": "cf5f0dd8cbbdc2aff0bb9b0b8b6db89c3ef75827a674188798628504dccf39ed",
+  "distributed_faa": "5118dcb0b44ae9665ba9a51adbd0d2d71302a7ced835654746e3151d05c1bc77"
+ },
+ "fixtures": {
+  "W1-large.bin": {
+   "bytes": 4294967296,
+   "sha256": "03e8831f2ddcadb8f15a01f7f4fe067d71b3306853b9d5f89c7b892140527d30"
+  },
+  "W1-medium.bin": {
+   "bytes": 268435456,
+   "sha256": "2666c443ef1dbefbbc48db060078bdf36e86905ae82b58e2918a7008ce279c54"
+  },
+  "W2-large.bin": {
+   "bytes": 4294967296,
+   "sha256": "b9c0e724171e7b7f2d482b0b65cb8afceddf329e4d5d1e3863bbe0e4d9729775"
+  },
+  "W2-medium.bin": {
+   "bytes": 268435456,
+   "sha256": "46482bb91ec621e117d70e3c33ba1637993188f60554bcd1cafff2ee24b5dc3a"
+  },
+  "W3-medium.bin": {
+   "bytes": 268435456,
+   "sha256": "a136bde705512061f433de278922cab6958b973812cdd24ebde3003c2ddbeaa6"
+  }
+ }
+}
