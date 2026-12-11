@@ -25,7 +25,39 @@ FRUN = os.path.join(REPO, "frun.bash")
 BURNWRAP = os.path.join(HERE, "payloads", "burnwrap")
 STAGE0_SRC = os.environ.get(
     "G8_STAGE0_SRC", "/tmp/opencode/g8-stage0-src/stage0")
-FIXDIR = os.environ.get("G8_FIXTURE_DIR", os.path.expanduser("~/g8-bench-inputs"))
+def _is_tmpfs(path):
+    """True if `path` resolves under a tmpfs mount (via /proc/mounts;
+    os.statvfs does not expose f_type)."""
+    try:
+        best = None
+        for line in open("/proc/mounts"):
+            parts = line.split()
+            if len(parts) < 3:
+                continue
+            mnt, fstype = parts[1], parts[2]
+            if path == mnt or path.startswith(mnt.rstrip("/") + "/"):
+                if best is None or len(mnt) > len(best[0]):
+                    best = (mnt, fstype)
+        return best is not None and best[1] == "tmpfs"
+    except OSError:
+        return False
+
+
+def _default_fixture_dir():
+    """Inputs live on tmpfs (RAM) whenever available so disk/ZFS
+    decompression cannot enter the measurement (owner direction, G8):
+    $G8_FIXTURE_DIR wins, else the first tmpfs mount among
+    /dev/shm, /tmp, else ~/g8-bench-inputs (labelled in env.json)."""
+    env = os.environ.get("G8_FIXTURE_DIR")
+    if env:
+        return env
+    for cand in ("/dev/shm/g8-bench-inputs", "/tmp/g8-bench-inputs"):
+        if _is_tmpfs(os.path.dirname(cand)):
+            return cand
+    return os.path.expanduser("~/g8-bench-inputs")
+
+
+FIXDIR = _default_fixture_dir()
 
 SIZES = {"medium": 268435456, "large": 4294967296}
 
@@ -100,6 +132,8 @@ def env_snapshot():
         except OSError:
             return None
     snap = {
+        "fixture_dir": FIXDIR,
+        "fixture_fs_tmpfs": _is_tmpfs(FIXDIR),
         "uname": " ".join(os.uname()),
         "cmdline_fake4": "numa=fake=4" in (read("/proc/cmdline") or ""),
         "node_online": read("/sys/devices/system/node/online"),
