@@ -24,7 +24,7 @@ Q_SWEEP = [262144, 1048576, 4194304]
 def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
-         validation=None, placement="aware"):
+         validation=None, placement="aware", reps=None, timeout_s=None):
     return {
         "benchmark_id": cid,
         "mode": mode,
@@ -40,8 +40,9 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         "prefault_mode": prefault,
         "integrity_mode": integrity,
         "warmup": 1 if mode == "stage0" else 2,
-        "reps": 5,
-        "timeout_s": 600 if workload == "W4" else 300,
+        "reps": reps if reps is not None else 5,
+        "timeout_s": timeout_s if timeout_s is not None
+        else (600 if workload == "W4" else 300),
         "validation": validation or "sha256-exact-vs-expected-transform",
         "payload_kind": payload_kind,
         "plugin_fn": plugin_fn,
@@ -280,6 +281,24 @@ def build():
              q=Q_DEFAULT, payload_kind="plugin",
              plugin_fn="ml_process_light", validation=_SC,
              placement="blind", tags=("plugin", "numa-blind")))
+
+    # --- Historical ML bench tier (Track 4): verbatim bench_ml_pipeline
+    # in-process map() timing (its own time_it, warmup=1, trials=3),
+    # 5M records/variant, workers=28.  One cell = one bench invocation
+    # (light+medium+heavy plugin rows + medium yyjson row in evidence).
+    # aware = bench CLI verbatim (isolate-child form); dpl = adapted
+    # comparison (map kwargs injected, bench untouched), labeled.
+    # reps=3: each rep is already a median-of-3 in-process; corpus
+    # pregen (~7 min once) and framework-detection imports dominate
+    # wall time, the bench's own timing is the headline metric.
+    add(cell("histml-aware-w28", "mlbench", "python-locked", "ML-LIGHT",
+             "p2g", 28, 4, [0, 1, 2, 3], validation=_SC,
+             reps=3, timeout_s=1800,
+             tags=("historical-ml", "mlbench")))
+    add(cell("histml-dpl-w28", "mlbench", "python-locked", "ML-LIGHT",
+             "p2g", 28, 4, [0, 1, 2, 3], q=Q_DEFAULT, validation=_SC,
+             reps=3, timeout_s=1800,
+             tags=("historical-ml", "mlbench", "dpl-adapted")))
 
     manifest = {
         "schema": "g8-benchmark-manifest/1",

@@ -18,6 +18,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import resource
 import subprocess
 import sys
@@ -541,6 +542,44 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         integrity = rc == 0 and raw.get("failed") in (False, None, 0)
         out_sha = None
         out_bytes = None
+    elif cell["mode"] == "mlbench":
+        # Track 4 historical ML tier: thin wrapper around the verbatim
+        # bench (see run_ml_bench_tier.py).  Headline metric is the
+        # bench's own in-process map() timing (CSV lines_per_s),
+        # recorded into evidence["mlbench"]; the generic rec below is
+        # overridden from the light-plugin row.  Wrapper wall time is
+        # metadata only (evidence + wall_ns), never the headline.
+        _mlmode = "dpl" if "dpl-adapted" in cell.get("tags", []) else "aware"
+        _wrapper = os.path.join(HERE, "run_ml_bench_tier.py")
+        _mltmp = os.path.join(ctx["tmp"], "mlbench")
+        _mlcsv = os.path.join(ctx["tmp"], "mlbench.csv")
+        argv = [sys.executable, _wrapper, "--mode", _mlmode,
+                "--tmpdir", _mltmp, "--csv", _mlcsv,
+                "--records", "5000000", "--workers", "28"]
+        with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
+            rc, ev_extra, out_text = _run_timed(
+                argv, dict(os.environ), cell["timeout_s"] + 120, se,
+                capture_stdout=True)
+            evidence.update(ev_extra)
+        _payload = {}
+        for _line in (out_text or "").splitlines():
+            if _line.startswith("MLTIER_JSON "):
+                try:
+                    _payload = json.loads(_line[len("MLTIER_JSON "):])
+                except Exception:
+                    _payload = {}
+        evidence["mlbench"] = _payload
+        _rows = _payload.get("rows") or []
+        def _out_ok(r):
+            # Bench notes carry "out=N/5000000 records": payloads filter
+            # a small fraction by design (bench's own contract); the
+            # G8 integrity bar is >=99% of records present, all rows.
+            m = re.search(r"out=(\d+)/(\d+)", r.get("notes", ""))
+            return bool(m) and int(m.group(1)) >= 0.99 * int(m.group(2))
+        integrity = (rc == 0 and len(_rows) >= 4
+                     and all(_out_ok(r) for r in _rows))
+        out_sha = sha256_file(_mlcsv) if os.path.exists(_mlcsv) else None
+        out_bytes = os.path.getsize(_mlcsv) if os.path.exists(_mlcsv) else 0
     elif cell["frontend"] == "bash":
         argv, env = bash_command(cell, inp, out_path, report_path, pidf,
                                  ctx.get("plugins"))
@@ -620,6 +659,20 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         "stage0_source_commit": ctx["stage0_commit"] if cell["mode"] == "stage0" else None,
         "artifact_hash": ctx["artifact_hash"],
     }
+    if cell["mode"] == "mlbench":
+        # Headline = bench's own in-process timing (light plugin row):
+        # elapsed_ns reconstructed from its records/s median -- the
+        # original measurement boundary, never wrapper wall time.
+        _lrows = [r for r in (evidence.get("mlbench") or {}).get("rows", [])
+                  if r.get("name", "").startswith("forkrun-plugin-light")]
+        if _lrows and _lrows[0].get("lines_per_s") and \
+                _lrows[0].get("input_bytes"):
+            _lr = _lrows[0]
+            rec["input_bytes"] = _lr["input_bytes"]
+            rec["elapsed_ns"] = int(5000000 / _lr["lines_per_s"] * 1e9)
+            # lines_per_s [rec/s] * input_bytes/records [B/rec] = B/s.
+            rec["bytes_per_second"] = _lr["lines_per_s"] * \
+                _lr["input_bytes"] / 5000000
     recsize = {"W1": 16, "W2": 128, "W3": 1024, "W4": 128}.get(cell["workload"])
     if recsize and elapsed:
         rec["records_per_second"] = (cell["input_bytes"] // recsize) * 1e9 // elapsed

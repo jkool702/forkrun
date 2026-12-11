@@ -1,0 +1,180 @@
+#!/usr/bin/env python3
+"""Track 4 thin wrapper around the HISTORICAL ML benchmark.
+
+The historical benchmark is python/benchmarks/ml/bench_ml_pipeline.py
+(+ bench_harness.time_it, ml_data_gen corpus, ml/plugins/*.c).  It is
+executed VERBATIM -- this wrapper never rewrites its timing code,
+workload, warmup (time_it warmup=1), or output semantics:
+
+- aware cell: the bench's own CLI in its --isolate child form
+  (pregen subprocess, then --only-system forkrun-plugin), exactly as
+  run_isolated() invokes it, restricted to the forkrun-plugin system.
+  Primary metric = the bench's own in-process map() median timing
+  (CSV lines_per_s), i.e. the historical measurement boundary.
+- dpl cell (ADAPTED comparison, labeled as such): the identical CLI
+  invocation, but forkrun.map is wrapped to inject nodes='@4',
+  dpl=True, dpl_q='2097152'.  The bench logic, timing, corpus, and
+  plugins are untouched; only the frontend call gains DPL kwargs --
+  the bench offers no native DPL selection to preserve.
+
+The wrapper's own wall time is reported separately (wrapper_wall_s)
+and never replaces the bench's in-process timing.  Bench stdout is
+forwarded to stderr; stdout carries one MLTIER_JSON line for the
+G8 runner: per-variant rows (records/s verbatim from CSV plus
+derived MB/s input), corpus identities, and sha256 of every
+historical source file executed.
+"""
+import argparse
+import csv
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+BENCH = os.path.join(REPO, "python", "benchmarks", "ml",
+                     "bench_ml_pipeline.py")
+SOURCES = [
+    "python/benchmarks/ml/bench_ml_pipeline.py",
+    "python/benchmarks/bench_harness.py",
+    "python/benchmarks/ml/ml_data_gen.py",
+    "python/benchmarks/ml/ml_payload.py",
+    "python/benchmarks/ml/plugins/ml_plugin_light.c",
+    "python/benchmarks/ml/plugins/ml_plugin_medium.c",
+    "python/benchmarks/ml/plugins/ml_plugin_heavy.c",
+    "python/benchmarks/ml/plugins/ml_plugin_yyjson.c",
+    "python/benchmarks/ml/plugins/yyjson.c",
+    "python/benchmarks/ml/plugins/yyjson.h",
+]
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _variant_of(name):
+    # forkrun-plugin-light-28w / forkrun-yyjson-medium-28w
+    parts = name.split("-")
+    for v in ("light", "medium", "heavy"):
+        if v in parts:
+            return v
+    return None
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", choices=["aware", "dpl"], required=True)
+    ap.add_argument("--tmpdir", required=True)
+    ap.add_argument("--csv", required=True)
+    ap.add_argument("--records", type=int, default=5000000)
+    ap.add_argument("--workers", type=int, default=28)
+    args = ap.parse_args()
+    t_wrap0 = time.time()
+    os.makedirs(args.tmpdir, exist_ok=True)
+    variants = ["light", "medium", "heavy"]
+    cli = [BENCH, "--records", str(args.records),
+           "--variants", ",".join(variants),
+           "--workers", str(args.workers),
+           "--tmpdir", args.tmpdir]
+
+    # Pregen step, mirroring run_isolated(): corpus generated in its
+    # own throwaway process so no measuring process pays for it.
+    corpora = {v: os.path.join(args.tmpdir, "ml_%s.jsonl" % v)
+               for v in variants}
+    if not all(os.path.exists(p) for p in corpora.values()):
+        pre = subprocess.run(
+            [sys.executable, BENCH, "--only-system", "__pregen__",
+             "--records", str(args.records),
+             "--variants", ",".join(variants)],
+            capture_output=True, text=True,
+            env=dict(os.environ, FORKRUN_PREGEN_DIR=args.tmpdir))
+        sys.stderr.write(pre.stdout or "")
+        if pre.returncode != 0:
+            print("MLTIER_JSON " + json.dumps(
+                {"error": "pregen rc=%d" % pre.returncode,
+                 "stderr_tail": (pre.stderr or "")[-500:]}))
+            return 1
+
+    bench_args = cli + ["--csv", args.csv]
+    if args.mode == "aware":
+        cmd = [sys.executable, BENCH, "--only-system", "forkrun-plugin"] \
+            + bench_args[1:]
+        proc = subprocess.run(cmd, capture_output=True, text=True)
+    else:
+        patch = (
+            "import runpy, sys\n"
+            "sys.path.insert(0, %r)\n"
+            "import forkrun\n"
+            "_orig = forkrun.map\n"
+            "def _map_dpl(*a, **k):\n"
+            "    k.setdefault('nodes', '@4')\n"
+            "    k.setdefault('dpl', True)\n"
+            "    k.setdefault('dpl_nodes', '')\n"
+            "    k.setdefault('dpl_q', '2097152')\n"
+            "    return _orig(*a, **k)\n"
+            "forkrun.map = _map_dpl\n"
+            "sys.argv = %r\n"
+            "runpy.run_path(%r, run_name='__main__')\n"
+            % (os.path.join(REPO, "python"),
+               [BENCH, "--only-system", "forkrun-plugin"] + bench_args[1:],
+               BENCH))
+        proc = subprocess.run([sys.executable, "-c", patch],
+                              capture_output=True, text=True)
+    sys.stderr.write(proc.stdout or "")
+    wall = time.time() - t_wrap0
+    if proc.returncode != 0:
+        print("MLTIER_JSON " + json.dumps(
+            {"error": "bench rc=%d" % proc.returncode,
+             "stderr_tail": (proc.stderr or "")[-800:],
+             "wrapper_wall_s": round(wall, 3)}))
+        return 1
+
+    rows = []
+    with open(args.csv, newline="") as fh:
+        for r in csv.DictReader(fh):
+            if not (r["name"].startswith("forkrun-plugin-")
+                    or r["name"].startswith("forkrun-yyjson-")):
+                continue
+            variant = _variant_of(r["name"])
+            cpath = corpora.get(variant or "", "")
+            ibytes = os.path.getsize(cpath) if cpath and \
+                os.path.exists(cpath) else None
+            rec_s = float(r["lines_per_s"])
+            rows.append({
+                "name": r["name"], "variant": variant,
+                "kind": "yyjson" if "yyjson" in r["name"] else "plugin",
+                "lines_per_s": rec_s,
+                "input_bytes": ibytes,
+                "input_sha256": _sha256(cpath) if ibytes else None,
+                "mb_per_s": (rec_s * ibytes / args.records / 1e6
+                             if ibytes else None),
+                "rss_mb": float(r["rss_mb"]),
+                "notes": r["notes"],
+            })
+    payload = {
+        "mode": args.mode,
+        "records": args.records,
+        "workers": args.workers,
+        "trials": 3,
+        "warmup": 1,
+        "rows": rows,
+        "wrapper_wall_s": round(wall, 3),
+        "bench_sha256": {s: _sha256(os.path.join(REPO, s))
+                         for s in SOURCES
+                         if os.path.exists(os.path.join(REPO, s))},
+        "wrapper_sha256": _sha256(os.path.abspath(__file__)),
+        "bench_cli": " ".join(bench_args),
+    }
+    print("MLTIER_JSON " + json.dumps(payload))
+    return 0 if rows else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

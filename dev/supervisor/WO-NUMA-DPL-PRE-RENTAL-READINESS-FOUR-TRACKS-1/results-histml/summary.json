@@ -1,0 +1,24 @@
+{
+ "histml-aware-w28": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1320793550.8746645,
+   "min_Bps": 1272261382.2519774,
+   "max_Bps": 1322931550.6077173,
+   "mad_Bps": 2137999.7330527306
+  }
+ },
+ "histml-dpl-w28": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1252632222.1551037,
+   "min_Bps": 1248782169.564756,
+   "max_Bps": 1270573797.5332427,
+   "mad_Bps": 3850052.590347767
+  }
+ }
+}
