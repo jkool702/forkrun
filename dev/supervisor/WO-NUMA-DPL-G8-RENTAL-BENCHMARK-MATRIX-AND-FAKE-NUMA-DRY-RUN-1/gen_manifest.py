@@ -11,7 +11,12 @@ import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "BENCHMARK_MANIFEST.json")
 
-SIZES = {"medium": 268435456, "large": 4294967296}
+# large bumped 4GiB -> 10GiB after the first dry run (owner direction):
+# at 256MiB-4GiB the measured rates were startup/dispatch-dominated
+# (~300MB/s end-to-end), hiding steady-state ingest throughput.
+# 10GiB inputs are pre-generated untimed (runner fixture step), live
+# input+output <= ~20GiB < 25% of the 128GiB host.
+SIZES = {"medium": 268435456, "large": 10737418240}
 Q_DEFAULT = 2097152
 Q_SWEEP = [262144, 1048576, 4194304]
 
@@ -120,14 +125,14 @@ def build():
                           ("serial_madvise", "serial"),
                           ("pipeline_madvise", "pipeline")):
         add(cell(f"stage0-base-{variant}-n2", "stage0", "stage0", "W1",
-                 "medium", 1, 2, [0, 1], stage0_variant=variant,
+                 "large", 1, 2, [0, 1], stage0_variant=variant,
                  prefault=pref, tags=("stage0",)))
     for dest in ("pwrite", "mmap"):
         for prep, pref in (("lazy", "lazy"), ("serial_madvise", "serial"),
                            ("pipeline_madvise", "pipeline")):
             for n in (2, 4):
                 add(cell(f"stage0-dist-{dest}-{prep}-n{n}-q1M", "stage0",
-                         "stage0", "W1", "medium", 1, n, list(range(n)),
+                         "stage0", "W1", "large", 1, n, list(range(n)),
                          q=1048576, stage0_variant=f"{dest}_{prep}",
                          prefault=pref, tags=("stage0", "distributed-mmap"
                                               if dest == "mmap" else "stage0-dist")))
@@ -135,7 +140,7 @@ def build():
     for dest in ("mmap", "pwrite"):
         for q in (262144, 4194304):
             add(cell(f"stage0-dist-{dest}-lazy-n4-q{q//1024}K", "stage0",
-                     "stage0", "W1", "medium", 1, 4, [0, 1, 2, 3], q=q,
+                     "stage0", "W1", "large", 1, 4, [0, 1, 2, 3], q=q,
                      stage0_variant=f"{dest}_lazy", prefault="lazy",
                      mandatory=False, tags=("stage0", "q-sweep")))
 
