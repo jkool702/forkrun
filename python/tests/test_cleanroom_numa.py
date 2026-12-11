@@ -103,7 +103,7 @@ class TestCleanroomNuma(unittest.TestCase):
     def _run(self, nodes=2, order="index", workers=4, lines=BATCH,
              extra_env=None, kill_role=None, kill_delay=0.0,
              timeout=120, numa_map=None, slow_src=False,
-             feed_chunk=256, feed_delay=0.02):
+             feed_chunk=256, feed_delay=0.02, dpl_q=None):
         """Run the launcher with a logical topology.
 
         `kill_role` names a helper family to SIGKILL once it registers
@@ -167,6 +167,8 @@ class TestCleanroomNuma(unittest.TestCase):
             "--nodes", str(nodes), "--numa-map", numa_map,
             "--order", order,
         ]
+        if dpl_q is not None:
+            argv += ["--dpl-q", dpl_q]
         try:
             proc = subprocess.Popen(
                 argv, env=env, pass_fds=(src_fd, out_fd),
@@ -369,10 +371,17 @@ class TestCleanroomNuma(unittest.TestCase):
             extra_env={"FORKRUN_TEST_NO_EOF_EVIDENCE": "1"})
         self.assertNotEqual(rc, 0,
                             "a clean exit without EOF evidence exited 0")
+        # Either evidence window may be the one that fires first: with
+        # the ingest evidence withheld, an indexer whose node is not
+        # complete can abort the run before the ingest death is even
+        # processed ("without node-completion evidence"). Which one
+        # wins is scheduling-dependent (measured flake under suite
+        # load, G8 final package); the property under test is that a
+        # clean exit WITHOUT evidence is fatal, so accept any of the
+        # evidence-refusal wordings.
         self.assertTrue(
-            any("without completion evidence" in l
-                or "without ingest-completion evidence" in l
-                for l in lines),
+            any(re.search(r"without (ingest-|node-)?completion evidence",
+                          l) for l in lines),
             "the missing evidence was not reported: %r" % lines[-6:])
         self.assertLess(dt, 20.0)
         self._assert_no_survivors(reg)
@@ -607,6 +616,44 @@ class TestCleanroomNuma(unittest.TestCase):
         self.assertTrue(any("--numa-map must hold" in l for l in lines),
                         "the refusal did not explain itself: %r" % lines[:5])
 
+    def test_dpl_run_is_byte_exact_with_attestation(self):
+        """G8 cleanroom DPL v1: fresh DPL ingest in the launcher.
+
+        Identity map, ordered collection must be byte-exact (the DPL
+        ingest must feed the same indexer/scanner pipeline), and the
+        ingest child must emit its attestation evidence line -- the
+        proof the DPL entry ran, not the legacy ingest.
+        """
+        rc, _dt, lines, blob, reg = self._run(
+            nodes=2, order="index", numa_map="0,1", dpl_q="2097152")
+        self.assertEqual(rc, 0, "DPL launcher run failed: %r" % lines[-5:])
+        recs = self._records(blob)
+        self.assertTrue(recs, "the DPL run delivered no records")
+        self.assertEqual(b"".join(p for _i, _d, p in recs),
+                         self.corpus_bytes,
+                         "the DPL ordered stream is not byte-exact")
+        self.assertTrue(
+            any(l.startswith("DPL_LAUNCH_V1 ") for l in lines),
+            "no DPL attestation line: %r" % [l for l in lines
+                                             if "DPL" in l][:5])
+        self._assert_no_survivors(reg)
+
+    def test_dpl_nonidentity_map_is_refused_before_any_fork(self):
+        """The launcher-side half of the identity contract.
+
+        A non-identity map with --dpl-q must cost no input: refusal
+        (exit 64) BEFORE any family registers. This is what makes the
+        Python parent's pre-ingest fallback safe.
+        """
+        rc, _dt, lines, _blob, _reg = self._run(
+            nodes=2, order="index", numa_map="0,0", dpl_q="2097152",
+            timeout=60)
+        self.assertNotEqual(rc, 0, "a non-identity DPL map was accepted")
+        self.assertTrue(any("identity --numa-map" in l for l in lines),
+                        "the refusal did not explain itself: %r" % lines[:5])
+        self.assertFalse(any("forkrun-sup: register" in l for l in lines),
+                         "the launcher forked processes before refusing")
+
     def test_ordered_mode_requires_a_multi_node_topology(self):
         """--order index on a single node is a configuration error.
 
@@ -642,26 +689,33 @@ class TestCleanroomNumaRouting(unittest.TestCase):
         with open(cls.corpus, "rb") as fh:
             cls.corpus_bytes = fh.read()
 
-    def _map(self, *, numa_opt_in, order="index", nodes="@2"):
+    def _map(self, *, numa_opt_in, order="index", nodes="@2", dpl=False):
         """Run forkrun.map in a child and report the cleanroom globals."""
         code = (
-            "import os, sys, importlib\n"
+            "import os, sys, importlib, warnings\n"
             "sys.path.insert(0, %r)\n"
             "%s"
             "import forkrun\n"
             "R = importlib.import_module('forkrun.run')\n"
-            "out = forkrun.map(%r, %r, mode='plugin', nodes=%r,\n"
-            "                 order=%r, workers=4, lines=%d)\n"
+            "with warnings.catch_warnings(record=True) as _w:\n"
+            "    warnings.simplefilter('always')\n"
+            "    out = forkrun.map(%r, %r, mode='plugin', nodes=%r,\n"
+            "                     order=%r, workers=4, lines=%d%s)\n"
+            "for _x in _w:\n"
+            "    print('WARN', str(_x.message))\n"
             "want = open(%r, 'rb').read()\n"
             "print('RECORDS', len(out))\n"
             "print('EXACT', b''.join(out) == want)\n"
             "print('C07', R._CLEANROOM_C07)\n"
             "print('LAST_COMMITTED', R._LAST_COMMITTED)\n"
+            "print('MAPSTR', R._resolve_numa(%r)[0])\n"
             % (str(REPO / "python"),
                ("os.environ['FORKRUN_CLEANROOM_NUMA'] = '1'\n"
                 if numa_opt_in else ""),
                "%s:copy_slow" % self.plugin, self.corpus, nodes, order,
-               BATCH, self.corpus))
+               BATCH,
+               ", dpl=True, dpl_q='2097152'" if dpl else "",
+               self.corpus, nodes))
         env = dict(os.environ)
         env["FORKRUN_CLEANROOM"] = "map-plugin"
         env.pop("FORKRUN_CLEANROOM_NUMA", None)
@@ -695,6 +749,38 @@ class TestCleanroomNumaRouting(unittest.TestCase):
                          "the completeness certificate failed: %s"
                          % proc.stdout)
 
+    def test_dpl_multinode_route_honours_identity_contract(self):
+        """G8: dpl=True must reach the launcher's DPL ingest, never
+        silently run legacy ingest there.
+
+        On a host whose @2 map is identity (fake-NUMA: 0,1) the
+        launcher serves the run (verdict complete). On a UMA host
+        (@2 -> 0,0) the dispatch guard declines BEFORE spawning, the
+        warning names the identity contract, and the in-process DPL
+        path still returns exact output. Either way EXACT holds; the
+        verdict/warning pair pins WHICH path honoured the request --
+        reverting the guard's map half makes the UMA case warn
+        'launcher failed (exit 64)' instead of naming the contract.
+        """
+        proc = self._map(numa_opt_in=True, dpl=True)
+        self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
+        self.assertIn("EXACT True", proc.stdout)
+        m = re.search(r"^MAPSTR (.+)$", proc.stdout, re.M)
+        self.assertIsNotNone(m, proc.stdout)
+        ident = m.group(1).strip() == "0,1"
+        if ident:
+            self.assertIn("'verdict': 'complete'", proc.stdout,
+                          "identity map but launcher did not serve: %s"
+                          % proc.stdout)
+        else:
+            self.assertIn("'verdict': None", proc.stdout,
+                          "non-identity map but launcher served: %s"
+                          % proc.stdout)
+            self.assertIn("cleanroom DPL v1 requires identity",
+                          proc.stdout,
+                          "decline did not name the contract: %s"
+                          % proc.stdout)
+
     def test_unordered_multinode_route_is_complete(self):
         proc = self._map(numa_opt_in=True, order="none")
         self.assertEqual(proc.returncode, 0, proc.stderr[-2000:])
@@ -702,6 +788,45 @@ class TestCleanroomNumaRouting(unittest.TestCase):
         m = re.search(r"'expected': (\d+), 'observed': (\d+)", proc.stdout)
         self.assertIsNotNone(m, proc.stdout)
         self.assertEqual(m.group(1), m.group(2))
+
+
+class TestCleanroomDplServable(unittest.TestCase):
+    """The dispatch predicate, pinned exhaustively without processes.
+
+    Both halves of the identity contract: selected DPL nodes (the
+    `dpl_nodes` csv) AND the physical numa_map. The map half is the
+    regression this class exists for -- the first guard checked only
+    `dpl_nodes`.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        sys.path.insert(0, str(REPO / "python"))
+        from forkrun.run import _cleanroom_dpl_servable
+        cls.servable = staticmethod(_cleanroom_dpl_servable)
+
+    def test_not_a_dpl_call_is_servable(self):
+        self.assertTrue(self.servable(None, 4, "0,1,2,3"))
+        self.assertTrue(self.servable(None, 4, "0,0,0,0"))
+
+    def test_identity_both_halves(self):
+        self.assertTrue(self.servable({"nodes": ""}, 4, "0,1,2,3"))
+        self.assertTrue(self.servable({"nodes": "0,1,2,3"}, 4, "0,1,2,3"))
+        self.assertTrue(self.servable({"nodes": ""}, 2, "0,1"))
+
+    def test_subset_dpl_nodes_declines(self):
+        self.assertFalse(self.servable({"nodes": "0,1"}, 4, "0,1,2,3"))
+        self.assertFalse(self.servable({"nodes": "1,2,3"}, 4, "0,1,2,3"))
+
+    def test_nonidentity_map_declines(self):
+        # UMA '@N' shape: one physical node repeated.
+        self.assertFalse(self.servable({"nodes": ""}, 4, "0,0,0,0"))
+        self.assertFalse(self.servable({"nodes": "0,1,2,3"}, 4, "0,0,0,0"))
+        # Physical subset / offset maps.
+        self.assertFalse(self.servable({"nodes": ""}, 4, "1,2,3,4"))
+        self.assertFalse(self.servable({"nodes": ""}, 2, "1,3"))
+        self.assertFalse(self.servable({"nodes": ""}, 4, ""))
+        self.assertFalse(self.servable({"nodes": ""}, 4, "0,1,2"))
 
 
 if __name__ == "__main__":

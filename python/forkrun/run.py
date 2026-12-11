@@ -1021,6 +1021,37 @@ def _validate_spawn_argv(spawn_argv):
     return list(spawn_argv)
 
 
+def _cleanroom_dpl_servable(dpl_cfg, num_nodes, numa_map_str):
+    """G8: can the launcher's DPL v1 serve this call FAITHFULLY?
+
+    The launcher (forkrun_cleanroom.c, --dpl-q) accepts only the
+    identity logical->physical map: selected DPL nodes = all logical
+    nodes AND numa_map = 0..num_nodes-1. Both halves are required --
+    the first version of this guard checked only `dpl_nodes`, so on a
+    UMA host (`nodes='@2'` -> map '0,0') every DPL cleanroom attempt
+    spawned a launcher solely to be refused (exit 64, pre-ingest
+    fallback): correct output, but a doomed spawn and a misleading
+    warning on every call.
+
+    This predicate is the dispatch-side half of that contract; the
+    launcher's own validator is the enforcement half for direct
+    invocation. They must agree exactly -- the tests pin both.
+
+    dpl_cfg=None (not a DPL call) is servable: the envelope is
+    unaffected.
+    """
+    if dpl_cfg is None:
+        return True
+    ident = ",".join(str(i) for i in range(num_nodes))
+    if (dpl_cfg.get("nodes") or "") not in ("", ident):
+        return False
+    try:
+        got = [int(p) for p in (numa_map_str or "").split(",") if p.strip()]
+    except ValueError:
+        return False
+    return got == list(range(num_nodes))
+
+
 def _cleanroom_eligible(source, raw_mode, num_nodes, order, strict_poison,
                         orchestrator, return_stats=False, *, streaming=False,
                         resume=None, checkpoint_file=None):
@@ -5207,8 +5238,8 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
         # mode than requested. Identity guard declines to in-process.
         _dpl_cfg = ({"nodes": kwargs.get("dpl_nodes") or "",
                      "q": kwargs.get("dpl_q")} if kwargs.get("dpl") else None)
-        _dpl_idmap_ok = (_dpl_cfg is None or _dpl_cfg.get("nodes") in
-                         ("", None, ",".join(str(_i) for _i in range(num_nodes))))
+        _dpl_idmap_ok = _cleanroom_dpl_servable(_dpl_cfg, num_nodes,
+                                                numa_map_str)
         if _cleanroom_multinode_route_enabled(mode):
             _ok, _why = _cleanroom_eligible(
                 source, mode, num_nodes, kwargs.get("order", "none"),

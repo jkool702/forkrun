@@ -1,0 +1,57 @@
+{
+ "cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 790185485.0,
+   "min_Bps": 784087624.0,
+   "max_Bps": 819978437.0,
+   "mad_Bps": 5004775.0
+  }
+ },
+ "cleanroom-pylocked-ml-medium-p2g-legacy-n4-w28": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 933852318.0,
+   "min_Bps": 914301089.0,
+   "max_Bps": 940840656.0,
+   "mad_Bps": 6737936.0
+  }
+ },
+ "cleanroom-pylocked-ml-light-p2g-legacy-n4-w28": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 792729789.0,
+   "min_Bps": 787286807.0,
+   "max_Bps": 820022285.0,
+   "mad_Bps": 5442982.0
+  }
+ },
+ "cleanroom-pylocked-ml-medium-p2g-dpl-n4-w28-q2M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 936939595.0,
+   "min_Bps": 919617210.0,
+   "max_Bps": 941089692.0,
+   "mad_Bps": 4150097.0
+  }
+ },
+ "cleanroom-pylocked-ml-medium-yyjson-p2g-dpl-n4-w28-q2M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 1294723810.0,
+   "min_Bps": 1226458162.0,
+   "max_Bps": 1326063645.0,
+   "mad_Bps": 31339835.0
+  }
+ }
+}

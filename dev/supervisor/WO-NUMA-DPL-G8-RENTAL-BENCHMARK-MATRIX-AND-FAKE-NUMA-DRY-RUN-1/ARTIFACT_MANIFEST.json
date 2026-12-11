@@ -52,5 +52,11 @@
    "tier": "tmpfs /dev/shm"
   }
  },
- "fixture_dir_default": "/dev/shm/g8-bench-inputs (tmpfs; runner prefers tmpfs, labelled in env.json)"
+ "fixture_dir_default": "/dev/shm/g8-bench-inputs (tmpfs; runner prefers tmpfs, labelled in env.json)",
+ "python_cleanroom_launcher_sha256": "7fb65fb40727fee6c60d079d9b4e4830ef56a5620fb75abf648a34c5c3b489cf",
+ "cleanroom_tier": {
+  "source_commit": "94c3345c5aefedb5caedc2a625de67e542f05408",
+  "results_dir": "results-thp-cleanroom",
+  "note": "THP=always tier; workers=28; in-process map() timing; launcher --dpl-q fresh-only v1 (identity map). Substrate/frun/libs hashes above re-verified unchanged at final package."
+ }
 }

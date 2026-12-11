@@ -22,14 +22,19 @@ this directory (tmpfs-independent).
 8ee62716 10GiB bump · 7f8a89f8 Stage0 diagnostic regime ·
 ca9d390b tmpfs fixtures · 660c3cfe SIZES-drift fix · 58a17663
 protocol-principle timeout unwind · e58a7c99 partial progress ·
-+ final reports/results commit (this package).
+8a709f2d plugin/discard tiers · a1c99c7a THP runbook ordering +
+env capture · 098f8e79 THP-tier reports · 94c3345c cleanroom DPL +
+G8 cleanroom cells (+runner cooldown/freq evidence) · final
+package commit (this report set: dispatch-guard fix + tests,
+cleanroom results, artifact-manifest refresh).
 
 ## 3. Gate dispositions
 
 - **G8A inventory/design: PASS.** Every benchmark inventoried;
   UMA/legacy/DPL modes source-verified; Stage0 variants enumerated
   from source at acdfa285 (incl. distributed mmap lazy+serial+
-  pipeline); canonical manifest frozen (137 cells after plugin tier).
+  pipeline); canonical manifest frozen (142 cells after plugin + cleanroom
+  tiers).
 - **G8B infrastructure: PASS.** Manifest-generated commands,
   per-run §41-schema records, sha256 integrity per run, artifact
   hashes in ARTIFACT_MANIFEST.json, runbook generated against manifest.
@@ -53,6 +58,10 @@ protocol-principle timeout unwind · e58a7c99 partial progress ·
    attestation evidence per cell (incl. 10GiB and wrap cells in G7).
 6. Three-path comparison (fake): within ~±10% per workload at
    workers=14; discard ceilings DPL>legacy>UMA (parallel ingest).
+   Cleanroom-exec (Python, workers=28, map-only timing): DPL ≈
+   legacy at ceiling — light 790 vs 793, medium 937 vs 934 MB/s,
+   yyjson DPL 1295 MB/s; launcher runs DPL ingest itself
+   (fresh-only v1, identity map).
 7. Workers: saturate ~physical cores (14); SMT ≤+12%; 1-worker NUMA
    modes ≈2.3× 1-worker UMA on W1.
 8. Nodes: @2→@4 flat on fake topology (artifact, not scaling data).
@@ -60,7 +69,7 @@ protocol-principle timeout unwind · e58a7c99 partial progress ·
    DPL fixed L=4 window caveat for rental interpretation.
 10–12. Stage0: all variants tested; distributed mmap works in all
    prep forms; mmap≈pwrite per prep class in diagnostic regime.
-13. vs historical: diagnostic@10GiB 3.1–8.2 GB/s exceeds the
+13. vs historical: diagnostic@10GiB 3.1–8.8 GB/s exceeds the
    historical table (producer-regime difference, documented);
    full-integrity ceiling ~0.5 GB/s is the consumer FNV passes.
 14. Repeatable: ≤5.2% median drift (madvise repeat batch).
@@ -69,9 +78,11 @@ protocol-principle timeout unwind · e58a7c99 partial progress ·
 17. Fake-limited: all placement/scaling/locality readings.
 18. Rental commands ready: runbook + manifest + runner.
 19. Unresolved for rental: true scaling efficiency, locality delta,
-    Stage0 ranking under campaign feeder profiles, workers=28
-    plugin regime (published 1.4–1.6 GB/s class not reproduced at
-    workers=14/2GiB — configuration/path gap documented).
+    Stage0 ranking under campaign feeder profiles, and the residual
+    plugin-rate accounting vs the ML-bench class (session-measured
+    1.3–2.4 GB/s at workers=28, not archived; G8 cleanroom cells
+    measure 0.79–1.30 GB/s map-only — collect-path/corpus/thermal
+    differences documented in DRY_RUN_REPORT).
 20. Stop triggers: runbook §6 (integrity failure, missing attestation,
     Stage0 tree absent at rental commit, preflight failures).
 
@@ -81,12 +92,19 @@ protocol-principle timeout unwind · e58a7c99 partial progress ·
 2. Scanner commit-loop wedge observed once (discard-DPL cell):
    state snapshot preserved in DRY_RUN_REPORT; production fix is a
    separate WO (G8 scope forbids production changes).
-3. Plugin rates at workers=14/2GiB below published ML-bench regime;
-   rental should add workers=28 + cleanroom-plugin cells.
+3. Cleanroom DPL is v1 fresh-only: identity numa-map only, no G3
+   ingest-restart supervision in the launcher (ingest death is
+   fatal in-launcher → whole-job in-process fallback, with the
+   at-least-once side-effect caveat that implies). Adding archived
+   workers=28 in-process plugin cells beside the cleanroom cells
+   remains rental work.
 4. Release-check gate remains red from the G7 regression session
-   (nested-suite flakes/deadline; outer suite otherwise clean) —
-   unchanged by G8 (no production code touched in G8 except the
-   G7A predicate fix already landed with its own regression).
+   (nested-suite flakes/deadline; outer suite otherwise clean).
+   G8 production touches: launcher `--dpl-q` ingest wiring
+   (`forkrun_cleanroom.c`) + dispatch guard (`run.py`
+   `_cleanroom_dpl_servable`), pinned by new tests in
+   `python/tests/test_cleanroom_numa.py`. Frozen ring files
+   (`forkrun_ring.c/.h`, substrate header/stubs) untouched.
 
 ## 6. Next work order
 

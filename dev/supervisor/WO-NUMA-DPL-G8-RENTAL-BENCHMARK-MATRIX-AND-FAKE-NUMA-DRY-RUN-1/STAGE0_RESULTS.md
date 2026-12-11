@@ -31,14 +31,15 @@ multi-GB/s change was regime (integrity + producer), not code.
 | dist pwrite_serial_madvise | 3111 | 3911 |
 | dist pwrite_pipeline_madvise | 4542 | 4292 |
 | dist mmap_lazy | 6641 | 7828 (Q256K 3903, Q4M 5890) |
-| dist mmap_serial_madvise | 8121 | 4799 |
+| dist mmap_serial_madvise | 3319 | 4799 |
 | dist mmap_pipeline_madvise | 5776 | 5990 |
 | full-integrity spots | base-lazy 493 | mmap_lazy 470, pwrite_lazy 521 |
 
 MB/s medians, 1 warmup + 5 measured, zero integrity failures.
 THP=always + shmem=always in env.json for this batch.
 
-**Readings (fake topology only):** diagnostic rates 3.1–8.2 GB/s —
+**Readings (fake topology only):** diagnostic rates 3.1–8.8 GB/s
+(median range across cells; max cell median 8779 MB/s) —
 materialization itself is not the production bottleneck (production
 end-to-end ~0.4–1.1 GB/s is dispatch/collect/order-bound). Prefault
 pipeline forms lead their families at N2; distributed forms scale
@@ -51,7 +52,7 @@ checksum, not the materialization, is being measured there.
 
 Historical 1.3–3.1 GB/s used campaign feeder schedules at smaller
 sizes. This dry run: direct file-stdin (unthrottled producer) @10GiB
-diagnostic = 3.1–8.2 GB/s — above the historical table, consistent
+diagnostic = 3.1–8.8 GB/s — above the historical table, consistent
 with producer-generation having been the historical limiter (owner
 hypothesis, supported). Regimes differ; rental should also run the
 drivers' `rental-core` campaign profiles for anchor comparability.
