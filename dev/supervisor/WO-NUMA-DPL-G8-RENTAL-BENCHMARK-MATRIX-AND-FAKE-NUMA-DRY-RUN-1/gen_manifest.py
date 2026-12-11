@@ -236,6 +236,24 @@ def build():
              q=Q_DEFAULT, payload_kind="discard", validation=_SC,
              tags=("discard",)))
 
+    # --- Cleanroom-exec DPL tier (added after THP tier: parent-RSS fork
+    # tax elimination; launcher DPL v1 fresh-only, identity map) ---
+    for variant, wname in (("light", "ML-LIGHT"), ("medium", "ML-MEDIUM")):
+        fn = f"ml_process_{variant}"
+        add(cell(f"cleanroom-pylocked-{wname.lower()}-p2g-legacy-n4-w28",
+                 "legacy", "python-locked", wname, "p2g", 28, 4, [0, 1, 2, 3],
+                 payload_kind="plugin_cleanroom", plugin_fn=fn,
+                 validation=_SC, tags=("plugin", "cleanroom")))
+        add(cell(f"cleanroom-pylocked-{wname.lower()}-p2g-dpl-n4-w28-q2M",
+                 "dpl", "python-locked", wname, "p2g", 28, 4, [0, 1, 2, 3],
+                 q=Q_DEFAULT, payload_kind="plugin_cleanroom", plugin_fn=fn,
+                 validation=_SC, tags=("plugin", "cleanroom")))
+    add(cell("cleanroom-pylocked-ml-medium-yyjson-p2g-dpl-n4-w28-q2M", "dpl",
+             "python-locked", "ML-MEDIUM", "p2g", 28, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="plugin_cleanroom",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             tags=("plugin", "cleanroom", "yyjson")))
+
     manifest = {
         "schema": "g8-benchmark-manifest/1",
         "source_commit": "1ba13bf372b08b9a3cab9e42f0da039f6189f5c1",

@@ -262,6 +262,8 @@ def _discard_fn(b):
     return None
 _mode = %(frontend)r
 _src = %(src)r
+import time as _time
+_t0 = _time.perf_counter_ns()
 if _plugin:
     _out = forkrun.map(_plugin, _src, mode="plugin", nodes=%(nodes)r,
                        workers=%(workers)d, dpl=%(dpl)r,
@@ -281,6 +283,7 @@ else:
     _data = b"".join(bytes(_x) for _x in forkrun.stream(
         _payload, _src, nodes=%(nodes)r, workers=%(workers)d,
         dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r, order="index"))
+print("G8_MAP_NS=%%d" %% (_time.perf_counter_ns() - _t0), flush=True)
 open(%(out)r, "wb").write(_data)
 '''
 
@@ -343,7 +346,7 @@ def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None):
     dpl_nodes = "" if cell["selected_nodes"] == list(range(cell["global_nodes"])) \
         else ",".join(str(n) for n in cell["selected_nodes"])
     plugin_spec = None
-    if cell.get("payload_kind") == "plugin":
+    if cell.get("payload_kind") in ("plugin", "plugin_cleanroom"):
         plugin_spec = f"{(plugins or {})[cell['plugin_fn']]}:{cell['plugin_fn']}"
     with open(driver, "w") as f:
         f.write(PY_DRIVER_TMPL % {
@@ -358,6 +361,11 @@ def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None):
         })
     env = dict(os.environ)
     env["FORKRUN_TEST_INGEST_PIDFILE"] = pidf
+    if cell.get("payload_kind") == "plugin_cleanroom":
+        # Lean-parent exec path: workers fork from the C launcher
+        # (~3MB RSS), not from this Python driver.
+        env["FORKRUN_CLEANROOM"] = "1"
+        env["FORKRUN_CLEANROOM_NUMA"] = "1"
     return [sys.executable, driver], env
 
 
@@ -412,20 +420,23 @@ def _descendants(root):
     return out
 
 
-def _run_timed(argv, env, timeout_s, stderr_fh):
+def _run_timed(argv, env, timeout_s, stderr_fh, capture_stdout=False):
     """Run one cell subprocess with protocol-principle unwind on timeout
     (EOF_PROTOCOL §2: abort blast wakes every waiter). On timeout:
     snapshot descendants, SIGINT the driver (forkrun's own signal
     handling publishes the abort and unwinds the pipeline), grace
     10 s, then SIGKILL the driver and any exact descendant PIDs
-    still alive. Never kills a process group. Returns (rc, evidence)."""
+    still alive. Never kills a process group.
+    Returns (rc, evidence, stdout_text)."""
     import signal as _signal
-    proc = subprocess.Popen(argv, env=env, stdout=subprocess.DEVNULL,
-                            stderr=stderr_fh, cwd=REPO)
+    proc = subprocess.Popen(
+        argv, env=env,
+        stdout=subprocess.PIPE if capture_stdout else subprocess.DEVNULL,
+        stderr=stderr_fh, cwd=REPO, text=capture_stdout)
     ev = {}
     try:
-        rc = proc.wait(timeout=timeout_s)
-        return rc, ev
+        out_text, _ = proc.communicate(timeout=timeout_s)
+        return proc.returncode, ev, (out_text or "")
     except subprocess.TimeoutExpired:
         pass
     desc = _descendants(proc.pid)
@@ -454,7 +465,7 @@ def _run_timed(argv, env, timeout_s, stderr_fh):
                 pass
     if leaked:
         ev["killed_leaked_descendants"] = leaked
-    return rc, ev
+    return rc, ev, ""
 
 
 def run_one(cell, rep_kind, rep_idx, ctx):
@@ -471,6 +482,20 @@ def run_one(cell, rep_kind, rep_idx, ctx):
     t0 = time.monotonic_ns()
     ru0 = resource.getrusage(resource.RUSAGE_CHILDREN)
     evidence = {}
+    try:
+        evidence["cpu_freq_khz"] = int(open(
+            "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq").read())
+    except Exception:
+        evidence["cpu_freq_khz"] = None
+    try:
+        evidence["loadavg1"] = float(open("/proc/loadavg").read().split()[0])
+    except Exception:
+        pass
+    try:
+        evidence["thermal_zone0_mc"] = int(open(
+            "/sys/class/thermal/thermal_zone0/temp").read())
+    except Exception:
+        pass
     if cell["mode"] == "stage0":
         argv = stage0_command(cell, inp, json_out)
         with open(inp, "rb") as fin:
@@ -498,7 +523,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
                                  ctx.get("plugins"))
         argv = ["timeout", "-s", "KILL", str(cell["timeout_s"])] + argv
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
-            rc, ev_extra = _run_timed(argv, env, cell["timeout_s"] + 30, se)
+            rc, ev_extra, _ = _run_timed(argv, env, cell["timeout_s"] + 30, se)
             evidence.update(ev_extra)
         evidence["dpl_report_present"] = os.path.exists(report_path)
         if evidence["dpl_report_present"]:
@@ -518,8 +543,16 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         argv, env = py_command(cell, inp, out_path, pidf, ctx["drivers"],
                                ctx.get("plugins"))
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
-            rc, ev_extra = _run_timed(argv, env, cell["timeout_s"] + 30, se)
+            rc, ev_extra, out_text = _run_timed(
+                argv, env, cell["timeout_s"] + 30, se, capture_stdout=True)
             evidence.update(ev_extra)
+            # In-process map()/stream() timing (G8 measurement fix):
+            # headline rates use MAP_NS when present (comparable to the
+            # ML bench time_it(map)), wall time retained in wall_ns.
+            import re as _re
+            _m = _re.search(r"G8_MAP_NS=(\d+)", out_text or "")
+            if _m:
+                evidence["map_ns"] = int(_m.group(1))
         evidence["pidfile_present_dpl_evidence"] = os.path.exists(pidf)
         out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
         out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
@@ -528,7 +561,10 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         else:
             integrity = rc == 0 and out_sha == ctx["expected"][
                 (cell["workload"], cell["size_class"], cell["frontend"])]
-    elapsed = time.monotonic_ns() - t0
+    wall_ns = time.monotonic_ns() - t0
+    # Headline elapsed: in-process map() time when the driver reported
+    # it (Python cells), else whole-subprocess wall (Bash cells).
+    elapsed = evidence.get("map_ns") or wall_ns
     ru1 = resource.getrusage(resource.RUSAGE_CHILDREN)
     rec = {
         "benchmark_id": cell["benchmark_id"],
@@ -543,7 +579,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         "workers": cell["workers"], "global_nodes": cell["global_nodes"],
         "selected_nodes": cell["selected_nodes"], "q_bytes": cell["q_bytes"],
         "warmup_or_measured": rep_kind, "repetition": rep_idx,
-        "elapsed_ns": elapsed,
+        "elapsed_ns": elapsed, "wall_ns": wall_ns,
         "bytes_per_second": (cell["input_bytes"] * 1e9 // elapsed
                              if elapsed else None),
         "records_per_second": None,  # filled below when record size known
@@ -557,7 +593,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
     recsize = {"W1": 16, "W2": 128, "W3": 1024, "W4": 128}.get(cell["workload"])
     if recsize and elapsed:
         rec["records_per_second"] = (cell["input_bytes"] // recsize) * 1e9 // elapsed
-    if cell.get("payload_kind") == "plugin" and ctx.get("plugins"):
+    if cell.get("payload_kind") in ("plugin", "plugin_cleanroom") and ctx.get("plugins"):
         so = ctx["plugins"].get(cell["plugin_fn"])
         if so:
             try:
@@ -586,7 +622,7 @@ def build_plugins(cells, outdir):
     Returns {fn: so_path} for every plugin_fn the selected cells need."""
     wanted = {}
     for c in cells:
-        if c.get("payload_kind") == "plugin":
+        if c.get("payload_kind") in ("plugin", "plugin_cleanroom"):
             wanted[c["plugin_fn"]] = True
     if not wanted:
         return {}
@@ -626,6 +662,8 @@ def main():
     ap.add_argument("--section", choices=["production", "stage0", "all"],
                     default="all")
     ap.add_argument("--seed", type=int, default=20261210)
+    ap.add_argument("--cooldown-s", type=float, default=5.0,
+                    help="untimed sleep between runs (thermal recovery; 0=off)")
     ap.add_argument("--cells", default=None,
                     help="comma-separated benchmark_id filter (repeatability reruns)")
     args = ap.parse_args()
@@ -683,6 +721,12 @@ def main():
                 for rep in range(1, n + 1):
                     if (cell["benchmark_id"], kind, rep) in done:
                         continue
+                    if args.cooldown_s > 0:
+                        # Thermal/frequency recovery between runs: sustained
+                        # back-to-back cells measurably decay clocks on this
+                        # chassis (same invocation 1210MB/s idle vs ~740MB/s
+                        # mid-tier, G8 spike 4). Sleep is untimed.
+                        time.sleep(args.cooldown_s)
                     try:
                         rec = run_one(cell, kind, rep, ctx)
                     except subprocess.TimeoutExpired:

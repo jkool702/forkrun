@@ -10,6 +10,162 @@
  },
  "cells": [
   {
+   "benchmark_id": "cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin_cleanroom",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "cleanroom",
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "cleanroom-pylocked-ml-light-p2g-legacy-n4-w28",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin_cleanroom",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "tags": [
+    "cleanroom",
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "cleanroom-pylocked-ml-medium-p2g-dpl-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin_cleanroom",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "cleanroom",
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "cleanroom-pylocked-ml-medium-p2g-legacy-n4-w28",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin_cleanroom",
+   "plugin_fn": "ml_process_medium",
+   "mandatory": true,
+   "tags": [
+    "cleanroom",
+    "plugin"
+   ]
+  },
+  {
+   "benchmark_id": "cleanroom-pylocked-ml-medium-yyjson-p2g-dpl-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin_cleanroom",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "tags": [
+    "cleanroom",
+    "plugin",
+    "yyjson"
+   ]
+  },
+  {
    "benchmark_id": "discard-bash-w1-large-dpl-n4-w14-q2M",
    "mode": "dpl",
    "frontend": "bash",

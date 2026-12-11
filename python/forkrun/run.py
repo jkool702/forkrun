@@ -2011,7 +2011,7 @@ def _execute_cleanroom(source, *, lines, bytes_, workers, plugin_path,
                        order="none", orchestrator=True,
                        udf_helper=None, udf_module=None, udf_attr=None,
                        udf_roots=None, spawn_argv=None,
-                       num_nodes=1, numa_map="", _own=None):
+                       num_nodes=1, numa_map="", _own=None, dpl_cfg=None):
     """W-CR1: materialized file + C plugin, orchestrated entirely in C.
 
     Everything (fr_py_init, spill to the ingress memfd, per-worker output
@@ -2181,6 +2181,11 @@ def _execute_cleanroom(source, *, lines, bytes_, workers, plugin_path,
         pass
     else:
         argv += ["--plugin", plugin_path, "--func", plugin_func]
+    if dpl_cfg is not None:
+        # G8 cleanroom DPL v1 (fresh runs; identity numa-map only —
+        # enforced at dispatch and again in the launcher). Empty q =
+        # DPL default, exactly as the in-process shim treats "".
+        argv += ["--dpl-q", str(dpl_cfg.get("q") or "")]
     if spawn_argv:
         # Stage 3: the command vector travels as DISTINCT elements.
         #
@@ -5195,6 +5200,15 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
         # decline falls through to it unchanged -- so an opted-in run
         # that the launcher refuses (missing symbol, wrong mode) still
         # produces correct results, just slower.
+        # G8: DPL config hoisted so the cleanroom attempt below can
+        # honour it (launcher DPL v1: fresh runs, identity numa-map).
+        # Without this, dpl=True + FORKRUN_CLEANROOM_NUMA=1 silently ran
+        # LEGACY ingest in the launcher — same output, wrong ingest
+        # mode than requested. Identity guard declines to in-process.
+        _dpl_cfg = ({"nodes": kwargs.get("dpl_nodes") or "",
+                     "q": kwargs.get("dpl_q")} if kwargs.get("dpl") else None)
+        _dpl_idmap_ok = (_dpl_cfg is None or _dpl_cfg.get("nodes") in
+                         ("", None, ",".join(str(_i) for _i in range(num_nodes))))
         if _cleanroom_multinode_route_enabled(mode):
             _ok, _why = _cleanroom_eligible(
                 source, mode, num_nodes, kwargs.get("order", "none"),
@@ -5202,6 +5216,9 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
                 bool(return_stats),
                 resume=kwargs.get("resume"),
                 checkpoint_file=kwargs.get("checkpoint_file"))
+            if _ok and _dpl_cfg is not None and not _dpl_idmap_ok:
+                _ok, _why = False, ("cleanroom DPL v1 requires identity "
+                                    "numa-map (all logical nodes)")
             if _ok and mode == "plugin":
                 _p, _sep, _f = payload.rpartition(":")
                 if _p and _f:
@@ -5225,7 +5242,8 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
                                     order=kwargs.get("order", "none"),
                                     orchestrator=orchestrator,
                                     num_nodes=num_nodes,
-                                    numa_map=numa_map_str),
+                                    numa_map=numa_map_str,
+                                    dpl_cfg=_dpl_cfg),
                                 payload, mode)
                         _sg.check()
                     if _ip_m is not None:
@@ -5253,8 +5271,7 @@ def map(payload: Any, source: Any, **kwargs: Any) -> List[bytes]:
             b = kwargs.get("bytes")
         # Same bundle as the UMA sites, plus the three NUMA-only keys
         # (and without `nodes`, which the NUMA executor does not take).
-        _dpl_cfg = ({"nodes": kwargs.get("dpl_nodes") or "",
-                     "q": kwargs.get("dpl_q")} if kwargs.get("dpl") else None)
+        # (_dpl_cfg computed above for the cleanroom attempt.)
         numa = dict(base, order=order, mode=mode,
                     numa_map=numa_map_str, num_nodes=num_nodes,
                     node_cpus=node_cpus, splice=(mode == "splice"),

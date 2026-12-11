@@ -186,6 +186,11 @@ typedef int (*fn_worker_plugin_loop_numa)(int wid, const char *path,
         const char *func_name, int ingress_fd, int out_fd, int signal_fd,
         int fallow_fd, int order_fd, int trap_ack_fd, int wincarn,
         int retry_limit, int on_error, int node_id);
+/* G8: DPL ingest + attestation reader (shim entries since G4). */
+typedef int (*fn_dpl_ingest)(int infd, int outfd, int num_nodes,
+                             const char *nodes_csv, const char *q_str,
+                             int attach, const char *identity);
+typedef int (*fn_dpl_launch)(uint64_t *out14);
 
 struct opts {
     const char *so_path;
@@ -224,6 +229,11 @@ struct opts {
     int supervise;      /* 1 = recover+respawn, 0 = fail-fast (DECISION-03) */
     int num_nodes;      /* 1 = UMA; >1 selects the NUMA pipeline */
     const char *numa_map;   /* comma-separated physical IDs, --nodes long */
+    const char *dpl_q;  /* NULL = legacy NUMA ingest; non-NULL (may be
+                           "") = distributed-pwrite-lazy ingest at this Q
+                           (G8 cleanroom DPL v1: fresh runs only, identity
+                           numa-map required; ingest-death restart is the
+                           reactor path's, not the launcher's yet) */
     int order_index;    /* run the C orderer (NUMA only) */
 };
 
@@ -2535,6 +2545,8 @@ int main(int argc, char **argv) {
             o.num_nodes = atoi(argv[++i]);
         else if (!strcmp(argv[i], "--numa-map") && i + 1 < argc)
             o.numa_map = argv[++i];
+        else if (!strcmp(argv[i], "--dpl-q") && i + 1 < argc)
+            o.dpl_q = argv[++i];
         else if (!strcmp(argv[i], "--order") && i + 1 < argc) {
             const char *m = argv[++i];
             if (!strcmp(m, "none"))       o.order_index = 0;
@@ -2606,6 +2618,10 @@ int main(int argc, char **argv) {
                 o.num_nodes);
         return 64;
     }
+    if (o.dpl_q && o.num_nodes < 2) {
+        fprintf(stderr, "forkrun-cleanroom: --dpl-q requires --nodes > 1\n");
+        return 64;
+    }
     if (o.num_nodes > 1) {
         /* NUMA workers are plugin workers: the node-taking loop exists
          * for that envelope. UDF (W-EXP-1.5) and spawn NUMA are not
@@ -2640,6 +2656,28 @@ int main(int argc, char **argv) {
                 fprintf(stderr, "forkrun-cleanroom: --numa-map must hold "
                                 "%d comma-separated physical node ids\n",
                         o.num_nodes);
+                return 64;
+            }
+        }
+        if (o.dpl_q) {
+            /* DPL v1 in the launcher: identity logical->physical map
+             * only (selected nodes = all logical nodes, csv form).
+             * Anything else must cost no input here and fall back to
+             * the in-process reactor path in the parent. */
+            int expect = 0, ok_map = 1;
+            const char *q = o.numa_map;
+            while (*q) {
+                long v = 0;
+                if (*q < '0' || *q > '9') { ok_map = 0; break; }
+                while (*q >= '0' && *q <= '9') { v = v * 10 + (*q - '0'); q++; }
+                if (v != expect++) { ok_map = 0; break; }
+                if (*q == ',') q++;
+                else if (*q != '\0') { ok_map = 0; break; }
+            }
+            if (!ok_map || expect != o.num_nodes) {
+                fprintf(stderr, "forkrun-cleanroom: --dpl-q v1 requires "
+                                "identity --numa-map 0..%d\n",
+                        o.num_nodes - 1);
                 return 64;
             }
         }
@@ -2892,6 +2930,8 @@ int main(int argc, char **argv) {
      * observable difference in the command line. */
     fn_init_numa         p_init_numa = NULL;
     fn_numa_ingest       p_numa_ingest = NULL;
+    fn_dpl_ingest        p_dpl_ingest = NULL;
+    fn_dpl_launch        p_dpl_launch = NULL;
     fn_indexer_numa      p_indexer = NULL;
     fn_numa_scanner      p_nscanner = NULL;
     fn_fallow_phys       p_fphys = NULL;
@@ -2907,6 +2947,10 @@ int main(int argc, char **argv) {
         p_orderer    = (fn_orderer)     sym(h, "fr_py_orderer");
         p_wnuma      = (fn_worker_plugin_loop_numa)
                            sym(h, "fr_py_worker_plugin_loop_numa");
+        if (o.dpl_q) {
+            p_dpl_ingest = (fn_dpl_ingest) sym(h, "fr_py_dpl_ingest");
+            p_dpl_launch = (fn_dpl_launch) sym(h, "fr_py_dpl_launch");
+        }
         p_eof_posted = (fn_eof_posted)  sym(h, "fr_py_ingest_eof_posted");
         p_index_complete = (fn_node_complete)
                            sym(h, "fr_py_node_index_complete");
@@ -3140,7 +3184,28 @@ int main(int argc, char **argv) {
             keep_add_engine(&k, engine_fd, n_engine);
             enter_child("ingest", &k);
             {
-                int rc = p_numa_ingest(o.source_fd, memfd, o.num_nodes);
+                int rc;
+                if (o.dpl_q) {
+                    /* G8 cleanroom DPL v1 (fresh only): identity map
+                     * validated above, so numa_map is exactly the
+                     * selected-logical-nodes csv the shim expects. */
+                    rc = p_dpl_ingest(o.source_fd, memfd, o.num_nodes,
+                                      o.numa_map, o.dpl_q, 0, NULL);
+                    if (rc == 0 && p_dpl_launch) {
+                        uint64_t abuf[14];
+                        if (p_dpl_launch(abuf) == 0)
+                            fprintf(stderr,
+                                    "DPL_LAUNCH_V1 token=%llu q=%llu "
+                                    "global=%llu mode=%llu mask0=%llu\n",
+                                    (unsigned long long)abuf[0],
+                                    (unsigned long long)abuf[4],
+                                    (unsigned long long)abuf[3],
+                                    (unsigned long long)abuf[5],
+                                    (unsigned long long)abuf[6]);
+                    }
+                } else {
+                    rc = p_numa_ingest(o.source_fd, memfd, o.num_nodes);
+                }
                 fr_trace_emit(FR_ROLE_SPILL, FR_EV_CHILD_EXIT,
                               FR_TRACE_NA, FR_TRACE_NA, 0, rc);
                 _exit(rc == 0 ? 0 : 1);
