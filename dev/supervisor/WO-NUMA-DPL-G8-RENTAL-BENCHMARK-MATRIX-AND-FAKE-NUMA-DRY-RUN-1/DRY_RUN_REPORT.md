@@ -1,98 +1,80 @@
-# G8 dry run — production forkrun matrix (fake NUMA, i9)
+# G8 dry run — production forkrun matrix (fake NUMA, i9) — FINAL
 
-**Environment:** i9-7940X, kernel 7.1.10-200.numa_emu, `numa=fake=4`
-verified active (4 nodes × 28 CPUs, uniform distance 10). **Fake-NUMA
-characterization only — no physical-NUMA conclusions.** Full env
-snapshot in results `env.json`. Machine idle at batch start
-(loadavg <1); no tuning changed; inputs page-cache warm via warmups.
+**Environment:** i9-7940X, kernel 7.1.10-200.numa_emu, `numa=fake=4`.
+**Fake-NUMA characterization only — no physical-NUMA conclusions.**
+Two tiers (never mixed in one summary):
+- **Madvise tier (baseline):** THP `enabled=[madvise] shmem=[never]`.
+  First dry run complete at 256MiB/4GiB (disk/ZFS fixtures, results in
+  `results-m1-first-dryrun/`), then 10GiB/tmpfs rerun stopped at
+  173/~623 records by owner direction (`results-madvise-partial/`).
+  4GiB vs 10GiB medians on completed cells: ratio 0.94–1.14× — startup
+  was already amortized at 4GiB for large cells; disk-vs-tmpfs <5%.
+- **THP tier (headline):** `enabled=[always] shmem_enabled=[always]`,
+  10GiB tmpfs fixtures, C-plugin + discard tiers + core spot cells
+  (`results-production/`). Repeatability (madvise tier, separate
+  batch): medians within ≤5.2%.
 
-**Execution:** `run_g8_benchmarks.py --section production` over
-`BENCHMARK_MANIFEST.json` (109 cells total; 89 production cells),
-2 warmup + 5 measured each, seeded shuffle, sha256 integrity on
-every run. **Zero integrity failures.** Repeatability batch
-(separate outdir+seed): medians within ≤5.2% (most ≤2%).
+## THP tier medians (MB/s, workers=14 unless noted)
 
-## Core matrix medians (MB/s, workers=14, Q=2MiB default for DPL)
+Discard ceilings (zero payload/output work, full pipeline):
 
-Bash (primary):
+| Cell | Median |
+|---|---:|
+| Bash `:` UMA | 3740 |
+| Bash `:` legacy@4 | 4349 |
+| Bash `:` DPL@4 | 5318 |
+| Python None UMA | 2635 |
+| Python None DPL@4 | 5748 (3/5 valid; see wedge note) |
 
-| Workload | UMA | Legacy@2 | Legacy@4 | DPL@2 | DPL@4 |
-|---|---:|---:|---:|---:|---:|
-| W1 medium | 305 | 309 | 285 | 325 | 294 |
-| W1 large | 351 | 358 | 375 | 383 | 371 |
-| W2 large | 384 | — | 429 | — | 433 |
-| W3 medium | 325 | — | 321 | — | 344 |
-| W4 medium (CPU) | 44 | 47 | 41 | 47 | 41 |
+C-plugin tier (ML fixtures, 2GiB, self-consistent validation —
+identical output sha across modes verified in spike + per-run):
 
-Python locked (subset):
+| Variant | Bash UMA | Bash legacy@4 | Bash DPL@4 | Py UMA | Py legacy@4 | Py DPL@4 |
+|---|---:|---:|---:|---:|---:|---:|
+| light | 459 | 447 | 458 | 370 | 376 | 366 |
+| medium | 561 | 526 | 532 | 477 | 452 | 453 |
+| medium-yyjson | 741 | — | 662 | 565 | — | 531 |
+| heavy | 705 | — | 645 | 643 | — | 613 |
 
-| Workload | UMA | Legacy@4 | DPL@4 |
-|---|---:|---:|---:|
-| W1 large | 233 | 254 | 271 |
-| W2 medium | 151 | 160 | 156 |
-| W4 medium | 95 | 95 | 97 |
+Core spot cells under THP (echo payloads, 10GiB): Bash W1 UMA 367 /
+legacy@4 378 / DPL@4 373; Bash W2 DPL@4 408; Python W1 UMA 287 /
+legacy@4 272 / DPL@4 276 — THP deltas vs madvise tier on identical
+cells: −4%..+19% (largest Python UMA +18.6%). Echo-payload cells are
+dispatch/spill-bound; THP's memfd-backing effect is small there and
+large only where fanout/faulting dominates (discard ceilings, Stage0).
 
-Python streaming W2 medium @4: legacy 167 vs DPL 176 MB/s.
+**Plugin-rate honesty note:** published ML-bench plugin figures
+(~1.4–1.6 GB/s class) used workers up to 28, smaller corpora
+(50k–5M records), and (headline grid) the cleanroom launcher path.
+This tier used workers=14, 2GiB fixtures, in-process reactor paths.
+The gap is configuration/path, not integrity: outputs are
+byte-identical across modes. Rental should include workers=28
+plugin cells and a cleanroom-plugin variant to chase that regime.
 
-**Reading (fake topology):** all three modes sit within ~±10% per
-workload — expected on fake NUMA where all nodes share CPUs and
-memory bandwidth and there is no locality to exploit; medium cells
-are startup/dispatch-dominated. No DPL advantage is claimed or
-refuted by this dry run; that is precisely what the rental measures.
-W4 (downstream CPU-bound) compresses all modes to near-parity at
-14 workers (41–47 MB/s Bash), i.e. ingest-bound only on W1-class work.
+## Wedge observation (discard-DPL cell, THP tier)
 
-## Node scaling (@2→@4)
+One measured rep of `discard-pylocked-w1-large-dpl-n4` wedged:
+producer F-blocked at major 3608 = scanner0 pin 1560 + 2048, scanner0
+stuck in its adaptive-commit loop (`write_idx` frozen, workers
+claim-spinning). State snapshot (twice, 90 s apart, identical):
+publish=3608, node0 head/tail/ready=945/944/945, scan_claim=1560 vs
+~3600 elsewhere. Runner timeout recorded the failure; orphaned
+pipeline was killed by exact PIDs (one following rep collateral-
+killed during investigation, recorded fail; reps 3–5 passed at
+5.7 GB/s). This is a *different* stall from G7A's over-claim cycle
+(that fix held: Qn=−1 admits). Mechanism hypothesis: scanner
+commit-loop waits on workers passing a chunk bound while workers
+wait on the cum-chain the scanner itself must advance — the
+EOF-protocol anti-pattern (a wait without a higher-priority exit
+except abort). **Production fix is out of G8 scope** (§43); recommend
+a follow-up WO against the scanner commit loop with this state
+snapshot. Runner now unwinds timeouts via SIGINT-first protocol
+abort + exact-PID descendant cleanup.
 
-Flat within noise on fake topology (W1 large Bash: legacy 358→375,
-DPL 383→371; Python similar). N1-legacy is not a distinct path
-(`--nodes=@1` routes the flat branch) — recorded, not plotted as
-legacy scaling. S(N)/E(N) against a fake N1 would be meaningless;
-raw T2/T4 reported only.
+## Records
 
-## Worker scaling (Bash, medians MB/s)
-
-| Workers | W1L UMA | W1L Legacy@4 | W1L DPL@4 | W4 UMA | W4 Legacy@4 | W4 DPL@4 |
-|---:|---:|---:|---:|---:|---:|---:|
-| 1 | 109 | 265 | 253 | 4 | 15 | 15 |
-| 4 | 265 | 257 | 256 | 15 | 15 | 15 |
-| 14 | 351 | 375 | 371 | 44 | 41 | 41 |
-| 28 | 363 | 357 | 396 | 40 | 45 | 46 |
-
-Single-worker NUMA modes beat single-worker UMA on W1 (ingest-side
-parallelism in scanner/indexer topology), saturating by ~14 workers;
-SMT (28) adds ≤7%. Python `workers<2·nodes` is raised by
-`_resolve_workers_numa` (recorded mismatch; Bash `-j` is literal).
-
-## Q sensitivity (Bash DPL, W1 large, MB/s)
-
-| Q | @2 | @4 |
-|---|---:|---:|
-| 256K | 385 | 355 |
-| 1M | 385 | 376 |
-| 2M (default) | 383 | 371 |
-| 4M | 358 | 343 |
-
-Flat within ~10%; **no Q selection is made from fake-NUMA data**
-(default unchanged). W4 Q cells in results (downstream-bound, flat).
-
-## Correctness
-
-Every measured run: exit 0, sha256 output == expected transform,
-DPL report/pidfile evidence present only on DPL cells, no leaked
-processes after batches. Production artifacts only (synced G7C
-embedded/substrate; test build used solely for labelled ownership
-cells in G7D, not here).
-
-## Deviations from WO targets (recorded)
-
-1. Large = 4 GiB (≈1–4 s/run at measured rates), not ≥10 s/run:
-   a 10 s target needs 20–40 GB inputs > 25%-RAM live-data cap.
-   Runbook adaptation rule sizes rental-large from measured rate.
-2. Large live data (input on disk + output per run, deleted after
-   hashing) peaks ≈9 GiB < 32 GiB cap. ✓
-3. W3 large and Python W3 cells omitted (exploratory); W3-medium
-   covers the JSON class on both frontends via W2/W3 payloads.
-
-Raw records: `results-production/runs.jsonl`, `summary.json`,
-`env.json` (this directory); repeat batch in `results-repeat/`.
+`results-production/` (THP headline), `results-stage0/` (THP Stage0),
+`results-madvise-partial/` (173-record madvise subset),
+`results-m1-first-dryrun/` + `results-m1-stage0/` + `results-repeat/`
+(first dry run, historical). Zero integrity failures in THP tier
+except the wedged rep + collateral rep above (both recorded).

@@ -11,25 +11,46 @@
   "distributed_faa": "5118dcb0b44ae9665ba9a51adbd0d2d71302a7ced835654746e3151d05c1bc77"
  },
  "fixtures": {
+  "ML-HEAVY-p2g.bin": {
+   "bytes": 2147483648,
+   "sha256": "a249f5da97affc646a1cbd3a76268691167e8bb88158c291c3b9daa160ec5d14",
+   "tier": "tmpfs /dev/shm"
+  },
+  "ML-LIGHT-p2g.bin": {
+   "bytes": 2147483648,
+   "sha256": "c42170acdadd67fe862b69ee7e1fb3e6375bc7e7956f1a48548fd8c6fef7ee2d",
+   "tier": "tmpfs /dev/shm"
+  },
+  "ML-MEDIUM-p2g.bin": {
+   "bytes": 2147483648,
+   "sha256": "50c68a9573351ecf651096bfe69b628ba99579026ae4b1940093e6c2c0632a18",
+   "tier": "tmpfs /dev/shm"
+  },
   "W1-large.bin": {
-   "bytes": 4294967296,
-   "sha256": "03e8831f2ddcadb8f15a01f7f4fe067d71b3306853b9d5f89c7b892140527d30"
+   "bytes": 10737418240,
+   "sha256": "083420ae7ddbe730a6b5da0423d6395176fc4098e9c0c2a59f7100cc3e29b2d6",
+   "tier": "tmpfs /dev/shm"
   },
   "W1-medium.bin": {
    "bytes": 268435456,
-   "sha256": "2666c443ef1dbefbbc48db060078bdf36e86905ae82b58e2918a7008ce279c54"
+   "sha256": "2666c443ef1dbefbbc48db060078bdf36e86905ae82b58e2918a7008ce279c54",
+   "tier": "tmpfs /dev/shm"
   },
   "W2-large.bin": {
-   "bytes": 4294967296,
-   "sha256": "b9c0e724171e7b7f2d482b0b65cb8afceddf329e4d5d1e3863bbe0e4d9729775"
+   "bytes": 10737418240,
+   "sha256": "a4d03ea9d9a9a369a0c873f4f74b77cdfd7692482040cc8b1b33e73a83210d56",
+   "tier": "tmpfs /dev/shm"
   },
   "W2-medium.bin": {
    "bytes": 268435456,
-   "sha256": "46482bb91ec621e117d70e3c33ba1637993188f60554bcd1cafff2ee24b5dc3a"
+   "sha256": "46482bb91ec621e117d70e3c33ba1637993188f60554bcd1cafff2ee24b5dc3a",
+   "tier": "tmpfs /dev/shm"
   },
   "W3-medium.bin": {
    "bytes": 268435456,
-   "sha256": "a136bde705512061f433de278922cab6958b973812cdd24ebde3003c2ddbeaa6"
+   "sha256": "a136bde705512061f433de278922cab6958b973812cdd24ebde3003c2ddbeaa6",
+   "tier": "tmpfs /dev/shm"
   }
- }
+ },
+ "fixture_dir_default": "/dev/shm/g8-bench-inputs (tmpfs; runner prefers tmpfs, labelled in env.json)"
 }

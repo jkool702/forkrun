@@ -1,145 +1,24 @@
 {
- "stage0-dist-pwrite-lazy-n4-q256K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 442995257.0,
-   "min_Bps": 428633667.0,
-   "max_Bps": 478489191.0,
-   "mad_Bps": 14361590.0
-  }
- },
- "stage0-base-lazy-n2": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 448683090.0,
-   "min_Bps": 442629156.0,
-   "max_Bps": 494852567.0,
-   "mad_Bps": 6053934.0
-  }
- },
- "stage0-dist-pwrite-pipeline_madvise-n2-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 488813933.0,
-   "min_Bps": 473357212.0,
-   "max_Bps": 490994778.0,
-   "mad_Bps": 2180845.0
-  }
- },
- "stage0-base-uma_direct-n2": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 480214992.0,
-   "min_Bps": 456977351.0,
-   "max_Bps": 498370253.0,
-   "mad_Bps": 14193500.0
-  }
- },
- "stage0-dist-pwrite-serial_madvise-n2-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 492624828.0,
-   "min_Bps": 447741411.0,
-   "max_Bps": 499589824.0,
-   "mad_Bps": 6964996.0
-  }
- },
- "stage0-dist-pwrite-lazy-n2-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 454749381.0,
-   "min_Bps": 448214766.0,
-   "max_Bps": 493633034.0,
-   "mad_Bps": 6534615.0
-  }
- },
  "stage0-dist-mmap-pipeline_madvise-n2-q1M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 491491633.0,
-   "min_Bps": 454156080.0,
-   "max_Bps": 493894577.0,
-   "mad_Bps": 270233.0
+   "median_Bps": 5776015094.0,
+   "min_Bps": 5715929359.0,
+   "max_Bps": 5822867761.0,
+   "mad_Bps": 40759828.0
   }
  },
- "stage0-dist-pwrite-lazy-n4-q1M": {
+ "stage0-dist-pwrite-lazy-n4-q1M-fullinteg": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 459416494.0,
-   "min_Bps": 444560443.0,
-   "max_Bps": 481035896.0,
-   "mad_Bps": 14856051.0
-  }
- },
- "stage0-dist-mmap-lazy-n4-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 465061538.0,
-   "min_Bps": 451923540.0,
-   "max_Bps": 487102206.0,
-   "mad_Bps": 13137998.0
-  }
- },
- "stage0-base-pipeline_madvise-n2": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 485908817.0,
-   "min_Bps": 453045333.0,
-   "max_Bps": 488498058.0,
-   "mad_Bps": 2589241.0
-  }
- },
- "stage0-dist-mmap-serial_madvise-n4-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 486943283.0,
-   "min_Bps": 448398768.0,
-   "max_Bps": 492691552.0,
-   "mad_Bps": 3837697.0
-  }
- },
- "stage0-dist-mmap-lazy-n2-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 469340491.0,
-   "min_Bps": 448748801.0,
-   "max_Bps": 493993349.0,
-   "mad_Bps": 16224085.0
-  }
- },
- "stage0-dist-mmap-lazy-n4-q256K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 490487081.0,
-   "min_Bps": 435417649.0,
-   "max_Bps": 491918882.0,
-   "mad_Bps": 605209.0
+   "median_Bps": 520988638.0,
+   "min_Bps": 491185399.0,
+   "max_Bps": 521159191.0,
+   "mad_Bps": 170553.0
   }
  },
  "stage0-base-serial_madvise-n2": {
@@ -147,54 +26,10 @@
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 491925003.0,
-   "min_Bps": 455627432.0,
-   "max_Bps": 498887804.0,
-   "mad_Bps": 797524.0
-  }
- },
- "stage0-dist-mmap-serial_madvise-n2-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 492682125.0,
-   "min_Bps": 447775819.0,
-   "max_Bps": 499247313.0,
-   "mad_Bps": 3235582.0
-  }
- },
- "stage0-dist-mmap-lazy-n4-q4096K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 483201574.0,
-   "min_Bps": 456214363.0,
-   "max_Bps": 485746867.0,
-   "mad_Bps": 2545293.0
-  }
- },
- "stage0-dist-pwrite-serial_madvise-n4-q1M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 489850044.0,
-   "min_Bps": 473009742.0,
-   "max_Bps": 492710688.0,
-   "mad_Bps": 2347381.0
-  }
- },
- "stage0-dist-pwrite-lazy-n4-q4096K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 479738369.0,
-   "min_Bps": 476875663.0,
-   "max_Bps": 482745240.0,
-   "mad_Bps": 1684055.0
+   "median_Bps": 4170870551.0,
+   "min_Bps": 4153037148.0,
+   "max_Bps": 4245987555.0,
+   "mad_Bps": 17833403.0
   }
  },
  "stage0-dist-mmap-pipeline_madvise-n4-q1M": {
@@ -202,10 +37,175 @@
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 487107490.0,
-   "min_Bps": 453240556.0,
-   "max_Bps": 496431119.0,
-   "mad_Bps": 9323629.0
+   "median_Bps": 5990135892.0,
+   "min_Bps": 5941942755.0,
+   "max_Bps": 6001249900.0,
+   "mad_Bps": 7971739.0
+  }
+ },
+ "stage0-base-lazy-n2": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 4166122970.0,
+   "min_Bps": 3982119246.0,
+   "max_Bps": 4258329597.0,
+   "mad_Bps": 51471249.0
+  }
+ },
+ "stage0-dist-mmap-lazy-n4-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 7827987028.0,
+   "min_Bps": 7239469964.0,
+   "max_Bps": 7923847911.0,
+   "mad_Bps": 95860883.0
+  }
+ },
+ "stage0-dist-pwrite-lazy-n2-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 6973164705.0,
+   "min_Bps": 6919236726.0,
+   "max_Bps": 7085550866.0,
+   "mad_Bps": 53927979.0
+  }
+ },
+ "stage0-dist-pwrite-lazy-n4-q4096K": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 8778632957.0,
+   "min_Bps": 8751712190.0,
+   "max_Bps": 8977615680.0,
+   "mad_Bps": 25061239.0
+  }
+ },
+ "stage0-dist-pwrite-pipeline_madvise-n2-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 4541763111.0,
+   "min_Bps": 4383599578.0,
+   "max_Bps": 4726647186.0,
+   "mad_Bps": 95060897.0
+  }
+ },
+ "stage0-base-pipeline_madvise-n2": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 5712426584.0,
+   "min_Bps": 5623429580.0,
+   "max_Bps": 5892774770.0,
+   "mad_Bps": 10969548.0
+  }
+ },
+ "stage0-dist-mmap-lazy-n4-q256K": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 3902785343.0,
+   "min_Bps": 3816921159.0,
+   "max_Bps": 4120798036.0,
+   "mad_Bps": 85864184.0
+  }
+ },
+ "stage0-dist-mmap-lazy-n2-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 6640972474.0,
+   "min_Bps": 6513688810.0,
+   "max_Bps": 6816115101.0,
+   "mad_Bps": 127283664.0
+  }
+ },
+ "stage0-dist-mmap-serial_madvise-n2-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 3319274601.0,
+   "min_Bps": 3172375559.0,
+   "max_Bps": 3444445373.0,
+   "mad_Bps": 85240338.0
+  }
+ },
+ "stage0-base-lazy-n2-fullinteg": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 493322687.0,
+   "min_Bps": 480170846.0,
+   "max_Bps": 526081284.0,
+   "mad_Bps": 7674983.0
+  }
+ },
+ "stage0-dist-pwrite-serial_madvise-n4-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 3911112382.0,
+   "min_Bps": 3794318866.0,
+   "max_Bps": 4061374663.0,
+   "mad_Bps": 25965539.0
+  }
+ },
+ "stage0-dist-pwrite-serial_madvise-n2-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 3110579571.0,
+   "min_Bps": 3057404368.0,
+   "max_Bps": 3208635956.0,
+   "mad_Bps": 33940395.0
+  }
+ },
+ "stage0-dist-mmap-serial_madvise-n4-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 4798635504.0,
+   "min_Bps": 4748564093.0,
+   "max_Bps": 4907559226.0,
+   "mad_Bps": 38861805.0
+  }
+ },
+ "stage0-base-uma_direct-n2": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 3323076998.0,
+   "min_Bps": 3024330813.0,
+   "max_Bps": 3849373751.0,
+   "mad_Bps": 121083121.0
+  }
+ },
+ "stage0-dist-mmap-lazy-n4-q1M-fullinteg": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 470169910.0,
+   "min_Bps": 469027649.0,
+   "max_Bps": 480979920.0,
+   "mad_Bps": 1142261.0
   }
  },
  "stage0-dist-pwrite-pipeline_madvise-n4-q1M": {
@@ -213,10 +213,43 @@
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 460684069.0,
-   "min_Bps": 456654168.0,
-   "max_Bps": 487344552.0,
-   "mad_Bps": 4029901.0
+   "median_Bps": 4292065871.0,
+   "min_Bps": 3860655695.0,
+   "max_Bps": 4777873803.0,
+   "mad_Bps": 89456996.0
+  }
+ },
+ "stage0-dist-pwrite-lazy-n4-q1M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 8233572594.0,
+   "min_Bps": 8148237538.0,
+   "max_Bps": 8331613114.0,
+   "mad_Bps": 35921987.0
+  }
+ },
+ "stage0-dist-mmap-lazy-n4-q4096K": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 5889562620.0,
+   "min_Bps": 5729331342.0,
+   "max_Bps": 6059229263.0,
+   "mad_Bps": 12617332.0
+  }
+ },
+ "stage0-dist-pwrite-lazy-n4-q256K": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 7431099831.0,
+   "min_Bps": 7180622578.0,
+   "max_Bps": 7557568774.0,
+   "mad_Bps": 126468943.0
   }
  }
 }

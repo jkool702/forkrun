@@ -1,69 +1,65 @@
-# G8 Stage0 materialization results (fake-NUMA dry run)
+# G8 Stage0 materialization results (fake NUMA, final)
 
-**Provenance (explicit):** the Stage0 implementation is **absent at
-the frozen G8 commit** (`1ba13bf3` has no `stage0/` tree). All Stage0
-legs below ran binaries built from the extracted sibling-branch tree
-at `acdfa28581866ee0d4e231d8141d9530e10df949`
-(`WO-NUMA-PREFAULT-FAA-DISTRIBUTED-INGEST-CROSS-MATRIX-STAGE0-1`),
-unmodified, in /tmp. Every Stage0 record carries
-`stage0_source_commit=acdfa285…`. These results characterize the
-Stage0 *experiment*; they are not production forkrun results and do
-not establish scanner/worker/EOF/attach behavior. The rental must
-first land this tree at the rental commit (separate WO).
+**Provenance:** Stage0 implementation absent at frozen G8 commit;
+all legs built unmodified from sibling-branch tree
+`acdfa28581866ee0d4e231d8141d9530e10df949` (tip `48eb8a67` differs only
+by removed tracked binaries), extracted read-only to /tmp. Every
+record carries `stage0_source_commit`. Stage0-only evidence — not
+production forkrun results. Landing the tree at the rental commit is
+a precondition (separate WO).
 
-## Variants (from source at acdfa285)
+## Integrity-mode finding (the ~450 MB/s ceiling)
 
-Baseline (`prefault_pipeline` binary, shared-reader):
-`uma_direct`, `lazy`, `serial_madvise`, `pipeline_madvise`
-(mmap dest + staging memcpy; uma_direct reads direct into dest).
-Distributed (`distributed_faa` binary, per-node FAA claimers):
-`pwrite_lazy`, `pwrite_serial_madvise`, `pwrite_pipeline_madvise`,
-`mmap_lazy`, `mmap_serial_madvise`, `mmap_pipeline_madvise`.
-**Distributed mmap without pre-fault (`mmap_lazy`) and with serial
-and pipelined pre-fault all exist and were tested.**
+Full-integrity consumer: two scalar FNV-1a passes/byte on one thread.
+Measured ceils: 465 MB/s @256MiB (madvise, dry run 1), 1.17 GB/s
+claimed→~470 MB/s true-size @4GiB spike, **470–521 MB/s @10GiB THP**
+(full spots below). Diagnostic integrity (ordering+accounting
+enforced, FNV skipped — the historical headline regime since the
+Nov 30 steady-state branch) removes that ceiling entirely.
+Branch search across all refs found no newer Stage0 code: the
+multi-GB/s change was regime (integrity + producer), not code.
 
-## Results (256 MiB continuous file-stdin, integrity=full, 1+5 reps)
-
-Medians MB/s (wall-clock incl. stdin producer from page cache):
+## THP tier results (10 GiB tmpfs stdin, diagnostic unless marked)
 
 | Variant | N2 | N4 |
 |---|---:|---:|
-| base uma_direct | 480 | (single-pool) |
-| base lazy | 449 | — |
-| base serial_madvise | 492 | — |
-| base pipeline_madvise | 486 | — |
-| dist pwrite_lazy | 455 | 459 (Q256K 443, Q4M 480) |
-| dist pwrite_serial_madvise | 493 | 490 |
-| dist pwrite_pipeline_madvise | 489 | 461 |
-| dist mmap_lazy | 469 | 465 (Q256K 490, Q4M 483) |
-| dist mmap_serial_madvise | 493 | 487 |
-| dist mmap_pipeline_madvise | 491 | 487 |
+| base uma_direct | 3323 | (single-pool) |
+| base lazy | 4166 | — |
+| base serial_madvise | 4171 | — |
+| base pipeline_madvise | 5712 | — |
+| dist pwrite_lazy | 6973 | 8234 (Q256K 7431, Q4M 8779) |
+| dist pwrite_serial_madvise | 3111 | 3911 |
+| dist pwrite_pipeline_madvise | 4542 | 4292 |
+| dist mmap_lazy | 6641 | 7828 (Q256K 3903, Q4M 5890) |
+| dist mmap_serial_madvise | 8121 | 4799 |
+| dist mmap_pipeline_madvise | 5776 | 5990 |
+| full-integrity spots | base-lazy 493 | mmap_lazy 470, pwrite_lazy 521 |
 
-All runs rc=0 with binary-internal integrity/accounting valid;
-repeatability batch: dist-mmap-lazy@4 −1.8%, base-pipeline@2 −5.2%.
-Placement sampling was **off** for timed cells (their JSON records
-policy/mbind/madvise call counts; on fake NUMA, placement to fake
-partitions is not physical evidence — see report §28 caveat).
+MB/s medians, 1 warmup + 5 measured, zero integrity failures.
+THP=always + shmem=always in env.json for this batch.
+
+**Readings (fake topology only):** diagnostic rates 3.1–8.2 GB/s —
+materialization itself is not the production bottleneck (production
+end-to-end ~0.4–1.1 GB/s is dispatch/collect/order-bound). Prefault
+pipeline forms lead their families at N2; distributed forms scale
+N2→N4 with claimer threads on shared CPUs (not a locality result).
+Full-integrity spots confirm byte-content correctness per family at
+the FNV ceiling (~0.5 GB/s), independent of prep strategy — the
+checksum, not the materialization, is being measured there.
 
 ## Vs historical anchors (WO §29)
 
-Historical medians (1.3–3.1 GB/s) used the Stage0 bench drivers'
-producer schedules (burst/feeder patterns) and larger campaigns.
-This dry run fed stdin directly from a regular file (continuous
-producer, page-cache resident) at 256 MiB — a different producer
-regime; absolute rates are therefore **not comparable** and no
-regression is claimed. Within this dry run's regime: all variants
-cluster 443–493 MB/s (producer/dispatch-bound at this size), mmap ≈
-pwrite, prefault forms ≈ lazy, distributed ≈ baseline. The rental
-should run the drivers' own campaign profiles (`rental-core`) for
-the historical comparison points.
+Historical 1.3–3.1 GB/s used campaign feeder schedules at smaller
+sizes. This dry run: direct file-stdin (unthrottled producer) @10GiB
+diagnostic = 3.1–8.2 GB/s — above the historical table, consistent
+with producer-generation having been the historical limiter (owner
+hypothesis, supported). Regimes differ; rental should also run the
+drivers' `rental-core` campaign profiles for anchor comparability.
 
 ## Classification
 
-- Production forkrun benchmarked: §DRY_RUN_REPORT (separate).
-- Stage0-only benchmarked: this file (all 10 variants above).
-- Implemented-not-tested: dist_ingest lib policy variants beyond the
-  two binaries (FIXED_FAA is the distributed_faa engine itself;
-  LOCAL_ADAPTIVE/RELATIVE_ADAPTIVE/CENTRALIZED_INGEST policies have
-  no bench binary exercised here — rental-extended territory).
-- Not implemented at G8 commit: the entire stage0/ tree (see above).
+- Stage0-only benchmarked: all 10 variants + 3 full spots (above).
+- Implemented but not tested: dist_ingest lib policies beyond the
+  two bench binaries (LOCAL/RELATIVE/CENTRALIZED_INGEST).
+- Not implemented at G8 commit: entire `stage0/` tree (see provenance).
+- Production forkrun: DRY_RUN_REPORT.md, separately.

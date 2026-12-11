@@ -5,94 +5,91 @@ Overall: [G8 COMPLETE WITH QUALIFICATIONS]
 ```
 
 **No physical NUMA validation was performed. No rental hardware was
-used. All performance numbers below are fake-NUMA (`numa=fake=4`)
+used. All performance numbers are fake-NUMA (`numa=fake=4`)
 characterization from the existing i9 — functional/protocol evidence
 only, never physical-locality claims.**
 
-## Answers (§42)
+## 1. Repository identity
 
-1. **Benchmarks that exist:** inventoried in BENCHMARK_INVENTORY.md
-   (bench_harness/core, ml pipeline, NUMA-5M, epyc headline grid,
-   Stage0 incumbent suite, cleanroom benches, streaming/throughput
-   suites, legacy/obsolete grids excluded with reasons).
-2. **Modes actually tested:** production UMA, legacy NUMA, DPL
-   (Bash all + Python locked subset + Python streaming subset);
-   Stage0 baseline 4 + distributed 6 variants (from acdfa285 tree).
-3. **Legacy NUMA path:** works correctly on all cells (byte-exact,
-   rc0); source-verified ordinary `ring_numa_ingest` selection
-   (no DPL env/dispatch), topology recorded per cell.
-4. **UMA path:** unchanged control, correct on all cells
-   (`--nodes=1` explicit; bare frun would auto-detect fake NUMA).
-5. **DPL byte-exact:** yes — every measured run sha256-verified
-   (89 production cells × 7 runs, zero integrity failures);
-   `DPL_LAUNCH_V1` path evidence per cell (Bash report / Python
-   pidfile), Q recorded from attestation/report.
-6. **Three-path comparison:** within ±10% per workload on fake
-   topology (DRY_RUN_REPORT tables) — no advantage claimed/refuted;
-   startup/dispatch dominates at these sizes on a 1-socket box.
-7. **Worker count:** saturates ~14 (physical cores); 28 (SMT) ≤+7%;
-   1-worker NUMA modes beat 1-worker UMA on W1 (scanner/indexer
-   topology), converging by 14.
-8. **Node count:** @2→@4 flat on fake topology (expected artifact);
-   N1-legacy is not a distinct path. Scaling efficiency on real
-   hardware remains the rental's question.
-9. **Q:** 256K–4M flat within ~10% on fake topology; default 2MiB
-   unchanged; no selection made.
-10. **Stage0 variants tested:** all 10 (4 baseline + 6 distributed).
-11. **Distributed mmap:** lazy, serial-prefault, and pipelined-
-    prefault forms all exist at acdfa285 and all ran valid
-    (465–493 MB/s dry-run regime). At the frozen G8 commit the
-    Stage0 tree is **absent** — landing it is a rental precondition.
-12. **pwrite vs mmap (Stage0):** statistically indistinguishable in
-    this regime (443–493 MB/s cluster); prefault forms ≈ lazy.
-13. **Vs historical anchors:** not comparable (different producer
-    regime: direct file-stdin vs campaign feeder schedules);
-    no regression claimed either way (STAGE0_RESULTS.md).
-14. **Repeatable:** representative repeat batch medians within
-    ≤5.2% (most ≤2%); schemas/checksums stable; runner resume-safe.
-15. **Ingest-bound:** W1 (echo) — modes separate only there.
-16. **Downstream-bound:** W4 (CPU payload) — all modes converge to
-    payload rate; W2/W3 intermediate.
-17. **Fake-NUMA-limited measurements:** everything placement/
-    scaling-related (node scaling, locality, bandwidth) — see
-    DESIGN §semantics; functional correctness and protocol repeatability
-    are *not* limited and are proven.
-18. **Rental commands ready:** BENCHMARK_MANIFEST.json (109 cells) +
-    run_g8_benchmarks.py (generates all commands) + RENTAL_RUNBOOK.md.
-19. **Unresolved rental questions:** true node-scaling efficiency;
-    DPL-vs-legacy advantage under real remote-memory costs;
-    Stage0 variant ranking under campaign producer schedules;
-    Q sensitivity under physical backpressure.
-20. **Stop/change triggers:** any integrity failure, attestation
-    absence on a DPL cell, Stage0 tree still absent at rental commit,
-    <2 online nodes, or load/memory preflight failures (runbook §6).
+Start `1ba13bf3…` (G7) → end see git log (HEAD==upstream==remote
+verified at close; worktree clean). `/mnt/ramdisk/forkrun` untouched
+(read-only references only). Reports+results archived in-repo under
+this directory (tmpfs-independent).
 
-## Mode classification (§51)
+## 2. Commits (each pushed + verified)
 
-- Production forkrun benchmarked: UMA, legacy NUMA, DPL (Bash +
-  Python locked/streaming subsets).
-- Stage0-only benchmarked: 10 variants (acdfa285 tree, labelled).
-- Implemented but not tested: dist_ingest policy variants beyond the
-  two bench binaries (LOCAL/RELATIVE/CENTRALIZED_INGEST).
-- Not implemented at G8 commit: `stage0/` tree itself (exists at
-  acdfa285 on sibling branch) — rental precondition, separate WO.
-- Unsupported: N1-as-legacy (routes flat branch); DPL with 1 node.
-- Not applicable: cleanroom DPL (no such path, G5 §14).
+5ff886a6 manifest/runner · eb56a3cf first dry-run package ·
+8ee62716 10GiB bump · 7f8a89f8 Stage0 diagnostic regime ·
+ca9d390b tmpfs fixtures · 660c3cfe SIZES-drift fix · 58a17663
+protocol-principle timeout unwind · e58a7c99 partial progress ·
++ final reports/results commit (this package).
 
-## Gates
+## 3. Gate dispositions
 
-- G8A inventory/design: PASS (manifest frozen, variants enumerated,
-  distributed mmap accounted both forms).
-- G8B infrastructure: PASS (one schema, sha256 integrity per run,
-  artifact hashes recorded, runbook generated from manifest).
-- G8C dry run: PASS with recorded deviations (large-size 10 s target
-  scaled to 4 GiB under memory cap; Stage0 provenance acdfa285).
-- G8D rental readiness: PASS (runbook executable as written modulo
-  topology adaptation step §2 of the runbook).
+- **G8A inventory/design: PASS.** Every benchmark inventoried;
+  UMA/legacy/DPL modes source-verified; Stage0 variants enumerated
+  from source at acdfa285 (incl. distributed mmap lazy+serial+
+  pipeline); canonical manifest frozen (137 cells after plugin tier).
+- **G8B infrastructure: PASS.** Manifest-generated commands,
+  per-run §41-schema records, sha256 integrity per run, artifact
+  hashes in ARTIFACT_MANIFEST.json, runbook generated against manifest.
+- **G8C dry run: PASS with recorded deviations.** Full manifest
+  executed across tiers (madvise complete first dry run; THP tier
+  complete for plugin/discard/Stage0/spot cells). Deviations:
+  large=10GiB under memory cap (not literal ≥10 s/run for echo
+  cells); Stage0 provenance is sibling-commit acdfa285 (tree absent
+  at frozen commit — rental precondition); one wedged rep recorded
+  (scanner commit-loop stall, see DRY_RUN_REPORT).
+- **G8D rental readiness: PASS.** RENTAL_RUNBOOK.md executable as
+  written; topology adaptation rules defined; THP-first ordering
+  (then no-THP repeats only if time remains).
 
-## Commits
+## 4. Answers (§42, distilled)
 
-`5ff886a6` manifest+runner · final package commit (this report set).
-HEAD == upstream == remote verified at close; worktree clean.
-Results JSONL/summaries committed under `results-*/` in this
-directory (tmpfs-independent evidence).
+1. Existing benchmarks: BENCHMARK_INVENTORY.md.
+2. Tested modes: UMA/legacy/DPL production (Bash full, Python
+   locked+streaming subsets) + 10 Stage0 variants + plugin tier.
+3–5. Legacy & UMA paths correct everywhere; DPL byte-exact with
+   attestation evidence per cell (incl. 10GiB and wrap cells in G7).
+6. Three-path comparison (fake): within ~±10% per workload at
+   workers=14; discard ceilings DPL>legacy>UMA (parallel ingest).
+7. Workers: saturate ~physical cores (14); SMT ≤+12%; 1-worker NUMA
+   modes ≈2.3× 1-worker UMA on W1.
+8. Nodes: @2→@4 flat on fake topology (artifact, not scaling data).
+9. Q: flat 256K–4M within ~10% on fake; default unchanged; note the
+   DPL fixed L=4 window caveat for rental interpretation.
+10–12. Stage0: all variants tested; distributed mmap works in all
+   prep forms; mmap≈pwrite per prep class in diagnostic regime.
+13. vs historical: diagnostic@10GiB 3.1–8.2 GB/s exceeds the
+   historical table (producer-regime difference, documented);
+   full-integrity ceiling ~0.5 GB/s is the consumer FNV passes.
+14. Repeatable: ≤5.2% median drift (madvise repeat batch).
+15. Ingest-bound: W1/discard ceilings.
+16. Downstream-bound: W4 (all modes converge), Python collect cells.
+17. Fake-limited: all placement/scaling/locality readings.
+18. Rental commands ready: runbook + manifest + runner.
+19. Unresolved for rental: true scaling efficiency, locality delta,
+    Stage0 ranking under campaign feeder profiles, workers=28
+    plugin regime (published 1.4–1.6 GB/s class not reproduced at
+    workers=14/2GiB — configuration/path gap documented).
+20. Stop triggers: runbook §6 (integrity failure, missing attestation,
+    Stage0 tree absent at rental commit, preflight failures).
+
+## 5. Residual qualifications
+
+1. Stage0 tree must land at the rental commit (separate WO).
+2. Scanner commit-loop wedge observed once (discard-DPL cell):
+   state snapshot preserved in DRY_RUN_REPORT; production fix is a
+   separate WO (G8 scope forbids production changes).
+3. Plugin rates at workers=14/2GiB below published ML-bench regime;
+   rental should add workers=28 + cleanroom-plugin cells.
+4. Release-check gate remains red from the G7 regression session
+   (nested-suite flakes/deadline; outer suite otherwise clean) —
+   unchanged by G8 (no production code touched in G8 except the
+   G7A predicate fix already landed with its own regression).
+
+## 6. Next work order
+
+Physical-NUMA rental execution from RENTAL_RUNBOOK.md under separate
+authorization — THP tier first, no-THP repetitions only if time
+remains. Precondition: land stage0/ tree at the rental commit.

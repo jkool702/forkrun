@@ -1,310 +1,35 @@
 {
- "scale-bash-w1-large-dpl-n4-w4-q2M": {
+ "plugin-bash-ml-light-p2g-legacy-n4-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 255902787.0,
-   "min_Bps": 253266618.0,
-   "max_Bps": 264616228.0,
-   "mad_Bps": 2636169.0
+   "median_Bps": 447062611.0,
+   "min_Bps": 434736731.0,
+   "max_Bps": 467198329.0,
+   "mad_Bps": 12325880.0
   }
  },
- "qsweep-bash-w4-medium-dpl-n2-w14-q4096K": {
+ "plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 44134371.0,
-   "min_Bps": 43500176.0,
-   "max_Bps": 47202865.0,
-   "mad_Bps": 634195.0
+   "median_Bps": 531305862.0,
+   "min_Bps": 501798225.0,
+   "max_Bps": 538244562.0,
+   "mad_Bps": 469490.0
   }
  },
- "scale-bash-w4-medium-dpl-n4-w28-q2M": {
+ "plugin-bash-ml-medium-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 45604876.0,
-   "min_Bps": 44485339.0,
-   "max_Bps": 45653351.0,
-   "mad_Bps": 48475.0
-  }
- },
- "prod-pylocked-w1-large-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 257146562.0,
-   "min_Bps": 253008414.0,
-   "max_Bps": 272276998.0,
-   "mad_Bps": 4138148.0
-  }
- },
- "prod-bash-w2-large-dpl-n4-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 433182083.0,
-   "min_Bps": 401839044.0,
-   "max_Bps": 434511492.0,
-   "mad_Bps": 1329409.0
-  }
- },
- "qsweep-bash-w4-medium-dpl-n2-w14-q256K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 39848062.0,
-   "min_Bps": 39708944.0,
-   "max_Bps": 39883668.0,
-   "mad_Bps": 33643.0
-  }
- },
- "prod-pylocked-w2-large-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 178033056.0,
-   "min_Bps": 174985728.0,
-   "max_Bps": 184260599.0,
-   "mad_Bps": 3019158.0
-  }
- },
- "prod-pylocked-w1-large-dpl-n4-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 271142779.0,
-   "min_Bps": 266674133.0,
-   "max_Bps": 286058220.0,
-   "mad_Bps": 4468646.0
-  }
- },
- "prod-pylocked-w2-large-uma-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 164796602.0,
-   "min_Bps": 162591119.0,
-   "max_Bps": 165984103.0,
-   "mad_Bps": 919643.0
-  }
- },
- "scale-bash-w4-medium-legacy-n4-w1": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 14945254.0,
-   "min_Bps": 14822910.0,
-   "max_Bps": 15020499.0,
-   "mad_Bps": 75245.0
-  }
- },
- "qsweep-bash-w4-medium-dpl-n2-w14-q1024K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 46054589.0,
-   "min_Bps": 43401212.0,
-   "max_Bps": 46451245.0,
-   "mad_Bps": 387282.0
-  }
- },
- "prod-pylocked-w1-large-uma-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 233448571.0,
-   "min_Bps": 226648500.0,
-   "max_Bps": 240447006.0,
-   "mad_Bps": 1299416.0
-  }
- },
- "scale-bash-w1-large-legacy-n4-w28": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 356802935.0,
-   "min_Bps": 348678723.0,
-   "max_Bps": 374834055.0,
-   "mad_Bps": 1527675.0
-  }
- },
- "prod-pylocked-w2-medium-dpl-n4-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 155554852.0,
-   "min_Bps": 155400605.0,
-   "max_Bps": 159908682.0,
-   "mad_Bps": 154247.0
-  }
- },
- "prod-pylocked-w4-medium-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 94912374.0,
-   "min_Bps": 91854067.0,
-   "max_Bps": 96615097.0,
-   "mad_Bps": 1590493.0
-  }
- },
- "prod-pylocked-w4-medium-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 97798664.0,
-   "min_Bps": 97100972.0,
-   "max_Bps": 98953698.0,
-   "mad_Bps": 666327.0
-  }
- },
- "prod-pylocked-w1-medium-uma-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 218764904.0,
-   "min_Bps": 218263199.0,
-   "max_Bps": 219645901.0,
-   "mad_Bps": 91421.0
-  }
- },
- "prod-bash-w2-medium-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 327126504.0,
-   "min_Bps": 324926053.0,
-   "max_Bps": 346765877.0,
-   "mad_Bps": 983326.0
-  }
- },
- "prod-pylocked-w2-large-dpl-n4-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 177395363.0,
-   "min_Bps": 175363859.0,
-   "max_Bps": 180610878.0,
-   "mad_Bps": 903189.0
-  }
- },
- "prod-pylocked-w1-medium-dpl-n4-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 238711876.0,
-   "min_Bps": 228316897.0,
-   "max_Bps": 249077942.0,
-   "mad_Bps": 226048.0
-  }
- },
- "prod-bash-w2-large-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 423857677.0,
-   "min_Bps": 398531754.0,
-   "max_Bps": 434527069.0,
-   "mad_Bps": 10669392.0
-  }
- },
- "prod-pylocked-w1-large-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 254446593.0,
-   "min_Bps": 252871294.0,
-   "max_Bps": 266831582.0,
-   "mad_Bps": 1575299.0
-  }
- },
- "prod-pylocked-w4-medium-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 100147197.0,
-   "min_Bps": 98462082.0,
-   "max_Bps": 102293280.0,
-   "mad_Bps": 1562432.0
-  }
- },
- "prod-bash-w1-large-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 375147166.0,
-   "min_Bps": 351548300.0,
-   "max_Bps": 375578901.0,
-   "mad_Bps": 431735.0
-  }
- },
- "scale-bash-w4-medium-uma-w4": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 15370112.0,
-   "min_Bps": 15323779.0,
-   "max_Bps": 15547772.0,
-   "mad_Bps": 46333.0
-  }
- },
- "prod-bash-w2-medium-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 344482815.0,
-   "min_Bps": 325624969.0,
-   "max_Bps": 347500571.0,
-   "mad_Bps": 3017756.0
-  }
- },
- "prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 155625775.0,
-   "min_Bps": 151296016.0,
-   "max_Bps": 157020837.0,
-   "mad_Bps": 1025142.0
-  }
- },
- "prod-bash-w3-medium-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 327210959.0,
-   "min_Bps": 326492208.0,
-   "max_Bps": 327449596.0,
-   "mad_Bps": 238637.0
+   "median_Bps": 560607001.0,
+   "min_Bps": 553449013.0,
+   "max_Bps": 588484383.0,
+   "mad_Bps": 7157988.0
   }
  },
  "prod-bash-w1-large-uma-w14": {
@@ -312,98 +37,65 @@
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 350859540.0,
-   "min_Bps": 345797656.0,
-   "max_Bps": 369945087.0,
-   "mad_Bps": 3797349.0
+   "median_Bps": 366902990.0,
+   "min_Bps": 359248377.0,
+   "max_Bps": 387587794.0,
+   "mad_Bps": 7654613.0
   }
  },
- "qsweep-bash-w1-large-dpl-n4-w14-q256K": {
+ "prod-pylocked-w1-large-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 354834614.0,
-   "min_Bps": 351383350.0,
-   "max_Bps": 374957337.0,
-   "mad_Bps": 3451264.0
+   "median_Bps": 275695831.0,
+   "min_Bps": 274196961.0,
+   "max_Bps": 295935397.0,
+   "mad_Bps": 1498870.0
   }
  },
- "prod-bash-w1-medium-dpl-n2-w14-q2M": {
+ "plugin-pylocked-ml-medium-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 324980482.0,
-   "min_Bps": 290663163.0,
-   "max_Bps": 325878964.0,
-   "mad_Bps": 898482.0
+   "median_Bps": 452868461.0,
+   "min_Bps": 443976558.0,
+   "max_Bps": 471182742.0,
+   "mad_Bps": 8891903.0
   }
  },
- "scale-bash-w1-large-uma-w28": {
+ "prod-pylocked-w1-large-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 362964319.0,
-   "min_Bps": 341538073.0,
-   "max_Bps": 365214602.0,
-   "mad_Bps": 574534.0
+   "median_Bps": 286576956.0,
+   "min_Bps": 271093741.0,
+   "max_Bps": 290988917.0,
+   "mad_Bps": 765740.0
   }
  },
- "prod-bash-w4-medium-legacy-n4-w14": {
+ "plugin-bash-ml-medium-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 41402341.0,
-   "min_Bps": 41052795.0,
-   "max_Bps": 41736766.0,
-   "mad_Bps": 91410.0
+   "median_Bps": 531745673.0,
+   "min_Bps": 519371381.0,
+   "max_Bps": 539869148.0,
+   "mad_Bps": 6848478.0
   }
  },
- "prod-pylocked-w4-medium-uma-w14": {
+ "discard-bash-w1-large-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 95409690.0,
-   "min_Bps": 94890877.0,
-   "max_Bps": 96749972.0,
-   "mad_Bps": 518813.0
-  }
- },
- "prod-pystream-w2-medium-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 167097934.0,
-   "min_Bps": 159376377.0,
-   "max_Bps": 172202227.0,
-   "mad_Bps": 3671384.0
-  }
- },
- "prod-pylocked-w2-large-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 180065214.0,
-   "min_Bps": 174978905.0,
-   "max_Bps": 184877518.0,
-   "mad_Bps": 3957794.0
-  }
- },
- "scale-bash-w4-medium-dpl-n4-w4-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 14736548.0,
-   "min_Bps": 14616490.0,
-   "max_Bps": 15116530.0,
-   "mad_Bps": 120058.0
+   "median_Bps": 5318013091.0,
+   "min_Bps": 5190362156.0,
+   "max_Bps": 5598824149.0,
+   "mad_Bps": 126492849.0
   }
  },
  "prod-bash-w1-large-dpl-n4-w14-q2M": {
@@ -411,571 +103,252 @@
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 370583513.0,
-   "min_Bps": 349998104.0,
-   "max_Bps": 373184752.0,
-   "mad_Bps": 2601239.0
+   "median_Bps": 372981194.0,
+   "min_Bps": 345036415.0,
+   "max_Bps": 374442951.0,
+   "mad_Bps": 1461757.0
   }
  },
- "prod-bash-w4-medium-legacy-n2-w14": {
+ "plugin-bash-ml-heavy-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 47227172.0,
-   "min_Bps": 44621277.0,
-   "max_Bps": 47611381.0,
-   "mad_Bps": 105569.0
+   "median_Bps": 705475019.0,
+   "min_Bps": 693644956.0,
+   "max_Bps": 711321538.0,
+   "mad_Bps": 5846519.0
   }
  },
- "prod-bash-w1-medium-uma-w14": {
+ "plugin-pylocked-ml-light-p2g-legacy-n4-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 304687006.0,
-   "min_Bps": 285440144.0,
-   "max_Bps": 312883706.0,
-   "mad_Bps": 8196700.0
+   "median_Bps": 375677374.0,
+   "min_Bps": 356060673.0,
+   "max_Bps": 389093332.0,
+   "mad_Bps": 6544033.0
   }
  },
- "scale-bash-w1-large-legacy-n4-w4": {
+ "plugin-pylocked-ml-heavy-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 256642382.0,
-   "min_Bps": 249422041.0,
-   "max_Bps": 264444303.0,
-   "mad_Bps": 7083337.0
+   "median_Bps": 643184897.0,
+   "min_Bps": 626998717.0,
+   "max_Bps": 644638560.0,
+   "mad_Bps": 1453663.0
   }
  },
- "prod-bash-w1-medium-dpl-n4-w14-q2M": {
+ "prod-bash-w2-large-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 294462667.0,
-   "min_Bps": 285228275.0,
-   "max_Bps": 306172931.0,
-   "mad_Bps": 9234392.0
+   "median_Bps": 408021159.0,
+   "min_Bps": 406677698.0,
+   "max_Bps": 441738943.0,
+   "mad_Bps": 1343461.0
   }
  },
- "prod-pylocked-w2-medium-uma-w14": {
+ "plugin-pylocked-ml-medium-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 151309991.0,
-   "min_Bps": 151071370.0,
-   "max_Bps": 155273610.0,
-   "mad_Bps": 238621.0
+   "median_Bps": 476604924.0,
+   "min_Bps": 463261306.0,
+   "max_Bps": 482852396.0,
+   "mad_Bps": 4215160.0
   }
  },
- "scale-bash-w1-large-legacy-n4-w1": {
+ "discard-bash-w1-large-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 264841440.0,
-   "min_Bps": 251032622.0,
-   "max_Bps": 266184935.0,
-   "mad_Bps": 1343495.0
+   "median_Bps": 3740495784.0,
+   "min_Bps": 3676917938.0,
+   "max_Bps": 3876376104.0,
+   "mad_Bps": 62838231.0
   }
  },
- "prod-bash-w4-medium-uma-w14": {
+ "discard-bash-w1-large-legacy-n4-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 44109886.0,
-   "min_Bps": 43737476.0,
-   "max_Bps": 48991409.0,
-   "mad_Bps": 372410.0
+   "median_Bps": 4348697356.0,
+   "min_Bps": 4178896267.0,
+   "max_Bps": 4348995220.0,
+   "mad_Bps": 297864.0
   }
  },
- "scale-bash-w1-large-dpl-n4-w28-q2M": {
+ "plugin-bash-ml-medium-yyjson-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 396029368.0,
-   "min_Bps": 373013212.0,
-   "max_Bps": 399115148.0,
-   "mad_Bps": 3085780.0
+   "median_Bps": 741244741.0,
+   "min_Bps": 684619164.0,
+   "max_Bps": 742640167.0,
+   "mad_Bps": 1395426.0
   }
  },
- "prod-bash-w2-large-legacy-n2-w14": {
+ "plugin-bash-ml-heavy-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 427030174.0,
-   "min_Bps": 385637810.0,
-   "max_Bps": 429911089.0,
-   "mad_Bps": 2880915.0
+   "median_Bps": 644835724.0,
+   "min_Bps": 633445779.0,
+   "max_Bps": 650137531.0,
+   "mad_Bps": 5301807.0
   }
  },
- "prod-bash-w2-large-uma-w14": {
+ "prod-bash-w1-large-legacy-n4-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 384106420.0,
-   "min_Bps": 382651569.0,
-   "max_Bps": 413625887.0,
-   "mad_Bps": 1454851.0
+   "median_Bps": 377730696.0,
+   "min_Bps": 359771887.0,
+   "max_Bps": 380398804.0,
+   "mad_Bps": 2668108.0
   }
  },
- "scale-bash-w4-medium-uma-w28": {
+ "plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 39854575.0,
-   "min_Bps": 39482839.0,
-   "max_Bps": 40428630.0,
-   "mad_Bps": 292275.0
+   "median_Bps": 366007025.0,
+   "min_Bps": 344077493.0,
+   "max_Bps": 385873749.0,
+   "mad_Bps": 2514835.0
   }
  },
- "scale-bash-w1-large-dpl-n4-w1-q2M": {
+ "plugin-bash-ml-medium-p2g-legacy-n4-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 253038231.0,
-   "min_Bps": 248720138.0,
-   "max_Bps": 264428770.0,
-   "mad_Bps": 4161332.0
+   "median_Bps": 526105705.0,
+   "min_Bps": 518321885.0,
+   "max_Bps": 548148087.0,
+   "mad_Bps": 7783820.0
   }
  },
- "prod-pylocked-w2-medium-legacy-n4-w14": {
+ "discard-pylocked-w1-large-dpl-n4-w14-q2M": {
+  "measured_valid": 3,
+  "measured_total": 5,
+  "stats": {
+   "n": 3,
+   "median_Bps": 5748305682.0,
+   "min_Bps": 5748298540.0,
+   "max_Bps": 5750116297.0,
+   "mad_Bps": 7142.0
+  }
+ },
+ "plugin-pylocked-ml-medium-yyjson-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 160292677.0,
-   "min_Bps": 155379790.0,
-   "max_Bps": 165254846.0,
-   "mad_Bps": 4517526.0
+   "median_Bps": 564979996.0,
+   "min_Bps": 539310880.0,
+   "max_Bps": 577215643.0,
+   "mad_Bps": 12235647.0
   }
  },
- "prod-bash-w3-medium-dpl-n4-w14-q2M": {
+ "plugin-bash-ml-light-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 344128790.0,
-   "min_Bps": 325748116.0,
-   "max_Bps": 345484422.0,
-   "mad_Bps": 761305.0
+   "median_Bps": 458986186.0,
+   "min_Bps": 448394234.0,
+   "max_Bps": 482298050.0,
+   "mad_Bps": 9806517.0
   }
  },
- "prod-bash-w1-large-legacy-n2-w14": {
+ "plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 358241496.0,
-   "min_Bps": 349041285.0,
-   "max_Bps": 381065460.0,
-   "mad_Bps": 9200211.0
+   "median_Bps": 662478235.0,
+   "min_Bps": 653170763.0,
+   "max_Bps": 713074763.0,
+   "mad_Bps": 9307472.0
   }
  },
- "prod-bash-w3-medium-uma-w14": {
+ "discard-pylocked-w1-large-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 325378627.0,
-   "min_Bps": 306365049.0,
-   "max_Bps": 327124847.0,
-   "mad_Bps": 1746220.0
+   "median_Bps": 2634806538.0,
+   "min_Bps": 2511612506.0,
+   "max_Bps": 2667603102.0,
+   "mad_Bps": 32796564.0
   }
  },
- "scale-bash-w4-medium-uma-w1": {
+ "plugin-pylocked-ml-medium-p2g-legacy-n4-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 3996132.0,
-   "min_Bps": 3949962.0,
-   "max_Bps": 4002501.0,
-   "mad_Bps": 6369.0
+   "median_Bps": 452417880.0,
+   "min_Bps": 447408634.0,
+   "max_Bps": 472517980.0,
+   "mad_Bps": 5009246.0
   }
  },
- "qsweep-bash-w4-medium-dpl-n4-w14-q1024K": {
+ "plugin-bash-ml-light-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 40138538.0,
-   "min_Bps": 39788615.0,
-   "max_Bps": 40726869.0,
-   "mad_Bps": 48896.0
+   "median_Bps": 458276675.0,
+   "min_Bps": 430032233.0,
+   "max_Bps": 460251380.0,
+   "mad_Bps": 1974705.0
   }
  },
- "prod-bash-w4-medium-dpl-n2-w14-q2M": {
+ "prod-pylocked-w1-large-legacy-n4-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 46685121.0,
-   "min_Bps": 45215992.0,
-   "max_Bps": 47219974.0,
-   "mad_Bps": 534853.0
+   "median_Bps": 271868294.0,
+   "min_Bps": 267401127.0,
+   "max_Bps": 279404067.0,
+   "mad_Bps": 4467167.0
   }
  },
- "prod-bash-w2-medium-dpl-noncontig13-w14-q2M": {
+ "plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 344157042.0,
-   "min_Bps": 343412025.0,
-   "max_Bps": 346622901.0,
-   "mad_Bps": 476583.0
+   "median_Bps": 612782272.0,
+   "min_Bps": 607772050.0,
+   "max_Bps": 633698326.0,
+   "mad_Bps": 3981066.0
   }
  },
- "prod-bash-w4-medium-dpl-n4-w14-q2M": {
+ "plugin-pylocked-ml-light-p2g-uma-w14": {
   "measured_valid": 5,
   "measured_total": 5,
   "stats": {
    "n": 5,
-   "median_Bps": 41087027.0,
-   "min_Bps": 39476446.0,
-   "max_Bps": 41697373.0,
-   "mad_Bps": 335936.0
-  }
- },
- "prod-bash-w2-medium-uma-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 338744129.0,
-   "min_Bps": 310523700.0,
-   "max_Bps": 344949737.0,
-   "mad_Bps": 6205608.0
-  }
- },
- "qsweep-bash-w1-large-dpl-n4-w14-q1024K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 375612976.0,
-   "min_Bps": 348996743.0,
-   "max_Bps": 376169104.0,
-   "mad_Bps": 556128.0
-  }
- },
- "scale-bash-w4-medium-dpl-n4-w1-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 14535077.0,
-   "min_Bps": 14467158.0,
-   "max_Bps": 14700253.0,
-   "mad_Bps": 67919.0
-  }
- },
- "prod-bash-w3-medium-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 321001712.0,
-   "min_Bps": 320924826.0,
-   "max_Bps": 348407421.0,
-   "mad_Bps": 76886.0
-  }
- },
- "prod-bash-w1-large-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 382639646.0,
-   "min_Bps": 354947665.0,
-   "max_Bps": 386968989.0,
-   "mad_Bps": 4329343.0
-  }
- },
- "scale-bash-w4-medium-legacy-n4-w4": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 15064050.0,
-   "min_Bps": 14741130.0,
-   "max_Bps": 15196212.0,
-   "mad_Bps": 90385.0
-  }
- },
- "prod-pylocked-w2-medium-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 161625488.0,
-   "min_Bps": 154993438.0,
-   "max_Bps": 165081506.0,
-   "mad_Bps": 2232456.0
-  }
- },
- "prod-pylocked-w2-large-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 181710151.0,
-   "min_Bps": 174861505.0,
-   "max_Bps": 183790311.0,
-   "mad_Bps": 2080160.0
-  }
- },
- "scale-bash-w1-large-uma-w4": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 265256110.0,
-   "min_Bps": 256072745.0,
-   "max_Bps": 268118733.0,
-   "mad_Bps": 2862623.0
-  }
- },
- "qsweep-bash-w1-large-dpl-n2-w14-q1024K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 384616900.0,
-   "min_Bps": 355203653.0,
-   "max_Bps": 386627143.0,
-   "mad_Bps": 2010243.0
-  }
- },
- "scale-bash-w4-medium-legacy-n4-w28": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 45254721.0,
-   "min_Bps": 45152482.0,
-   "max_Bps": 45996896.0,
-   "mad_Bps": 102239.0
-  }
- },
- "prod-bash-w1-medium-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 285456675.0,
-   "min_Bps": 284453624.0,
-   "max_Bps": 290077698.0,
-   "mad_Bps": 786752.0
-  }
- },
- "qsweep-bash-w1-large-dpl-n4-w14-q4096K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 342853349.0,
-   "min_Bps": 341597778.0,
-   "max_Bps": 363989914.0,
-   "mad_Bps": 1153846.0
-  }
- },
- "prod-bash-w1-medium-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 308516715.0,
-   "min_Bps": 302998567.0,
-   "max_Bps": 312704252.0,
-   "mad_Bps": 1965853.0
-  }
- },
- "scale-bash-w1-large-uma-w1": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 109128659.0,
-   "min_Bps": 107434277.0,
-   "max_Bps": 109258016.0,
-   "mad_Bps": 129357.0
-  }
- },
- "prod-pystream-w2-medium-dpl-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 176286741.0,
-   "min_Bps": 165172433.0,
-   "max_Bps": 176535875.0,
-   "mad_Bps": 249134.0
-  }
- },
- "prod-bash-w3-medium-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 326219581.0,
-   "min_Bps": 323961506.0,
-   "max_Bps": 327682329.0,
-   "mad_Bps": 127301.0
-  }
- },
- "prod-bash-w2-medium-dpl-n4-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 347224091.0,
-   "min_Bps": 344318955.0,
-   "max_Bps": 347680115.0,
-   "mad_Bps": 456024.0
-  }
- },
- "qsweep-bash-w4-medium-dpl-n4-w14-q256K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 38421637.0,
-   "min_Bps": 38330135.0,
-   "max_Bps": 38705554.0,
-   "mad_Bps": 91502.0
-  }
- },
- "prod-pylocked-w2-medium-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 160382575.0,
-   "min_Bps": 155762667.0,
-   "max_Bps": 165835024.0,
-   "mad_Bps": 4619908.0
-  }
- },
- "prod-bash-w2-large-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 429141885.0,
-   "min_Bps": 389485906.0,
-   "max_Bps": 429826107.0,
-   "mad_Bps": 684222.0
-  }
- },
- "prod-pylocked-w1-medium-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 248970629.0,
-   "min_Bps": 238837417.0,
-   "max_Bps": 250300568.0,
-   "mad_Bps": 1329939.0
-  }
- },
- "prod-pylocked-w1-medium-legacy-n4-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 219601738.0,
-   "min_Bps": 219347667.0,
-   "max_Bps": 220582484.0,
-   "mad_Bps": 254071.0
-  }
- },
- "prod-pylocked-w4-medium-dpl-n4-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 96744639.0,
-   "min_Bps": 92966268.0,
-   "max_Bps": 98591053.0,
-   "mad_Bps": 1831745.0
-  }
- },
- "prod-bash-w2-medium-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 319762357.0,
-   "min_Bps": 319240320.0,
-   "max_Bps": 345100834.0,
-   "mad_Bps": 522037.0
-  }
- },
- "prod-pylocked-w1-large-dpl-n2-w14-q2M": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 274848932.0,
-   "min_Bps": 272764776.0,
-   "max_Bps": 284475847.0,
-   "mad_Bps": 2084156.0
-  }
- },
- "qsweep-bash-w1-large-dpl-n2-w14-q256K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 384917167.0,
-   "min_Bps": 359451146.0,
-   "max_Bps": 386459360.0,
-   "mad_Bps": 1542193.0
-  }
- },
- "qsweep-bash-w1-large-dpl-n2-w14-q4096K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 358432183.0,
-   "min_Bps": 351919896.0,
-   "max_Bps": 358999016.0,
-   "mad_Bps": 509867.0
-  }
- },
- "prod-pylocked-w1-medium-legacy-n2-w14": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 226481375.0,
-   "min_Bps": 208980730.0,
-   "max_Bps": 229713346.0,
-   "mad_Bps": 3231971.0
-  }
- },
- "qsweep-bash-w4-medium-dpl-n4-w14-q4096K": {
-  "measured_valid": 5,
-  "measured_total": 5,
-  "stats": {
-   "n": 5,
-   "median_Bps": 40444497.0,
-   "min_Bps": 39950382.0,
-   "max_Bps": 42390011.0,
-   "mad_Bps": 494115.0
+   "median_Bps": 369800974.0,
+   "min_Bps": 367222029.0,
+   "max_Bps": 381918777.0,
+   "mad_Bps": 2578945.0
   }
  }
 }
