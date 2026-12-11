@@ -1436,18 +1436,37 @@ static int fr_py_claim_wait_poll(void) {
     if (pr <= 0)
         return 0;
 
-    /* Drain the eventfds this helper owns.  The escrow pipe is left
-     * untouched: do_lockfree_claim() is its sole reader and must see
-     * the packet. */
+    /* Consume ONE token from each eventfd this helper owns.  The escrow
+     * pipe is left untouched: do_lockfree_claim() is its sole reader and
+     * must see the packet.
+     *
+     * BOUNDED DRAIN (WO-NUMA-DPL-PRE-RENTAL Track 1): these eventfds are
+     * wake HINTS -- the caller rechecks authoritative state after every
+     * wake -- so draining to empty is neither required nor safe.  The
+     * data eventfd is EFD_SEMAPHORE (one token per read), and its
+     * counter can be arbitrarily large: the scanner writes
+     * `active_waiters` tokens per commit, and that gauge can transiently
+     * read ~2^32 (engine cleanup_waiter_state's guarded fetch_sub races
+     * the shim mirror's recompute across processes sharing the field),
+     * depositing billions of tokens in a single write.  A
+     * drain-to-EAGAIN loop then traps the worker reading one token at a
+     * time -- never claiming, while the scanner's flush wait needs
+     * read_idx progress from exactly this worker: the G8 scanner
+     * commit-loop wedge (publish pinned at scan_claim+2048, workers
+     * spinning in this drain; eventfd-count observed at 4,140,664,346).
+     * One read per wake bounds the trap to a single syscall; if the
+     * counter is still nonzero the next poll simply re-wakes and the
+     * caller rechecks state again.  This mirrors the engine's own
+     * overshoot-wait drain (one read per wake, forkrun_ring.c) and the
+     * DPL producer's hint handling.  The EOF eventfd is
+     * non-semaphore, so one read already drains it fully. */
     if (pfds[0].fd >= 0 && (pfds[0].revents & POLLIN)) {
         uint64_t v;
-        while (sys_read(pfds[0].fd, &v, 8) > 0) {
-        }
+        (void)sys_read(pfds[0].fd, &v, 8);
     }
     if (pfds[2].fd >= 0 && (pfds[2].revents & POLLIN)) {
         uint64_t v;
-        while (sys_read(pfds[2].fd, &v, 8) > 0) {
-        }
+        (void)sys_read(pfds[2].fd, &v, 8);
     }
     return 1;
 }
