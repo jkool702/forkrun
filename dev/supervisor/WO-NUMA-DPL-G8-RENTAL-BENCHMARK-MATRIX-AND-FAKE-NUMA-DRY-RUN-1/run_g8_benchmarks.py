@@ -1,0 +1,487 @@
+#!/usr/bin/env python3
+"""G8 benchmark runner: executes BENCHMARK_MANIFEST.json cells.
+
+Commands are generated from the manifest only. Per run: warmup reps
+(discarded, still integrity-checked) + measured reps, wall-clock +
+direct-child rusage deltas, sha256 output validation, path evidence
+(DPL report / pidfile), one JSONL record per run (WO §41 schema).
+Section batches run sequentially; order shuffled by --seed.
+Stage0 binaries are invoked directly from the extracted acdfa285
+tree at $G8_STAGE0_SRC (default /tmp/opencode/g8-stage0-src/stage0).
+"""
+import argparse
+import hashlib
+import json
+import os
+import random
+import resource
+import subprocess
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
+FRUN = os.path.join(REPO, "frun.bash")
+BURNWRAP = os.path.join(HERE, "payloads", "burnwrap")
+STAGE0_SRC = os.environ.get(
+    "G8_STAGE0_SRC", "/tmp/opencode/g8-stage0-src/stage0")
+FIXDIR = os.environ.get("G8_FIXTURE_DIR", os.path.expanduser("~/g8-bench-inputs"))
+
+SIZES = {"medium": 268435456, "large": 4294967296}
+
+
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def gen_block(workload):
+    if workload == "W1":
+        return b"".join(b"l%014d\n" % i for i in range(65536))  # 1 MiB
+    if workload == "W2":
+        out = []
+        for i in range(8192):
+            base = b'{"i":%d,"s":"' % i
+            rec = base + b"x" * (128 - len(base) - 3) + b'"}\n'
+            assert len(rec) == 128, len(rec)
+            out.append(rec)
+        return b"".join(out)  # 1 MiB
+    if workload == "W3":
+        out = []
+        for i in range(1024):
+            base = b'{"i":%d,"payload":"' % i
+            rec = base + b"y" * (1024 - len(base) - 3) + b'"}\n'
+            assert len(rec) == 1024, len(rec)
+            out.append(rec)
+        return b"".join(out)  # 1 MiB
+    raise ValueError(workload)
+
+
+def fixture_path(workload, size_class):
+    """Deterministic block-repeat fixture; returns (path, sha256, upper_sha)."""
+    os.makedirs(FIXDIR, exist_ok=True)
+    eff = "W2" if workload == "W4" else workload
+    path = os.path.join(FIXDIR, f"{eff}-{size_class}.bin")
+    want = SIZES[size_class]
+    block = gen_block(eff)
+    assert want % len(block) == 0
+    if os.path.exists(path) and os.path.getsize(path) == want:
+        return path
+    h = hashlib.sha256()
+    with open(path, "wb") as f:
+        for _ in range(want // len(block)):
+            f.write(block)
+            h.update(block)
+    return path
+
+
+def fixture_hashes(workload, size_class):
+    """(input_sha, upper_sha) computed streaming over the block pattern
+    (block-aligned, so blockwise transforms are exact)."""
+    eff = "W2" if workload == "W4" else workload
+    block = gen_block(eff)
+    n = SIZES[size_class] // len(block)
+    hi = hashlib.sha256()
+    hu = hashlib.sha256()
+    up = block.upper()
+    for _ in range(n):
+        hi.update(block)
+        hu.update(up)
+    return hi.hexdigest(), hu.hexdigest()
+
+
+def env_snapshot():
+    def read(p):
+        try:
+            return open(p).read().strip()
+        except OSError:
+            return None
+    snap = {
+        "uname": " ".join(os.uname()),
+        "cmdline_fake4": "numa=fake=4" in (read("/proc/cmdline") or ""),
+        "node_online": read("/sys/devices/system/node/online"),
+        "node_distance": read("/sys/devices/system/node/distance"),
+        "cpus": read("/proc/cpuinfo") and sum(
+            1 for l in open("/proc/cpuinfo") if l.startswith("processor")),
+        "cpu_model": next((l.split(":", 1)[1].strip()
+                           for l in open("/proc/cpuinfo")
+                           if l.startswith("model name")), None),
+        "meminfo_kb": {l.split(":")[0]: int(l.split(":")[1].split()[0])
+                       for l in open("/proc/meminfo")
+                       if l.split(":")[0] in ("MemTotal", "MemAvailable",
+                                              "SwapTotal", "SwapFree")},
+        "numa_balancing": read("/proc/sys/kernel/numa_balancing"),
+        "loadavg": open("/proc/loadavg").read().strip(),
+        "governor": read("/sys/devices/system/cpu/cpu0/cpufreq/"
+                         "scaling_governor"),
+        "source_commit": open(os.path.join(REPO, ".git/HEAD")).read().strip()[:12]
+        if os.path.exists(os.path.join(REPO, ".git/HEAD")) else None,
+    }
+    try:
+        subprocess.run(["git", "-C", REPO, "rev-parse", "HEAD"],
+                       capture_output=True, text=True, timeout=10)
+        snap["source_commit"] = subprocess.run(
+            ["git", "-C", REPO, "rev-parse", "HEAD"],
+            capture_output=True, text=True, timeout=10).stdout.strip()
+    except Exception:
+        pass
+    try:
+        snap["numactl_hardware"] = subprocess.run(
+            ["numactl", "--hardware"], capture_output=True, text=True,
+            timeout=15).stdout
+    except Exception as e:
+        snap["numactl_hardware"] = f"unavailable: {e}"
+    return snap
+
+
+def rusage_delta(a, b):
+    return {
+        "user_cpu_ns": int((b.ru_utime - a.ru_utime) * 1e9),
+        "system_cpu_ns": int((b.ru_stime - a.ru_stime) * 1e9),
+        "minor_faults": b.ru_minflt - a.ru_minflt,
+        "major_faults": b.ru_majflt - a.ru_majflt,
+        "voluntary_context_switches": b.ru_nvcsw - a.ru_nvcsw,
+        "involuntary_context_switches": b.ru_nivcsw - a.ru_nivcsw,
+        "peak_rss_kb_children": b.ru_maxrss,
+    }
+
+
+PY_PAYLOADS = {
+    "W1": "lambda b: bytes(b.data).upper()",
+    "W2": "_json_sum",
+    "W3": "_json_sum",
+    "W4": "_burn",
+}
+
+PY_DRIVER_TMPL = '''\
+import json, sys
+sys.path.insert(0, %(repo)r + "/python")
+import forkrun
+
+def _upper(b):
+    return bytes(b.data).upper()
+
+def _json_sum(b):
+    d = bytes(b.data)
+    s = 0
+    for line in d.splitlines():
+        if line.strip():
+            s += len(json.loads(line).get("s", json.loads(line).get("payload", "")))
+    return d
+
+def _burn(b):
+    d = bytes(b.data)
+    for _line in d.splitlines():
+        s = 0
+        for i in range(300):
+            s += i * i
+    return d
+
+_payload = {"W1": _upper, "W2": _json_sum, "W3": _json_sum,
+            "W4": _burn}[%(workload)r]
+_mode = %(frontend)r
+_src = %(src)r
+if _mode == "python-locked":
+    _out = forkrun.map(_payload, _src, nodes=%(nodes)r, workers=%(workers)d,
+                       dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r,
+                       dpl_q=%(q)r, order="index")
+    _data = b"".join(bytes(_x) for _x in _out)
+else:
+    _data = b"".join(bytes(_x) for _x in forkrun.stream(
+        _payload, _src, nodes=%(nodes)r, workers=%(workers)d,
+        dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r, order="index"))
+open(%(out)r, "wb").write(_data)
+'''
+
+
+def bash_command(cell, inp, out_path, report_path, pidf):
+    env = dict(os.environ)
+    parts = [f"source {FRUN}"]
+    extra = ["FORKRUN_TEST_INGEST_PIDFILE"]
+    if cell["mode"] == "dpl":
+        env.update({
+            "FORKRUN_NUMA_INGEST": "distributed-pwrite-lazy",
+            "FORKRUN_NUMA_INGEST_NODES": ",".join(
+                str(n) for n in cell["selected_nodes"]),
+            "FORKRUN_NUMA_INGEST_CLAIM": str(cell["q_bytes"]),
+            "FORKRUN_NUMA_INGEST_REPORT": report_path,
+        })
+        extra += ["FORKRUN_NUMA_INGEST", "FORKRUN_NUMA_INGEST_NODES",
+                  "FORKRUN_NUMA_INGEST_CLAIM", "FORKRUN_NUMA_INGEST_REPORT"]
+    args = [f"--nodes=@{cell['global_nodes']}"]  # explicit even for UMA=1:
+    # bare `frun` would auto-detect the fake-NUMA topology (not UMA)
+    args += ["-k", "-j", str(cell["workers"])]
+    if cell["workload"] == "W4":
+        args.append("-s")
+        payload = BURNWRAP
+    else:
+        # -s stdin echo: large batches, ingest-limited (the argv printf
+        # pattern is dispatch-bound at ~90MB/s, measured in spike).
+        # All modes share the same spill source handling here.
+        args.append("-s")
+        payload = "cat"
+    # payload is inserted RAW as shell words: frun payload semantics are
+    # argv-style (printf '%s\\n' = command + format arg). Quoting it as a
+    # single word makes frun look for a command literally named
+    # "printf %s\\n" (rc=127, measured).
+    parts.append(
+        f"FORKRUN_EXTRA_VARS={shlex_quote(' '.join(extra))} "
+        f"FORKRUN_TEST_INGEST_PIDFILE={pidf} "
+        f"frun {' '.join(args)} {payload} < {inp} > {out_path}")
+    return ["bash", "-c", "; ".join(parts)], env
+
+
+def shlex_quote(s):
+    return "'" + s.replace("'", "'\\''") + "'"
+
+
+def py_command(cell, inp, out_path, pidf, drivers_dir):
+    driver = os.path.join(drivers_dir, cell["benchmark_id"] + ".py")
+    nodes = "1" if cell["global_nodes"] == 1 else f"@{cell['global_nodes']}"
+    dpl_nodes = "" if cell["selected_nodes"] == list(range(cell["global_nodes"])) \
+        else ",".join(str(n) for n in cell["selected_nodes"])
+    with open(driver, "w") as f:
+        f.write(PY_DRIVER_TMPL % {
+            "repo": REPO, "workload": cell["workload"],
+            "payload": PY_PAYLOADS[cell["workload"]],
+            "frontend": cell["frontend"], "src": inp, "out": out_path,
+            "nodes": nodes, "workers": cell["workers"],
+            "dpl": cell["mode"] == "dpl", "dpl_nodes": dpl_nodes,
+            "q": str(cell["q_bytes"]) if cell["q_bytes"] else "",
+        })
+    env = dict(os.environ)
+    env["FORKRUN_TEST_INGEST_PIDFILE"] = pidf
+    return [sys.executable, driver], env
+
+
+def stage0_command(cell, inp, json_out):
+    nodes_csv = ",".join(str(n) for n in cell["selected_nodes"])
+    if cell["stage0_variant"] in ("uma_direct", "lazy", "serial_madvise",
+                                  "pipeline_madvise"):
+        binary = os.path.join(
+            STAGE0_SRC, "dist_ingest/prefault_pipeline/prefault_pipeline")
+        argv = [binary, "--mode", cell["stage0_variant"],
+                "--slot-size", "2097152", "--slots-per-node", "2",
+                "--nodes", nodes_csv, "--json-out", json_out]
+    else:
+        dest, prep = cell["stage0_variant"].split("_", 1)
+        binary = os.path.join(
+            STAGE0_SRC,
+            "dist_ingest/prefault_pipeline/distributed_faa/distributed_faa")
+        qlabel = {262144: "256K", 1048576: "1M", 4194304: "4M",
+                  524288: "512K", 2097152: "2M"}[cell["q_bytes"]]
+        argv = [binary, "--dest", dest, "--prep", prep,
+                "--claim-size", qlabel, "--nodes", nodes_csv,
+                "--json-out", json_out]
+    return argv
+
+
+def run_one(cell, rep_kind, rep_idx, ctx):
+    out_path = os.path.join(ctx["tmp"], "out.bin")
+    report_path = os.path.join(ctx["tmp"], "report.json")
+    pidf = os.path.join(ctx["tmp"], "ingest.pid")
+    json_out = os.path.join(ctx["tmp"], "stage0.json")
+    for p in (out_path, report_path, pidf, json_out):
+        try:
+            os.remove(p)
+        except OSError:
+            pass
+    inp = ctx["fixtures"][(cell["workload"], cell["size_class"])]
+    t0 = time.monotonic_ns()
+    ru0 = resource.getrusage(resource.RUSAGE_CHILDREN)
+    evidence = {}
+    if cell["mode"] == "stage0":
+        argv = stage0_command(cell, inp, json_out)
+        with open(inp, "rb") as fin:
+            proc = subprocess.run(argv, stdin=fin, capture_output=True,
+                                  timeout=cell["timeout_s"])
+        rc = proc.returncode
+        raw = {}
+        if os.path.exists(json_out):
+            try:
+                raw = json.load(open(json_out))
+                if isinstance(raw, list):
+                    raw = raw[0] if raw else {}
+            except Exception:
+                raw = {}
+        evidence["stage0_raw_subset"] = {
+            k: raw[k] for k in raw if any(s in k.lower() for s in
+            ("elapsed", "throughput", "bps", "byte", "fault", "ctx",
+             "cpu", "claim", "integrity", "rc", "failed", "mode", "layout"))
+        } if isinstance(raw, dict) else {}
+        integrity = rc == 0 and raw.get("failed") in (False, None, 0)
+        out_sha = None
+        out_bytes = None
+    elif cell["frontend"] == "bash":
+        argv, env = bash_command(cell, inp, out_path, report_path, pidf)
+        argv = ["timeout", "-s", "KILL", str(cell["timeout_s"])] + argv
+        with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
+            proc = subprocess.run(argv, env=env, stdout=subprocess.DEVNULL,
+                                  stderr=se, cwd=REPO,
+                                  timeout=cell["timeout_s"] + 30)
+        rc = proc.returncode
+        evidence["dpl_report_present"] = os.path.exists(report_path)
+        if evidence["dpl_report_present"]:
+            try:
+                evidence["dpl_report"] = json.load(open(report_path))
+            except Exception:
+                pass
+        evidence["pidfile_present"] = os.path.exists(pidf)
+        out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
+        out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
+        integrity = rc == 0 and out_sha == ctx["expected"][
+            (cell["workload"], cell["size_class"], cell["frontend"])]
+    else:
+        argv, env = py_command(cell, inp, out_path, pidf, ctx["drivers"])
+        with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
+            proc = subprocess.run(argv, env=env, stdout=subprocess.DEVNULL,
+                                  stderr=se, cwd=REPO,
+                                  timeout=cell["timeout_s"] + 30)
+        rc = proc.returncode
+        evidence["pidfile_present_dpl_evidence"] = os.path.exists(pidf)
+        out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
+        out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
+        integrity = rc == 0 and out_sha == ctx["expected"][
+            (cell["workload"], cell["size_class"], cell["frontend"])]
+    elapsed = time.monotonic_ns() - t0
+    ru1 = resource.getrusage(resource.RUSAGE_CHILDREN)
+    rec = {
+        "benchmark_id": cell["benchmark_id"],
+        "mode": cell["mode"], "frontend": cell["frontend"],
+        "stage0_variant": cell["stage0_variant"],
+        "prefault_mode": cell["prefault_mode"],
+        "workload": cell["workload"], "size_class": cell["size_class"],
+        "input_bytes": cell["input_bytes"],
+        "input_hash": ctx["hashes"][(cell["workload"], cell["size_class"])][0],
+        "output_bytes": out_bytes, "output_hash": out_sha,
+        "workers": cell["workers"], "global_nodes": cell["global_nodes"],
+        "selected_nodes": cell["selected_nodes"], "q_bytes": cell["q_bytes"],
+        "warmup_or_measured": rep_kind, "repetition": rep_idx,
+        "elapsed_ns": elapsed,
+        "bytes_per_second": (cell["input_bytes"] * 1e9 // elapsed
+                             if elapsed else None),
+        "records_per_second": None,  # filled below when record size known
+        **rusage_delta(ru0, ru1),
+        "exit_status": rc, "integrity_status": bool(integrity),
+        "evidence": evidence,
+        "source_commit": ctx["source_commit"],
+        "stage0_source_commit": ctx["stage0_commit"] if cell["mode"] == "stage0" else None,
+        "artifact_hash": ctx["artifact_hash"],
+    }
+    recsize = {"W1": 16, "W2": 128, "W3": 1024, "W4": 128}.get(cell["workload"])
+    if recsize and elapsed:
+        rec["records_per_second"] = (cell["input_bytes"] // recsize) * 1e9 // elapsed
+    return rec
+
+
+def stats(records):
+    out = {}
+    vals = sorted(r["bytes_per_second"] for r in records
+                  if r["bytes_per_second"] is not None)
+    if not vals:
+        return out
+    import statistics
+    med = statistics.median(vals)
+    mad = statistics.median([abs(v - med) for v in vals])
+    out = {"n": len(vals), "median_Bps": med, "min_Bps": vals[0],
+           "max_Bps": vals[-1], "mad_Bps": mad}
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--manifest", required=True)
+    ap.add_argument("--outdir", required=True)
+    ap.add_argument("--section", choices=["production", "stage0", "all"],
+                    default="all")
+    ap.add_argument("--seed", type=int, default=20261210)
+    ap.add_argument("--cells", default=None,
+                    help="comma-separated benchmark_id filter (repeatability reruns)")
+    args = ap.parse_args()
+    manifest = json.load(open(args.manifest))
+    os.makedirs(args.outdir, exist_ok=True)
+    tmp = os.path.join(args.outdir, "tmp")
+    drivers = os.path.join(args.outdir, "drivers")
+    for d in (tmp, drivers):
+        os.makedirs(d, exist_ok=True)
+    # fixtures + expected hashes
+    fixtures, hashes, expected = {}, {}, {}
+    combos = sorted({(c["workload"], c["size_class"]) for c in manifest["cells"]
+                     if c["mode"] != "stage0"})
+    for w, sz in combos:
+        fixtures[(w, sz)] = fixture_path(w, sz)
+        ih, uh = fixture_hashes(w, sz)
+        hashes[(w, sz)] = (ih, uh)
+        expected[(w, sz, "bash")] = ih
+        expected[(w, sz, "python-locked")] = uh if w == "W1" else ih
+        expected[(w, sz, "python-stream")] = uh if w == "W1" else ih
+        print(f"fixture {w}-{sz} sha256={ih[:16]}…", flush=True)
+    # stage0 fixture: W1 medium bytes
+    fixtures[("W1", "medium")] = fixture_path("W1", "medium")
+    hashes[("W1", "medium")] = fixture_hashes("W1", "medium")
+    env_snap = env_snapshot()
+    with open(os.path.join(args.outdir, "env.json"), "w") as f:
+        json.dump(env_snap, f, indent=1)
+    artifact_hash = sha256_file(FRUN)[:16]
+    ctx = {"tmp": tmp, "drivers": drivers, "fixtures": fixtures,
+           "hashes": hashes, "expected": expected,
+           "source_commit": manifest["source_commit"],
+           "stage0_commit": manifest["stage0_source_commit"],
+           "artifact_hash": artifact_hash}
+    cells = [c for c in manifest["cells"]
+             if args.section == "all"
+             or (args.section == "stage0") == (c["mode"] == "stage0")]
+    if args.cells:
+        want = set(args.cells.split(","))
+        cells = [c for c in cells if c["benchmark_id"] in want]
+    random.Random(args.seed).shuffle(cells)
+    runs_path = os.path.join(args.outdir, "runs.jsonl")
+    summary = {}
+    if os.path.exists(runs_path):
+        for line in open(runs_path):
+            r = json.loads(line)
+            summary.setdefault(r["benchmark_id"], []).append(r)
+    done = {(r["benchmark_id"], r["warmup_or_measured"], r["repetition"])
+            for rs in summary.values() for r in rs}
+    with open(runs_path, "a") as jf:
+        for cell in cells:
+            for kind, n in (("warmup", cell["warmup"]),
+                            ("measured", cell["reps"])):
+                for rep in range(1, n + 1):
+                    if (cell["benchmark_id"], kind, rep) in done:
+                        continue
+                    try:
+                        rec = run_one(cell, kind, rep, ctx)
+                    except subprocess.TimeoutExpired:
+                        rec = {"benchmark_id": cell["benchmark_id"],
+                               "warmup_or_measured": kind, "repetition": rep,
+                               "exit_status": "timeout",
+                               "integrity_status": False, "elapsed_ns": None,
+                               "bytes_per_second": None}
+                    jf.write(json.dumps(rec) + "\n")
+                    jf.flush()
+                    summary.setdefault(cell["benchmark_id"], []).append(rec)
+                    print(f"{cell['benchmark_id']} {kind}#{rep} "
+                          f"rc={rec.get('exit_status')} "
+                          f"Bps={rec.get('bytes_per_second')} "
+                          f"ok={rec.get('integrity_status')}", flush=True)
+    out_summary = {}
+    for cid, rs in summary.items():
+        meas = [r for r in rs if r.get("warmup_or_measured") == "measured"
+                and r.get("integrity_status")]
+        out_summary[cid] = {
+            "measured_valid": len(meas),
+            "measured_total": sum(1 for r in rs
+                                   if r.get("warmup_or_measured") == "measured"),
+            "stats": stats(meas),
+        }
+    with open(os.path.join(args.outdir, "summary.json"), "w") as f:
+        json.dump(out_summary, f, indent=1)
+    print(f"SUMMARY cells={len(out_summary)} -> {args.outdir}/summary.json")
+
+
+if __name__ == "__main__":
+    main()

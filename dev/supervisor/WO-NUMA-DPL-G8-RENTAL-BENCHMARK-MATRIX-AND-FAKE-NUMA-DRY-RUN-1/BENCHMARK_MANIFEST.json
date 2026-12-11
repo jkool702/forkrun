@@ -1,0 +1,2844 @@
+{
+ "schema": "g8-benchmark-manifest/1",
+ "source_commit": "1ba13bf372b08b9a3cab9e42f0da039f6189f5c1",
+ "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
+ "production_default_q_bytes": 2097152,
+ "sizes": {
+  "medium": 268435456,
+  "large": 4294967296
+ },
+ "cells": [
+  {
+   "benchmark_id": "prod-bash-w1-large-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-large-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-large-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-large-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-large-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-medium-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-medium-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-medium-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w1-medium-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-large-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-large-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-large-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-large-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-large-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-medium-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-medium-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-medium-dpl-noncontig13-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    1,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core",
+    "noncontiguous"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-medium-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w2-medium-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w3-medium-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W3",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w3-medium-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W3",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w3-medium-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W3",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w3-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W3",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w3-medium-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W3",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w4-medium-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w4-medium-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w4-medium-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w4-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-bash-w4-medium-uma-w14",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-large-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-large-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-large-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-large-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-large-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-medium-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-medium-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-medium-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w1-medium-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-large-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-large-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-large-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-large-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-large-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-medium-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-medium-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    1,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core",
+    "noncontiguous"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-medium-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w2-medium-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w4-medium-dpl-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w4-medium-dpl-n4-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w4-medium-legacy-n2-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w4-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pylocked-w4-medium-uma-w14",
+   "mode": "uma",
+   "frontend": "python-locked",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pystream-w2-medium-dpl-n4-w14",
+   "mode": "dpl",
+   "frontend": "python-stream",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core",
+    "streaming"
+   ]
+  },
+  {
+   "benchmark_id": "prod-pystream-w2-medium-legacy-n4-w14",
+   "mode": "legacy",
+   "frontend": "python-stream",
+   "workload": "W2",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "core",
+    "streaming"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w1-large-dpl-n2-w14-q1024K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w1-large-dpl-n2-w14-q256K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 262144,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w1-large-dpl-n2-w14-q4096K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 4194304,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w1-large-dpl-n4-w14-q1024K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w1-large-dpl-n4-w14-q256K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 262144,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w1-large-dpl-n4-w14-q4096K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 4194304,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w4-medium-dpl-n2-w14-q1024K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w4-medium-dpl-n2-w14-q256K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 262144,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w4-medium-dpl-n2-w14-q4096K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 4194304,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w4-medium-dpl-n4-w14-q1024K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w4-medium-dpl-n4-w14-q256K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 262144,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "qsweep-bash-w4-medium-dpl-n4-w14-q4096K",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 14,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 4194304,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "q-sweep"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-dpl-n4-w1-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-dpl-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-dpl-n4-w4-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 4,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-legacy-n4-w1",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-legacy-n4-w28",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-legacy-n4-w4",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 4,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-uma-w1",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 1,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-uma-w28",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 28,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w1-large-uma-w4",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 4294967296,
+   "workers": 4,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-dpl-n4-w1-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-dpl-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-dpl-n4-w4-q2M",
+   "mode": "dpl",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 4,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-legacy-n4-w1",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-legacy-n4-w28",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-legacy-n4-w4",
+   "mode": "legacy",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 4,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-uma-w1",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-uma-w28",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 28,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "scale-bash-w4-medium-uma-w4",
+   "mode": "uma",
+   "frontend": "bash",
+   "workload": "W4",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 4,
+   "global_nodes": 1,
+   "selected_nodes": [
+    0
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 600,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-base-lazy-n2",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": "lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-base-pipeline_madvise-n2",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": "pipeline_madvise",
+   "prefault_mode": "pipeline",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-base-serial_madvise-n2",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": "serial_madvise",
+   "prefault_mode": "serial",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-base-uma_direct-n2",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": "uma_direct",
+   "prefault_mode": "none",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-lazy-n2-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "mmap_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "distributed-mmap",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-lazy-n4-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "mmap_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "distributed-mmap",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-lazy-n4-q256K",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 262144,
+   "stage0_variant": "mmap_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": false,
+   "tags": [
+    "q-sweep",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-lazy-n4-q4096K",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 4194304,
+   "stage0_variant": "mmap_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": false,
+   "tags": [
+    "q-sweep",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-pipeline_madvise-n2-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "mmap_pipeline_madvise",
+   "prefault_mode": "pipeline",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "distributed-mmap",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-pipeline_madvise-n4-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "mmap_pipeline_madvise",
+   "prefault_mode": "pipeline",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "distributed-mmap",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-serial_madvise-n2-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "mmap_serial_madvise",
+   "prefault_mode": "serial",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "distributed-mmap",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-mmap-serial_madvise-n4-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "mmap_serial_madvise",
+   "prefault_mode": "serial",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "distributed-mmap",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-lazy-n2-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "pwrite_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0",
+    "stage0-dist"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-lazy-n4-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "pwrite_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0",
+    "stage0-dist"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-lazy-n4-q256K",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 262144,
+   "stage0_variant": "pwrite_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": false,
+   "tags": [
+    "q-sweep",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-lazy-n4-q4096K",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 4194304,
+   "stage0_variant": "pwrite_lazy",
+   "prefault_mode": "lazy",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": false,
+   "tags": [
+    "q-sweep",
+    "stage0"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-pipeline_madvise-n2-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "pwrite_pipeline_madvise",
+   "prefault_mode": "pipeline",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0",
+    "stage0-dist"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-pipeline_madvise-n4-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "pwrite_pipeline_madvise",
+   "prefault_mode": "pipeline",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0",
+    "stage0-dist"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-serial_madvise-n2-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "pwrite_serial_madvise",
+   "prefault_mode": "serial",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0",
+    "stage0-dist"
+   ]
+  },
+  {
+   "benchmark_id": "stage0-dist-pwrite-serial_madvise-n4-q1M",
+   "mode": "stage0",
+   "frontend": "stage0",
+   "workload": "W1",
+   "size_class": "medium",
+   "input_bytes": 268435456,
+   "workers": 1,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 1048576,
+   "stage0_variant": "pwrite_serial_madvise",
+   "prefault_mode": "serial",
+   "warmup": 1,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "sha256-exact-vs-expected-transform",
+   "mandatory": true,
+   "tags": [
+    "stage0",
+    "stage0-dist"
+   ]
+  }
+ ]
+}
