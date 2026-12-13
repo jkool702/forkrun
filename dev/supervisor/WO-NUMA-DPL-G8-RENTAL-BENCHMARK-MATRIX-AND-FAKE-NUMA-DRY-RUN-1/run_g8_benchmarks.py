@@ -553,9 +553,14 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         _wrapper = os.path.join(HERE, "run_ml_bench_tier.py")
         _mltmp = os.path.join(ctx["tmp"], "mlbench")
         _mlcsv = os.path.join(ctx["tmp"], "mlbench.csv")
+        _mlsystem = cell.get("ml_system", "forkrun-plugin")
         argv = [sys.executable, _wrapper, "--mode", _mlmode,
+                "--system", _mlsystem,
                 "--tmpdir", _mltmp, "--csv", _mlcsv,
-                "--records", "5000000", "--workers", "28"]
+                "--records", "5000000", "--workers", str(cell["workers"])]
+        if _mlmode == "dpl":
+            argv += ["--dpl-nodes",
+                     "2" if "dpl-nodes2" in cell.get("tags", []) else "@4"]
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
             rc, ev_extra, out_text = _run_timed(
                 argv, dict(os.environ), cell["timeout_s"] + 120, se,
@@ -571,12 +576,15 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         evidence["mlbench"] = _payload
         _rows = _payload.get("rows") or []
         def _out_ok(r):
-            # Bench notes carry "out=N/5000000 records": payloads filter
-            # a small fraction by design (bench's own contract); the
-            # G8 integrity bar is >=99% of records present, all rows.
+            # Bench notes carry "out=N/5000000 records" where the
+            # system counts exactness (pool/executor raise internally
+            # on mismatch and emit no row).  Payloads filter a small
+            # fraction by design (bench's own contract); the G8
+            # integrity bar is >=99% where the pattern exists.
             m = re.search(r"out=(\d+)/(\d+)", r.get("notes", ""))
-            return bool(m) and int(m.group(1)) >= 0.99 * int(m.group(2))
-        integrity = (rc == 0 and len(_rows) >= 4
+            return (not m) or int(m.group(1)) >= 0.99 * int(m.group(2))
+        _min_rows = 4 if _mlsystem == "forkrun-plugin" else 3
+        integrity = (rc == 0 and len(_rows) >= _min_rows
                      and all(_out_ok(r) for r in _rows))
         out_sha = sha256_file(_mlcsv) if os.path.exists(_mlcsv) else None
         out_bytes = os.path.getsize(_mlcsv) if os.path.exists(_mlcsv) else 0
@@ -660,11 +668,15 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         "artifact_hash": ctx["artifact_hash"],
     }
     if cell["mode"] == "mlbench":
-        # Headline = bench's own in-process timing (light plugin row):
+        # Headline = bench's own in-process timing (light e2e row):
         # elapsed_ns reconstructed from its records/s median -- the
         # original measurement boundary, never wrapper wall time.
-        _lrows = [r for r in (evidence.get("mlbench") or {}).get("rows", [])
-                  if r.get("name", "").startswith("forkrun-plugin-light")]
+        _allrows = (evidence.get("mlbench") or {}).get("rows", [])
+        _lrows = [r for r in _allrows
+                  if "-light-" in r.get("name", "")
+                  and r.get("name", "").endswith("%dw" % cell["workers"])]
+        if not _lrows:
+            _lrows = _allrows[:1]
         if _lrows and _lrows[0].get("lines_per_s") and \
                 _lrows[0].get("input_bytes"):
             _lr = _lrows[0]

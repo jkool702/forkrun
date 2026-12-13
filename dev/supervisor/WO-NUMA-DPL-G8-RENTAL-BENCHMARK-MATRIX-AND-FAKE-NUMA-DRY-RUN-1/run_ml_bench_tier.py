@@ -75,7 +75,20 @@ def main():
     ap.add_argument("--csv", required=True)
     ap.add_argument("--records", type=int, default=5000000)
     ap.add_argument("--workers", type=int, default=28)
+    # Rental prep (WO-NUMA-DPL-RENTAL-PREP-1): competitor systems via
+    # the same verbatim CLI.  DPL adaptation is only meaningful for
+    # forkrun-plugin (the other systems have no forkrun.map call).
+    ap.add_argument("--system", default="forkrun-plugin",
+                    choices=["serial", "pool", "executor", "hf_datasets",
+                             "ray", "forkrun", "forkrun-plugin"])
+    ap.add_argument("--dpl-nodes", default="@4",
+                    help="nodes injected by the DPL adaptation "
+                         "(default @4; use '2' for physical NPS1 pairs)")
     args = ap.parse_args()
+    if args.mode == "dpl" and args.system != "forkrun-plugin":
+        print("MLTIER_JSON " + json.dumps(
+            {"error": "--mode dpl requires --system forkrun-plugin"}))
+        return 1
     t_wrap0 = time.time()
     os.makedirs(args.tmpdir, exist_ok=True)
     variants = ["light", "medium", "heavy"]
@@ -104,7 +117,7 @@ def main():
 
     bench_args = cli + ["--csv", args.csv]
     if args.mode == "aware":
-        cmd = [sys.executable, BENCH, "--only-system", "forkrun-plugin"] \
+        cmd = [sys.executable, BENCH, "--only-system", args.system] \
             + bench_args[1:]
         proc = subprocess.run(cmd, capture_output=True, text=True)
     else:
@@ -114,7 +127,7 @@ def main():
             "import forkrun\n"
             "_orig = forkrun.map\n"
             "def _map_dpl(*a, **k):\n"
-            "    k.setdefault('nodes', '@4')\n"
+            "    k.setdefault('nodes', %r)\n"
             "    k.setdefault('dpl', True)\n"
             "    k.setdefault('dpl_nodes', '')\n"
             "    k.setdefault('dpl_q', '2097152')\n"
@@ -122,7 +135,7 @@ def main():
             "forkrun.map = _map_dpl\n"
             "sys.argv = %r\n"
             "runpy.run_path(%r, run_name='__main__')\n"
-            % (os.path.join(REPO, "python"),
+            % (os.path.join(REPO, "python"), args.dpl_nodes,
                [BENCH, "--only-system", "forkrun-plugin"] + bench_args[1:],
                BENCH))
         proc = subprocess.run([sys.executable, "-c", patch],
@@ -139,8 +152,15 @@ def main():
     rows = []
     with open(args.csv, newline="") as fh:
         for r in csv.DictReader(fh):
-            if not (r["name"].startswith("forkrun-plugin-")
-                    or r["name"].startswith("forkrun-yyjson-")):
+            # Keep every row the bench produced for the requested
+            # system (pool/executor emit e2e/prepart/lazy triples;
+            # forkrun-plugin emits plugin + yyjson rows).  Filter by
+            # the CSV mode column, not the name prefix: names are not
+            # uniform (hf_datasets records as "hf-datasets-*").
+            if args.system == "forkrun-plugin":
+                if r["mode"] != "plugin":
+                    continue
+            elif r["mode"] != args.system:
                 continue
             variant = _variant_of(r["name"])
             cpath = corpora.get(variant or "", "")
@@ -149,7 +169,7 @@ def main():
             rec_s = float(r["lines_per_s"])
             rows.append({
                 "name": r["name"], "variant": variant,
-                "kind": "yyjson" if "yyjson" in r["name"] else "plugin",
+                "kind": "yyjson" if "yyjson" in r["name"] else r["mode"],
                 "lines_per_s": rec_s,
                 "input_bytes": ibytes,
                 "input_sha256": _sha256(cpath) if ibytes else None,
@@ -160,6 +180,8 @@ def main():
             })
     payload = {
         "mode": args.mode,
+        "system": args.system,
+        "dpl_nodes": args.dpl_nodes if args.mode == "dpl" else None,
         "records": args.records,
         "workers": args.workers,
         "trials": 3,

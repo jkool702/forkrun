@@ -24,8 +24,9 @@ Q_SWEEP = [262144, 1048576, 4194304]
 def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
-         validation=None, placement="aware", reps=None, timeout_s=None):
-    return {
+         validation=None, placement="aware", reps=None, timeout_s=None,
+         ml_system=None):
+    c = {
         "benchmark_id": cid,
         "mode": mode,
         "frontend": frontend,
@@ -50,6 +51,11 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         "placement": placement,
         "tags": sorted(set(tags)),
     }
+    # ml_system key only when set: the default manifest must stay
+    # byte-identical (rental-prep regression gate).
+    if ml_system is not None:
+        c["ml_system"] = ml_system
+    return c
 
 
 def build():
@@ -311,12 +317,223 @@ def build():
     return manifest
 
 
-def main():
-    m = build()
-    with open(OUT, "w") as f:
+def build_rental(cores=128, phys_nodes=2):
+    """Rental supplement (WO-NUMA-DPL-RENTAL-PREP-1): the full G8
+    manifest plus rental-only cells for a dual-socket-class box.
+
+    Topology model: `phys_nodes` physical NUMA nodes (NPS1: sockets).
+    `@2`-style cells use selected=[0..phys_nodes-1] with
+    global_nodes=phys_nodes; `@4` logical-oversubscription cells use
+    global_nodes=4 (round-robin phys mapping by build_numa_map).
+    Defaults reproduce the planned rental (2×64c NPS1).  The base
+    manifest paths above are untouched; this only APPENDS cells.
+    """
+    _SC = "self-consistent:rc0+cross-mode-sha-equality"
+    base = build()
+    cells = {c["benchmark_id"]: c for c in base["cells"]}
+
+    def add(c):
+        cells[c["benchmark_id"]] = c
+
+    P = list(range(phys_nodes))
+    # --- @2 (physical) twins for discard/plugin headline cells ---
+    add(cell("discard-pylocked-w1-large-dpl-n2-w14-q2M", "dpl",
+             "python-locked", "W1", "large", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             tags=("discard", "rental")))
+    add(cell("discard-pylocked-w1-large-dpl-blind-n2-w14-q2M", "dpl",
+             "python-locked", "W1", "large", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             placement="blind", tags=("discard", "numa-blind", "rental")))
+    add(cell("discard-bash-w1-large-dpl-n2-w14-q2M", "dpl", "bash",
+             "W1", "large", 14, phys_nodes, P, q=Q_DEFAULT,
+             payload_kind="discard", validation=_SC,
+             tags=("discard", "rental")))
+    add(cell("discard-bash-w1-large-dpl-blind-n2-w14-q2M", "dpl", "bash",
+             "W1", "large", 14, phys_nodes, P, q=Q_DEFAULT,
+             payload_kind="discard", validation=_SC, placement="blind",
+             tags=("discard", "numa-blind", "rental")))
+    add(cell("plugin-pylocked-ml-light-p2g-legacy-n2-w14", "legacy",
+             "python-locked", "ML-LIGHT", "p2g", 14, phys_nodes, P,
+             payload_kind="plugin", plugin_fn="ml_process_light",
+             validation=_SC, tags=("plugin", "rental")))
+    add(cell("plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M", "dpl",
+             "python-locked", "ML-LIGHT", "p2g", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_light", validation=_SC,
+             tags=("plugin", "rental")))
+    add(cell("plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M", "dpl",
+             "python-locked", "ML-LIGHT", "p2g", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_light", validation=_SC,
+             placement="blind", tags=("plugin", "numa-blind", "rental")))
+    add(cell("plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M", "dpl",
+             "python-locked", "ML-MEDIUM", "p2g", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             tags=("plugin", "yyjson", "rental")))
+    add(cell("plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M",
+             "dpl", "python-locked", "ML-MEDIUM", "p2g", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             placement="blind",
+             tags=("plugin", "yyjson", "numa-blind", "rental")))
+
+    # --- Worker scaling (reps=3: each rep is a full-size run) ---
+    levels = sorted({28, cores // 2, cores, 2 * cores})
+    for W in levels:
+        add(cell(f"wscale-pylocked-discard-legacy-n{phys_nodes}-w{W}",
+                 "legacy", "python-locked", "W1", "large", W,
+                 phys_nodes, P, payload_kind="discard", validation=_SC,
+                 reps=3, tags=("discard", "worker-scaling", "rental")))
+        add(cell(f"wscale-pylocked-discard-dpl-n{phys_nodes}-w{W}",
+                 "dpl", "python-locked", "W1", "large", W,
+                 phys_nodes, P, q=Q_DEFAULT, payload_kind="discard",
+                 validation=_SC, reps=3,
+                 tags=("discard", "worker-scaling", "rental")))
+        add(cell(f"wscale-pylocked-discard-dpl-blind-n{phys_nodes}-w{W}",
+                 "dpl", "python-locked", "W1", "large", W,
+                 phys_nodes, P, q=Q_DEFAULT, payload_kind="discard",
+                 validation=_SC, placement="blind", reps=3,
+                 tags=("discard", "worker-scaling", "numa-blind",
+                       "rental")))
+        for mode_name, placement in (("dpl", "aware"),
+                                     ("dpl-blind", "blind")):
+            add(cell(f"wscale-pylocked-yyjson-{mode_name}-n{phys_nodes}-w{W}",
+                     "dpl", "python-locked", "ML-MEDIUM", "p2g", W,
+                     phys_nodes, P, q=Q_DEFAULT, payload_kind="plugin",
+                     plugin_fn="ml_process_medium_yyjson",
+                     validation=_SC, placement=placement, reps=3,
+                     tags=("plugin", "yyjson", "worker-scaling",
+                           "rental")))
+    # @4-logical spots at w=cores (granularity readout)
+    add(cell(f"wscale-pylocked-discard-dpl-n4-w{cores}", "dpl",
+             "python-locked", "W1", "large", cores, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC, reps=3,
+             tags=("discard", "worker-scaling", "rental")))
+    add(cell(f"wscale-pylocked-discard-dpl-blind-n4-w{cores}", "dpl",
+             "python-locked", "W1", "large", cores, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             placement="blind", reps=3,
+             tags=("discard", "worker-scaling", "numa-blind", "rental")))
+    add(cell(f"wscale-pylocked-yyjson-dpl-blind-n4-w{cores}", "dpl",
+             "python-locked", "ML-MEDIUM", "p2g", cores, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             placement="blind", reps=3,
+             tags=("plugin", "yyjson", "worker-scaling", "numa-blind",
+                   "rental")))
+
+    # --- Q sweep, blind/aware pairs (primary @phys, extremes @4) ---
+    for Q in (262144, 1048576, 2097152, 4194304, 8388608, 16777216):
+        qk = Q // 1024
+        add(cell(f"qsweep2-pylocked-discard-dpl-n{phys_nodes}-w{cores}-q{qk}K",
+                 "dpl", "python-locked", "W1", "large", cores,
+                 phys_nodes, P, q=Q, payload_kind="discard",
+                 validation=_SC, reps=3,
+                 tags=("discard", "q-sweep", "rental")))
+        add(cell(f"qsweep2-pylocked-discard-dpl-blind-n{phys_nodes}-w{cores}-q{qk}K",
+                 "dpl", "python-locked", "W1", "large", cores,
+                 phys_nodes, P, q=Q, payload_kind="discard",
+                 validation=_SC, placement="blind", reps=3,
+                 tags=("discard", "q-sweep", "numa-blind", "rental")))
+    for Q in (262144, 2097152, 16777216):
+        qk = Q // 1024
+        for mode_name, placement in (("dpl", "aware"),
+                                     ("dpl-blind", "blind")):
+            add(cell(f"qsweep2-pylocked-yyjson-{mode_name}-n{phys_nodes}-w{cores}-q{qk}K",
+                     "dpl", "python-locked", "ML-MEDIUM", "p2g", cores,
+                     phys_nodes, P, q=Q, payload_kind="plugin",
+                     plugin_fn="ml_process_medium_yyjson",
+                     validation=_SC, placement=placement, reps=3,
+                     tags=("plugin", "yyjson", "q-sweep", "rental")))
+    for Q in (262144, 16777216):
+        qk = Q // 1024
+        for mode_name, placement in (("dpl", "aware"),
+                                     ("dpl-blind", "blind")):
+            add(cell(f"qsweep2-pylocked-discard-{mode_name}-n4-w{cores}-q{qk}K",
+                     "dpl", "python-locked", "W1", "large", cores, 4,
+                     [0, 1, 2, 3], q=Q, payload_kind="discard",
+                     validation=_SC, placement=placement, reps=3,
+                     tags=("discard", "q-sweep", "rental")))
+
+    # --- Histml DPL at physical node count (same-topology pair) ---
+    add(cell("histml-dpl2-w28", "mlbench", "python-locked", "ML-LIGHT",
+             "p2g", 28, phys_nodes, P, q=Q_DEFAULT, validation=_SC,
+             reps=3, timeout_s=1800, ml_system="forkrun-plugin",
+             tags=("historical-ml", "mlbench", "dpl-adapted",
+                   "dpl-nodes2", "rental")))
+
+    # --- Competitor tier (verbatim bench systems via wrapper) ---
+    # serial is single-core Python: at 5M records the heavy variant
+    # alone is ~60-75 min per bench invocation (measured 6.6k rec/s
+    # at 200k smoke).  One invocation (bench-internal median-of-3 +
+    # warmup) with a 7200 s cap; reps=2 would double that for little
+    # information.  Documented trade-off, applied to serial only.
+    add(cell("histml-comp-serial-w28", "mlbench", "python-locked",
+             "ML-LIGHT", "p2g", 28, phys_nodes, P, validation=_SC,
+             reps=1, timeout_s=7200, ml_system="serial",
+             tags=("historical-ml", "mlbench", "competitor", "rental")))
+    for sysname, label in (("pool", "pool"), ("executor", "executor"),
+                           ("forkrun", "forkrun-udf"),
+                           ("hf_datasets", "hf")):
+        add(cell(f"histml-comp-{label}-w28", "mlbench", "python-locked",
+                 "ML-LIGHT", "p2g", 28, phys_nodes, P, validation=_SC,
+                 reps=2, timeout_s=1800, ml_system=sysname,
+                 tags=("historical-ml", "mlbench", "competitor",
+                       "rental")))
+    for sysname, label in (("pool", "pool"), ("executor", "executor")):
+        add(cell(f"histml-comp-{label}-w{cores}", "mlbench",
+                 "python-locked", "ML-LIGHT", "p2g", cores, phys_nodes, P,
+                 validation=_SC, reps=2, timeout_s=1800,
+                 ml_system=sysname,
+                 tags=("historical-ml", "mlbench", "competitor",
+                       "rental")))
+    add(cell("histml-comp-ray-w28", "mlbench", "python-locked", "ML-LIGHT",
+             "p2g", 28, phys_nodes, P, validation=_SC, reps=2,
+             timeout_s=1800, mandatory=False, ml_system="ray",
+             tags=("historical-ml", "mlbench", "competitor", "rental")))
+
+    out = dict(base)
+    out["cells"] = sorted(cells.values(),
+                          key=lambda c: c["benchmark_id"])
+    out["rental"] = {"cores": cores, "phys_nodes": phys_nodes,
+                     "worker_levels": levels,
+                     "note": "base G8 manifest plus rental supplement; "
+                             "see WO-NUMA-DPL-RENTAL-PREP-1"}
+    try:
+        import subprocess as _sp
+        head = _sp.run(["git", "rev-parse", "HEAD"], capture_output=True,
+                       text=True, timeout=10).stdout.strip()
+        if len(head) >= 40:
+            out["source_commit"] = head
+    except Exception:
+        pass
+    return out
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--rental", action="store_true",
+                    help="emit the rental supplement manifest instead "
+                         "of the default G8 manifest")
+    ap.add_argument("--cores", type=int, default=128)
+    ap.add_argument("--phys-nodes", type=int, default=2)
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args(argv)
+    if args.rental:
+        m = build_rental(cores=args.cores, phys_nodes=args.phys_nodes)
+        out_path = args.out or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "BENCHMARK_MANIFEST_RENTAL.json")
+    else:
+        m = build()
+        out_path = args.out or OUT
+    with open(out_path, "w") as f:
         json.dump(m, f, indent=1)
         f.write("\n")
-    print(f"wrote {OUT}: {len(m['cells'])} cells")
+    print(f"wrote {out_path}: {len(m['cells'])} cells")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,134 @@
+# WO-NUMA-DPL-RENTAL-PREP-1 — execution report
+
+Plan: `/home/anthony/.opencode/plan/WO-NUMA-DPL-RENTAL-PREP-1.md`
+(executed in build mode from `812fdec2`).
+
+## A. CI dispatch validation
+
+Dispatched on the branch via `workflow_dispatch` (no YAML changes
+needed — all three Ubuntu-relevant workflows already define it):
+
+| Workflow | Run | Result |
+|---|---|---|
+| idl-check | 49138652406 | ✅ success |
+| shim-check | 49138649964 | ✅ success |
+| bash-suite | 49138645120 | ❌ 1 failure (see below) |
+| bashcompat-smoke | 49138647446 | ❌ glibc-floor + version-smoke (see below) |
+| python-v0 (python-check) | 49138642511 | ❌ DPL tests (see below) |
+| python-v0 (diagnostic rerun) | 49140774080 | in progress at commit time |
+
+Findings:
+
+1. **python-v0: every DPL test fails in the GH Docker container**
+   with `NUMA ingest failed (status 1)` — frontend parity (5
+   errors), wedge soak, cleanroom DPL (2), recovery (2), blind
+   Bash, and the nested release gate cascading. Legacy NUMA
+   tests pass. Reproduced *not* under podman (same Fedora 44
+   image, in-container build, tests pass 8/8) — GH Docker
+   runtime difference. Root-cause hunt: `fr_dist_setup_node`
+   failures were silent; commit `325e356d` adds step+errno
+   diagnostics to every setup failure path and the rerun
+   (49140774080) captures the exact failing step from CI logs.
+   Suspects at dispatch time: Docker seccomp/capability profile
+   denying `set_mempolicy` or `sched_setaffinity` in the
+   nested-container environment (podman OCI profile allows
+   both; Docker default profile may not). Fix follows the
+   diagnostic evidence; candidates: graceful degradation with
+   attestation honesty, or CI container capability adjustment.
+2. **bashcompat-smoke `glibc-floor` job fails**: shipped x86
+   loadables require GLIBC_2.38 > 2.28 floor. **Pre-existing**
+   dev state (symbol diff vs pre-Track-3 libs is empty;
+   `__isoc23_*` appeared with the G7C local rebuilds).
+   **Fixed in this prep**: x86 loadables rebuilt in
+   `manylinux_2_28_x86_64` (workflow flags, FRESH-OK ×4 incl.
+   native), max GLIBC_2.28, `check_glibc_versions.py` green,
+   embedded blobs re-verified (VERIFY-OK ×3).
+3. **bashcompat version-smoke (4.4/5.0/5.1 on ubuntu:22.04)
+   fails** after building bash from source — consistent with
+   the same glibc issue (dev blobs need 2.38 > 22.04's 2.35).
+   The manylinux rebuild above is the candidate fix; verify by
+   re-dispatch after this commit lands.
+4. **bash-suite: 1 failure** — `Byte + realtime (-b 10 -u)`
+   stdout token-set mismatch (unordered). Timing-sensitive
+   realtime path; local `test_frun.sh` is 100/100 on this host
+   (twice). No changed code touches realtime byte mode
+   (Track 3 frun.bash edits are DPL-gated). Classify as flake
+   pending one re-dispatch; if it reproduces, bisect against
+   `812fdec2` parentage.
+5. `sanitizer-validation` fails on every commit of this branch
+   (pre-existing since long before this WO; tsan preflight).
+   Unchanged disposition: not a blocker for rental prep.
+
+## B. Manifest parametrization + rental supplement
+
+- `gen_manifest.py --rental --cores N --phys-nodes P` emits
+  `BENCHMARK_MANIFEST_RENTAL.json` = base 148 cells + 63 rental
+  cells = **211 cells** (2×64c NPS1 defaults). Default
+  generation is **byte-identical** to the committed manifest
+  (verified: empty git diff) — the regression gate.
+- Supplement contents: @2 twins (discard/plugin aware+blind),
+  worker scaling w ∈ {28, 64, 128, 256} (discard + yyjson ×
+  legacy/blind/aware @2, @4 spots at w=cores), paired blind/
+  aware Q sweep 256K–16M (@2 primary, @4 extremes),
+  `histml-dpl2-w28`, competitor cells (below).
+- `source_commit` in the rental manifest is the generating
+  HEAD (auto-detected).
+
+## C/D. Competitor tier + wrapper generalization
+
+`run_ml_bench_tier.py --system {serial,pool,executor,
+hf_datasets,ray,forkrun,forkrun-plugin}` + `--dpl-nodes`;
+row filtering by CSV `mode` column (names are non-uniform:
+hf records as `hf-datasets-*`). Runner `mlbench` branch passes
+system + dpl-nodes, integrity = rc0 + row count + ≥99% out-count
+where the bench reports it; headline = light e2e row generalized
+across systems.
+
+Smoke results at 200k records, w28 (this host, fake-NUMA;
+wall includes bench framework-detection imports ~60–90 s):
+
+| System | Rows | Light rec/s | Notes |
+|---|---:|---:|---|
+| serial | 3 | 142,262 | heavy 6,625 rec/s → ~75 min/invocation at 5M; cell reps=1, timeout 7200 |
+| pool | 9 | 899,933 | e2e/prepart/lazy triples |
+| executor | 9 | 974,629 | same |
+| forkrun (UDF) | 3 | 1,270,389 | |
+| hf_datasets | 3 | 105,831 | row-filter bug found+fixed by this smoke |
+| ray | 3 | 32,489 | import ok (2.58.0); startup-dominated |
+
+All systems produce integrity-valid rows (out-counts match the
+bench’s own exactness assertions where present).
+
+## E. Preflight + substrate strategy
+
+`rental_preflight.sh` (G8 dir): identity/topology/THP/toolchain/
+substrate-strategy/tmpfs/remote-probe audit, exit 1 only on hard
+FAIL. Decision tree printed by the script and in the runbook §3:
+native build → apt headers → shipped prebuilt → Fedora container.
+
+Shipped-prebuilt artifacts (built on this host; transfer/hash
+record — rental fallback b):
+- `libforkrun_python.so` sha256 `323c3c56…`
+- `_forkrun_cleanroom` sha256 `1325fc49…`
+- x86 loadables (manylinux): v2 `2e021b29…`, v3 `28b429e9…`,
+  v4 `41075a59…` (also committed in `forkrun-libs/`)
+
+## F/G. Runbook
+
+`RENTAL_RUNBOOK.md` updated: scripted preflight (§1), NPS1/NPS4
+topology branches with `@2`/`@4` dual-count protocol (§1b),
+Ubuntu substrate decision tree (§3), 24 h clock budget with
+phase order incl. sweeps + competitors (§5), mlbench evidence
+checklist (§8), opencode babysitting procedure (§9: tmux
+supervision, per-phase push checkpoints, resume-safe breaks,
+T+20 h measurement hard stop).
+
+## Remaining
+
+- python-v0 diagnostic rerun (49140774080): root-cause the
+  Docker-container DPL setup failure from the new diagnostics,
+  fix, re-dispatch until green (or dispositioned with evidence).
+- Re-dispatch bashcompat-smoke + bash-suite after the manylinux
+  rebuild commit; confirm glibc-floor + version-smoke mended
+  and the single bash-suite failure is a flake.
+- The rental execution itself: separate authorization.

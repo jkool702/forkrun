@@ -36,6 +36,34 @@ Stop if: <2 online nodes; available memory < 8× the largest fixture;
 swap pressure sustained; load from unrelated tenants that cannot be
 excluded (record it, proceed only if load < 2).
 
+Rental prep (WO-NUMA-DPL-RENTAL-PREP-1): run the scripted preflight
+first — it records identity/topology/THP/toolchain/strategy in one
+pass:
+
+```sh
+bash dev/supervisor/WO-…-G8-…/rental_preflight.sh 2>&1 | tee preflight.log
+```
+
+## 1b. Topology branches (NPS1 expected; NPS4 fallback)
+
+Expected rental shape (last rental of this machine type): dual-socket
+EPYC, **NPS1 = 2 physical NUMA nodes**. Plan and manifest supplement
+assume that. Two node-count axes are first-class:
+
+- **Physical `@2`** (`nodes="0,1"`): one logical node per socket.
+- **Logical `@4`** (`nodes="@4"`): round-robin physical mapping
+  (`logical 0,2 → phys 0; 1,3 → phys 1` per `_numa.build_numa_map`) —
+  two shards per socket. This measures sharding granularity
+  independently of placement (blind `@2` vs blind `@4`), and under
+  placement (aware pairs). It is also the closest analog to the
+  fake-`@4` dry-run cells.
+
+If the box instead exposes **NPS4 (8 nodes)**: physical = `@8`,
+`@4` becomes a subset configuration (first 4 of 8 nodes). Label
+such cells distinctly in reports; do not silently treat `@4` as
+the same experiment as on NPS1. Regenerate the supplement with
+`--phys-nodes 8` and re-derive worker levels from `--cores`.
+
 ## 2. Topology adaptation (deterministic)
 
 From preflight `online` parse node list `NODES` (never assume 0..k):
@@ -67,6 +95,30 @@ record binary hashes in ARTIFACT_MANIFEST.json. Missing Stage0 tree
 ⇒ Stage0 section records `not-implemented-at-commit` (do not invent
 variants, do not substitute the incumbent suite).
 
+**Ubuntu substrate strategy (decision tree; preflight prints the
+recommended branch):**
+
+1. `/usr/include/bash/config.h` present → native build as above.
+2. Else if apt has a bash-headers package (`libbash-dev` or
+   equivalent on Ubuntu 26.x) → install, then native build.
+3. Else shipped prebuilt artifacts: transfer
+   `python/forkrun/libforkrun_python.so` +
+   `python/forkrun/_forkrun_cleanroom` from the dev host (sha256
+   recorded in the rental-prep report; max GLIBC requirement 2.38,
+   satisfied by Ubuntu 26.x glibc ≥ 2.40). Verify load + one smoke
+   cell before trusting. Bash path never needs a build (embedded
+   loadables; canonical manylinux builds have GLIBC ≤ 2.28).
+4. Else build inside a Fedora container (docker/podman +
+   `bash-devel`), mirroring CI's python-check job.
+
+Rental manifest supplement (generated on the dev host, committed):
+
+```sh
+python3 dev/supervisor/WO-…-G8-…/gen_manifest.py \
+  --rental --cores 128 --phys-nodes 2   # -> BENCHMARK_MANIFEST_RENTAL.json (211 cells)
+python3 dev/supervisor/WO-…-G8-…/gen_manifest.py   # default: 148-cell base, byte-identical
+```
+
 ## 4. Fixtures
 
 The runner generates deterministic fixtures (block-repeat pattern,
@@ -96,15 +148,32 @@ mid-batch: env.json is per-outdir, so a mid-batch flip would
 silently mix tiers in one results file. Flip only between outdirs.
 
 Run sections sequentially (runner shuffles cells within a section by
-seed; never concurrent):
+seed; never concurrent). **24 h clock budget (hard cap; babysitting
+limit):** measurement stops at T+20 h, wrap-up by T+24 h. The runner
+is resumable per outdir (done-set skipping), so sleep breaks between
+phases cost nothing. Suggested phase order against the clock —
+commit + push results after *every* phase (see §9):
+
+| Clock | Phase |
+|---|---|
+| 0:00–1:00 | Preflight (§1/§1b/§3), fixtures, smoke cells |
+| 1:00–8:00 | Core rental manifest, production + stage0 sections |
+| 8:00–9:30 | Worker scaling (`wscale-*`, reps=3) |
+| 9:30–10:15 | Q sweep (`qsweep2-*`, reps=3) |
+| 10:15–11:30 | Competitor tier (`histml-comp-*`; ray last, time-boxed) |
+| 11:30–13:00 | Headline repeats at discovered optima, second seed |
+| 13:00–20:00 | Fill by value: failure injection, expanded repeatability, no-THP spots, pipe-fed streaming, thermal soak |
+| 20:00–24:00 | Buffer + wrap-up; no new long cells after T+20 |
 
 ```sh
-python3 dev/supervisor/WO-…-G8-…/run_g8_benchmarks.py \
-  --manifest dev/supervisor/WO-…-G8-…/BENCHMARK_MANIFEST.json \
+G8=dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1
+python3 $G8/run_g8_benchmarks.py \
+  --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental --section production --seed 20261210
-python3 dev/supervisor/WO-…-G8-…/run_g8_benchmarks.py \
-  --manifest dev/supervisor/WO-…-G8-…/BENCHMARK_MANIFEST.json \
+python3 $G8/run_g8_benchmarks.py \
+  --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental --section stage0 --seed 20261210
+# then --cells <phase cells> per sweep phase, own outdirs, --cooldown-s 10
 ```
 
 Per cell: 2 warmup + 5 measured (production), 1 + 5 (Stage0);
@@ -160,3 +229,31 @@ dry-run results in this repo are not.
   Python pidfile present (DPL ident captured).
 - Stage0: binary path + variant fields in every record
   (`stage0_source_commit`).
+- ML tier (`mlbench` mode): bench CSV rows preserved in evidence
+  (`mlbench.rows`: records/s verbatim + derived MB/s, corpus
+  sha256, source hashes); headline rate is the bench's own
+  in-process timing, wrapper wall is metadata only.
+
+## 9. Babysitting with an on-rental opencode instance
+
+The rental is managed by an opencode clone checked out at the
+rental commit (full history clone — the release gate’s frozen
+check reads git log):
+
+1. Install opencode + a repo-scoped fine-grained GitHub token on
+   the box; test `git push` during preflight.
+2. Launch every phase inside tmux (survives agent-session death):
+   `tmux new-session -d -s g8 'python3 …/run_g8_benchmarks.py …'`.
+3. Poll `runs.jsonl` between phases: integrity failures, missing
+   attestation/report evidence, freq/thermal trend. Investigate
+   anomalies *between* phases, never by killing a runner mid-cell
+   except via its own timeout paths.
+4. **Checkpoint rule:** commit + push each phase’s results
+   (`runs.jsonl`, `summary.json`, `env.json`, preflight log) to
+   the rental branch immediately after the phase — the rental
+   disk is ephemeral, GitHub is the archive.
+5. Sleep breaks: safe anywhere between cells (resume = same
+   outdir + same seed; completed reps are skipped).
+6. Hard rules: no THP flips mid-outdir; no concurrent sections;
+   measurement stops at T+20 h regardless of remaining cells —
+   unfinished cells are recorded as not-run, never rushed.
