@@ -76,7 +76,7 @@ Findings:
   generation is **byte-identical** to the committed manifest
   (verified: empty git diff) — the regression gate.
 - Supplement contents: @2 twins (discard/plugin aware+blind),
-  worker scaling w ∈ {28, 64, 128, 256} (discard + yyjson ×
+  worker scaling w ∈ {28, 32, 64, 128} (64-core rental shape) (discard + yyjson ×
   legacy/blind/aware @2, @4 spots at w=cores), paired blind/
   aware Q sweep 256K–16M (@2 primary, @4 extremes),
   `histml-dpl2-w28`, competitor cells (below).
@@ -117,7 +117,8 @@ native build → apt headers → shipped prebuilt → Fedora container.
 
 Shipped-prebuilt artifacts (built on this host; transfer/hash
 record — rental fallback b):
-- `libforkrun_python.so` sha256 `ee8235dc…` (manylinux_2_28 build)
+- `libforkrun_python.so` sha256 `3e44a3fb…` (manylinux_2_28 build
+  at final HEAD: includes EPERM degradation + 256-token drain bound)
 - `_forkrun_cleanroom` sha256 `4b8e01f8…`
 - x86 loadables (manylinux): v2 `2e021b29…`, v3 `28b429e9…`,
   v4 `41075a59…` (also committed in `forkrun-libs/`)
@@ -134,9 +135,13 @@ T+20 h measurement hard stop).
 
 ## Remaining
 
-- Final confirmation dispatch of python-check at this commit
-  (wheel/matrix jobs with the `-pthread` fix; python-v0 job
-  itself already green at 49147873735).
+- (none for prep) Final confirmation dispatch **49155867459:
+  completed success — every job green** (python-v0, build-wheel,
+  all udf-acceptance and version-matrix jobs), confirming the
+  `-pthread` link fix and the 256-token drain bound in CI.
+  Rental manifest regenerated for the actual rental shape
+  (2× EPYC 7543, 64 cores, NPS1): `--cores 64` → worker levels
+  {28, 32, 64, 128}, still 211 cells.
 
 ## CI disposition (final, post-fix dispatches)
 
