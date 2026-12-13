@@ -322,6 +322,19 @@ static unsigned long fr_dist_alloc_claim(struct fr_dist_ctx *c) {
     }
 }
 
+/* Setup-failure diagnostic (rental-prep Track A): executor setup
+   failures used to be silent (`return -1` -> status 1 with no
+   message), which made a CI-container-only DPL failure
+   undiagnosable from logs.  One line per failure, with the step
+   and errno captured at the failure point. */
+static int fr_dist_setup_fail(const char *step, int node, int phys, int err) {
+    fprintf(stderr,
+            "forkrun: DPL executor setup failed node=%d phys=%d step=%s "
+            "errno=%d (%s)\n",
+            node, phys, step, err, err ? strerror(err) : "n/a");
+    return -1;
+}
+
 /* exactly-once thread-local NUMA policy + affinity. no mbind. no silent fallback.
    Track 3 NUMA-blind: skip BOTH placement syscalls (affinity +
    mempolicy) and record them as not applied (affinity_ok/mempolicy_ok
@@ -344,22 +357,24 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
 #endif
     /* M1: global logical-node index space is `global_num_nodes`, NOT selected `c->num_nodes`.
        arbitrary valid subsets; resolve same logical node to physical via `g_logical_to_phys_map[node]`. */
-    if (node < 0 || node >= c->global_num_nodes) return -1;
+    if (node < 0 || node >= c->global_num_nodes)
+        return fr_dist_setup_fail("node-range", node, phys, EINVAL);
     if (g_logical_to_phys_map)
         phys = (int)g_logical_to_phys_map[node];
-    if (phys < 0) return -1;
+    if (phys < 0) return fr_dist_setup_fail("phys-negative", node, phys, EINVAL);
 
     /* affinity once: node-local eligible CPUs ∩ original; readback; fail-closed */
     cpu_set_t orig, node_set, want;
     CPU_ZERO(&orig); CPU_ZERO(&node_set); CPU_ZERO(&want);
-    if (sched_getaffinity(0, sizeof(orig), &orig) != 0) return -1;
+    if (sched_getaffinity(0, sizeof(orig), &orig) != 0)
+        return fr_dist_setup_fail("sched_getaffinity(orig)", node, phys, errno);
     {
         char path[256]; snprintf(path, sizeof(path),
             "/sys/devices/system/node/node%d/cpulist", phys);
         int fd = open(path, O_RDONLY);
-        if (fd < 0) return -1;
+        if (fd < 0) return fr_dist_setup_fail("cpulist-open", node, phys, errno);
         char buf[1024] = {0}; ssize_t n = read(fd, buf, sizeof(buf) - 1); close(fd);
-        if (n <= 0) return -1;
+        if (n <= 0) return fr_dist_setup_fail("cpulist-read", node, phys, errno);
         char *p = buf;
         while (*p) {
             while (*p && !isdigit((unsigned char)*p)) p++;
@@ -373,12 +388,15 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     int found = 0;
     for (int cpu = 0; cpu < CPU_SETSIZE; cpu++)
         if (CPU_ISSET(cpu, &orig) && CPU_ISSET(cpu, &node_set)) { CPU_SET(cpu, &want); found = 1; }
-    if (!found) return -1;                       /* no eligible CPU on node ∩ original */
-    if (sched_setaffinity(0, sizeof(want), &want) != 0) return -1;
+    if (!found) return fr_dist_setup_fail("no-eligible-cpu", node, phys, EINVAL); /* node ∩ original empty */
+    if (sched_setaffinity(0, sizeof(want), &want) != 0)
+        return fr_dist_setup_fail("sched_setaffinity(want)", node, phys, errno);
     cpu_set_t rb; CPU_ZERO(&rb);
-    if (sched_getaffinity(0, sizeof(rb), &rb) != 0) return -1;
+    if (sched_getaffinity(0, sizeof(rb), &rb) != 0)
+        return fr_dist_setup_fail("sched_getaffinity(readback)", node, phys, errno);
     for (int cpu = 0; cpu < CPU_SETSIZE; cpu++)
-        if (CPU_ISSET(cpu, &want) && !CPU_ISSET(cpu, &rb)) return -1;
+        if (CPU_ISSET(cpu, &want) && !CPU_ISSET(cpu, &rb))
+            return fr_dist_setup_fail("affinity-readback-mismatch", node, phys, EINVAL);
     st->affinity_ok = 1;
 
     /* thread-local memory policy EXACTLY ONCE at startup; no per-claim; no mbind */
@@ -386,14 +404,14 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     if (phys >= 0 && phys < (int)(sizeof(unsigned long) * 8)) mask = 1ul << phys;
     int rc = (int)syscall(__NR_set_mempolicy, MPOL_BIND, &mask, (unsigned long)(sizeof(unsigned long) * 8));
     st->set_mempolicy_calls++;
-    if (rc != 0) return -1;                       /* no silent UMA / different-policy fallback */
+    if (rc != 0) return fr_dist_setup_fail("set_mempolicy", node, phys, errno); /* no silent fallback */
     st->mempolicy_ok = 1;
 #ifdef __NR_get_mempolicy
     {
         int mode = -1; unsigned long outmask = 0; unsigned long maxnode = sizeof(unsigned long) * 8;
         /* readback policy established (NOT proof of physical page placement) */
         if (syscall(__NR_get_mempolicy, &mode, &outmask, maxnode, 0 /*MPOL_F_NODE?*/, 0) == 0) {
-            if (mode != MPOL_BIND) return -1;     /* fail-closed */
+            if (mode != MPOL_BIND) return fr_dist_setup_fail("get_mempolicy-mode", node, phys, EINVAL);
         }
         /* readback unavailable => not proof; successful set_mempolicy already required */
     }
