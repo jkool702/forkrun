@@ -32,6 +32,7 @@ the DPL report (affinity_ok/mempolicy_ok/calls) plus attestation.
 
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -270,6 +271,74 @@ class TestDplNumaBlind(unittest.TestCase):
             self.assertTrue(set(mm) <= self.parent_mask,
                             "aware mask widened beyond parent: %r"
                             % (sorted(mm),))
+
+    def test_mempolicy_eperm_degrades_not_fails(self):
+        """Docker's default seccomp denies set_mempolicy (EPERM) --
+        proven by CI dispatch (rental-prep Track A).  DPL must
+        degrade to affinity-only placement, loudly, instead of
+        failing the whole run.  Simulated here with an LD_PRELOAD
+        syscall shim returning EPERM for SYS_set_mempolicy only."""
+        gcc = shutil.which("gcc") or shutil.which("cc")
+        if not gcc:
+            self.skipTest("no C compiler for the EPERM shim")
+        shim_src = os.path.join(self._tmp, "eperm_shim.c")
+        shim_so = os.path.join(self._tmp, "eperm_shim.so")
+        with open(shim_src, "w") as fh:
+            fh.write(r"""
+#define _GNU_SOURCE
+#include <dlfcn.h>
+#include <errno.h>
+#include <stdarg.h>
+#include <sys/syscall.h>
+typedef long (*syscall_fn)(long, ...);
+static syscall_fn real_syscall_fn;
+long syscall(long n, ...) {
+    if (n == SYS_set_mempolicy) { errno = EPERM; return -1; }
+    if (!real_syscall_fn)
+        real_syscall_fn = (syscall_fn)dlsym(RTLD_NEXT, "syscall");
+    va_list ap; va_start(ap, n);
+    unsigned long a1 = va_arg(ap, unsigned long);
+    unsigned long a2 = va_arg(ap, unsigned long);
+    unsigned long a3 = va_arg(ap, unsigned long);
+    unsigned long a4 = va_arg(ap, unsigned long);
+    unsigned long a5 = va_arg(ap, unsigned long);
+    unsigned long a6 = va_arg(ap, unsigned long);
+    va_end(ap);
+    return real_syscall_fn(n, a1, a2, a3, a4, a5, a6);
+}
+""")
+        build = subprocess.run(
+            [gcc, "-shared", "-fPIC", "-O2", "-o", shim_so, shim_src, "-ldl"],
+            capture_output=True, text=True, timeout=120)
+        if build.returncode != 0:
+            self.skipTest("EPERM shim build failed: %s"
+                          % build.stderr[-300:])
+        report = os.path.join(self._tmp, "eperm-report.json")
+        code = (
+            "import sys\n"
+            "sys.path.insert(0, %r)\n"
+            "import forkrun\n"
+            "data = open(%r, 'rb').read()\n"
+            "out = forkrun.map(lambda b: b.data, %r, nodes='@4', "
+            "workers=4, dpl=True, order='index')\n"
+            "print('EXACT', b''.join(bytes(x) for x in out) == data)\n"
+            % (str(REPO / "python"), self.corpus, self.corpus))
+        env = dict(os.environ)
+        env["LD_PRELOAD"] = shim_so
+        env["FORKRUN_NUMA_INGEST_REPORT"] = report
+        proc = subprocess.run([sys.executable, "-c", code], env=env,
+                              capture_output=True, text=True, timeout=300)
+        self.assertEqual(proc.returncode, 0,
+                         "EPERM run failed: %s" % proc.stderr[-1500:])
+        self.assertIn("EXACT True", proc.stdout)
+        self.assertIn("EPERM", proc.stderr,
+                      "degradation was not logged: %s"
+                      % proc.stderr[-800:])
+        with open(report) as fh:
+            rep = json.load(fh)
+        for nd in rep["nodes"]:
+            self.assertEqual(nd["mempolicy_ok"], 0)
+            self.assertEqual(nd["affinity_ok"], 1)
 
     def test_blind_requires_dpl_and_multinode(self):
         import forkrun

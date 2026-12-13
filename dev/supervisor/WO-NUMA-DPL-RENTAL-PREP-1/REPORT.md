@@ -29,12 +29,21 @@ Findings:
    failures were silent; commit `325e356d` adds step+errno
    diagnostics to every setup failure path and the rerun
    (49140774080) captures the exact failing step from CI logs.
-   Suspects at dispatch time: Docker seccomp/capability profile
-   denying `set_mempolicy` or `sched_setaffinity` in the
-   nested-container environment (podman OCI profile allows
-   both; Docker default profile may not). Fix follows the
-   diagnostic evidence; candidates: graceful degradation with
-   attestation honesty, or CI container capability adjustment.
+   **Root cause (diagnostic rerun 49140774080):**
+   `step=set_mempolicy errno=1 (Operation not permitted)` on
+   every executor — Docker's default seccomp profile denies
+   `set_mempolicy` (podman's OCI profile allows it; affinity
+   steps pass in both). **Fix:** EPERM-only degradation in
+   `fr_dist_setup_node` — affinity still enforced, memory-policy
+   enforcement skipped with a loud stderr log and honest
+   `mempolicy_ok=0` in the report; all other errnos remain
+   fail-closed. Regression test
+   `test_mempolicy_eperm_degrades_not_fails` (LD_PRELOAD shim)
+   passes locally; canonical loadables rebuilt with the fix
+   (manylinux, FRESH-OK ×4, VERIFY-OK ×3). Re-dispatch pending
+   at commit time. Product note: this was a genuine user-facing
+   defect — DPL failed hard with no diagnostic inside Docker,
+   the most common container runtime.
 2. **bashcompat-smoke `glibc-floor` job fails**: shipped x86
    loadables require GLIBC_2.38 > 2.28 floor. **Pre-existing**
    dev state (symbol diff vs pre-Track-3 libs is empty;
@@ -125,9 +134,10 @@ T+20 h measurement hard stop).
 
 ## Remaining
 
-- python-v0 diagnostic rerun (49140774080): root-cause the
-  Docker-container DPL setup failure from the new diagnostics,
-  fix, re-dispatch until green (or dispositioned with evidence).
+- python-v0 re-dispatch after the EPERM-degradation fix:
+  confirm green (diagnostic rerun 49140774080 identified
+  `set_mempolicy` EPERM as the sole root cause; fix + test
+  landed locally, CI confirmation pending).
 - Re-dispatch bashcompat-smoke + bash-suite after the manylinux
   rebuild commit; confirm glibc-floor + version-smoke mended
   and the single bash-suite failure is a flake.

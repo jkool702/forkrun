@@ -404,7 +404,27 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     if (phys >= 0 && phys < (int)(sizeof(unsigned long) * 8)) mask = 1ul << phys;
     int rc = (int)syscall(__NR_set_mempolicy, MPOL_BIND, &mask, (unsigned long)(sizeof(unsigned long) * 8));
     st->set_mempolicy_calls++;
-    if (rc != 0) return fr_dist_setup_fail("set_mempolicy", node, phys, errno); /* no silent fallback */
+    if (rc != 0) {
+        int e = errno;
+        /* EPERM degradation (rental-prep Track A, CI-proven): Docker's
+           default seccomp profile denies set_mempolicy with EPERM
+           (podman's OCI profile allows it).  Memory-policy enforcement
+           is an optimization, not a correctness requirement -- CPU
+           affinity above still holds -- so EPERM degrades this
+           executor to affinity-only placement, loudly logged and
+           honestly recorded (mempolicy_ok stays 0 in the report).
+           Every other errno stays fail-closed: EINVAL etc. are
+           programming errors, not environment policy. */
+        if (e == EPERM) {
+            fprintf(stderr,
+                    "forkrun: DPL executor node=%d phys=%d: set_mempolicy "
+                    "denied (EPERM) -- continuing without memory-policy "
+                    "enforcement (affinity still applied)\n",
+                    node, phys);
+            return 0;
+        }
+        return fr_dist_setup_fail("set_mempolicy", node, phys, e);
+    }
     st->mempolicy_ok = 1;
 #ifdef __NR_get_mempolicy
     {
