@@ -624,6 +624,21 @@ class TestCleanroomNuma(unittest.TestCase):
         ingest child must emit its attestation evidence line -- the
         proof the DPL entry ran, not the legacy ingest.
         """
+        # The launcher's DPL v1 identity-map requirement (0,1 for
+        # nodes=2) needs >=2 PHYSICAL nodes online; on a single-node
+        # host (CI containers) no valid identity map exists for
+        # nodes>1 -- phys 1 has no cpulist and executor setup fails
+        # correctly.  Skip there; the routing-level DPL tests use
+        # the '@2' logical form and still exercise the path.
+        try:
+            online = open("/sys/devices/system/node/online").read().strip()
+            nnodes = sum((int(p.split("-")[1]) - int(p.split("-")[0]) + 1)
+                         if "-" in p else 1 for p in online.split(","))
+        except Exception:
+            nnodes = 0
+        if nnodes < 2:
+            self.skipTest("cleanroom DPL identity map needs >=2 "
+                          "physical nodes (online=%r)" % (online,))
         rc, _dt, lines, blob, reg = self._run(
             nodes=2, order="index", numa_map="0,1", dpl_q="2097152")
         self.assertEqual(rc, 0, "DPL launcher run failed: %r" % lines[-5:])
