@@ -54,7 +54,12 @@ OUT     ?= libforkrun.so
 CCSTAMP  = .canary-cc
 
 # Allowed shared deps for the standalone substrate (explicit set).
-ALLOWED_DEPS = -ldl -lrt
+# -pthread: the DPL executor threads (pthread_create/join in
+# distributed_pwrite_lazy.c) need it when linking under
+# --no-undefined against a pre-2.34 glibc sysroot (manylinux_2_28
+# wheel builds failed without it; on >=2.34 pthread lives in libc
+# and the flag is a no-op).  Rental-prep CI dispatch, 2026-12-13.
+ALLOWED_DEPS = -ldl -lrt -pthread
 
 CANARY_STUBS = substratestubs.o
 

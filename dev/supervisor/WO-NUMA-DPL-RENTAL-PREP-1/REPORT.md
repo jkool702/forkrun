@@ -117,8 +117,8 @@ native build → apt headers → shipped prebuilt → Fedora container.
 
 Shipped-prebuilt artifacts (built on this host; transfer/hash
 record — rental fallback b):
-- `libforkrun_python.so` sha256 `323c3c56…`
-- `_forkrun_cleanroom` sha256 `1325fc49…`
+- `libforkrun_python.so` sha256 `ee8235dc…` (manylinux_2_28 build)
+- `_forkrun_cleanroom` sha256 `4b8e01f8…`
 - x86 loadables (manylinux): v2 `2e021b29…`, v3 `28b429e9…`,
   v4 `41075a59…` (also committed in `forkrun-libs/`)
 
@@ -134,10 +134,41 @@ T+20 h measurement hard stop).
 
 ## Remaining
 
-- python-v0 re-dispatch after the EPERM-degradation fix:
-  confirm green (diagnostic rerun 49140774080 identified
-  `set_mempolicy` EPERM as the sole root cause; fix + test
-  landed locally, CI confirmation pending).
+- Final confirmation dispatch of python-check at this commit
+  (wheel/matrix jobs with the `-pthread` fix; python-v0 job
+  itself already green at 49147873735).
+
+## CI disposition (final, post-fix dispatches)
+
+- **bashcompat-smoke**: ✅ success on rerun (49141282987) after
+  the manylinux rebuild — glibc-floor job and the ubuntu:22.04
+  version-smoke jobs (4.4/5.0/5.1) all green. The dev-lib
+  GLIBC_2.38 floor was the single cause of both.
+- **bash-suite**: ✅ success on rerun (49141285599). The single
+  `Byte + realtime (-b 10 -u)` failure in run 49138645120 did
+  not reproduce — classified flake (timing-sensitive unordered
+  token-set check; local suite 100/100 twice).
+- **python-v0**: ✅ success (49147873735) after the EPERM fix —
+  all DPL tests pass inside the GH Docker container; the one
+  intervening failure (`test_registry_slots_…`, cleanroom
+  recovery rc=4 on first kill, only inside the nested release
+  suite) did not recur on re-dispatch and passes 5/5 under a
+  local 4-CPU constraint: classified load flake in the nested
+  suite, not a regression (no changed code touches that path;
+  it also passed in the outer suite of the same run).
+  Follow-up hardening if it recurs on main: sync kills to the
+  worker WAITING registration instead of wall-clock timing.
+- **build-wheel / udf-acceptance matrix**: ❌→fixed. Link
+  failure `undefined reference to pthread_create` building the
+  substrate under `--no-undefined` against the manylinux_2_28
+  sysroot (DPL executor threads; main is green only because
+  main has no DPL code). Fix: `-pthread` in `ALLOWED_DEPS`
+  (`Makefile.substrate`). Verified: manylinux container build
+  + canary both pass with the fix. Final confirmation dispatch
+  at this commit.
+- **sanitizer-validation**: ❌ chronic on every branch commit
+  (pre-existing, tsan preflight). Unchanged, unrelated to this
+  prep; noted for the merge decision.
 - Re-dispatch bashcompat-smoke + bash-suite after the manylinux
   rebuild commit; confirm glibc-floor + version-smoke mended
   and the single bash-suite failure is a flake.
