@@ -236,6 +236,15 @@ dry-run results in this repo are not.
 
 ## 9. Babysitting with an on-rental opencode instance
 
+**The executable version of this section is `OPENCODE_BABYSITTER.md`
+(same directory)** — a self-contained manual for the on-rental
+opencode instance: clone/token setup, apt/THP/substrate preparation
+with the decision tree, exact per-phase commands with cell-selection
+helpers, integrity checks, the per-phase commit+push checkpoint
+protocol, a STATUS.md template, troubleshooting, and wrap-up. If
+this section and that file ever disagree, the babysitter file wins
+for operational detail and this runbook wins for protocol policy.
+
 The rental is managed by an opencode clone checked out at the
 rental commit (full history clone — the release gate’s frozen
 check reads git log):
