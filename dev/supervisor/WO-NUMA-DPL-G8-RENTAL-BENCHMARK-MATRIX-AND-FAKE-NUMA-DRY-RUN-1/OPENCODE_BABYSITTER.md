@@ -16,12 +16,20 @@ Companion documents in this repo (read them):
 ## 0. Hard rules
 
 1. **Branch/commit:** `WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1`
-   at the commit you cloned (verify: `git rev-parse HEAD` must match
-   the operator’s stated start commit; record it in STATUS.md).
-   Work on this branch only. Never rewrite history, never force-push.
-2. **Push after every phase** (§6). If in doubt, push.
-3. **Clock:** T0 = moment you start §3. Measurement hard-stop at
-   **T+20 h**, wrap-up complete by **T+24 h**, no exceptions.
+   at the exact operator-supplied full 40-char start SHA (validate
+   ancestry from the rental-prep baseline `f3746867` with
+   `git merge-base --is-ancestor` — never compare hashes as
+   numbers). Work on this branch only. Never rewrite history,
+   force-push, rebase, merge, or discard worktree changes.
+2. **Push after every completed batch** (§6), not merely after a
+   phase. Prefer batches of ~30–60 min. Never stage an outdir its
+   runner is actively writing. If in doubt, push.
+3. **Clock:** T0 = when the rental machine first became available
+   to the operator (not when your session starts). Record T0,
+   setup-complete, and measurement-start timestamps (ISO-8601)
+   in STATUS.md. Measurement hard-stop **T0+20 h**, wrap-up by
+   **T0+24 h**, no exceptions. Do not start a batch unlikely to
+   finish inside the remaining measurement window.
 4. **Never flip THP mid-outdir.** THP changes only between outdirs.
 5. **Never run benchmark sections concurrently.** Sequential only.
 6. **Never broad-kill processes** (`pkill`, `killall`). The runner
@@ -36,16 +44,42 @@ Companion documents in this repo (read them):
 1. Ensure opencode is installed and a model provider is configured
    (operator-provided; verify `opencode --version` works).
 2. The operator provides a GitHub token in the environment as
-   `GH_TOKEN` (fine-grained, this repo only). Configure:
+   `GH_TOKEN` (fine-grained, this repo only) plus the exact
+   40-char expected start SHA. **Never put the token in a URL**
+   (it leaks into `.git/config` and process arguments) and never
+   print it. Use an askpass helper:
    ```sh
-   export GH_TOKEN=...            # provided by operator, never commit it
-   git clone https://x-access-token:${GH_TOKEN}@github.com/jkool702/forkrun.git
+   test -n "${GH_TOKEN:-}" || { echo "FATAL: GH_TOKEN not supplied"; exit 1; }
+   umask 077
+   cat > /tmp/gh-askpass-rental <<'EOF'
+   #!/bin/sh
+   case "$1" in
+       *Username*) printf '%s\n' 'x-access-token' ;;
+       *Password*) printf '%s\n' "$GH_TOKEN" ;;
+       *) exit 1 ;;
+   esac
+   EOF
+   chmod 700 /tmp/gh-askpass-rental
+   export GIT_ASKPASS=/tmp/gh-askpass-rental GIT_TERMINAL_PROMPT=0
+   git clone https://github.com/jkool702/forkrun.git
    cd forkrun
-   git checkout WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
-   git rev-parse HEAD             # record in STATUS.md; must be >= f3746867
+   BRANCH=WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
+   git fetch origin "$BRANCH"
+   git switch --create "$BRANCH" --track "origin/$BRANCH"
+   git config user.name     # must be set; ask operator if missing -- never invent
+   git config user.email
    ```
    Clone **full history** (no `--depth`) — the release gate’s
    frozen-file check reads git log.
+3. Validate the exact starting state:
+   ```sh
+   EXPECTED_START_SHA="<full 40-char SHA supplied by operator>"
+   test "$(git rev-parse HEAD)" = "$EXPECTED_START_SHA" || { echo "FATAL: wrong start SHA"; exit 1; }
+   git merge-base --is-ancestor "$(git rev-parse --verify 'f3746867^{commit}')" "$EXPECTED_START_SHA" \
+     || { echo "FATAL: start does not descend from rental-prep baseline"; exit 1; }
+   git status --short   # must be clean
+   ```
+   Wrong SHA / dirty tree → stop and report; do not reset.
 3. Create `dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/STATUS.md`
    (template in §7), commit and push once cloned. This is your
    continuity file if your session dies and restarts.
@@ -84,6 +118,11 @@ build. Try in order; stop at the first that works, record which:
    docker run --rm -v $PWD:/src -w /src fedora:44 bash -c \
      'dnf install -y git bash-devel gcc make python3 python3-devel && make -f Makefile.substrate python-substrate'
    ```
+   A Fedora-built artifact needs glibc ≥ 2.38 symbols
+   (`__isoc23_*`); Ubuntu 24.04 (glibc 2.39) satisfies that, but
+   verify loading with the import check in §2.2 before trusting it.
+   (Canonical manylinux_2_28 builds avoid the question entirely —
+   that is what artifact branch 3 ships.)
 3. **Shipped prebuilt:** operator transfers the two artifacts from
    the dev host (sha256 in `../WO-NUMA-DPL-RENTAL-PREP-1/REPORT.md`
    §E): `python/forkrun/libforkrun_python.so` (manylinux_2_28 build,
@@ -102,13 +141,26 @@ python3 -c "import sys; sys.path.insert(0,'python'); import forkrun; print(forkr
 
 ### 2.3 Competitor dependencies (only needed for Phase 4)
 
+Use an isolated venv (never `sudo pip` into system Python). The
+runner must be launched **with the venv python** for Phase 4 so
+bench subprocesses inherit it (`sys.executable` propagates):
+
 ```sh
-sudo pip install --break-system-packages datasets ray polars duckdb 2>&1 | tail -2
-python3 -c "import datasets, ray; print('competitor imports ok')"
+python3 -m venv .venv-rental-competitors
+source .venv-rental-competitors/bin/activate
+python -m pip install --upgrade pip
+python -m pip install datasets ray polars duckdb
+python -c "import datasets, ray, polars, duckdb; print('competitor imports ok')"
 ```
-If ray/datasets fail to install, do not burn more than ~20 min on
-it: run the competitor phase without them (bench auto-skips missing
-systems; cells record no rows → integrity fail with evidence).
+Note: `datasets` here is the HF *processing library*, not a
+downloaded dataset — the bench corpora are generated locally by
+its pregen step, so offline mode needs no dataset cache. Set
+`HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1` for Phase 4 anyway (no
+network checks during measurement). If installs fail, do not burn
+more than ~20 min: record affected cells **SKIPPED — DEPENDENCY
+UNAVAILABLE** in STATUS.md and run the remaining competitor cells
+(bench auto-skips missing systems; do not manufacture empty-result
+“failures” for intentionally skipped work).
 
 ### 2.4 Preflight
 
@@ -143,10 +195,16 @@ Commit+push smoke results.
 ## 4. Execution phases
 
 Conventions for all phases:
-- Run from repo root. Each phase = one runner invocation in its own
-  outdir, launched inside tmux so it survives your session:
-  `tmux new-session -d -s g8 'python3 … 2>&1 | tee <outdir>.log'`
-- Poll `tmux attach -t g8` / `tail <outdir>.log` periodically; do not
+- Run from repo root. Each batch = one runner invocation in its own
+  outdir (unique session name per batch), launched inside tmux so
+  it survives your session. Capture the runner’s real exit status
+  through the tee pipeline (`pipefail` + `PIPESTATUS[0]`), e.g.:
+  `tmux new-session -d -s g8-core-01 "bash -lc 'set -o pipefail; \
+    python3 … 2>&1 | tee core-01.log; \
+    echo RUNNER_EXIT_STATUS=\${PIPESTATUS[0]}'"`
+  Record that status, start/end times, exact cell list, and seed
+  per batch in STATUS.md.
+- Poll `tmux ls` / `tail <outdir>.log` periodically; do not
   busy-wait. Check in every ~30–60 min.
 - After each phase: §5 integrity check, §6 checkpoint push.
 - Cell selection helpers (print comma-joined ids):
@@ -155,16 +213,33 @@ Conventions for all phases:
   ```
 
 ### Phase 1 — Core matrix (T+1h → ~T+8h)
+**Cell selection must be explicit.** An unfiltered
+`--section production` run would also sweep in the separately
+scheduled groups (`wscale-*`, `qsweep2-*`, `histml-comp-*`).
+Select core IDs (everything else), verify them against the
+manifest, split into ~30–60 min batches, one outdir per batch:
+
 ```sh
+CORE_IDS=$(python3 -c "
+import json
+m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json'))
+excl=('wscale-','qsweep2-','histml-comp-')
+print(','.join(c['benchmark_id'] for c in m['cells']
+      if c['mode']!='stage0' and not c['benchmark_id'].startswith(excl)))")
+# split $CORE_IDS into batches of ~15 cells; per batch:
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental --section production --seed 20261210
+  --outdir results-rental-core-01 --section production --seed 20261210 \
+  --cells "$BATCH01"
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-stage0 --section stage0 --seed 20261210
 ```
+Checkpoint push **after every batch** (§6). Note: `histml-*`
+cells live in their batch's outdir, so the bench corpus pregen
+(~7 min) is paid once per outdir containing them — keep histml
+cells together in one batch to pay it once.
 (Inject per-cpuset: the manifest generated with `--cores 64
 --phys-nodes 2` — verify `BENCHMARK_MANIFEST_RENTAL.json` meta
 matches the box; regenerate if the box differs, record why.)
-Checkpoint push after production, again after stage0.
 
 ### Phase 2 — Worker scaling (~1 h)
 ```sh
@@ -177,15 +252,19 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
 Same pattern, `--cells <qsweep2-* ids>`, outdir `results-rental-qsweep`.
 
 ### Phase 4 — Competitors (~1.5–2 h)
+Launch the runner **with the venv python** (§2.3) so bench
+subprocesses inherit the competitor deps via `sys.executable`:
 ```sh
+source .venv-rental-competitors/bin/activate
 export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
-python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+python $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-comp --section production --seed 20261212 \
   --cells <histml-comp-* ids except ray>
 # ray last, only if the import probe in §2.3 passed:
-python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental-comp --section production --seed 20261212 \
+python $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-comp-ray --section production --seed 20261212 \
   --cells histml-comp-ray-w28
+deactivate
 ```
 Serial-heavy legitimately takes ~1 h for its single invocation —
 that cell has reps=1/timeout=7200 by design; do not kill it early.
@@ -208,45 +287,74 @@ yyjson aware/blind at both `@2` and `@4`) instead.
 2. **No-THP spots:** flip THP to `madvise`/`never` (between outdirs
    only), run discard + yyjson aware/blind headline cells into
    `results-rental-nothp`, flip back to `always` immediately after.
+   Guard the restore with a trap so an interrupted shell cannot
+   leave the box in the wrong treatment:
+   ```sh
+   restore_primary_thp() {
+       echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled >/dev/null
+       echo always | sudo tee /sys/kernel/mm/transparent_hugepage/shmem_enabled >/dev/null
+   }
+   trap restore_primary_thp EXIT INT TERM
+   # … flip, run, verify … then: trap - EXIT INT TERM; restore_primary_thp
+   ```
 3. **Thermal soak:** loop the discard ceiling cell 4–6× with
    `--cooldown-s 10` into `results-rental-soak`; per-run freq/thermal
    evidence is already in the records.
 4. **Expanded repeatability:** re-run any Phase 1 subset with gaps.
 
-## 5. Integrity check (after every phase)
+## 5. Integrity check (after every batch)
+
+Audit **every** completed outdir (row-level audit; coverage and
+seed/topology checks are the operator’s in STATUS.md):
 
 ```sh
 python3 - <<'PY'
-import json, collections
-for path in ["results-rental/runs.jsonl"]:
-    try: rows=[json.loads(l) for l in open(path)]
-    except FileNotFoundError: continue
-    bad=[r for r in rows if r['warmup_or_measured']=='measured' and not r['integrity_status']]
-    print(path, 'measured:', sum(1 for r in rows if r['warmup_or_measured']=='measured'),
-          'integrity failures:', len(bad))
-    for r in bad[:10]: print('  FAIL', r['benchmark_id'], 'rep', r['repetition'], 'exit', r['exit_status'])
-    # attestation spot-checks
-    for r in rows:
-        ev=r.get('evidence',{})
-        rep=ev.get('dpl_report') or {}
-        if r.get('placement')=='blind' and rep.get('placement_mode') not in (None,'numa-blind'):
-            print('  PLACEMENT MISMATCH', r['benchmark_id'], rep.get('placement_mode'))
+import json
+from pathlib import Path
+tot = fail = miss = place = 0
+paths = sorted(Path(".").glob("results-*/runs.jsonl"))
+assert paths, "FATAL: no runs.jsonl found"
+for path in paths:
+    rows = [json.loads(l) for l in open(path)]
+    meas = [r for r in rows if r.get("warmup_or_measured") == "measured"]
+    bad = [r for r in meas if not r.get("integrity_status")]
+    miss_b, place_b = [], []
+    for r in meas:
+        rep = (r.get("evidence") or {}).get("dpl_report")
+        if r.get("placement") == "blind":
+            if not isinstance(rep, dict) or rep.get("placement_mode") != "numa-blind":
+                miss_b.append(r)
+        if r.get("placement") == "aware" and isinstance(rep, dict):
+            # mempolicy_ok is per-executor in nodes[] (not top-level);
+            # any executor degraded (EPERM) means this record is NOT
+            # valid NUMA-aware evidence.
+            if any(nd.get("mempolicy_ok") == 0 for nd in rep.get("nodes", [])):
+                place_b.append(r)
+    tot += len(meas); fail += len(bad); miss += len(miss_b); place += len(place_b)
+    print(path.parent, "measured:", len(meas), "integrity:", len(bad),
+          "blind-attestation:", len(miss_b), "aware-placement:", len(place_b))
+    for r in (bad + miss_b + place_b)[:10]:
+        print("  ISSUE", r.get("benchmark_id"), "rep", r.get("repetition"),
+              "exit", r.get("exit_status"))
+print(f"TOTALS measured={tot} integrity={fail} blind-missing={miss} aware-degraded={place}")
 PY
 ```
+A record with any executor `mempolicy_ok=0` is **not** valid
+NUMA-aware evidence even if its bytes are correct — report it,
+don’t median it into aware numbers.
 ≥3 integrity failures with the same signature in one phase → pause,
 write diagnosis into STATUS.md, commit+push diagnostics, then
 continue with the next phase (do not burn hours debugging unless the
 operator asks).
 
-## 6. Checkpoint protocol (after every phase, no exceptions)
+## 6. Checkpoint protocol (after every batch, no exceptions)
 
 ```sh
-git add results-rental results-rental-stage0 results-rental-wscale \
-        results-rental-qsweep results-rental-comp results-rental-repeat \
-        results-rental-nothp results-rental-soak results-smoke \
-        results-preflight.log \
-        dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/STATUS.md 2>/dev/null
+git check-ignore -v <completed-outdir> || true   # if ignored, use git add -f for that exact path only
+git add <completed-outdir> <outdir>.log \
+        dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/STATUS.md
 git status --short
+git diff --cached --check && git diff --cached --stat   # inspect: only authorized results staged, never git add -A
 git commit -m "rental: phase <N> <name> results (T+<h>h)"
 git push origin WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
 git ls-remote origin WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
@@ -261,19 +369,52 @@ results pushed beat complete results lost.
 
 ```markdown
 # Rental STATUS (live)
-T0: <ISO timestamp>  Start commit: <sha>  Topology: <numactl summary line>
-THP: enabled=<..> shmem=<..>  Substrate strategy: <native|apt|prebuilt|container>
+T0 (rental available): <ISO+tz>  T_setup_complete: <ISO+tz>  T_measurement_start: <ISO+tz>
+Start commit: <full sha>  Current: <full sha>  Remote: <full sha>
+Branch: WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
+Host: <hostname>  CPU: <model>  Sockets/cores/threads: <..>  RAM: <..>
+Physical NUMA nodes: <n> (NPS: <1|4|unknown>)  Distances: <summary>
+THP primary: enabled=<..> shmem=<..>  Substrate: <native|apt|prebuilt|container> (<verify result>)
+Manifest: <path> sha256=<..> phys_nodes=<..> cores=<..>
 
 ## Phase log
 - [x] Phase 0 setup/preflight — done T+0.8h, notes: …
 - [ ] Phase 1 core …
+## Batch log (per batch: outdir, cells, seed, rc, measured, failures, commit, remote)
+- …
 ## Integrity failures
 - <cell> rep<n>: <signature>
-## Decisions
+## Skipped cells
+- <cell>: <exact reason>
+## Decisions and deviations
 - <anything non-obvious: manifest regenerated because …, ray skipped because …>
+## Session restarts
+- <time, tmux/processes found, recovery decision>
 ```
 
-## 8. Wrap-up (by T+24 h, measurement stops T+20 h)
+## 8. Recovery if your session dies
+
+The box and its tmux sessions may outlive your opencode session. A
+replacement session must read this file + STATUS.md before acting.
+
+1. Inspect repo state (`git status`, `git log -5`, local vs remote
+   SHA). Never reset/clean/rebase away uncommitted work; if local
+   and remote differ, determine why first — never force-push.
+2. Inspect reality: `tmux ls`, `ps -eo pid,ppid,stat,etime,cmd`.
+   For any live runner: which outdir, is its log still growing, is
+   it within its cell timeouts? **Do not start a second runner
+   until the first is conclusively finished.** Ambiguous process
+   state → ask the operator, never kill by guesswork.
+3. For every completed-but-unpushed batch: integrity check (§5),
+   STATUS update, commit, push, verify remote (§6) — before any
+   new work.
+4. Resume at the next eligible batch from STATUS.md + git log +
+   outdirs + tmux state (all four), never from STATUS.md alone.
+   Do not rerun cells merely because the previous session failed
+   to record them; ambiguous completion → preserve outputs and
+   ask the operator.
+
+## 9. Wrap-up (by T+24 h, measurement stops T+20 h)
 
 1. Generate `dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/RENTAL_RESULTS.md`:
    medians table per (mode × placement × nodes) for discard ceilings
@@ -284,7 +425,7 @@ THP: enabled=<..> shmem=<..>  Substrate strategy: <native|apt|prebuilt|container
 2. Final commit + push; verify `ls-remote == HEAD` and clean tree.
 3. Final STATUS.md entry: what ran, what didn’t, why.
 
-## 9. Troubleshooting quick table
+## 10. Troubleshooting quick table
 
 | Symptom | Likely cause | Action |
 |---|---|---|
