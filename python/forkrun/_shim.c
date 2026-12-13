@@ -1436,9 +1436,10 @@ static int fr_py_claim_wait_poll(void) {
     if (pr <= 0)
         return 0;
 
-    /* Consume ONE token from each eventfd this helper owns.  The escrow
-     * pipe is left untouched: do_lockfree_claim() is its sole reader and
-     * must see the packet.
+    /* Bounded-drain the eventfds this helper owns (at most 256
+     * tokens from the data eventfd; one read from the EOF eventfd).
+     * The escrow pipe is left untouched: do_lockfree_claim() is its
+     * sole reader and must see the packet.
      *
      * BOUNDED DRAIN (WO-NUMA-DPL-PRE-RENTAL Track 1): these eventfds are
      * wake HINTS -- the caller rechecks authoritative state after every
@@ -1454,15 +1455,24 @@ static int fr_py_claim_wait_poll(void) {
      * read_idx progress from exactly this worker: the G8 scanner
      * commit-loop wedge (publish pinned at scan_claim+2048, workers
      * spinning in this drain; eventfd-count observed at 4,140,664,346).
-     * One read per wake bounds the trap to a single syscall; if the
-     * counter is still nonzero the next poll simply re-wakes and the
-     * caller rechecks state again.  This mirrors the engine's own
-     * overshoot-wait drain (one read per wake, forkrun_ring.c) and the
-     * DPL producer's hint handling.  The EOF eventfd is
-     * non-semaphore, so one read already drains it fully. */
+     *
+     * The bound is 256, not 1 (rental-prep CI finding): with a single
+     * read per wake and tokens constantly pending, the worker cycles
+     * poll->claim so frequently that its CLAIMING duty cycle rises
+     * ~1000x, and a kill landing in CLAIMING is unrecoverable by
+     * design (rc 4) -- CI's slot-reuse test kills workers on
+     * registration and hit exactly that window.  256 reads per wake
+     * keeps the CLAIMING fraction near pre-fix levels (the drain
+     * dominates the cycle) while still bounding the trap: billions
+     * of tokens drain 256 per wake with a claim attempt between
+     * wakes, so progress is guaranteed and the wedge cannot recur.
+     * The EOF eventfd is non-semaphore, so one read drains it fully. */
     if (pfds[0].fd >= 0 && (pfds[0].revents & POLLIN)) {
         uint64_t v;
-        (void)sys_read(pfds[0].fd, &v, 8);
+        for (int i = 0; i < 256; i++) {
+            if (sys_read(pfds[0].fd, &v, 8) <= 0)
+                break;
+        }
     }
     if (pfds[2].fd >= 0 && (pfds[2].revents & POLLIN)) {
         uint64_t v;
