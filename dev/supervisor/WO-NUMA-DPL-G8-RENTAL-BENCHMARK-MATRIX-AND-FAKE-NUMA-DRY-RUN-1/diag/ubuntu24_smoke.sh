@@ -30,6 +30,11 @@ apt-get install -y -qq gcc make python3 python3-dev git bash-builtins >/dev/null
 # Makefile.substrate error message names it; libbash-dev does not
 # exist on 24.04. Verified by running this smoke.)
 make -f Makefile.substrate python-substrate >/tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
+if [ "${UBUNTU24_SUITE:-0}" = "1" ]; then
+  echo "running full python suite in ubuntu:24.04 (prep-2 long validation)"
+  cd /tmp/repo/python && timeout 5400 python3 -m unittest discover -s tests -p "test_*.py" 2>&1 | tail -5
+  exit ${PIPESTATUS[0]}
+fi
 python3 - <<PYEOF
 import sys, os
 sys.path.insert(0, "python")

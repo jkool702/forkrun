@@ -86,6 +86,13 @@ def main():
     ap.add_argument("--dpl-nodes", default="@4",
                     help="nodes injected by the DPL adaptation "
                          "(default @4; use '2' for physical NPS1 pairs)")
+    # Variant scope passthrough (bench's own --variants flag): default
+    # full set preserves historical behaviour exactly. The serial
+    # competitor cell scopes to light only -- serial medium/heavy at
+    # 5M records would burn ~1h of the T+20h rental budget on a
+    # qualitatively known baseline (prep-2 decision, pre-registered
+    # in the runbook S10 criteria discussion).
+    ap.add_argument("--variants", default="light,medium,heavy")
     args = ap.parse_args()
     if args.mode == "dpl" and args.system != "forkrun-plugin":
         print("MLTIER_JSON " + json.dumps(
@@ -93,7 +100,7 @@ def main():
         return 1
     t_wrap0 = time.time()
     os.makedirs(args.tmpdir, exist_ok=True)
-    variants = ["light", "medium", "heavy"]
+    variants = [v.strip() for v in args.variants.split(",") if v.strip()]
     cli = [BENCH, "--records", str(args.records),
            "--variants", ",".join(variants),
            "--workers", str(args.workers),
@@ -187,6 +194,7 @@ def main():
         "dpl_nodes": args.dpl_nodes if args.mode == "dpl" else None,
         "dpl_zero_copy": bool(args.dpl_zc),
         "records": args.records,
+        "variants": variants,
         "workers": args.workers,
         "trials": 3,
         "warmup": 1,

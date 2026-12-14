@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "4f0f76a647746858ab16f26fc6f634a1c96ffd56",
+ "source_commit": "25e29a815ed4c4fe54b4c36bed4722dda38c95ff",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -953,7 +953,7 @@
    "integrity_mode": null,
    "warmup": 2,
    "reps": 1,
-   "timeout_s": 7200,
+   "timeout_s": 3600,
    "validation": "self-consistent:rc0+cross-mode-sha-equality",
    "payload_kind": null,
    "plugin_fn": null,
@@ -965,7 +965,8 @@
     "mlbench",
     "rental"
    ],
-   "ml_system": "serial"
+   "ml_system": "serial",
+   "ml_variants": "light"
   },
   {
    "benchmark_id": "histml-dpl-w28",

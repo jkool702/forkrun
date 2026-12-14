@@ -26,7 +26,7 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
          validation=None, placement="aware", reps=None, timeout_s=None,
          ml_system=None, zero_copy=False, input_placement="tmpfs",
-         cache_mode=None):
+         cache_mode=None, ml_variants=None):
     c = {
         "benchmark_id": cid,
         "mode": mode,
@@ -63,6 +63,8 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         c["input_placement"] = input_placement
     if cache_mode is not None:
         c["cache_mode"] = cache_mode
+    if ml_variants is not None:
+        c["ml_variants"] = ml_variants
     return c
 
 
@@ -589,9 +591,14 @@ def build_rental(cores=128, phys_nodes=2):
     # at 200k smoke).  One invocation (bench-internal median-of-3 +
     # warmup) with a 7200 s cap; reps=2 would double that for little
     # information.  Documented trade-off, applied to serial only.
+    # Serial scoped to the light variant only (prep-2): full-variant
+    # serial at 5M records costs ~1h+ of the T+20h budget (heavy alone
+    # ~50min at measured serial rates) for a baseline whose qualitative
+    # result is already known. Light is the manifest's headline row.
     add(cell("histml-comp-serial-w28", "mlbench", "python-locked",
              "ML-LIGHT", "p2g", 28, phys_nodes, P, validation=_SC,
-             reps=1, timeout_s=7200, ml_system="serial",
+             reps=1, timeout_s=3600, ml_system="serial",
+             ml_variants="light",
              tags=("historical-ml", "mlbench", "competitor", "rental")))
     for sysname, label in (("pool", "pool"), ("executor", "executor"),
                            ("forkrun", "forkrun-udf"),

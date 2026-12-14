@@ -599,6 +599,8 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         if _mlmode == "dpl":
             argv += ["--dpl-nodes",
                      "2" if "dpl-nodes2" in cell.get("tags", []) else "@4"]
+        if cell.get("ml_variants"):
+            argv += ["--variants", cell["ml_variants"]]
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
             rc, ev_extra, out_text = _run_timed(
                 argv, dict(os.environ), cell["timeout_s"] + 120, se,
@@ -621,7 +623,11 @@ def run_one(cell, rep_kind, rep_idx, ctx):
             # integrity bar is >=99% where the pattern exists.
             m = re.search(r"out=(\d+)/(\d+)", r.get("notes", ""))
             return (not m) or int(m.group(1)) >= 0.99 * int(m.group(2))
-        _min_rows = 4 if _mlsystem == "forkrun-plugin" else 3
+        # Variant-scoped cells (e.g. serial light-only) legitimately
+        # produce fewer rows; the per-row out=N exactness bar below
+        # still applies to every row emitted.
+        _min_rows = 1 if cell.get("ml_variants") else \
+            (4 if _mlsystem == "forkrun-plugin" else 3)
         integrity = (rc == 0 and len(_rows) >= _min_rows
                      and all(_out_ok(r) for r in _rows))
         out_sha = sha256_file(_mlcsv) if os.path.exists(_mlcsv) else None
