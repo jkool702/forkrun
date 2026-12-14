@@ -480,6 +480,33 @@ def build_rental(cores=128, phys_nodes=2):
              zero_copy=True, tags=("plugin", "yyjson", "zero-copy",
                                    "rental")))
 
+    # --- Zero-copy @4 twins + w28 matrix completion (dry-run driven:
+    # enables the full {aware,blind} x {readwrite,zc} x {@2,@4} x
+    # {w14,w28} discard matrix the rental core already implies) ---
+    add(cell("discard-pylocked-w1-large-dpl-zc-n4-w14-q2M", "dpl",
+             "python-locked", "W1", "large", 14, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             zero_copy=True, tags=("discard", "zero-copy", "rental")))
+    add(cell("discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M", "dpl",
+             "python-locked", "W1", "large", 14, 4, [0, 1, 2, 3],
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             placement="blind", zero_copy=True,
+             tags=("discard", "zero-copy", "numa-blind", "rental")))
+    for mode_name, placement, zc in (("dpl", "aware", False),
+                                     ("dpl-blind", "blind", False),
+                                     ("dpl-zc", "aware", True),
+                                     ("dpl-blind-zc", "blind", True)):
+        add(cell(f"wscale-pylocked-discard-{mode_name}-n2-w28",
+                 "dpl", "python-locked", "W1", "large", 28,
+                 phys_nodes, P, q=Q_DEFAULT, payload_kind="discard",
+                 validation=_SC, placement=placement, zero_copy=zc,
+                 reps=3, tags=("discard", "worker-scaling", "rental")))
+        add(cell(f"wscale-pylocked-discard-{mode_name}-n4-w28",
+                 "dpl", "python-locked", "W1", "large", 28, 4,
+                 [0, 1, 2, 3], q=Q_DEFAULT, payload_kind="discard",
+                 validation=_SC, placement=placement, zero_copy=zc,
+                 reps=3, tags=("discard", "worker-scaling", "rental")))
+
     # --- Histml DPL at physical node count (same-topology pair) ---
     add(cell("histml-dpl2-w28", "mlbench", "python-locked", "ML-LIGHT",
              "p2g", 28, phys_nodes, P, q=Q_DEFAULT, validation=_SC,
