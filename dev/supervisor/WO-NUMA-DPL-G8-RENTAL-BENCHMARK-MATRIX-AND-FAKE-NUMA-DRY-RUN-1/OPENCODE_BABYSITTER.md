@@ -8,6 +8,16 @@ for up to 24 hours, and **push results to GitHub continuously** — the
 rental disk is ephemeral and results that exist only on this box are
 lost when it expires.
 
+The manifest includes a **zero-copy (ZC) DPL variant** (opt-in
+transfer ladder: `copy_file_range` → serialized double-splice →
+pread/pwrite; pipes take the serialized splice path). ZC cells
+(`*-zc-*` ids) run inside Phases 1–2 like their twins. On the
+dev host (fake NUMA, tmpfs fixtures) ZC measured 12–20% *slower*
+on discard ceilings and ~par on parse-bound yyjson — that is a
+measurement to reproduce or refute here, not a failure to fix.
+Attestation: report `transfer` field shows the rung that served
+each run.
+
 Companion documents in this repo (read them):
 - `RENTAL_RUNBOOK.md` (same directory) — the canonical protocol
 - `../WO-NUMA-DPL-RENTAL-PREP-1/REPORT.md` — what was prepared, CI status
@@ -282,6 +292,8 @@ yyjson aware/blind at both `@2` and `@4`) instead.
    ```sh
    cd python && python3 -m unittest discover -s tests -p "test_dpl_frontend_parity.py"
    cd python && python3 -m unittest discover -s tests -p "test_numa_recovery.py"
+   cd python && python3 -m unittest discover -s tests -p "test_dpl_zero_copy.py"
+   cd python && python3 -m unittest discover -s tests -p "test_dpl_numa_blind.py"
    ```
    Record outputs (tee to `results-rental-failures.log`), commit+push.
 2. **No-THP spots:** flip THP to `madvise`/`never` (between outdirs
@@ -436,3 +448,4 @@ replacement session must read this file + STATUS.md before acting.
 | Runner killed/orphans after timeout | cell timeout fired | Normal: recorded failure. Check `pgrep -f frun` between cells; kill exact PIDs only |
 | `/dev/shm` full | fixtures + outputs exceed tmpfs | Move `G8_FIXTURE_DIR` to disk path (reruns regenerate; hashes must match manifest) |
 | ray cell hangs | ray startup/pathology | Runner timeout (1800 s) contains it; recorded fail is acceptable |
+| ZC cells slower than twins | copy_file_range generic-copy path on this kernel/fs (measured −12…−20% on the dev host) | Expected measurement, not a failure. Confirm report `transfer`/`zc_fallbacks` before concluding; never "fix" by editing code (frozen campaign) |
