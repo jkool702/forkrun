@@ -119,7 +119,9 @@ struct fr_dist_ctx {
     int no_copy_range;              /* latched on first EXDEV/EOPNOTSUPP */
     int no_splice;                  /* latched on first splice refusal */
     unsigned long zc_fallbacks;     /* atomic: chunks that fell back */
-    unsigned long zc_pipe_chunks;   /* atomic: chunks served by splice */
+    unsigned long zc_pipe_chunks;   /* atomic: pipe chunks served by splice */
+    unsigned long zc_cfr_chunks;    /* atomic: file chunks served by CFR */
+    unsigned long zc_splice_chunks; /* atomic: file chunks served by double-splice */
     /* Serializes rung-2 splice() calls against the SHARED source:
        simultaneous splicing from one source by many processes is
        catastrophically slow in the kernel (project history), so
@@ -984,10 +986,14 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
             fallback = 1;                           /* resume tail below */
             break;
         }
-        if (!fallback) { *copied_out = done; return (long)done; }
+        if (!fallback) {
+            if (done > 0) __atomic_fetch_add(&c->zc_cfr_chunks, 1, __ATOMIC_ACQ_REL);
+            *copied_out = done; return (long)done;
+        }
         if (done < want && fallback && done == 0) {
             /* fall through to rung 2 with done==0 */
         } else if (done == want) {
+            __atomic_fetch_add(&c->zc_cfr_chunks, 1, __ATOMIC_ACQ_REL);
             *copied_out = done; return (long)done;
         }
         /* mid-transfer fallback: resume tail via pread (rung 3 logic) */
@@ -1047,8 +1053,14 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
             fallback = 1;
             break;
         }
-        if (!fallback) { *copied_out = done; return (long)done; }
-        if (done == want) { *copied_out = done; return (long)done; }
+        if (!fallback) {
+            if (done > 0) __atomic_fetch_add(&c->zc_splice_chunks, 1, __ATOMIC_ACQ_REL);
+            *copied_out = done; return (long)done;
+        }
+        if (done == want) {
+            __atomic_fetch_add(&c->zc_splice_chunks, 1, __ATOMIC_ACQ_REL);
+            *copied_out = done; return (long)done;
+        }
         /* transfer stopped early (EOF shortfall or rung refusal):
            try to complete the tail via pread when bytes remain and
            the stop was not EOF-at-want.  A short read here is the
@@ -1418,6 +1430,18 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
        get_mempolicy readback != physical locality; fake-NUMA != physical. */
     if (!out_env) return;
     FILE *f = fopen(out_env, "w"); if (!f) return;
+    /* Actual rung accounting: a rung can refuse (EXDEV cross-mount
+       CFR) and serve every chunk below its level -- say so. */
+    unsigned long zc_cfr_n = __atomic_load_n(&c->zc_cfr_chunks, __ATOMIC_RELAXED);
+    unsigned long zc_spl_n = __atomic_load_n(&c->zc_splice_chunks, __ATOMIC_RELAXED);
+    unsigned long zc_pipe_n = __atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED);
+    const char *xfer = "read_pwrite";
+    if (c->zero_copy && c->src_is_regular)
+        xfer = (zc_cfr_n && !zc_spl_n) ? "copy_file_range"
+             : (zc_spl_n && !zc_cfr_n) ? "splice"
+             : (zc_cfr_n || zc_spl_n) ? "mixed" : "read_pwrite";
+    else if (c->zero_copy && zc_pipe_n > 0)
+        xfer = "splice";
     fprintf(f, "{\"mode\":\"%s\",\"executor_count\":%d,\"num_nodes\":%d,\"Q\":%lu,"
                "\"total_claims\":%lu,\"total_acquired\":%lu,\"total_materialized\":%lu,"
                "\"total_write_failures\":%lu,\"cancelled\":%d,\"failed\":%d,"
@@ -1425,18 +1449,16 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
                "\"numa_blind\":%s,\"placement_mode\":\"%s\","
-               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_chunks\":%lu,\"nodes\":[",
+               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, (unsigned long)0,
                c->numa_blind ? "true" : "false",
                c->numa_blind ? "numa-blind" : "numa-aware",
                c->zero_copy ? "true" : "false",
-               (c->zero_copy && c->src_is_regular) ? "copy_file_range"
-                   : (__atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED) > 0
-                      ? "splice" : "read_pwrite"),
+               xfer,
                __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED),
-               __atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED));
+               zc_pipe_n, zc_cfr_n, zc_spl_n);
     unsigned long sp = 0; for (int i = 0; i < c->num_nodes; i++) sp += (unsigned long)c->stats[i].set_mempolicy_calls;
     /* rewrite header total properly */
     rewind(f);
@@ -1447,18 +1469,16 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
                "\"numa_blind\":%s,\"placement_mode\":\"%s\","
-               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_chunks\":%lu,\"nodes\":[",
+               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, sp,
                c->numa_blind ? "true" : "false",
                c->numa_blind ? "numa-blind" : "numa-aware",
                c->zero_copy ? "true" : "false",
-               (c->zero_copy && c->src_is_regular) ? "copy_file_range"
-                   : (__atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED) > 0
-                      ? "splice" : "read_pwrite"),
+               xfer,
                __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED),
-               __atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED));
+               zc_pipe_n, zc_cfr_n, zc_spl_n);
     for (int i = 0; i < c->num_nodes; i++) {
         struct fr_dist_node_stat *s = &c->stats[i];
         fprintf(f, "%s{\"node\":%d,\"started\":%d,\"affinity_ok\":%d,\"mempolicy_ok\":%d,"

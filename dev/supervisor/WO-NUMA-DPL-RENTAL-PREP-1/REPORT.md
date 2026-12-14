@@ -153,14 +153,26 @@ orthogonal to placement (blind+zc valid). Attestation: report
 used observable per input type.
 
 Fake-host A/B (discard ceiling, 10 GiB tmpfs, w28, interleaved,
-medians of 5): aware read+pwrite **5986 MB/s** vs zero-copy CFR
-**4851 MB/s** — CFR is *slower* on this host (generic kernel copy
-into memfd underperforms the userspace staging path; fallbacks=0,
-so CFR itself served). Rental zc cells (4 added: discard
-aware/blind @2 w14, discard aware @2 w=cores, yyjson aware @2
-w=cores; 215-cell rental manifest) measure whether that flips
-on EPYC/Ubuntu-24.04. Tests: `test_dpl_zero_copy.py` 5/5
-(exactness matrix, report attestation, blind+zc, pipe fallback,
+medians of 5): aware read+pwrite **5986 MB/s** vs zero-copy
+**4851 MB/s**. **Correction from strace (post-addendum):**
+`copy_file_range` tmpfs→memfd returns `EXDEV` on the first call
+(1 call in the whole trace) and latches off — every “zc” file
+measurement above actually exercised the *serialized
+double-splice* rung, not CFR. (Report counters now attest the
+serving rung per chunk: `transfer`, `zc_cfr_chunks`,
+`zc_splice_chunks`.) The file-input zc penalty is therefore a
+double-splice cost, consistent with early-project experience
+that concurrent splicing from one source is kernel-expensive;
+the rung is mutex-serialized per call for exactly that reason.
+**Pipe input flips the sign:** paired interleaved discard over
+an `os.pipe` producer (256 MiB, w14): read path median
+**779 MB/s** vs turn-held splice path **911 MB/s (+17%, wins
+3/3 pairs)**, attested `transfer=splice` in both Python and
+Bash. Rental zc cells (4 added: discard aware/blind @2 w14,
+discard aware @2 w=cores, yyjson aware @2 w=cores; 215-cell
+rental manifest) measure whether these flip on
+EPYC/Ubuntu-24.04. Tests: `test_dpl_zero_copy.py` 5/5
+(exactness matrix, report attestation, blind+zc, pipe splice,
 validation); blind/wedge/recovery/parity/cleanroom/shim-ABI
 suites green after the change. Expected value is robustness
 data (does the ladder degrade gracefully everywhere), not a
