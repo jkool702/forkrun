@@ -188,6 +188,18 @@ light 1231 / medium 1351 / heavy 1358 / yyjson 2525 MB/s vs
 archived DPL cell 1253 / 1418 / 1434 / 2593. Wedge-cell zc soak:
 40/40 clean at ~2.1 s/rep (vs ~1.7 s aware).
 
+**Pipe-input matrix** (`run_pipe_dzc_matrix.py`, 1 GiB pipe-fed
+discard, interleaved, all attested; raw records in
+`results-pipe-dzc/`): with the default 64 KiB pipe, splice won
+small/mixed (previous +17% at 256 MiB shrank to −5…+10% at
+1 GiB). With the pipe enlarged to 1 MiB (`F_SETPIPE_SZ`, as
+production already does), splice wins 7 of 8 pairings:
+@2w14 aware +8%…−8% split, @2w28 +8/+4%, @4w14 +6/+9%,
+@4w28 +6/+6% (read 1014–1556 vs splice 1072–1450 MB/s across
+the matrix). Pipe rates remain producer/pipe-capacity bound,
+far below file-input discard — the rental pipe cells (Phase 6
+fill) measure this shape on EPYC.
+
 ## Remaining
 
 - (none for prep) Final confirmation dispatch **49155867459:
