@@ -217,6 +217,13 @@ archived DPL cell 1253 / 1418 / 1434 / 2593. Wedge-cell zc soak:
 - **sanitizer-validation**: ❌ chronic on every branch commit
   (pre-existing, tsan preflight). Unchanged, unrelated to this
   prep; noted for the merge decision.
+- **Post-zero-copy confirmation** (dispatches on `ecb1c829`):
+  python-v0 ✅, build-wheel ✅, bashcompat ✅, shim ✅,
+  embed build ✅; bash-suite ✅ on rerun (the `-b 20 -u -j 2`
+  realtime mismatch failed twice then passed — load-sensitive
+  flake class, local suite 100/100 ×3; main also green).
+  One udf-acceptance job (cp311) failed on a CPython download
+  SSL error — infrastructure flake, unrelated.
 - Re-dispatch bashcompat-smoke + bash-suite after the manylinux
   rebuild commit; confirm glibc-floor + version-smoke mended
   and the single bash-suite failure is a flake.
