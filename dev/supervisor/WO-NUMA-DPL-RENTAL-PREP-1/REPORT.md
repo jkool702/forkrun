@@ -133,6 +133,33 @@ checklist (§8), opencode babysitting procedure (§9: tmux
 supervision, per-phase push checkpoints, resume-safe breaks,
 T+20 h measurement hard stop).
 
+## Addendum — zero-copy ingest variant (added post-WO, pre-rental)
+
+Regular-file DPL chunks can transfer via `copy_file_range`
+(ladder: CFR → double-splice file→pipe→memfd → pread/pwrite,
+mirroring `ring_copy_main` rung structure with ENOSPC fallow-sleep
+retries and zero-progress rung refusal latching). Executors use
+explicit offsets and transfer fully in parallel (no `input_turn`
+serialization); pipes/unknown-size keep the existing serialized
+read path. Opt-in only: Python `dpl_zero_copy=True`, Bash
+`--dpl-zero-copy`, cleanroom `--dpl-zc` (all require DPL mode);
+orthogonal to placement (blind+zc valid). Attestation: report
+`zero_copy` / `transfer` / `zc_fallbacks` fields.
+
+Fake-host A/B (discard ceiling, 10 GiB tmpfs, w28, interleaved,
+medians of 5): aware read+pwrite **5986 MB/s** vs zero-copy CFR
+**4851 MB/s** — CFR is *slower* on this host (generic kernel copy
+into memfd underperforms the userspace staging path; fallbacks=0,
+so CFR itself served). Rental zc cells (4 added: discard
+aware/blind @2 w14, discard aware @2 w=cores, yyjson aware @2
+w=cores; 215-cell rental manifest) measure whether that flips
+on EPYC/Ubuntu-24.04. Tests: `test_dpl_zero_copy.py` 5/5
+(exactness matrix, report attestation, blind+zc, pipe fallback,
+validation); blind/wedge/recovery/parity/cleanroom/shim-ABI
+suites green after the change. Expected value is robustness
+data (does the ladder degrade gracefully everywhere), not a
+promised speedup.
+
 ## Remaining
 
 - (none for prep) Final confirmation dispatch **49155867459:

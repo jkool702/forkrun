@@ -189,7 +189,8 @@ typedef int (*fn_worker_plugin_loop_numa)(int wid, const char *path,
 /* G8: DPL ingest + attestation reader (shim entries since G4). */
 typedef int (*fn_dpl_ingest)(int infd, int outfd, int num_nodes,
                              const char *nodes_csv, const char *q_str,
-                             int attach, const char *identity, int blind);
+                             int attach, const char *identity, int blind,
+                             int zero_copy);
 typedef int (*fn_dpl_launch)(uint64_t *out14);
 
 struct opts {
@@ -234,6 +235,8 @@ struct opts {
                            (G8 cleanroom DPL v1: fresh runs only, identity
                            numa-map required; ingest-death restart is the
                            reactor path's, not the launcher's yet) */
+    int dpl_zc;         /* Rental-prep: --dpl-zc (requires --dpl-q);
+                           zero-copy transfer ladder in executors. */
     int dpl_blind;      /* Track 3: --dpl-blind (requires --dpl-q);
                            placement-free DPL ingest, attestation
                            mode_code 2.  Armed via FORKRUN_NUMA_BLIND
@@ -2554,6 +2557,8 @@ int main(int argc, char **argv) {
             o.dpl_q = argv[++i];
         else if (!strcmp(argv[i], "--dpl-blind"))
             o.dpl_blind = 1;
+        else if (!strcmp(argv[i], "--dpl-zc"))
+            o.dpl_zc = 1;
         else if (!strcmp(argv[i], "--order") && i + 1 < argc) {
             const char *m = argv[++i];
             if (!strcmp(m, "none"))       o.order_index = 0;
@@ -2631,6 +2636,10 @@ int main(int argc, char **argv) {
     }
     if (o.dpl_blind && !o.dpl_q) {
         fprintf(stderr, "forkrun-cleanroom: --dpl-blind requires --dpl-q\n");
+        return 64;
+    }
+    if (o.dpl_zc && !o.dpl_q) {
+        fprintf(stderr, "forkrun-cleanroom: --dpl-zc requires --dpl-q\n");
         return 64;
     }
     if (o.num_nodes > 1) {
@@ -3209,7 +3218,7 @@ int main(int argc, char **argv) {
                      * selected-logical-nodes csv the shim expects. */
                     rc = p_dpl_ingest(o.source_fd, memfd, o.num_nodes,
                                       o.numa_map, o.dpl_q, 0, NULL,
-                                      o.dpl_blind);
+                                      o.dpl_blind, o.dpl_zc);
                     if (rc == 0 && p_dpl_launch) {
                         uint64_t abuf[14];
                         if (p_dpl_launch(abuf) == 0)

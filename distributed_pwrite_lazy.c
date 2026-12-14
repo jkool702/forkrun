@@ -107,6 +107,18 @@ struct fr_dist_ctx {
        Set from the "numa-blind-v1" argv token (shim/Bash transport);
        never from ambient env here -- the caller owns the contract. */
     int numa_blind;
+    /* Rental-prep zero-copy variant: regular-file chunks transfer via
+       copy_file_range(infd@raw_off -> outfd@raw_off) directly in the
+       kernel -- one copy, no staging buffer, and reads parallelize
+       across executors (no input_turn serialization).  Pipes and
+       unknown-size sources keep the read+pwrite path.  Set from the
+       "zero-copy-v1" argv token; orthogonal to placement (blind +
+       zero-copy is a valid combination). */
+    int zero_copy;
+    int src_is_regular;
+    int no_copy_range;              /* latched on first EXDEV/EOPNOTSUPP */
+    int no_splice;                  /* latched on first splice refusal */
+    unsigned long zc_fallbacks;     /* atomic: chunks that fell back */
 };
 
 #ifdef FR_DIST_TEST_CRASHPOINTS
@@ -893,6 +905,161 @@ static int fr_dist_crash_at(int n) {
 
 struct fr_dist_worker { struct fr_dist_ctx *c; int node; struct fr_dist_node_stat *st; };
 
+/* Cancellation check shared by the transfer loops (no c->mu held). */
+static int fr_dist_transfer_cancelled(struct fr_dist_ctx *c) {
+    return __atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+           __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+           atomic_load_relaxed(&state[0].emergency_abort);
+}
+
+/* pread the full range [off, off+len) into buf; short only at EOF.
+   Returns bytes read (<=len), -1 on error, FR_DIST_READ_CANCELLED. */
+static long fr_dist_pread_full_at(struct fr_dist_ctx *c, unsigned char *buf,
+                                  unsigned long len, unsigned long off) {
+    unsigned long done = 0;
+    while (done < len) {
+        if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+        ssize_t n = pread(c->infd, buf + done, (size_t)(len - done),
+                          (off_t)(off + done));
+        if (n > 0) { done += (unsigned long)n; continue; }
+        if (n == 0) break;                          /* EOF */
+        if (errno == EINTR) continue;
+        return -1;
+    }
+    return (long)done;
+}
+
+/* Zero-copy chunk transfer (regular files), house ladder mirroring
+   ring_copy_main: copy_file_range -> double-splice (file->pipe->
+   memfd via a per-executor pipe) -> pread/pwrite.  copy_file_range
+   is the least portable rung (EXDEV/EOPNOTSUPP/EINVAL across
+   filesystems), so each rung latches off run-wide on first refusal
+   and the chunk falls through to the next; ENOSPC/ENOMEM retries
+   with a fallow-reclaim sleep, exactly as the ring copy loops do.
+   A mid-transfer failure at any rung resumes the tail via pread
+   into staging so the descriptor-commit tail can pwrite it.
+   *copied_out = bytes already resident in the memfd (== got on the
+   pure CFR/splice paths; < got when a pread tail remains for the
+   pwrite step; 0 on the pure pread path).  Returns got (<=want;
+   short only at EOF), -1 on hard error, FR_DIST_READ_CANCELLED. */
+static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging,
+                                   unsigned long raw_off, unsigned long want,
+                                   int pipe_rd, int pipe_wr,
+                                   unsigned long *copied_out) {
+    *copied_out = 0;
+    unsigned long done = 0;
+    /* Rung 1: copy_file_range, <=8MiB slices, explicit offsets. */
+    if (!__atomic_load_n(&c->no_copy_range, __ATOMIC_ACQUIRE)) {
+        loff_t soff = (loff_t)raw_off, doff = (loff_t)raw_off;
+        int fallback = 0;
+        while (done < want) {
+            if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+            unsigned long slice = want - done;
+            if (slice > (8ul << 20)) slice = 8ul << 20;
+            ssize_t n = (ssize_t)syscall(SYS_copy_file_range, c->infd, &soff,
+                                         c->outfd, &doff, (size_t)slice, 0u);
+            if (n > 0) { done += (unsigned long)n; continue; }
+            if (n == 0) break;                      /* EOF */
+            if (errno == EINTR) continue;
+            if (errno == ENOSPC || errno == ENOMEM) {
+                struct timespec ts = {0, 10000000};
+                nanosleep(&ts, NULL);               /* fallow reclaim */
+                continue;
+            }
+            if (done == 0 && (errno == EXDEV || errno == EOPNOTSUPP ||
+                              errno == EINVAL || errno == ENOSYS)) {
+                __atomic_store_n(&c->no_copy_range, 1, __ATOMIC_RELEASE);
+                fallback = 1;
+                break;
+            }
+            if (done == 0) return -1;
+            fallback = 1;                           /* resume tail below */
+            break;
+        }
+        if (!fallback) { *copied_out = done; return (long)done; }
+        if (done < want && fallback && done == 0) {
+            /* fall through to rung 2 with done==0 */
+        } else if (done == want) {
+            *copied_out = done; return (long)done;
+        }
+        /* mid-transfer fallback: resume tail via pread (rung 3 logic) */
+        if (done > 0) {
+            long tail = fr_dist_pread_full_at(c, staging, want - done,
+                                              raw_off + done);
+            if (tail < 0) return -1;
+            *copied_out = done;
+            __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+            return (long)(done + (unsigned long)tail);
+        }
+    }
+    /* Rung 2: double-splice through the per-executor pipe (<=1MiB
+       slices to respect pipe capacity). */
+    if (pipe_rd >= 0 && !__atomic_load_n(&c->no_splice, __ATOMIC_ACQUIRE)) {
+        loff_t soff = (loff_t)(raw_off + done), doff = (loff_t)(raw_off + done);
+        int fallback = 0;
+        while (done < want) {
+            if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+            unsigned long slice = want - done;
+            if (slice > (1ul << 20)) slice = 1ul << 20;
+            ssize_t n1 = splice(c->infd, &soff, pipe_wr, NULL, slice, 0);
+            if (n1 > 0) {
+                unsigned long pushed = 0;
+                while (pushed < (unsigned long)n1) {
+                    ssize_t n2 = splice(pipe_rd, NULL, c->outfd, &doff,
+                                        (size_t)n1 - pushed, 0);
+                    if (n2 > 0) { pushed += (unsigned long)n2; continue; }
+                    if (n2 < 0 && errno == EINTR) continue;
+                    if (n2 < 0 && (errno == ENOSPC || errno == ENOMEM)) {
+                        struct timespec ts = {0, 10000000};
+                        nanosleep(&ts, NULL);
+                        continue;
+                    }
+                    fallback = 1; break;
+                }
+                if (fallback) break;
+                done += (unsigned long)n1;
+                continue;
+            }
+            if (n1 == 0) break;                     /* EOF */
+            if (errno == EINTR) continue;
+            if (errno == ENOSPC || errno == ENOMEM) {
+                struct timespec ts = {0, 10000000};
+                nanosleep(&ts, NULL);
+                continue;
+            }
+            if (done == 0 && (errno == EINVAL || errno == ENOSYS ||
+                              errno == EOPNOTSUPP)) {
+                __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
+                fallback = 1;
+                break;
+            }
+            if (done == 0) return -1;
+            fallback = 1;
+            break;
+        }
+        if (!fallback) { *copied_out = done; return (long)done; }
+        if (done == want) { *copied_out = done; return (long)done; }
+        /* transfer stopped early (EOF shortfall or rung refusal):
+           try to complete the tail via pread when bytes remain and
+           the stop was not EOF-at-want.  A short read here is the
+           same EOF-tail semantics as the read path. */
+        if (done < want) {
+            long tail = fr_dist_pread_full_at(c, staging, want - done,
+                                              raw_off + done);
+            if (tail < 0) return -1;
+            *copied_out = done;
+            __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+            return (long)(done + (unsigned long)tail);
+        }
+    }
+    /* Rung 3: pread into staging (commit tail pwrites it). */
+    {
+        long got = fr_dist_pread_full_at(c, staging, want, raw_off);
+        if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+        return got;
+    }
+}
+
 static void *fr_dist_executor(void *arg) {
     struct fr_dist_worker *wk = (struct fr_dist_worker *)arg;
     struct fr_dist_ctx *c = wk->c; int node = wk->node; struct fr_dist_node_stat *st = wk->st;
@@ -902,6 +1069,23 @@ static void *fr_dist_executor(void *arg) {
 
     unsigned char *staging = malloc(c->Q ? c->Q : FR_DIST_DEFAULT_Q);
     if (!staging) { fr_dist_fail(c); return NULL; }
+
+    /* Zero-copy rung-2 pipe pair (per-executor, reused across chunks;
+       1MiB like the ring splice paths).  Creation failure degrades
+       to the pread rung inside fr_dist_transfer_chunk (counted). */
+    int zc_pipe_rd = -1, zc_pipe_wr = -1;
+    if (c->zero_copy && c->src_is_regular) {
+        int pf[2];
+        if (pipe2(pf, O_CLOEXEC) == 0) {
+            zc_pipe_rd = pf[0]; zc_pipe_wr = pf[1];
+            (void)fcntl(zc_pipe_wr, F_SETPIPE_SZ, 1048576);
+        } else {
+            fprintf(stderr,
+                    "forkrun: DPL executor node=%d: pipe2 failed (%s) -- "
+                    "zero-copy splice rung unavailable, pread fallback\n",
+                    node, strerror(errno));
+        }
+    }
 
     while (!__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) &&
            !atomic_load_relaxed(&state[0].emergency_abort)) {
@@ -929,6 +1113,30 @@ static void *fr_dist_executor(void *arg) {
             /* `i*Q>=total` can't be reached while raw_off<total; keep explicit. */
         }
 
+        /* want is a pure function of immutable ctx fields + raw_off:
+           computed once here for both acquisition paths. */
+        unsigned long want = c->Q;
+        if (c->total_known != ~0ul) {
+            unsigned long room = c->total_known - raw_off;
+            if (room < want) want = room;
+        }
+        int zc_active = c->zero_copy && c->src_is_regular;
+        long got = 0;
+        unsigned long copied = 0;
+        unsigned long t0 = 0;
+        if (zc_active) {
+            /* Zero-copy path: explicit offsets need no input_turn --
+             * executors transfer fully in parallel; only the
+             * descriptor commit below is serialized (under c->mu). */
+            if (i >= c->capacity) break;
+            if (!fr_dist_want_ok(raw_off, want, c->Q)) { fr_dist_fail(c); break; }
+            if (!fr_dist_raw_end_ok(raw_off, want)) { fr_dist_fail(c); break; }
+            t0 = fr_dist_now_ns();
+            got = fr_dist_transfer_chunk(c, staging, raw_off, want,
+                                         zc_pipe_rd, zc_pipe_wr, &copied);
+            (void)fr_dist_crash_at(3);   /* test-only: transfer returned, before descriptor commit */
+            pthread_mutex_lock(&c->mu);
+        } else {
         /* ---- ordered input acquisition ---- */
         /* M0B: `c->mu` is NOT held across a potentially blocking input read; `fr_dist_wake_all`
            can then acquire it and wake; private cancellation wake pipe interrupts `poll`. */
@@ -964,24 +1172,18 @@ static void *fr_dist_executor(void *arg) {
         }
         if (i >= c->capacity) { pthread_mutex_unlock(&c->mu); break; }   /* no array access; alloc checked */
 
-        unsigned long want = c->Q;
-        if (c->total_known != ~0ul) {
-            if (raw_off >= c->total_known) { pthread_mutex_unlock(&c->mu); break; }
-            /* known-total clamp; `raw_off + want` checked. */
-            unsigned long room = c->total_known - raw_off;
-            want = (room < want) ? room : want;
-        }
         if (!fr_dist_want_ok(raw_off, want, c->Q)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
         if (!fr_dist_raw_end_ok(raw_off, want)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
 
         /* NOT holding c->mu across read. Single serialized reader (input_turn). */
         pthread_mutex_unlock(&c->mu);
 
-        unsigned long t0 = fr_dist_now_ns();
-        long got = fr_dist_read_claim(c, staging, want);   /* interruptible; no timeout; no `mu`. */
+        t0 = fr_dist_now_ns();
+        got = fr_dist_read_claim(c, staging, want);   /* interruptible; no timeout; no `mu`. */
         (void)fr_dist_crash_at(3);   /* test-only: read returned, before descriptor commit */
 
         pthread_mutex_lock(&c->mu);
+        }   /* end non-zero-copy acquisition; c->mu held by both paths below */
         if (got == FR_DIST_READ_CANCELLED) {            /* cancelled/failed/abort; no publish; not failing under mu */
             pthread_mutex_unlock(&c->mu); break;
         }
@@ -989,10 +1191,13 @@ static void *fr_dist_executor(void *arg) {
             st->write_failures++; c->total_write_failures++;
             pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break;   /* not holding c->mu when failing */
         }
-        /* recheck after read before committing consumed bytes. */
+        /* recheck after read before committing consumed bytes.
+           (Zero-copy path never waits on input_turn -- transfers are
+           offset-explicit and parallel -- so the turn check applies
+           only to the serialized reader.) */
         if (c->cancelled || c->failed ||
             atomic_load_relaxed(&state[0].emergency_abort) ||
-            c->input_turn != i) {
+            (!zc_active && c->input_turn != i)) {
             pthread_mutex_unlock(&c->mu); break;
         }
         unsigned long len = (unsigned long)got;
@@ -1005,7 +1210,8 @@ static void *fr_dist_executor(void *arg) {
             if (!__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST)) {
                 __atomic_store_n(&c->eof_seen, 1, __ATOMIC_SEQ_CST);
                 __atomic_store_n(&c->eof_claim, i, __ATOMIC_SEQ_CST);
-                __atomic_store_n(&c->total_claims, i, __ATOMIC_SEQ_CST); /* valid-data-claim frontier unchanged */
+                { unsigned long tc = __atomic_load_n(&c->total_claims, __ATOMIC_RELAXED);
+                  if (i > tc) __atomic_store_n(&c->total_claims, i, __ATOMIC_SEQ_CST); } /* frontier: never regress (parallel commits) */
             }
             c->input_turn++;                        /* ordered; don't strand later waiters */
             pthread_cond_broadcast(&c->cv_input);
@@ -1022,8 +1228,11 @@ static void *fr_dist_executor(void *arg) {
         }
         unsigned long t1 = fr_dist_now_ns();
 
-        /* `total_claims` = count of nonempty byte-bearing claims; set i+1 ONCE under c->mu; NOT fetch_add. */
-        __atomic_store_n(&c->total_claims, i + 1, __ATOMIC_SEQ_CST);
+        /* `total_claims` = count of nonempty byte-bearing claims; under
+           c->mu.  Monotonic-max form: identical under turn order, and
+           correct when zero-copy executors commit out of order. */
+        { unsigned long tc = __atomic_load_n(&c->total_claims, __ATOMIC_RELAXED);
+          if (i + 1 > tc) __atomic_store_n(&c->total_claims, i + 1, __ATOMIC_SEQ_CST); }
 
         /* associate bytes with claim; RELEASE input order BEFORE pwrite */
         /* capacity sized to total_claims; i < capacity checked; index directly; no overlapping claims */
@@ -1040,17 +1249,23 @@ static void *fr_dist_executor(void *arg) {
         /* `total_claims` already set to i+1 under c->mu; no unconditional fetch_add. */
 
         (void)fr_dist_crash_at(4);   /* test-only: descriptor committed, before pwrite */
-        /* ---- independent ordered-destination materialization: pwrite_lazy ---- */
+        /* ---- materialization: pwrite_lazy remainder ----
+           Zero-copy executors already placed `copied` bytes in the
+           memfd during transfer; only the pread tail (if any) still
+           needs pwriting here, at raw_off+copied from staging[0]. */
         unsigned long t2 = fr_dist_now_ns();
+        if (copied < len) {
 #ifdef FR_DIST_TEST_CRASHPOINTS
-        if (fr_dist_crash_at(5) && len >= 2) {   /* test-only: genuine partial pwrite */
-            (void)!pwrite(c->outfd, staging, len / 2, (off_t)raw_off);
-            (void)fr_dist_crash_at(55);
-        }
+            if (copied == 0 && fr_dist_crash_at(5) && len >= 2) {   /* test-only: genuine partial pwrite */
+                (void)!pwrite(c->outfd, staging, len / 2, (off_t)raw_off);
+                (void)fr_dist_crash_at(55);
+            }
 #endif
-        if (fr_dist_pwrite_full(c->outfd, staging, len, raw_off) != 0) {
-            st->write_failures++; c->total_write_failures++;
-            fr_dist_fail(c); break;                 /* no incomplete publish; wake all; not holding c->mu */
+            if (fr_dist_pwrite_full(c->outfd, staging, len - copied,
+                                    raw_off + copied) != 0) {
+                st->write_failures++; c->total_write_failures++;
+                fr_dist_fail(c); break;             /* no incomplete publish; wake all; not holding c->mu */
+            }
         }
         unsigned long t3 = fr_dist_now_ns();
         st->bytes_materialized += len; st->materialize_ns += (t3 - t2);
@@ -1068,6 +1283,8 @@ static void *fr_dist_executor(void *arg) {
     }
 
     free(staging);
+    if (zc_pipe_rd >= 0) close(zc_pipe_rd);
+    if (zc_pipe_wr >= 0) close(zc_pipe_wr);
     pthread_mutex_lock(&c->mu);
     pthread_cond_broadcast(&c->cv_input); pthread_cond_broadcast(&c->cv_publish); pthread_cond_broadcast(&c->cv_done);
     pthread_mutex_unlock(&c->mu);
@@ -1095,12 +1312,16 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"set_mempolicy_success_total\":%lu,\"one_shared_memfd\":true,"
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
-               "\"numa_blind\":%s,\"placement_mode\":\"%s\",\"nodes\":[",
+               "\"numa_blind\":%s,\"placement_mode\":\"%s\","
+               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, (unsigned long)0,
                c->numa_blind ? "true" : "false",
-               c->numa_blind ? "numa-blind" : "numa-aware");
+               c->numa_blind ? "numa-blind" : "numa-aware",
+               c->zero_copy ? "true" : "false",
+               (c->zero_copy && c->src_is_regular) ? "copy_file_range" : "read_pwrite",
+               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED));
     unsigned long sp = 0; for (int i = 0; i < c->num_nodes; i++) sp += (unsigned long)c->stats[i].set_mempolicy_calls;
     /* rewrite header total properly */
     rewind(f);
@@ -1110,12 +1331,16 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"set_mempolicy_success_total\":%lu,\"one_shared_memfd\":true,"
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
-               "\"numa_blind\":%s,\"placement_mode\":\"%s\",\"nodes\":[",
+               "\"numa_blind\":%s,\"placement_mode\":\"%s\","
+               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, sp,
                c->numa_blind ? "true" : "false",
-               c->numa_blind ? "numa-blind" : "numa-aware");
+               c->numa_blind ? "numa-blind" : "numa-aware",
+               c->zero_copy ? "true" : "false",
+               (c->zero_copy && c->src_is_regular) ? "copy_file_range" : "read_pwrite",
+               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED));
     for (int i = 0; i < c->num_nodes; i++) {
         struct fr_dist_node_stat *s = &c->stats[i];
         fprintf(f, "%s{\"node\":%d,\"started\":%d,\"affinity_ok\":%d,\"mempolicy_ok\":%d,"
@@ -1161,6 +1386,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
        explicitly; gen1 attestation still governs validation). */
     int attach_mode = 0;
     int numa_blind = 0;
+    int zero_copy = 0;
     const char *attach_identity = NULL;
     for (int ai = 7; ai < argc; ai++) {
         if (!argv[ai] || !argv[ai][0]) continue;
@@ -1171,6 +1397,8 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             attach_identity = argv[++ai];
         } else if (strcmp(argv[ai], "numa-blind-v1") == 0) {
             numa_blind = 1;
+        } else if (strcmp(argv[ai], "zero-copy-v1") == 0) {
+            zero_copy = 1;
         } else {
             return EXECUTION_FAILURE;
         }
@@ -1224,8 +1452,8 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     if (!fr_dist_size_ok(Q)) return EXECUTION_FAILURE;          /* Q!=0; Q<=SIZE_MAX; Q<=INT64_MAX; malloc/staging safe */
     /* independent of downstream worker batch + Python producer write */
 
-    struct stat st; unsigned long total = ~0ul;
-    if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) total = (unsigned long)st.st_size;
+    struct stat st; unsigned long total = ~0ul; int src_is_regular = 0;
+    if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) { total = (unsigned long)st.st_size; src_is_regular = 1; }
 
     /* G2 attach preflight (all validation before any shared mutation):
        seekable regular file + identity match + no abort in flight +
@@ -1316,6 +1544,8 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     c.claim_base = (unsigned long)att_P; c.claim_origin = (unsigned long)att_B;
     c.wake_r = -1; c.wake_w = -1; c.nodes = nodes;
     c.numa_blind = numa_blind;
+    c.zero_copy = zero_copy;
+    c.src_is_regular = src_is_regular;
     c.claim_done = calloc(capacity, sizeof(int));
     c.claim_off = calloc(capacity, sizeof(unsigned long));
     c.claim_len = calloc(capacity, sizeof(unsigned long));

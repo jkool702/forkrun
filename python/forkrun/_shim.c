@@ -1811,12 +1811,15 @@ int fr_py_set_dpl_blind(int blind) {
    mode_nodes_csv/q_str may be NULL/"" for defaults; attach!=0 appends
    attach-v1 + identity. Returns engine rc.
    Track 3: blind!=0 appends "numa-blind-v1" (placement-free
-   executors; attestation mode_code 1->2).  Signature change is
-   internal-only (ctypes + launcher updated in lockstep; the exported
-   symbol set is unchanged, so the ABI census does not move). */
+   executors; attestation mode_code 1->2).  Rental-prep zero-copy:
+   zero_copy!=0 appends "zero-copy-v1" (copy_file_range transfer
+   ladder in the executors; placement orthogonal).  Signature
+   changes are internal-only (ctypes + launcher updated in
+   lockstep; exported symbol set unchanged). */
 int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
                      const char *nodes_csv, const char *q_str,
-                     int attach, const char *identity, int blind) {
+                     int attach, const char *identity, int blind,
+                     int zero_copy) {
     char a0[] = "ring_numa_ingest_distributed_pwrite_lazy";
     char a1[32], a2[32], a3[32];
     char *argv[12];
@@ -1837,6 +1840,8 @@ int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
     }
     if (blind)
         argv[argc++] = (char *)"numa-blind-v1";
+    if (zero_copy)
+        argv[argc++] = (char *)"zero-copy-v1";
     argv[argc] = NULL;
     return ring_numa_ingest_distributed_pwrite_lazy_main(argc, argv);
 }

@@ -105,7 +105,7 @@
     "return": "int"
   },
   "fr_py_dpl_ingest": {
-    "args": "int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity, int blind",
+    "args": "int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity, int blind, int zero_copy",
     "linkage": "extern",
     "return": "int"
   },

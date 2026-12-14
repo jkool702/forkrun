@@ -46,7 +46,7 @@ uint64_t fr_py_data_ready_node(int node);
 int fr_py_destroy(void);
 int fr_py_diag_node(int node, uint64_t *out);
 int fr_py_dpl_frontier(uint64_t *out);
-int fr_py_dpl_ingest(int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity, int blind);
+int fr_py_dpl_ingest(int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity, int blind, int zero_copy);
 int fr_py_dpl_launch(uint64_t *out);
 int fr_py_dpl_source_identity(int fd, int revalidate, uint64_t *out);
 int fr_py_drain_loop(int signal_r, const int *out_fds, int num_workers, int results_fd, int drain_mode);

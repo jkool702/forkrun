@@ -279,7 +279,8 @@ def _setup_signatures(lib) -> None:
             lib.fr_py_dpl_ingest.argtypes = [ctypes.c_int, ctypes.c_int,
                                              ctypes.c_int, ctypes.c_char_p,
                                              ctypes.c_char_p, ctypes.c_int,
-                                             ctypes.c_char_p, ctypes.c_int]
+                                             ctypes.c_char_p, ctypes.c_int,
+                                             ctypes.c_int]
             lib.fr_py_dpl_ingest.restype = ctypes.c_int
             # Track 3: blind-mode arm/disarm for the next init epoch.
             # Optional symbol; init_engine feature-checks it (a stale

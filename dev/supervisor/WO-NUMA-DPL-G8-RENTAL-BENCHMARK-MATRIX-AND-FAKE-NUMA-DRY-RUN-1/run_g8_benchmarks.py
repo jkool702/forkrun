@@ -276,24 +276,24 @@ if _plugin:
     _out = forkrun.map(_plugin, _src, mode="plugin", nodes=%(nodes)r,
                        workers=%(workers)d, dpl=%(dpl)r,
                        dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
-                       dpl_numa_blind=%(blind)r, order="index")
+                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 elif %(discard)r:
     _out = forkrun.map(_discard_fn, _src, nodes=%(nodes)r,
                        workers=%(workers)d, dpl=%(dpl)r,
                        dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
-                       dpl_numa_blind=%(blind)r, order="index")
+                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 elif _mode == "python-locked":
     _out = forkrun.map(_payload, _src, nodes=%(nodes)r, workers=%(workers)d,
                        dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r,
-                       dpl_q=%(q)r, dpl_numa_blind=%(blind)r, order="index")
+                       dpl_q=%(q)r, dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 else:
     _data = b"".join(bytes(_x) for _x in forkrun.stream(
         _payload, _src, nodes=%(nodes)r, workers=%(workers)d,
         dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
-                       dpl_numa_blind=%(blind)r, order="index"))
+                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index"))
 print("G8_MAP_NS=%%d" %% (_time.perf_counter_ns() - _t0), flush=True)
 open(%(out)r, "wb").write(_data)
 '''
@@ -316,11 +316,16 @@ def bash_command(cell, inp, out_path, report_path, pidf, plugins=None):
         if cell.get("placement") == "blind":
             env["FORKRUN_NUMA_BLIND"] = "1"
             extra += ["FORKRUN_NUMA_BLIND"]
+        if cell.get("zero_copy"):
+            env["FORKRUN_NUMA_INGEST_ZC"] = "1"
+            extra += ["FORKRUN_NUMA_INGEST_ZC"]
     args = [f"--nodes=@{cell['global_nodes']}"]  # explicit even for UMA=1:
     # bare `frun` would auto-detect the fake-NUMA topology (not UMA)
     args += ["-k", "-j", str(cell["workers"])]
     if cell.get("placement") == "blind":
         args.append("--dpl-numa-blind")
+    if cell.get("zero_copy"):
+        args.append("--dpl-zero-copy")
     if cell.get("payload_kind") == "plugin":
         # C plugin: dlopen'ed in workers, zero argv/fork-per-batch tax.
         # -l 1000 mirrors the ML bench batch-lines class.
@@ -373,6 +378,7 @@ def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None,
             "nodes": nodes, "workers": cell["workers"],
             "dpl": cell["mode"] == "dpl", "dpl_nodes": dpl_nodes,
             "blind": cell.get("placement") == "blind",
+            "zc": bool(cell.get("zero_copy")),
             "q": str(cell["q_bytes"]) if cell["q_bytes"] else "",
             "plugin": plugin_spec,
             "discard": cell.get("payload_kind") == "discard",

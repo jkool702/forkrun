@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "301ec8d753611989f3cf8c8dd593e9cec2caadc3",
+ "source_commit": "7a81cd13a643440e759ad0d655409f6d7540decf",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -417,6 +417,39 @@
    ]
   },
   {
+   "benchmark_id": "discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "discard",
+    "numa-blind",
+    "rental",
+    "zero-copy"
+   ],
+   "zero_copy": true
+  },
+  {
    "benchmark_id": "discard-pylocked-w1-large-dpl-n2-w14-q2M",
    "mode": "dpl",
    "frontend": "python-locked",
@@ -476,6 +509,70 @@
    "tags": [
     "discard"
    ]
+  },
+  {
+   "benchmark_id": "discard-pylocked-w1-large-dpl-zc-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "discard",
+    "rental",
+    "zero-copy"
+   ],
+   "zero_copy": true
+  },
+  {
+   "benchmark_id": "discard-pylocked-w1-large-dpl-zc-n2-w64-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 64,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "discard",
+    "rental",
+    "zero-copy"
+   ],
+   "zero_copy": true
   },
   {
    "benchmark_id": "discard-pylocked-w1-large-uma-w14",
@@ -1685,6 +1782,39 @@
     "plugin",
     "yyjson"
    ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-yyjson-dpl-zc-n2-w64-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 64,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "yyjson",
+    "zero-copy"
+   ],
+   "zero_copy": true
   },
   {
    "benchmark_id": "prod-bash-w1-large-dpl-n2-w14-q2M",

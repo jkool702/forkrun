@@ -58,7 +58,7 @@ Companion documents in this repo (read them):
        *Password*) printf '%s\n' "$GH_TOKEN" ;;
        *) exit 1 ;;
    esac
-   EOF
+EOF
    chmod 700 /tmp/gh-askpass-rental
    export GIT_ASKPASS=/tmp/gh-askpass-rental GIT_TERMINAL_PROMPT=0
    git clone https://github.com/jkool702/forkrun.git

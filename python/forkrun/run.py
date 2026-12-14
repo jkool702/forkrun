@@ -477,7 +477,7 @@ _MAP_STREAM_KWARGS = frozenset((
     "output",
     "checkpoint_file", "strict_poison", "signal_policy",
     "c_worker_loop", "c_spawn_loop",
-    "dpl", "dpl_nodes", "dpl_q", "dpl_numa_blind",
+    "dpl", "dpl_nodes", "dpl_q", "dpl_numa_blind", "dpl_zero_copy",
 ))
 
 
@@ -1062,6 +1062,11 @@ def _dpl_cfg_from_kwargs(kwargs, num_nodes=None):
     silently ignored on a path that cannot honour it.
     """
     blind = bool(kwargs.get("dpl_numa_blind"))
+    zero_copy = bool(kwargs.get("dpl_zero_copy"))
+    if zero_copy and not kwargs.get("dpl"):
+        raise ValueError(
+            "dpl_zero_copy=True requires dpl=True (zero-copy is a DPL "
+            "transfer mode, not a standalone ingest mode)")
     if blind and not kwargs.get("dpl"):
         raise ValueError(
             "dpl_numa_blind=True requires dpl=True (NUMA-blind is a "
@@ -1075,7 +1080,8 @@ def _dpl_cfg_from_kwargs(kwargs, num_nodes=None):
         return None
     return {"nodes": kwargs.get("dpl_nodes") or "",
             "q": kwargs.get("dpl_q"),
-            "blind": blind}
+            "blind": blind,
+            "zero_copy": zero_copy}
 
 
 def _cleanroom_eligible(source, raw_mode, num_nodes, order, strict_poison,
@@ -2245,6 +2251,8 @@ def _execute_cleanroom(source, *, lines, bytes_, workers, plugin_path,
         argv += ["--dpl-q", str(dpl_cfg.get("q") or "")]
         if dpl_cfg.get("blind"):
             argv += ["--dpl-blind"]
+        if dpl_cfg.get("zero_copy"):
+            argv += ["--dpl-zc"]
     if spawn_argv:
         # Stage 3: the command vector travels as DISTINCT elements.
         #
@@ -9663,7 +9671,8 @@ def _dpl_try_restart(lib, helpers, pipe):
                     pipe["src_fd"], pipe["memfd"], int(out[3]),
                     mask_csv.encode(), str(int(out[4])).encode(), 1,
                     pipe["dpl_ident"].encode(),
-                    1 if pipe["dpl_cfg"].get("blind") else 0)
+                    1 if pipe["dpl_cfg"].get("blind") else 0,
+                    1 if pipe["dpl_cfg"].get("zero_copy") else 0)
             except BaseException:
                 rc = 1
             os._exit(rc if isinstance(rc, int) and 0 <= rc < 256 else 1)
@@ -11680,7 +11689,8 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds,
                     src_fd, memfd, num_nodes,
                     (dpl_cfg.get("nodes") or "").encode(),
                     str(dpl_cfg.get("q") or "").encode(), 0, None,
-                    1 if dpl_cfg.get("blind") else 0)
+                    1 if dpl_cfg.get("blind") else 0,
+                    1 if dpl_cfg.get("zero_copy") else 0)
             else:
                 rc = lib.fr_py_numa_ingest(src_fd, memfd, num_nodes)
         except BaseException:

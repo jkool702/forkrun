@@ -25,7 +25,7 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
          validation=None, placement="aware", reps=None, timeout_s=None,
-         ml_system=None):
+         ml_system=None, zero_copy=False):
     c = {
         "benchmark_id": cid,
         "mode": mode,
@@ -51,10 +51,12 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         "placement": placement,
         "tags": sorted(set(tags)),
     }
-    # ml_system key only when set: the default manifest must stay
-    # byte-identical (rental-prep regression gate).
+    # ml_system/zero_copy keys only when set: the default manifest
+    # must stay byte-identical (rental-prep regression gate).
     if ml_system is not None:
         c["ml_system"] = ml_system
+    if zero_copy:
+        c["zero_copy"] = True
     return c
 
 
@@ -456,6 +458,27 @@ def build_rental(cores=128, phys_nodes=2):
                      [0, 1, 2, 3], q=Q, payload_kind="discard",
                      validation=_SC, placement=placement, reps=3,
                      tags=("discard", "q-sweep", "rental")))
+
+    # --- Zero-copy transfer twins (rental-prep; placement-orthogonal) ---
+    add(cell("discard-pylocked-w1-large-dpl-zc-n2-w14-q2M", "dpl",
+             "python-locked", "W1", "large", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             zero_copy=True, tags=("discard", "zero-copy", "rental")))
+    add(cell("discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M", "dpl",
+             "python-locked", "W1", "large", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             placement="blind", zero_copy=True,
+             tags=("discard", "zero-copy", "numa-blind", "rental")))
+    add(cell(f"discard-pylocked-w1-large-dpl-zc-n{phys_nodes}-w{cores}-q2M",
+             "dpl", "python-locked", "W1", "large", cores, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             zero_copy=True, tags=("discard", "zero-copy", "rental")))
+    add(cell(f"plugin-pylocked-yyjson-dpl-zc-n{phys_nodes}-w{cores}-q2M",
+             "dpl", "python-locked", "ML-MEDIUM", "p2g", cores,
+             phys_nodes, P, q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             zero_copy=True, tags=("plugin", "yyjson", "zero-copy",
+                                   "rental")))
 
     # --- Histml DPL at physical node count (same-topology pair) ---
     add(cell("histml-dpl2-w28", "mlbench", "python-locked", "ML-LIGHT",
