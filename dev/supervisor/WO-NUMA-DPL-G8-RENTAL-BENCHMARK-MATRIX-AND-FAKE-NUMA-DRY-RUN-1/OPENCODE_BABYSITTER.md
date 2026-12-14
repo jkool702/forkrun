@@ -121,8 +121,10 @@ The Python substrate + cleanroom launcher need bash headers to
 build. Try in order; stop at the first that works, record which:
 
 1. **Native:** if `/usr/include/bash/config.h` exists, or after
-   `sudo apt-get install -y libbash-dev` (if the package exists on
-   24.04) → `make -f Makefile.substrate python-substrate`
+   `sudo apt-get install -y bash-builtins python3-dev` (verified:
+   `bash-builtins` exists on ubuntu:24.04 and the substrate builds +
+   exact-smokes there — `diag/ubuntu24_smoke.sh`; `libbash-dev` does
+   NOT exist on 24.04) → `make -f Makefile.substrate python-substrate`
 2. **Fedora container:** if docker/podman is available:
    ```sh
    docker run --rm -v $PWD:/src -w /src fedora:44 bash -c \
@@ -182,6 +184,21 @@ mkdir `results-preflight/` first if needed; commit+push the log.
 Check the topology section: confirm NPS1 (2 nodes) vs NPS4 (8).
 If 8: STOP and re-read runbook §1b — generate the manifest with
 `--phys-nodes 8` instead and note the change in STATUS.md.
+
+Immediately after preflight, run the Tier-0 diag pack in full
+(preflight runs only its `--quick` delegation): rung probes decide
+whether zero-copy cells exercise CFR or the splice fallback on this
+filesystem, `numa_balancing` state gates placement claims, and the
+STREAM ceiling is the denominator for runbook §10 criterion 2.
+**Score the §10 pre-registered criteria as written** — do not move
+thresholds after seeing data. Diag tools live in `$G8/diag/`
+(`rental_diag.py`, `placement_audit.py`, `stream_ceiling.py`,
+`ext_producer.py` for external-process pipe cells, `perf_wrap.sh`
+— degrades to no-counters if the PMU is restricted, never fails
+the cell). For block-input cells set
+`G8_FIXTURE_DIR_BLOCK=<dir on the rental block device>` before
+launching the runner; cold-cache cells record their cache drop in
+evidence.
 
 ## 3. Fixtures and smoke gate (before any long phase)
 

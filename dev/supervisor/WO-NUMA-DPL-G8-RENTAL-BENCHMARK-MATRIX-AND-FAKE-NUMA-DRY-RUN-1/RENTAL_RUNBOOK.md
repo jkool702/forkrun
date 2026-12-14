@@ -44,6 +44,32 @@ pass:
 bash dev/supervisor/WO-…-G8-…/rental_preflight.sh 2>&1 | tee preflight.log
 ```
 
+Tier-0 diagnostic pack (`diag/rental_diag.py`, WO-NUMA-DPL-RENTAL-PREP-2)
+runs immediately after preflight and is the single authoritative
+implementation of the first-hour probes: topology/SMT/DMI/VM
+detection, kernel confounders (`numa_balancing`, THP, governor, CPU
+steal), `copy_file_range`/`sendfile`/read+pwrite rung probes per
+filesystem, the placement-audit self-test (`diag/placement_audit.py`),
+and the memcpy STREAM ceiling (`diag/stream_ceiling.py`, skip with
+`--quick`). `rental_preflight.sh` delegates to it; do not re-implement
+any probe inline in the babysitter session.
+
+```sh
+python3 dev/supervisor/WO-…-G8-…/diag/rental_diag.py \
+  --probe-dirs /dev/shm,/tmp,$HOME \
+  --json-out diag.json 2>&1 | tee diag.log
+```
+
+Branch decisions from diag.json (recorded before any cell runs):
+NPS node count → manifest `--phys-nodes`; `numa_balancing=1` →
+placement claims need the audit (pages may migrate mid-run; if the
+babysitter disables balancing, that is a deliberate recorded tuning
+change, applied once before all cells, never mid-campaign); CFR
+rung result → whether zero-copy cells exercise the top rung on this
+filesystem or the splice fallback (both honestly attested in-cell);
+VM/steal evidence → vCPU placement caveat on every physical-NUMA
+statement in the report.
+
 ## 1b. Topology branches (NPS1 expected; NPS4 fallback)
 
 Expected rental shape (last rental of this machine type): dual-socket
@@ -99,7 +125,7 @@ variants, do not substitute the incumbent suite).
 recommended branch):**
 
 1. `/usr/include/bash/config.h` present → native build as above.
-2. Else if apt has a bash-headers package (`libbash-dev` or
+2. Else if apt has a bash-headers package (`bash-builtins` or
    equivalent on Ubuntu 26.x) → install, then native build.
 3. Else shipped prebuilt artifacts: transfer
    `python/forkrun/libforkrun_python.so` +
@@ -266,3 +292,48 @@ check reads git log):
 6. Hard rules: no THP flips mid-outdir; no concurrent sections;
    measurement stops at T+20 h regardless of remaining cells —
    unfinished cells are recorded as not-run, never rushed.
+
+## 10. Pre-registered decision criteria (written before rental)
+
+These thresholds were fixed at prep time (WO-NUMA-DPL-RENTAL-PREP-2).
+The rental report must score against them as written; moving a
+threshold after seeing data invalidates the criterion, and the
+report must say so if it happens.
+
+1. **Locality pays?** Blind-vs-aware median delta on the paired
+   discard @phys cells. |Δ| < 2% ⇒ on this topology (expected NPS1)
+   DPL's measured benefit is distributed scheduling, not locality;
+   state that, and do not claim a locality win. Δ ≥ 5% favouring
+   aware ⇒ locality is a real, sized effect; report the number.
+   Between: inconclusive at this node count; NPS4/8-node data would
+   be needed (state, don't speculate).
+2. **Ceiling headroom.** Headline DPL rate as % of the diag STREAM
+   parallel payload ceiling. ≥80% ⇒ ingest path is near the move
+   ceiling; further ingest optimization is not the lever. <50% ⇒
+   headroom exists; name the next suspect from cell evidence
+   (attestation rung, Q sweep shape, worker scaling knee).
+3. **Zero-copy rung reality.** If diag + in-cell attestation show
+   CFR never fires on the rental filesystem, ZC results are splice
+   results and must be labelled as such. A `sendfile` rung is added
+   only if the diag probe shows sendfile beating read+pwrite there
+   (locally it did not: tmpfs 4216 vs 3496 MB/s sendfile ahead,
+   ZFS 3653 vs 4661 behind — filesystem-dependent, hence measured,
+   not assumed).
+4. **Input placement.** Block-warm vs tmpfs delta on the paired
+   discard cells. >10% ⇒ tmpfs headline cells flatter file paths;
+   block numbers become the headline for file input. Cold-vs-warm
+   >25% ⇒ page-cache state dominates and every file cell needs its
+   cache state stated (runner records it per run regardless).
+5. **SMT.** synth-memcpy vs synth-compute across w=cores and
+   w=2·cores (worker-scaling cells). If compute gains from SMT but
+   memcpy does not, oversubscription advice differs per payload
+   class; say which class each headline payload is in.
+6. **Discard vs DPL on real hardware.** If mature discard/legacy
+   paths match or beat DPL at equal workers on NPS1, DPL's claim
+   narrows to whatever axis it actually wins (workers >cores,
+   Q behaviour, NPS4 readiness) — report the narrowing, don't
+   bury it.
+7. **Placement ground truth.** Where an audit ran, throughput
+   locality claims must agree with audited page node counts. If
+   they disagree, the audit wins and the discrepancy is a finding
+   (e.g. balancing migration), not a rounding error.

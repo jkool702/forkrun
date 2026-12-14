@@ -53,11 +53,11 @@ STRATEGY=""
 if [ -f /usr/include/bash/config.h ]; then
     ok "bash headers present (/usr/include/bash/config.h)"
     STRATEGY=native-build
-elif apt-cache show libbash-dev >/dev/null 2>&1; then
-    warn "bash headers missing but apt knows libbash-dev"
+elif apt-cache show bash-builtins >/dev/null 2>&1; then
+    warn "bash headers missing but apt knows bash-builtins"
     STRATEGY=apt-headers-then-native-build
 else
-    warn "bash headers missing and no apt libbash-dev candidate"
+    warn "bash headers missing and no apt bash-builtins candidate"
     STRATEGY=shipped-prebuilt-or-fedora-container
 fi
 if [ -f python/forkrun/libforkrun_python.so ]; then
@@ -67,7 +67,7 @@ else
 fi
 echo "STRATEGY=$STRATEGY"
 echo "decision tree: native-build -> make -f Makefile.substrate python-substrate"
-echo "               apt-headers-then-native-build -> apt-get install -y libbash-dev, then native"
+echo "               apt-headers-then-native-build -> apt-get install -y bash-builtins, then native"
 echo "               shipped-prebuilt-or-fedora-container -> transfer prebuilt .so+launcher"
 echo "                 (hashes in WO-NUMA-DPL-RENTAL-PREP-1 report) or build in a"
 echo "                 fedora container (docker/podman) with bash-devel installed"
@@ -84,6 +84,18 @@ for d in /dev/shm /tmp; do
         echo "$d: ${avail} MiB available"
     fi
 done
+
+echo "=== Tier-0 diag pack (delegated; single authoritative probes) ==="
+DIAG="$(dirname "$0")/diag/rental_diag.py"
+if [ -f "$DIAG" ]; then
+    python3 "$DIAG" --quick --probe-dirs /dev/shm,/tmp 2>&1 \
+        | grep -E '"(numa_balancing|thp_enabled|governor_cpu0|cpu_steal_jiffies)"|DIAG |"ok": (true|false)' \
+        | head -20 \
+        && ok "diag pack ran (full run incl. STREAM: python3 $DIAG --json-out diag.json)" \
+        || warn "diag pack failed -- run manually before cells"
+else
+    warn "diag pack absent at $DIAG"
+fi
 
 echo "=== network / push probe ==="
 timeout 10 git ls-remote origin HEAD >/dev/null 2>&1 \

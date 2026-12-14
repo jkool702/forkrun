@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# ubuntu24_smoke.sh -- Ubuntu 24.04 container build+smoke (Tier 1).
+#
+# The rental OS is Ubuntu 24.04; this dev host is Fedora. Build the
+# Python substrate from scratch inside an ubuntu:24.04 container and
+# run one small exact map() cell, so a toolchain/glibc surprise is
+# found HERE, not in rental hour 1. Exit 77 = cannot run (no
+# container runtime / no network to pull image) -- recorded, not faked.
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+REPO="$(cd "$HERE/../../../.." && pwd)"
+ENGINE=""
+command -v podman >/dev/null 2>&1 && ENGINE=podman
+[ -z "$ENGINE" ] && command -v docker >/dev/null 2>&1 && ENGINE=docker
+if [ -z "$ENGINE" ]; then
+    echo "SKIP: no podman/docker available"; exit 77
+fi
+if ! timeout 600 "$ENGINE" pull ubuntu:24.04 >/dev/null 2>&1; then
+    echo "SKIP: cannot pull ubuntu:24.04 (network?)"; exit 77
+fi
+echo "engine=$ENGINE repo=$REPO"
+timeout 1800 "$ENGINE" run --rm \
+    -v "$REPO:/src:ro" -w /tmp \
+    ubuntu:24.04 bash -euo pipefail -c '
+cp -a /src /tmp/repo && cd /tmp/repo
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq gcc make python3 python3-dev git bash-builtins >/dev/null
+# (bash-builtins is the Ubuntu package carrying bash headers -- the
+# Makefile.substrate error message names it; libbash-dev does not
+# exist on 24.04. Verified by running this smoke.)
+make -f Makefile.substrate python-substrate >/tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
+python3 - <<PYEOF
+import sys, os
+sys.path.insert(0, "python")
+import forkrun
+src = "/tmp/smoke.bin"
+rec = b"hello world 01\n"
+with open(src, "wb") as f:
+    f.write(rec * 100000)
+out = forkrun.map(lambda b: b.data, src, workers=4)
+got = b"".join(bytes(x) for x in out)
+assert got == rec * 100000, f"mismatch {len(got)}"
+print("UBUNTU24_SMOKE_OK exact 1600000 bytes")
+PYEOF
+'
+rc=$?
+[ "$rc" = 0 ] && echo "UBUNTU24_SMOKE PASS" || echo "UBUNTU24_SMOKE FAIL rc=$rc"
+exit "$rc"

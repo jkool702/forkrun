@@ -25,7 +25,8 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
          validation=None, placement="aware", reps=None, timeout_s=None,
-         ml_system=None, zero_copy=False):
+         ml_system=None, zero_copy=False, input_placement="tmpfs",
+         cache_mode=None):
     c = {
         "benchmark_id": cid,
         "mode": mode,
@@ -51,12 +52,17 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         "placement": placement,
         "tags": sorted(set(tags)),
     }
-    # ml_system/zero_copy keys only when set: the default manifest
-    # must stay byte-identical (rental-prep regression gate).
+    # ml_system/zero_copy/input_placement/cache_mode keys only when
+    # non-default: the default manifest must stay byte-identical
+    # (rental-prep regression gate).
     if ml_system is not None:
         c["ml_system"] = ml_system
     if zero_copy:
         c["zero_copy"] = True
+    if input_placement != "tmpfs":
+        c["input_placement"] = input_placement
+    if cache_mode is not None:
+        c["cache_mode"] = cache_mode
     return c
 
 
@@ -506,6 +512,69 @@ def build_rental(cores=128, phys_nodes=2):
                  [0, 1, 2, 3], q=Q_DEFAULT, payload_kind="discard",
                  validation=_SC, placement=placement, zero_copy=zc,
                  reps=3, tags=("discard", "worker-scaling", "rental")))
+
+    # --- Tier-2 prep (WO-NUMA-DPL-RENTAL-PREP-2): factorial completion
+    # + synthetic plugins + input placement. Light-plugin ZC twins
+    # complete {aware,blind} x {copy,zc} @phys for ml-light (the yyjson
+    # pair existed only aware-zc); yyjson blind-zc completes it @cores.
+    add(cell(f"plugin-pylocked-ml-light-p2g-dpl-zc-n{phys_nodes}-w14-q2M",
+             "dpl", "python-locked", "ML-LIGHT", "p2g", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_light", validation=_SC, zero_copy=True,
+             tags=("plugin", "zero-copy", "rental")))
+    add(cell(f"plugin-pylocked-ml-light-p2g-dpl-blind-zc-n{phys_nodes}-w14-q2M",
+             "dpl", "python-locked", "ML-LIGHT", "p2g", 14, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_light", validation=_SC,
+             placement="blind", zero_copy=True,
+             tags=("plugin", "zero-copy", "numa-blind", "rental")))
+    add(cell(f"plugin-pylocked-yyjson-dpl-blind-zc-n{phys_nodes}-w{cores}-q2M",
+             "dpl", "python-locked", "ML-MEDIUM", "p2g", cores, phys_nodes,
+             P, q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             placement="blind", zero_copy=True,
+             tags=("plugin", "yyjson", "zero-copy", "numa-blind", "rental")))
+    # Synthetic memcpy/compute plugins (ml_plugin_synth.c): same bytes
+    # moved, per-byte ALU differs; w=cores vs the wscale levels above
+    # reads the SMT axis. Output == input (exact-sha validation).
+    for fn, label in (("synth_memcpy", "memcpy"), ("synth_compute", "compute")):
+        add(cell(f"synth-{label}-pylocked-w1-large-dpl-n{phys_nodes}-w{cores}-q2M",
+                 "dpl", "python-locked", "W1", "large", cores, phys_nodes,
+                 P, q=Q_DEFAULT, payload_kind="plugin", plugin_fn=fn,
+                 validation=_SC, reps=3,
+                 tags=("plugin", "synthetic", "rental")))
+        add(cell(f"synth-{label}-pylocked-w1-large-dpl-blind-n{phys_nodes}-w{cores}-q2M",
+                 "dpl", "python-locked", "W1", "large", cores, phys_nodes,
+                 P, q=Q_DEFAULT, payload_kind="plugin", plugin_fn=fn,
+                 validation=_SC, placement="blind", reps=3,
+                 tags=("plugin", "synthetic", "numa-blind", "rental")))
+        add(cell(f"synth-{label}-pylocked-w1-large-legacy-n{phys_nodes}-w{cores}",
+                 "legacy", "python-locked", "W1", "large", cores,
+                 phys_nodes, P, payload_kind="plugin", plugin_fn=fn,
+                 validation=_SC, reps=3,
+                 tags=("plugin", "synthetic", "rental")))
+    # Input placement control: identical fixture bytes on block storage
+    # ($G8_FIXTURE_DIR_BLOCK in the runner) vs the tmpfs default, warm
+    # and cold (drop_caches per rep, recorded). Answers whether tmpfs
+    # headline cells flatter file-input paths. Content-identical, so
+    # expected hashes are shared with the tmpfs cells.
+    for mode_name, placement, cm in (("dpl", "aware", "warm"),
+                                     ("dpl-blind", "blind", "warm"),
+                                     ("dpl", "aware", "cold"),
+                                     ("dpl-blind", "blind", "cold")):
+        add(cell(f"inputplace-pylocked-discard-{mode_name}-block-{cm}-n{phys_nodes}-w{cores}-q2M",
+                 "dpl", "python-locked", "W1", "large", cores, phys_nodes,
+                 P, q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+                 placement=placement, input_placement="block",
+                 cache_mode=cm, reps=3,
+                 tags=("discard", "rental", "input-placement")
+                 + (("cache-cold",) if cm == "cold" else ())))
+    add(cell(f"inputplace-pylocked-yyjson-dpl-block-warm-n{phys_nodes}-w{cores}-q2M",
+             "dpl", "python-locked", "ML-MEDIUM", "p2g", cores, phys_nodes,
+             P, q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             input_placement="block", cache_mode="warm", reps=3,
+             tags=("plugin", "yyjson", "rental", "input-placement")))
 
     # --- Histml DPL at physical node count (same-topology pair) ---
     add(cell("histml-dpl2-w28", "mlbench", "python-locked", "ML-LIGHT",

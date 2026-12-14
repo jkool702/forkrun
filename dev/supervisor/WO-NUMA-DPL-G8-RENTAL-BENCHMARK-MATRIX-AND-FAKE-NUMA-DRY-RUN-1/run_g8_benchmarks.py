@@ -67,6 +67,18 @@ def _default_fixture_dir():
 
 FIXDIR = _default_fixture_dir()
 
+# Input-placement fixture dirs (Tier-2 prep): "tmpfs" is the historical
+# default; "block" is identical bytes on block storage, selected per
+# cell by manifest input_placement. $G8_FIXTURE_DIR_BLOCK wins, else
+# ~/g8-bench-inputs-block (not tmpfs by construction on a normal host;
+# the per-run record carries fixture_fs_tmpfs so a mis-pointed dir is
+# visible in evidence, never silent).
+FIXDIRS = {
+    "tmpfs": FIXDIR,
+    "block": os.environ.get("G8_FIXTURE_DIR_BLOCK")
+             or os.path.expanduser("~/g8-bench-inputs-block"),
+}
+
 # Sizes come ONLY from the manifest (single source of truth). A private
 # copy here drifted once (large stayed 4GiB while the manifest said
 # 10GiB; fixtures were generated at 4GiB and every large-cell rate was
@@ -104,29 +116,31 @@ def gen_block(workload):
     raise ValueError(workload)
 
 
-def _ml_block_bytes(variant):
+def _ml_block_bytes(variant, fixdir=None):
     """One deterministic 65536-record ML block via the established
     generator (python/benchmarks/ml/ml_data_gen.py, seed 42)."""
     ml_dir = os.path.join(REPO, "python", "benchmarks", "ml")
     if ml_dir not in sys.path:
         sys.path.insert(0, ml_dir)
     from ml_data_gen import generate_data
-    block_path = os.path.join(FIXDIR, f".block-{variant}.jsonl")
+    block_path = os.path.join(fixdir or FIXDIR, f".block-{variant}.jsonl")
     if not (os.path.exists(block_path) and os.path.getsize(block_path) > 0):
         generate_data(block_path, 65536, variant=variant)
     return open(block_path, "rb").read()
 
 
-def fixture_path(workload, size_class):
-    """Deterministic block-repeat fixture; returns (path, sha256, upper_sha)."""
-    os.makedirs(FIXDIR, exist_ok=True)
+def fixture_path(workload, size_class, fixdir=None):
+    """Deterministic block-repeat fixture; returns path. fixdir selects
+    the input-placement dir (default: tmpfs FIXDIR)."""
+    fixdir = fixdir or FIXDIR
+    os.makedirs(fixdir, exist_ok=True)
     if workload.startswith("ML-"):
         variant = workload.split("-", 1)[1].lower()
-        path = os.path.join(FIXDIR, f"{workload}-{size_class}.bin")
+        path = os.path.join(fixdir, f"{workload}-{size_class}.bin")
         want = SIZES[size_class]
         if os.path.exists(path) and os.path.getsize(path) == want:
             return path
-        block = _ml_block_bytes(variant)
+        block = _ml_block_bytes(variant, fixdir)
         with open(path, "wb") as f:
             remaining = want
             while remaining > 0:
@@ -135,7 +149,7 @@ def fixture_path(workload, size_class):
         assert os.path.getsize(path) == want
         return path
     eff = "W2" if workload == "W4" else workload
-    path = os.path.join(FIXDIR, f"{eff}-{size_class}.bin")
+    path = os.path.join(fixdir, f"{eff}-{size_class}.bin")
     want = SIZES[size_class]
     block = gen_block(eff)
     assert want % len(block) == 0
@@ -151,11 +165,11 @@ def fixture_path(workload, size_class):
     return path
 
 
-def fixture_hashes(workload, size_class):
+def fixture_hashes(workload, size_class, fixdir=None):
     """(input_sha, upper_sha) computed streaming over the block pattern
     (block-aligned, so blockwise transforms are exact)."""
     if workload.startswith("ML-"):
-        p = fixture_path(workload, size_class)
+        p = fixture_path(workload, size_class, fixdir)
         h = sha256_file(p)
         return h, h
     eff = "W2" if workload == "W4" else workload
@@ -508,10 +522,28 @@ def run_one(cell, rep_kind, rep_idx, ctx):
             os.remove(p)
         except OSError:
             pass
-    inp = ctx["fixtures"][(cell["workload"], cell["size_class"])]
+    _placement = cell.get("input_placement", "tmpfs")
+    inp = ctx["fixtures"].get(
+        (cell["workload"], cell["size_class"], _placement)) or \
+        ctx["fixtures"][(cell["workload"], cell["size_class"])]
+    _cache_drop = None
+    if cell.get("cache_mode") == "cold":
+        # Cold-cache arm: drop page cache BEFORE the timed region.
+        # Failure is recorded in evidence, never silently warm.
+        try:
+            os.sync()
+            with open("/proc/sys/vm/drop_caches", "w") as f:
+                f.write("3")
+            _cache_drop = "ok"
+        except OSError as e:
+            _cache_drop = f"failed: {e}"
     t0 = time.monotonic_ns()
     ru0 = resource.getrusage(resource.RUSAGE_CHILDREN)
-    evidence = {}
+    evidence = {"input_placement": _placement,
+                "fixture_dir": os.path.dirname(inp),
+                "fixture_fs_tmpfs": _is_tmpfs(os.path.dirname(inp)),
+                "cache_mode": cell.get("cache_mode", "warm"),
+                "cache_drop": _cache_drop}
     try:
         evidence["cpu_freq_khz"] = int(open(
             "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq").read())
@@ -733,7 +765,11 @@ def build_plugins(cells, outdir):
     out = {}
     for fn in sorted(wanted):
         variant = fn.removeprefix("ml_process_")
-        if variant == "medium_yyjson":
+        if fn.startswith("synth_"):
+            # synthetic plugins: both entry points live in one .so
+            src, extra = "ml_plugin_synth.c", []
+            so_name = "ml_plugin_synth.so"
+        elif variant == "medium_yyjson":
             src, extra = "ml_plugin_yyjson.c", ["yyjson.c"]
             so_name = "ml_plugin_yyjson.so"
         else:
@@ -781,12 +817,29 @@ def main():
                      if c["mode"] != "stage0"})
     for w, sz in combos:
         fixtures[(w, sz)] = fixture_path(w, sz)
+        fixtures[(w, sz, "tmpfs")] = fixtures[(w, sz)]
         ih, uh = fixture_hashes(w, sz)
         hashes[(w, sz)] = (ih, uh)
         expected[(w, sz, "bash")] = ih
         expected[(w, sz, "python-locked")] = uh if w == "W1" else ih
         expected[(w, sz, "python-stream")] = uh if w == "W1" else ih
         print(f"fixture {w}-{sz} sha256={ih[:16]}…", flush=True)
+    # Input-placement fixtures: identical bytes, different directory.
+    # Content identity vs the tmpfs fixture is asserted (ML fixtures
+    # are file-hashed; W-pattern fixtures are analytic).
+    _placements = sorted({c.get("input_placement", "tmpfs")
+                           for c in manifest["cells"]})
+    for placement in _placements:
+        if placement == "tmpfs":
+            continue
+        fixdir = FIXDIRS[placement]
+        for w, sz in combos:
+            p = fixture_path(w, sz, fixdir)
+            fixtures[(w, sz, placement)] = p
+            if w.startswith("ML-"):
+                assert sha256_file(p) == hashes[(w, sz)][0], \
+                    f"block fixture {w}-{sz} content drift vs tmpfs"
+            print(f"fixture[{placement}] {w}-{sz} -> {p}", flush=True)
     # stage0 fixture: W1 medium bytes
     fixtures[("W1", "medium")] = fixture_path("W1", "medium")
     hashes[("W1", "medium")] = fixture_hashes("W1", "medium")

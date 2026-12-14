@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "93e6d3a6f487dcd16062100f3af5ded5a43707bf",
+ "source_commit": "4f0f76a647746858ab16f26fc6f634a1c96ffd56",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -546,13 +546,13 @@
    ]
   },
   {
-   "benchmark_id": "discard-pylocked-w1-large-dpl-zc-n2-w14-q2M",
+   "benchmark_id": "discard-pylocked-w1-large-dpl-zc-n2-w128-q2M",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 14,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -578,13 +578,13 @@
    "zero_copy": true
   },
   {
-   "benchmark_id": "discard-pylocked-w1-large-dpl-zc-n2-w64-q2M",
+   "benchmark_id": "discard-pylocked-w1-large-dpl-zc-n2-w14-q2M",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 14,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -704,13 +704,13 @@
    ]
   },
   {
-   "benchmark_id": "histml-comp-executor-w28",
+   "benchmark_id": "histml-comp-executor-w128",
    "mode": "mlbench",
    "frontend": "python-locked",
    "workload": "ML-LIGHT",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 28,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -737,13 +737,13 @@
    "ml_system": "executor"
   },
   {
-   "benchmark_id": "histml-comp-executor-w64",
+   "benchmark_id": "histml-comp-executor-w28",
    "mode": "mlbench",
    "frontend": "python-locked",
    "workload": "ML-LIGHT",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 28,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -836,13 +836,13 @@
    "ml_system": "hf_datasets"
   },
   {
-   "benchmark_id": "histml-comp-pool-w28",
+   "benchmark_id": "histml-comp-pool-w128",
    "mode": "mlbench",
    "frontend": "python-locked",
    "workload": "ML-LIGHT",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 28,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -869,13 +869,13 @@
    "ml_system": "pool"
   },
   {
-   "benchmark_id": "histml-comp-pool-w64",
+   "benchmark_id": "histml-comp-pool-w28",
    "mode": "mlbench",
    "frontend": "python-locked",
    "workload": "ML-LIGHT",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 28,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -1033,6 +1033,174 @@
     "rental"
    ],
    "ml_system": "forkrun-plugin"
+  },
+  {
+   "benchmark_id": "inputplace-pylocked-discard-dpl-blind-block-cold-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "cache-cold",
+    "discard",
+    "input-placement",
+    "rental"
+   ],
+   "input_placement": "block",
+   "cache_mode": "cold"
+  },
+  {
+   "benchmark_id": "inputplace-pylocked-discard-dpl-blind-block-warm-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "discard",
+    "input-placement",
+    "rental"
+   ],
+   "input_placement": "block",
+   "cache_mode": "warm"
+  },
+  {
+   "benchmark_id": "inputplace-pylocked-discard-dpl-block-cold-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "cache-cold",
+    "discard",
+    "input-placement",
+    "rental"
+   ],
+   "input_placement": "block",
+   "cache_mode": "cold"
+  },
+  {
+   "benchmark_id": "inputplace-pylocked-discard-dpl-block-warm-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "discard",
+    "input-placement",
+    "rental"
+   ],
+   "input_placement": "block",
+   "cache_mode": "warm"
+  },
+  {
+   "benchmark_id": "inputplace-pylocked-yyjson-dpl-block-warm-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "input-placement",
+    "plugin",
+    "rental",
+    "yyjson"
+   ],
+   "input_placement": "block",
+   "cache_mode": "warm"
   },
   {
    "benchmark_id": "plugin-bash-ml-heavy-p2g-dpl-n4-w14-q2M",
@@ -1489,6 +1657,39 @@
    ]
   },
   {
+   "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-blind-zc-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "numa-blind",
+    "plugin",
+    "rental",
+    "zero-copy"
+   ],
+   "zero_copy": true
+  },
+  {
    "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M",
    "mode": "dpl",
    "frontend": "python-locked",
@@ -1548,6 +1749,38 @@
    "tags": [
     "plugin"
    ]
+  },
+  {
+   "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-zc-n2-w14-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-LIGHT",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 14,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_light",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "zero-copy"
+   ],
+   "zero_copy": true
   },
   {
    "benchmark_id": "plugin-pylocked-ml-light-p2g-legacy-n2-w14",
@@ -1853,13 +2086,47 @@
    ]
   },
   {
-   "benchmark_id": "plugin-pylocked-yyjson-dpl-zc-n2-w64-q2M",
+   "benchmark_id": "plugin-pylocked-yyjson-dpl-blind-zc-n2-w128-q2M",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "ml_process_medium_yyjson",
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "numa-blind",
+    "plugin",
+    "rental",
+    "yyjson",
+    "zero-copy"
+   ],
+   "zero_copy": true
+  },
+  {
+   "benchmark_id": "plugin-pylocked-yyjson-dpl-zc-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "ML-MEDIUM",
+   "size_class": "p2g",
+   "input_bytes": 2147483648,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -3998,13 +4265,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w64-q1024K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w128-q1024K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4030,13 +4297,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w64-q16384K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w128-q16384K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4062,13 +4329,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w64-q2048K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w128-q2048K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4094,13 +4361,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w64-q256K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w128-q256K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4126,13 +4393,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w64-q4096K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w128-q4096K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4158,13 +4425,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w64-q8192K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n2-w128-q8192K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4190,13 +4457,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n4-w64-q16384K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n4-w128-q16384K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 4,
    "selected_nodes": [
     0,
@@ -4223,13 +4490,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n4-w64-q256K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-blind-n4-w128-q256K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 4,
    "selected_nodes": [
     0,
@@ -4256,13 +4523,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w64-q1024K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w128-q1024K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4287,13 +4554,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w64-q16384K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w128-q16384K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4318,13 +4585,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w64-q2048K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w128-q2048K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4349,13 +4616,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w64-q256K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w128-q256K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4380,13 +4647,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w64-q4096K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w128-q4096K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4411,13 +4678,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w64-q8192K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n2-w128-q8192K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4442,13 +4709,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n4-w64-q16384K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n4-w128-q16384K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 4,
    "selected_nodes": [
     0,
@@ -4475,13 +4742,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-discard-dpl-n4-w64-q256K",
+   "benchmark_id": "qsweep2-pylocked-discard-dpl-n4-w128-q256K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 4,
    "selected_nodes": [
     0,
@@ -4508,13 +4775,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-blind-n2-w64-q16384K",
+   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-blind-n2-w128-q16384K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4540,13 +4807,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-blind-n2-w64-q2048K",
+   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-blind-n2-w128-q2048K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4572,13 +4839,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-blind-n2-w64-q256K",
+   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-blind-n2-w128-q256K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4604,13 +4871,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-n2-w64-q16384K",
+   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-n2-w128-q16384K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4636,13 +4903,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-n2-w64-q2048K",
+   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-n2-w128-q2048K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -4668,13 +4935,13 @@
    ]
   },
   {
-   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-n2-w64-q256K",
+   "benchmark_id": "qsweep2-pylocked-yyjson-dpl-n2-w128-q256K",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -5950,6 +6217,194 @@
    ]
   },
   {
+   "benchmark_id": "synth-compute-pylocked-w1-large-dpl-blind-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_compute",
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "numa-blind",
+    "plugin",
+    "rental",
+    "synthetic"
+   ]
+  },
+  {
+   "benchmark_id": "synth-compute-pylocked-w1-large-dpl-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_compute",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "synthetic"
+   ]
+  },
+  {
+   "benchmark_id": "synth-compute-pylocked-w1-large-legacy-n2-w128",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_compute",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "synthetic"
+   ]
+  },
+  {
+   "benchmark_id": "synth-memcpy-pylocked-w1-large-dpl-blind-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_memcpy",
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "numa-blind",
+    "plugin",
+    "rental",
+    "synthetic"
+   ]
+  },
+  {
+   "benchmark_id": "synth-memcpy-pylocked-w1-large-dpl-n2-w128-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_memcpy",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "synthetic"
+   ]
+  },
+  {
+   "benchmark_id": "synth-memcpy-pylocked-w1-large-legacy-n2-w128",
+   "mode": "legacy",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": null,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_memcpy",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "synthetic"
+   ]
+  },
+  {
    "benchmark_id": "wscale-pylocked-discard-dpl-blind-n2-w128",
    "mode": "dpl",
    "frontend": "python-locked",
@@ -5957,6 +6412,38 @@
    "size_class": "large",
    "input_bytes": 10737418240,
    "workers": 128,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "blind",
+   "tags": [
+    "discard",
+    "numa-blind",
+    "rental",
+    "worker-scaling"
+   ]
+  },
+  {
+   "benchmark_id": "wscale-pylocked-discard-dpl-blind-n2-w256",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 256,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6013,13 +6500,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-dpl-blind-n2-w32",
+   "benchmark_id": "wscale-pylocked-discard-dpl-blind-n2-w64",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 32,
+   "workers": 64,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6045,17 +6532,19 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-dpl-blind-n2-w64",
+   "benchmark_id": "wscale-pylocked-discard-dpl-blind-n4-w128",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
-   "global_nodes": 2,
+   "workers": 128,
+   "global_nodes": 4,
    "selected_nodes": [
     0,
-    1
+    1,
+    2,
+    3
    ],
    "q_bytes": 2097152,
    "stage0_variant": null,
@@ -6105,40 +6594,6 @@
    "placement": "blind",
    "tags": [
     "discard",
-    "rental",
-    "worker-scaling"
-   ]
-  },
-  {
-   "benchmark_id": "wscale-pylocked-discard-dpl-blind-n4-w64",
-   "mode": "dpl",
-   "frontend": "python-locked",
-   "workload": "W1",
-   "size_class": "large",
-   "input_bytes": 10737418240,
-   "workers": 64,
-   "global_nodes": 4,
-   "selected_nodes": [
-    0,
-    1,
-    2,
-    3
-   ],
-   "q_bytes": 2097152,
-   "stage0_variant": null,
-   "prefault_mode": null,
-   "integrity_mode": null,
-   "warmup": 2,
-   "reps": 3,
-   "timeout_s": 300,
-   "validation": "self-consistent:rc0+cross-mode-sha-equality",
-   "payload_kind": "discard",
-   "plugin_fn": null,
-   "mandatory": true,
-   "placement": "blind",
-   "tags": [
-    "discard",
-    "numa-blind",
     "rental",
     "worker-scaling"
    ]
@@ -6241,13 +6696,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-dpl-n2-w28",
+   "benchmark_id": "wscale-pylocked-discard-dpl-n2-w256",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 28,
+   "workers": 256,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6272,13 +6727,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-dpl-n2-w32",
+   "benchmark_id": "wscale-pylocked-discard-dpl-n2-w28",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 32,
+   "workers": 28,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6334,13 +6789,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-dpl-n4-w28",
+   "benchmark_id": "wscale-pylocked-discard-dpl-n4-w128",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 28,
+   "workers": 128,
    "global_nodes": 4,
    "selected_nodes": [
     0,
@@ -6367,13 +6822,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-dpl-n4-w64",
+   "benchmark_id": "wscale-pylocked-discard-dpl-n4-w28",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 64,
+   "workers": 28,
    "global_nodes": 4,
    "selected_nodes": [
     0,
@@ -6497,13 +6952,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-legacy-n2-w28",
+   "benchmark_id": "wscale-pylocked-discard-legacy-n2-w256",
    "mode": "legacy",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 28,
+   "workers": 256,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6528,13 +6983,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-discard-legacy-n2-w32",
+   "benchmark_id": "wscale-pylocked-discard-legacy-n2-w28",
    "mode": "legacy",
    "frontend": "python-locked",
    "workload": "W1",
    "size_class": "large",
    "input_bytes": 10737418240,
-   "workers": 32,
+   "workers": 28,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6622,13 +7077,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-yyjson-dpl-blind-n2-w28",
+   "benchmark_id": "wscale-pylocked-yyjson-dpl-blind-n2-w256",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 28,
+   "workers": 256,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6654,13 +7109,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-yyjson-dpl-blind-n2-w32",
+   "benchmark_id": "wscale-pylocked-yyjson-dpl-blind-n2-w28",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 32,
+   "workers": 28,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6718,13 +7173,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-yyjson-dpl-blind-n4-w64",
+   "benchmark_id": "wscale-pylocked-yyjson-dpl-blind-n4-w128",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 64,
+   "workers": 128,
    "global_nodes": 4,
    "selected_nodes": [
     0,
@@ -6785,13 +7240,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-yyjson-dpl-n2-w28",
+   "benchmark_id": "wscale-pylocked-yyjson-dpl-n2-w256",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 28,
+   "workers": 256,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6817,13 +7272,13 @@
    ]
   },
   {
-   "benchmark_id": "wscale-pylocked-yyjson-dpl-n2-w32",
+   "benchmark_id": "wscale-pylocked-yyjson-dpl-n2-w28",
    "mode": "dpl",
    "frontend": "python-locked",
    "workload": "ML-MEDIUM",
    "size_class": "p2g",
    "input_bytes": 2147483648,
-   "workers": 32,
+   "workers": 28,
    "global_nodes": 2,
    "selected_nodes": [
     0,
@@ -6882,13 +7337,13 @@
   }
  ],
  "rental": {
-  "cores": 64,
+  "cores": 128,
   "phys_nodes": 2,
   "worker_levels": [
    28,
-   32,
    64,
-   128
+   128,
+   256
   ],
   "note": "base G8 manifest plus rental supplement; see WO-NUMA-DPL-RENTAL-PREP-1"
  }

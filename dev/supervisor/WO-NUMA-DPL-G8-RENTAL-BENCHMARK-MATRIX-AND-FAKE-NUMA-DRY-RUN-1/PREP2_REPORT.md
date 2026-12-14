@@ -1,0 +1,94 @@
+# Rental prep 2 — Tier 0/1/2/3 (WO-NUMA-DPL-RENTAL-PREP-2)
+
+Done while the rental waits on machine availability. No frozen files
+touched (`forkrun_ring.*`, shim, substrate header unchanged); no
+production behaviour changes. All new code is rental tooling plus one
+synthetic-plugin fixture in the established ML plugin tree.
+
+## What landed
+
+**Tier 0 — first-hour diagnostic pack** (`diag/rental_diag.py`, the
+single authoritative implementation; `rental_preflight.sh` delegates):
+topology/SMT/DMI/hypervisor capture, kernel confounders
+(`numa_balancing`, THP, governor, steal), per-filesystem
+`copy_file_range`/`sendfile`/read+pwrite rung probes, placement-audit
+self-test, STREAM ceiling.
+- `diag/placement_audit.py` — kernel ground truth via `move_pages`
+  status query (raw syscalls; `mbind` seccomp-denied here → falls back
+  to affinity+first-touch with the reachable node *computed* from
+  cpulists, honestly expected=0 on this fake boot where all nodes list
+  all CPUs). Self-test PASS locally.
+- `diag/stream_ceiling.py` — single + parallel memcpy ceiling,
+  payload vs traffic labelled. Local: 7.2 GB/s single, ~114 GB/s
+  28-core sum (64 MiB buffers).
+
+**Tier 1 — locally verified scripts**
+- `diag/ext_producer.py` — external-process pipe producer, exact
+  sequence verified (5000 records byte-identical), rate pacing checked.
+- `diag/perf_wrap.sh` — degrades to no-counters if PMU restricted;
+  verified working here (IPC emitted).
+- `diag/ubuntu24_smoke.sh` — **PASS**: substrate builds from scratch
+  in ubuntu:24.04 and exact-smokes. Found+fixed en route: correct
+  package is `bash-builtins` (+ `python3-dev`); `libbash-dev` does not
+  exist on 24.04. Runbook/babysitter/preflight corrected (4+1+1 sites).
+- `diag/rehearse_checkpoint.sh` — **PASS**: temp origin/clone, batch
+  commit+push contract, SIGKILL mid-batch, recovery from origin only,
+  4/4 batches exactly once.
+- `python/benchmarks/ml/plugins/ml_plugin_synth.c` — `synth_memcpy` /
+  `synth_compute` (same bytes moved, per-byte ALU differs), exact vs
+  input in `mode="plugin"` locally.
+
+**Tier 2 — manifest** (rental only; base manifest byte-identical,
+regression gate held): 223 → 237 cells.
+- ZC factorial completion: ml-light {aware,blind}×zc @phys w14,
+  yyjson blind-zc @cores.
+- 6 synth cells (dpl/blind/legacy × memcpy/compute, w=cores, reps=3).
+- 5 input-placement cells: block-storage twins (warm+cold) of discard
+  aware/blind @cores + yyjson block-warm. Runner support:
+  `input_placement`/`cache_mode` manifest fields (emitted only when
+  non-default), `FIXDIRS` with per-placement fixtures + content
+  assertion, cold-cache drop before the timed region with the result
+  recorded in evidence (`cache_drop: ok|failed: ...` — never silently
+  warm). Mini-manifest smoke: all 4 new cell kinds rc=0, integrity ok,
+  `fixture_fs_tmpfs` correctly false for block dir.
+
+**Tier 3 — pre-registered criteria**: runbook §10, thresholds fixed
+now (locality Δ<2% ⇒ scheduling-not-locality; <50% of STREAM ceiling
+⇒ named headroom; block-vs-tmpfs >10% ⇒ block is headline; audit
+wins over throughput inference; …). Babysitter instructed to score
+as written.
+
+## SSoT summary
+
+- **Decisions affected:** none in production code. Rental-tooling
+  decisions only: rung-probe results, placement ground truth, cache
+  state — each now has exactly one implementation.
+- **Authoritative implementations:** `diag/rental_diag.py` (probes,
+  delegating), `diag/placement_audit.py` (placement),
+  `diag/stream_ceiling.py` (ceiling), `gen_manifest.py` (cell list;
+  runner generates commands from the manifest only, as before),
+  `run_g8_benchmarks.py` (fixture dirs per placement, one place).
+- **Consumers:** `rental_preflight.sh` (delegates, no re-implementation),
+  runbook §1/§10, `OPENCODE_BABYSITTER.md` §2.4, runner plugin builder
+  (synth mapping added beside the existing yyjson special case).
+- **Duplication avoided:** rung probing exists once (diag), not in
+  preflight + babysitter prose; `bash-builtins` package name corrected
+  at all 6 sites to the one the Makefile itself names.
+- **Intentional differences:** placement self-test `mbind` vs
+  affinity+first-touch — genuinely different mechanisms (seccomp),
+  both recorded per-node in output (`method` field).
+- **Divergence resolved:** `libbash-dev` (runbook/babysitter/preflight)
+  vs actual ubuntu:24.04 package `bash-builtins` — verified by running
+  the container build; `bash-builtins` won everywhere.
+- **Verification:** placement self-test PASS; diag --quick end-to-end
+  (CFR EXDEV on tmpfs+ZFS, sendfile 4216/3653 MB/s vs read+pwrite
+  3496/4661); STREAM parallel fixed unit bug caught by output sanity
+  (B/s labelled GB/s → corrected, re-measured); ext_producer exact;
+  perf_wrap available+parsed; rehearsal PASS; synth plugins exact×2;
+  runner mini-manifest 4 cells rc=0 integrity ok; ubuntu24 smoke PASS;
+  base manifest byte-identical after regen; `test_dpl_zero_copy` 5/5.
+- **Residual:** cold-cache cells need write access to
+  `/proc/sys/vm/drop_caches` on rental (root) — recorded honestly in
+  evidence if denied. Placement audit on real NPS1/NPS4 untested
+  (instrument validated only on fake-NUMA here). CFR behaviour on the
+  rental filesystem unknown until diag runs there — by design.
