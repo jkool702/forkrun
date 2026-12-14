@@ -166,6 +166,16 @@ suites green after the change. Expected value is robustness
 data (does the ladder degrade gracefully everywhere), not a
 promised speedup.
 
+Additional dry-run measurements (same host, post-ladder-final):
+runner paired discard @2/w14 (wall): aware 6277, aware+zc 5109
+(−19%), blind 6318, blind+zc 5387 (−15%) MB/s — placement ≈ free,
+CFR penalty consistent. YYJSON plugin paired w28 (map timing):
+aware 2516 vs zc 2490 MB/s (−1%, parse-bound hides CFR cost).
+Histml DPL+zc single invocation (5M, w28, cached corpus):
+light 1231 / medium 1351 / heavy 1358 / yyjson 2525 MB/s vs
+archived DPL cell 1253 / 1418 / 1434 / 2593. Wedge-cell zc soak:
+40/40 clean at ~2.1 s/rep (vs ~1.7 s aware).
+
 ## Remaining
 
 - (none for prep) Final confirmation dispatch **49155867459:

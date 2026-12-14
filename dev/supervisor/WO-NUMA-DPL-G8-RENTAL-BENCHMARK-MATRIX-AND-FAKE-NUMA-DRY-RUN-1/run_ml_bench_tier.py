@@ -81,6 +81,8 @@ def main():
     ap.add_argument("--system", default="forkrun-plugin",
                     choices=["serial", "pool", "executor", "hf_datasets",
                              "ray", "forkrun", "forkrun-plugin"])
+    ap.add_argument("--dpl-zc", action="store_true",
+                    help="DPL adaptation also injects dpl_zero_copy=True")
     ap.add_argument("--dpl-nodes", default="@4",
                     help="nodes injected by the DPL adaptation "
                          "(default @4; use '2' for physical NPS1 pairs)")
@@ -121,23 +123,24 @@ def main():
             + bench_args[1:]
         proc = subprocess.run(cmd, capture_output=True, text=True)
     else:
+        zc_line = ("    k.setdefault('dpl_zero_copy', True)\n"
+                   if args.dpl_zc else "")
         patch = (
             "import runpy, sys\n"
-            "sys.path.insert(0, %r)\n"
+            f"sys.path.insert(0, {os.path.join(REPO, 'python')!r})\n"
             "import forkrun\n"
             "_orig = forkrun.map\n"
             "def _map_dpl(*a, **k):\n"
-            "    k.setdefault('nodes', %r)\n"
+            f"    k.setdefault('nodes', {args.dpl_nodes!r})\n"
             "    k.setdefault('dpl', True)\n"
             "    k.setdefault('dpl_nodes', '')\n"
             "    k.setdefault('dpl_q', '2097152')\n"
+            + zc_line +
             "    return _orig(*a, **k)\n"
             "forkrun.map = _map_dpl\n"
-            "sys.argv = %r\n"
-            "runpy.run_path(%r, run_name='__main__')\n"
-            % (os.path.join(REPO, "python"), args.dpl_nodes,
-               [BENCH, "--only-system", "forkrun-plugin"] + bench_args[1:],
-               BENCH))
+            f"sys.argv = {[BENCH, '--only-system', 'forkrun-plugin'] + bench_args[1:]!r}\n"
+            f"runpy.run_path({BENCH!r}, run_name='__main__')\n"
+        )
         proc = subprocess.run([sys.executable, "-c", patch],
                               capture_output=True, text=True)
     sys.stderr.write(proc.stdout or "")
@@ -182,6 +185,7 @@ def main():
         "mode": args.mode,
         "system": args.system,
         "dpl_nodes": args.dpl_nodes if args.mode == "dpl" else None,
+        "dpl_zero_copy": bool(args.dpl_zc),
         "records": args.records,
         "workers": args.workers,
         "trials": 3,
