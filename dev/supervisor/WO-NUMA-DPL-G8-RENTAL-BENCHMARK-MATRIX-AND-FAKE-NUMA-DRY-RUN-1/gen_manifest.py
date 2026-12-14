@@ -555,6 +555,14 @@ def build_rental(cores=128, phys_nodes=2):
                  phys_nodes, P, payload_kind="plugin", plugin_fn=fn,
                  validation=_SC, reps=3,
                  tags=("plugin", "synthetic", "rental")))
+        # SMT axis (prep-2 long validation): synth at 2x cores reads
+        # whether the second hyperthread helps memcpy-bound vs
+        # compute-bound payloads (runbook S10 criterion 5).
+        add(cell(f"synth-{label}-pylocked-w1-large-dpl-n{phys_nodes}-w{2*cores}-q2M",
+                 "dpl", "python-locked", "W1", "large", 2 * cores,
+                 phys_nodes, P, q=Q_DEFAULT, payload_kind="plugin",
+                 plugin_fn=fn, validation=_SC, reps=3,
+                 tags=("plugin", "synthetic", "rental", "smt")))
     # Input placement control: identical fixture bytes on block storage
     # ($G8_FIXTURE_DIR_BLOCK in the runner) vs the tmpfs default, warm
     # and cold (drop_caches per rep, recorded). Answers whether tmpfs

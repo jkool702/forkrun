@@ -238,7 +238,11 @@ frontend/runner teardown — verify with `pgrep -f frun` between cells).
 ## 7. Reporting
 
 Runner emits `runs.jsonl`, `summary.json` (median/min/max/MAD),
-`env.json`. Reports to write from those (never hand-edited numbers):
+`env.json`. The analyzer (`diag/analyze_runs.py`, prep-2) turns
+those into the per-cell tables and scores the §10 criteria as
+written — run it at wrap-up and paste its output into the report
+skeleton (`diag/REPORT_SKELETON.md`); never hand-edit numbers.
+Reports to write from those (never hand-edited numbers):
 DRY_RUN_REPORT-equivalent rental tables split into production vs
 Stage0, ingest-side vs end-to-end (DPL report totals where present),
 speedup/efficiency only where paths are genuinely equivalent

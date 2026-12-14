@@ -92,3 +92,39 @@ as written.
   evidence if denied. Placement audit on real NPS1/NPS4 untested
   (instrument validated only on fake-NUMA here). CFR behaviour on the
   rental filesystem unknown until diag runs there — by design.
+
+## Addendum (same day): long validation + analysis pipeline
+
+Rental still waiting on machine availability; the extra day went to
+long-running validation (`diag/long_validation.sh`, sequential A→D,
+logs in `/tmp/opencode/longval/`):
+
+- **A dress rehearsal:** full rental manifest minus mlbench cells,
+  `large`→`medium` compression (`diag/rehearse_rental.py`), production
+  + Stage0 sections end-to-end. Per-cell wall times calibrate the
+  T+20h budget.
+- **B ubuntu:24.04 full python suite** in container
+  (`UBUNTU24_SUITE=1 diag/ubuntu24_smoke.sh`).
+- **C competitor smoke:** wrapper for serial/pool/executor/forkrun/hf
+  + DPL at reduced records. Preflight finding: the wrapper hardcoded
+  all variants, making the serial cell ~1h of rental; added
+  `--variants` passthrough (bench's own flag, default unchanged) and
+  scoped the serial cell to light (`ml_variants`), timeout 3600s.
+  Manifest 237 cells (+2 synth SMT cells at w=2·cores = 239).
+- **D exactness soak:** `diag/soak_exactness.py`, 5000 randomized
+  configs (map/stream × DPL/blind/ZC/c_drain × orders), byte-exact or
+  record-multiset under `order="none"`. Preflight caught two soak
+  bugs before the long run (string `nodes='1'` rejected; unordered
+  false failures) — both fixed, 30/30 clean preflight.
+
+**Analysis pipeline** (`diag/analyze_runs.py` + `REPORT_SKELETON.md`):
+runs.jsonl → per-cell tables + §10 criteria scored as written, with
+honest NOT SCORED reasons. Pairing is by manifest metadata (not id
+strings); defaults normalized (absent `input_placement` = tmpfs etc.);
+legacy pairing ignores `q_bytes` (meaningless without DPL). Validated
+on the historical dry-run results (surfaces their known integrity
+failures correctly) and on fabricated complete tables (all criteria
+pair and compute). Babysitter runs it at wrap-up (runbook §7).
+
+Chain results are appended to this report when the stages finish;
+any failure found becomes a fix + regression note, not a footnote.

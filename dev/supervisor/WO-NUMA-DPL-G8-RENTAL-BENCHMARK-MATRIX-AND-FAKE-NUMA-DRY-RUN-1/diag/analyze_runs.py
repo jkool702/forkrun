@@ -1,0 +1,255 @@
+#!/usr/bin/env python3
+"""analyze_runs.py -- rental results -> tables + S10 criteria scoring.
+
+Consumes runner outputs (runs.jsonl per outdir), the rental manifest
+(cell metadata for pairing), and optionally diag.json (STREAM
+ceiling) / placement-audit JSONs. Emits one markdown report:
+per-cell median/min/max/MAD table, integrity-failure list, zero-copy
+rung accounting, and the runbook S10 pre-registered criteria scored
+exactly as written (NOT SCORED with a reason when a pair is absent --
+never silently skipped).
+
+Usage:
+  analyze_runs.py --manifest BENCHMARK_MANIFEST_RENTAL.json \
+      --diag diag.json --runs results-rental/runs.jsonl [...] \
+      [--audit audit1.json ...] [--out REPORT.md]
+"""
+import argparse
+import json
+import statistics
+import sys
+from collections import defaultdict
+
+
+def load_runs(paths):
+    rows = []
+    for p in paths:
+        with open(p) as f:
+            for line in f:
+                line = line.strip()
+                if line:
+                    rows.append(json.loads(line))
+    return rows
+
+
+def cell_table(rows):
+    by = defaultdict(list)
+    for r in rows:
+        if r.get("warmup_or_measured") == "measured":
+            by[r["benchmark_id"]].append(r)
+    table = {}
+    for cid, rs in sorted(by.items()):
+        vals = sorted(r["bytes_per_second"] for r in rs
+                      if r.get("bytes_per_second"))
+        integ_fail = sum(1 for r in rs if not r.get("integrity_status"))
+        if vals:
+            med = statistics.median(vals)
+            mad = statistics.median([abs(v - med) for v in vals])
+            table[cid] = {"n": len(vals), "median_Bps": med,
+                          "min_Bps": vals[0], "max_Bps": vals[-1],
+                          "mad_Bps": mad, "integrity_failures": integ_fail}
+        else:
+            table[cid] = {"n": 0, "integrity_failures": integ_fail}
+    return table
+
+
+_DEFAULTS = {"placement": "aware", "zero_copy": False,
+             "input_placement": "tmpfs", "cache_mode": "warm"}
+
+
+def _meta_key(c, **overrides):
+    d = dict(_DEFAULTS)
+    d.update(c)
+    d.update(overrides)
+    fields = ("mode", "frontend", "workload", "size_class", "workers",
+              "global_nodes", "q_bytes", "payload_kind", "plugin_fn",
+              "placement", "zero_copy", "input_placement", "cache_mode")
+    return tuple(d.get(f) for f in fields)
+
+
+def _find(cells, base, **want):
+    """Cells whose metadata equals base's except the overridden fields."""
+    for c in cells:
+        norm = dict(_DEFAULTS)
+        norm.update(c)
+        if _meta_key(c, **want) == _meta_key(base, **want) and \
+                all(norm.get(k) == v for k, v in want.items()):
+            return c
+    return None
+
+
+def score_criteria(table, cells, diag, rows):
+    out = []
+    by_id = {c["benchmark_id"]: c for c in cells} if cells else {}
+    med = {cid: v.get("median_Bps") for cid, v in table.items()}
+
+    def delta(a, b):
+        if a and b:
+            return (a - b) / b * 100.0
+        return None
+
+    # 1. Locality: blind vs aware pairs (same metadata, placement differs)
+    out.append("## S10-1 Locality pays? (blind vs aware)")
+    scored = 0
+    if cells:
+        for c in cells:
+            if c.get("placement") == "blind":
+                twin = _find(cells, c, placement="aware")
+                if twin and med.get(c["benchmark_id"]) and \
+                        med.get(twin["benchmark_id"]):
+                    d = delta(med[twin["benchmark_id"]],
+                              med[c["benchmark_id"]])
+                    scored += 1
+                    out.append(f"- {twin['benchmark_id']} vs "
+                               f"{c['benchmark_id']}: aware delta {d:+.1f}%")
+    if not scored:
+        out.append("- NOT SCORED (no complete blind/aware pair in results)")
+
+    # 2. Ceiling headroom
+    out.append("\n## S10-2 Ceiling headroom (% of STREAM parallel payload)")
+    ceil = None
+    if diag:
+        try:
+            ceil = diag["stream_ceiling"]["parallel"]["payload_GBps_sum"]
+        except (KeyError, TypeError):
+            ceil = None
+    if ceil and med:
+        best_cid = max((k for k, v in med.items() if v), key=lambda k: med[k])
+        pct = med[best_cid] / 1e9 / ceil * 100
+        out.append(f"- best cell {best_cid}: {med[best_cid]/1e6:.0f} MB/s "
+                   f"= {pct:.1f}% of ceiling {ceil:.1f} GB/s")
+    else:
+        out.append("- NOT SCORED (diag.json STREAM ceiling missing)")
+
+    # 3. Zero-copy rung reality
+    out.append("\n## S10-3 Zero-copy rung accounting")
+    rungs = defaultdict(int)
+    for r in rows:
+        rep = (r.get("evidence") or {}).get("dpl_report") or {}
+        t = rep.get("transfer")
+        if t:
+            rungs[t] += 1
+    if rungs:
+        for t, n in sorted(rungs.items()):
+            out.append(f"- transfer={t}: {n} runs")
+    else:
+        out.append("- NOT SCORED (no dpl_report.transfer in evidence)")
+
+    # 4. Input placement (manifest-metadata twins)
+    out.append("\n## S10-4 Input placement (block vs tmpfs, cold vs warm)")
+    scored = 0
+    if cells:
+        for c in cells:
+            if c.get("input_placement") == "block":
+                twin = _find(cells, c, input_placement="tmpfs")
+                if twin and med.get(c["benchmark_id"]) and \
+                        med.get(twin["benchmark_id"]):
+                    d = delta(med[c["benchmark_id"]],
+                              med[twin["benchmark_id"]])
+                    scored += 1
+                    out.append(f"- {c['benchmark_id']} vs tmpfs twin "
+                               f"{twin['benchmark_id']}: {d:+.1f}%")
+    if not scored:
+        out.append("- NOT SCORED (no complete block/tmpfs pair)")
+
+    # 5. SMT (synth memcpy vs compute at cores vs 2*cores)
+    out.append("\n## S10-5 SMT (synth scaling cores -> 2*cores)")
+    scored = 0
+    if cells:
+        for c in cells:
+            if "smt" in c.get("tags", []) and c.get("plugin_fn"):
+                twin = _find(cells, c, workers=c["workers"] // 2)
+                if twin and med.get(c["benchmark_id"]) and \
+                        med.get(twin["benchmark_id"]):
+                    d = delta(med[c["benchmark_id"]],
+                              med[twin["benchmark_id"]])
+                    scored += 1
+                    out.append(f"- {c['plugin_fn']} {twin['benchmark_id']} "
+                               f"-> {c['benchmark_id']}: {d:+.1f}%")
+    if not scored:
+        out.append("- NOT SCORED (synth SMT pairs absent)")
+
+    # 6. Discard/legacy maturity vs DPL (same workers, mode differs)
+    out.append("\n## S10-6 Legacy vs DPL (mature path check)")
+    scored = 0
+    if cells:
+        for c in cells:
+            if c.get("mode") == "dpl" and c.get("placement", "aware") == "aware" \
+                    and not c.get("zero_copy"):
+                # Legacy twin: same metadata except mode, and Q ignored
+                # (legacy cells carry q_bytes=None; Q has no meaning
+                # without DPL ingest, so a key including it never pairs).
+                _cn = dict(_DEFAULTS); _cn.update(c)
+
+                def _is_twin(t):
+                    n = dict(_DEFAULTS); n.update(t)
+                    return t.get("mode") == "legacy" and all(
+                        n.get(f) == _cn.get(f)
+                        for f in ("frontend", "workload", "size_class",
+                                  "workers", "global_nodes",
+                                  "payload_kind", "plugin_fn",
+                                  "placement", "input_placement",
+                                  "cache_mode"))
+                twin = next((t for t in cells if _is_twin(t)), None)
+                if twin and twin.get("mode") == "legacy" and \
+                        not twin.get("zero_copy") and \
+                        med.get(c["benchmark_id"]) and \
+                        med.get(twin["benchmark_id"]):
+                    d = delta(med[c["benchmark_id"]],
+                              med[twin["benchmark_id"]])
+                    scored += 1
+                    out.append(f"- {c['benchmark_id']} vs legacy "
+                               f"{twin['benchmark_id']}: {d:+.1f}%")
+                    if scored >= 8:
+                        break
+    if not scored:
+        out.append("- NOT SCORED (no complete legacy/DPL pair)")
+    return "\n".join(out)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--runs", nargs="+", required=True)
+    ap.add_argument("--manifest")
+    ap.add_argument("--diag")
+    ap.add_argument("--audit", nargs="*", default=[])
+    ap.add_argument("--out")
+    args = ap.parse_args(argv)
+    rows = load_runs(args.runs)
+    table = cell_table(rows)
+    cells = []
+    if args.manifest:
+        cells = json.load(open(args.manifest))["cells"]
+    diag = json.load(open(args.diag)) if args.diag else None
+
+    lines = ["# Rental analysis (generated by diag/analyze_runs.py)",
+             f"\nruns: {len(rows)} rows, {len(table)} cells with measured reps\n",
+             "| cell | n | median MB/s | min | max | MAD | integrity_fail |",
+             "|---|---|---|---|---|---|---|"]
+    for cid, v in sorted(table.items()):
+        if v["n"]:
+            lines.append(f"| {cid} | {v['n']} | {v['median_Bps']/1e6:.0f} | "
+                         f"{v['min_Bps']/1e6:.0f} | {v['max_Bps']/1e6:.0f} | "
+                         f"{v['mad_Bps']/1e6:.0f} | {v['integrity_failures']} |")
+        else:
+            lines.append(f"| {cid} | 0 | - | - | - | - | "
+                         f"{v['integrity_failures']} |")
+    lines.append("\n" + score_criteria(table, cells, diag, rows))
+    if args.audit:
+        lines.append("\n## S10-7 Placement audits")
+        for p in args.audit:
+            a = json.load(open(p))
+            lines.append(f"- {p}: {json.dumps(a.get('per_node_pages', a))}")
+    else:
+        lines.append("\n## S10-7 Placement audits\n- NOT SCORED "
+                     "(no --audit files supplied)")
+    text = "\n".join(lines) + "\n"
+    if args.out:
+        with open(args.out, "w") as f:
+            f.write(text)
+    print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

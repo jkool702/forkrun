@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "25e29a815ed4c4fe54b4c36bed4722dda38c95ff",
+ "source_commit": "1d835bbb74805e8cdc49236d88cf37a395d6c124",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -6281,6 +6281,38 @@
    ]
   },
   {
+   "benchmark_id": "synth-compute-pylocked-w1-large-dpl-n2-w256-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 256,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_compute",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "smt",
+    "synthetic"
+   ]
+  },
+  {
    "benchmark_id": "synth-compute-pylocked-w1-large-legacy-n2-w128",
    "mode": "legacy",
    "frontend": "python-locked",
@@ -6371,6 +6403,38 @@
    "tags": [
     "plugin",
     "rental",
+    "synthetic"
+   ]
+  },
+  {
+   "benchmark_id": "synth-memcpy-pylocked-w1-large-dpl-n2-w256-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 256,
+   "global_nodes": 2,
+   "selected_nodes": [
+    0,
+    1
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_memcpy",
+   "mandatory": true,
+   "placement": "aware",
+   "tags": [
+    "plugin",
+    "rental",
+    "smt",
     "synthetic"
    ]
   },
