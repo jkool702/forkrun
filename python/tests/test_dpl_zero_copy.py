@@ -82,7 +82,14 @@ class TestDplZeroCopy(unittest.TestCase):
         self.assertEqual(self._map(path, dpl_zero_copy=True), data)
         rep = self._report_json()
         self.assertTrue(rep.get("zero_copy"))
-        self.assertEqual(rep.get("transfer"), "copy_file_range")
+        # tmpfs -> memfd copy_file_range returns EXDEV (cross-mount)
+        # on this kernel, so the double-splice rung serves file
+        # chunks; on filesystems where CFR works it serves instead.
+        # Either is attested zero-copy -- read_pwrite is not.
+        self.assertIn(rep.get("transfer"),
+                      ("copy_file_range", "splice", "mixed"))
+        self.assertGreater(
+            rep.get("zc_cfr_chunks", 0) + rep.get("zc_splice_chunks", 0), 0)
         self.assertIn("zc_fallbacks", rep)
 
     def test_blind_plus_zero_copy(self):
