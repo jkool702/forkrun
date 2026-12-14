@@ -119,6 +119,14 @@ struct fr_dist_ctx {
     int no_copy_range;              /* latched on first EXDEV/EOPNOTSUPP */
     int no_splice;                  /* latched on first splice refusal */
     unsigned long zc_fallbacks;     /* atomic: chunks that fell back */
+    unsigned long zc_pipe_chunks;   /* atomic: chunks served by splice */
+    /* Serializes rung-2 splice() calls against the SHARED source:
+       simultaneous splicing from one source by many processes is
+       catastrophically slow in the kernel (project history), so
+       file-input double-splice is used one call at a time.  The
+       pipe-input path needs no mutex -- input_turn already
+       serializes it by construction. */
+    pthread_mutex_t splice_mu;
 };
 
 #ifdef FR_DIST_TEST_CRASHPOINTS
@@ -1001,7 +1009,9 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
             if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
             unsigned long slice = want - done;
             if (slice > (1ul << 20)) slice = 1ul << 20;
+            pthread_mutex_lock(&c->splice_mu);
             ssize_t n1 = splice(c->infd, &soff, pipe_wr, NULL, slice, 0);
+            pthread_mutex_unlock(&c->splice_mu);
             if (n1 > 0) {
                 unsigned long pushed = 0;
                 while (pushed < (unsigned long)n1) {
@@ -1060,6 +1070,104 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
     }
 }
 
+/* Zero-copy PIPE path: the caller already holds input_turn (the
+   serialized acquisition), so splicing here is single-file-at-a-time
+   by construction -- the multi-splicer hazard cannot occur.  Data
+   moves pipe -> per-executor pipe (buffer move, no copy) -> memfd
+   (one kernel copy), replacing today's pipe -> staging -> memfd
+   (two copies).  Polls mirror fr_dist_read_claim's wake set so an
+   abort interrupts a stalled producer exactly as the read path
+   does.  Falls back to fr_dist_read_claim on splice refusal.
+   Returns got (<=want; short only at EOF), -1, or CANCELLED. */
+static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
+                                        unsigned char *staging,
+                                        unsigned long raw_off,
+                                        unsigned long want,
+                                        int pipe_rd, int pipe_wr,
+                                        unsigned long *copied_out) {
+    *copied_out = 0;
+    if (pipe_rd < 0 ||
+        __atomic_load_n(&c->no_splice, __ATOMIC_ACQUIRE)) {
+        long got = fr_dist_read_claim(c, staging, want);
+        if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+        return got;
+    }
+    unsigned long done = 0;
+    loff_t doff = (loff_t)raw_off;
+    while (done < want) {
+        if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+        struct pollfd pf[3]; int np = 0;
+        pf[np].fd = c->infd; pf[np].events = POLLIN | POLLPRI | POLLHUP | POLLERR; np++;
+        int i_wake = -1, i_eof = -1;
+        if (c->wake_r >= 0) { i_wake = np; pf[np].fd = c->wake_r; pf[np].events = POLLIN; np++; }
+        if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; np++; }
+        int pr = poll(pf, (nfds_t)np, -1);
+        if (pr < 0) { if (errno == EINTR) continue; return -1; }
+        if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+        if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) {
+            unsigned char d[64]; while (read(c->wake_r, d, sizeof(d)) > 0) { }
+            continue;
+        }
+        if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) {
+            if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+            uint64_t drain; while (sys_read(evfd_ingest_eof, &drain, 8) > 0) { }
+            continue;
+        }
+        if (!(pf[0].revents & (POLLIN | POLLPRI | POLLHUP | POLLERR))) continue;
+        unsigned long slice = want - done;
+        if (slice > (1ul << 20)) slice = 1ul << 20;
+        ssize_t n1 = splice(c->infd, NULL, pipe_wr, NULL, slice,
+                            SPLICE_F_NONBLOCK);
+        if (n1 > 0) {
+            unsigned long pushed = 0;
+            int bad = 0;
+            while (pushed < (unsigned long)n1) {
+                ssize_t n2 = splice(pipe_rd, NULL, c->outfd, &doff,
+                                    (size_t)n1 - pushed, 0);
+                if (n2 > 0) { pushed += (unsigned long)n2; continue; }
+                if (n2 < 0 && errno == EINTR) continue;
+                if (n2 < 0 && (errno == ENOSPC || errno == ENOMEM)) {
+                    struct timespec ts = {0, 10000000};
+                    nanosleep(&ts, NULL);
+                    continue;
+                }
+                bad = 1; break;
+            }
+            if (bad) {
+                if (done == 0 && pushed == 0) {
+                    /* nothing landed in memfd: plain read fallback */
+                    __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
+                    long got = fr_dist_read_claim(c, staging, want);
+                    if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+                    return got;
+                }
+                return -1;
+            }
+            done += (unsigned long)n1;
+            continue;
+        }
+        if (n1 == 0) break;                         /* EOF */
+        if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
+        if (done == 0 && (errno == EINVAL || errno == ENOSYS ||
+                          errno == EOPNOTSUPP)) {
+            __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
+            long got = fr_dist_read_claim(c, staging, want);
+            if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+            return got;
+        }
+        if (done == 0) return -1;
+        /* mid-stream refusal: read the tail (copied prefix stays) */
+        long tail = fr_dist_read_claim(c, staging, want - done);
+        if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
+        *copied_out = done;
+        __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
+        return (long)(done + (unsigned long)tail);
+    }
+    *copied_out = done;
+    if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
+    return (long)done;
+}
+
 static void *fr_dist_executor(void *arg) {
     struct fr_dist_worker *wk = (struct fr_dist_worker *)arg;
     struct fr_dist_ctx *c = wk->c; int node = wk->node; struct fr_dist_node_stat *st = wk->st;
@@ -1074,7 +1182,7 @@ static void *fr_dist_executor(void *arg) {
        1MiB like the ring splice paths).  Creation failure degrades
        to the pread rung inside fr_dist_transfer_chunk (counted). */
     int zc_pipe_rd = -1, zc_pipe_wr = -1;
-    if (c->zero_copy && c->src_is_regular) {
+    if (c->zero_copy) {
         int pf[2];
         if (pipe2(pf, O_CLOEXEC) == 0) {
             zc_pipe_rd = pf[0]; zc_pipe_wr = pf[1];
@@ -1179,7 +1287,11 @@ static void *fr_dist_executor(void *arg) {
         pthread_mutex_unlock(&c->mu);
 
         t0 = fr_dist_now_ns();
-        got = fr_dist_read_claim(c, staging, want);   /* interruptible; no timeout; no `mu`. */
+        if (c->zero_copy && !c->src_is_regular)
+            got = fr_dist_transfer_pipe_chunk(c, staging, raw_off, want,
+                                              zc_pipe_rd, zc_pipe_wr, &copied);
+        else
+            got = fr_dist_read_claim(c, staging, want);   /* interruptible; no timeout; no `mu`. */
         (void)fr_dist_crash_at(3);   /* test-only: read returned, before descriptor commit */
 
         pthread_mutex_lock(&c->mu);
@@ -1313,15 +1425,18 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
                "\"numa_blind\":%s,\"placement_mode\":\"%s\","
-               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"nodes\":[",
+               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_chunks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, (unsigned long)0,
                c->numa_blind ? "true" : "false",
                c->numa_blind ? "numa-blind" : "numa-aware",
                c->zero_copy ? "true" : "false",
-               (c->zero_copy && c->src_is_regular) ? "copy_file_range" : "read_pwrite",
-               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED));
+               (c->zero_copy && c->src_is_regular) ? "copy_file_range"
+                   : (__atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED) > 0
+                      ? "splice" : "read_pwrite"),
+               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED),
+               __atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED));
     unsigned long sp = 0; for (int i = 0; i < c->num_nodes; i++) sp += (unsigned long)c->stats[i].set_mempolicy_calls;
     /* rewrite header total properly */
     rewind(f);
@@ -1332,15 +1447,18 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
                "\"numa_blind\":%s,\"placement_mode\":\"%s\","
-               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"nodes\":[",
+               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_chunks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, sp,
                c->numa_blind ? "true" : "false",
                c->numa_blind ? "numa-blind" : "numa-aware",
                c->zero_copy ? "true" : "false",
-               (c->zero_copy && c->src_is_regular) ? "copy_file_range" : "read_pwrite",
-               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED));
+               (c->zero_copy && c->src_is_regular) ? "copy_file_range"
+                   : (__atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED) > 0
+                      ? "splice" : "read_pwrite"),
+               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED),
+               __atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED));
     for (int i = 0; i < c->num_nodes; i++) {
         struct fr_dist_node_stat *s = &c->stats[i];
         fprintf(f, "%s{\"node\":%d,\"started\":%d,\"affinity_ok\":%d,\"mempolicy_ok\":%d,"
@@ -1556,6 +1674,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         return EXECUTION_FAILURE;
     }
     if (pthread_mutex_init(&c.mu, NULL) != 0) { /* sync failure */ return EXECUTION_FAILURE; }
+    if (pthread_mutex_init(&c.splice_mu, NULL) != 0) { return EXECUTION_FAILURE; }
     if (pthread_cond_init(&c.cv_input, NULL) != 0 ||
         pthread_cond_init(&c.cv_publish, NULL) != 0 ||
         pthread_cond_init(&c.cv_done, NULL) != 0) { /* sync failure */ return EXECUTION_FAILURE; }
@@ -1617,7 +1736,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             if (c.wake_r >= 0) close(c.wake_r);
             if (c.wake_w >= 0) close(c.wake_w);
             pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
-            pthread_mutex_destroy(&c.mu);
+            pthread_mutex_destroy(&c.mu); pthread_mutex_destroy(&c.splice_mu);
             return EXECUTION_SUCCESS;
         }
         if (lseek(infd, (off_t)att_B, SEEK_SET) < 0 ||
@@ -1626,7 +1745,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             if (c.wake_r >= 0) close(c.wake_r);
             if (c.wake_w >= 0) close(c.wake_w);
             pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
-            pthread_mutex_destroy(&c.mu);
+            pthread_mutex_destroy(&c.mu); pthread_mutex_destroy(&c.splice_mu);
             return EXECUTION_FAILURE;
         }
     }
@@ -1655,7 +1774,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         if (c.wake_r >= 0) close(c.wake_r);
         if (c.wake_w >= 0) close(c.wake_w);
         pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
-        pthread_mutex_destroy(&c.mu);
+        pthread_mutex_destroy(&c.mu); pthread_mutex_destroy(&c.splice_mu);
         return EXECUTION_FAILURE;
     }
 
@@ -1707,7 +1826,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     if (c.wake_r >= 0) close(c.wake_r);   /* close wake after all joined; before releasing ctx */
     if (c.wake_w >= 0) close(c.wake_w);
     pthread_cond_destroy(&c.cv_input); pthread_cond_destroy(&c.cv_publish); pthread_cond_destroy(&c.cv_done);
-    pthread_mutex_destroy(&c.mu);
+    pthread_mutex_destroy(&c.mu); pthread_mutex_destroy(&c.splice_mu);
 
     return failed ? EXECUTION_FAILURE : EXECUTION_SUCCESS;
 }

@@ -94,7 +94,11 @@ class TestDplZeroCopy(unittest.TestCase):
         self.assertEqual(rep.get("placement_mode"), "numa-blind")
         self.assertTrue(rep.get("zero_copy"))
 
-    def test_pipe_falls_back_and_stays_exact(self):
+    def test_pipe_uses_splice_path_and_stays_exact(self):
+        # Pipe input: serialized-by-construction double-splice
+        # (turn-held), never simultaneous multi-process splice.
+        # Fallback to read_pwrite is acceptable only if splice is
+        # refused by the kernel (zc_fallbacks would then be > 0)."
         data = b"".join(b"line %06d\n" % i for i in range(20000))
         rfd, wfd = os.pipe()
 
@@ -115,6 +119,12 @@ class TestDplZeroCopy(unittest.TestCase):
             th.join(timeout=30)
             os.close(rfd)
         self.assertEqual(got, data)
+        rep = self._report_json()
+        self.assertTrue(rep.get("zero_copy"))
+        # Splice rung must have served on this Linux host; a kernel
+        # refusing splice would show read_pwrite + fallbacks instead.
+        self.assertEqual(rep.get("transfer"), "splice")
+        self.assertGreater(rep.get("zc_pipe_chunks", 0), 0)
 
     def test_zero_copy_requires_dpl(self):
         import forkrun

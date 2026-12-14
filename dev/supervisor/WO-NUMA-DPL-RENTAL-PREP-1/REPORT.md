@@ -140,11 +140,17 @@ Regular-file DPL chunks can transfer via `copy_file_range`
 mirroring `ring_copy_main` rung structure with ENOSPC fallow-sleep
 retries and zero-progress rung refusal latching). Executors use
 explicit offsets and transfer fully in parallel (no `input_turn`
-serialization); pipes/unknown-size keep the existing serialized
-read path. Opt-in only: Python `dpl_zero_copy=True`, Bash
+serialization). **Pipe inputs take a separate serialized path**
+(turn-held double-splice through the executor’s pipe — the only
+splice arrangement that cannot hit the multi-process splice
+contention the project measured early in development; the
+regular-file splice rung is likewise mutex-serialized per call).
+Opt-in only: Python `dpl_zero_copy=True`, Bash
 `--dpl-zero-copy`, cleanroom `--dpl-zc` (all require DPL mode);
 orthogonal to placement (blind+zc valid). Attestation: report
-`zero_copy` / `transfer` / `zc_fallbacks` fields.
+`zero_copy` / `transfer` (`copy_file_range`|`splice`|`read_pwrite`)
+/ `zc_fallbacks` / `zc_pipe_chunks` fields make the rung actually
+used observable per input type.
 
 Fake-host A/B (discard ceiling, 10 GiB tmpfs, w28, interleaved,
 medians of 5): aware read+pwrite **5986 MB/s** vs zero-copy CFR
