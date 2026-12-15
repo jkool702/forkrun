@@ -50,16 +50,22 @@ def run_one(rng, it):
     workers = rng.choice([1, 2, 4, 8, 16])
     use_stream = rng.random() < 0.4
     dpl = rng.random() < 0.6
-    blind = dpl and rng.random() < 0.4
     zc = dpl and rng.random() < 0.4
     cdrain = use_stream and rng.random() < 0.5
     order = rng.choice(["none", "index"]) if not cdrain else "none"
+    # Node/blind validity (learned from the first 5000-iter run, where
+    # 650/5000 draws were invalid combos, zero exactness failures):
+    # - blind requires multi-node (ValueError on @1)
+    # - stream+dpl mirrors the runner: nodes='@N' WITH dpl_nodes=''
+    #   (omitting dpl_nodes routes v0 stream to the nodes='auto'/1 path)
     if dpl:
-        nodes = rng.choice(["@1", "@2", "@4"])
+        nodes = rng.choice(["@2", "@4"] if use_stream
+                           else ["@1", "@2", "@4"])
     elif use_stream:
         nodes = 1  # v0 stream supports nodes=1/auto only (int)
     else:
         nodes = rng.choice([1, "@2", "@4"])
+    blind = dpl and nodes != "@1" and rng.random() < 0.4
     payload = rng.choice(["upper", "upper", "identity"]
                          + ([] if use_stream else ["synth"]))
     tmp = tempfile.mkdtemp(prefix="soak-")
@@ -76,7 +82,7 @@ def run_one(rng, it):
             out = forkrun.map(
                 f"{SYNTH}:synth_memcpy", src, mode="plugin",
                 workers=workers, nodes=nodes if not dpl else nodes,
-                dpl=dpl, dpl_zero_copy=zc, dpl_numa_blind=blind,
+                dpl=dpl, dpl_nodes='', dpl_zero_copy=zc, dpl_numa_blind=blind,
                 order=order)
             got = b"".join(bytes(x) for x in out)
             want = data
@@ -85,11 +91,11 @@ def run_one(rng, it):
             if use_stream:
                 got = b"".join(bytes(x) for x in forkrun.stream(
                     UPPER, src, workers=workers, nodes=nodes, dpl=dpl,
-                    dpl_zero_copy=zc, dpl_numa_blind=blind,
+                    dpl_nodes='', dpl_zero_copy=zc, dpl_numa_blind=blind,
                     c_drain=cdrain, order=order))
             else:
                 out = forkrun.map(UPPER, src, workers=workers,
-                                  nodes=nodes, dpl=dpl, dpl_zero_copy=zc,
+                                  nodes=nodes, dpl=dpl, dpl_nodes='', dpl_zero_copy=zc,
                                   dpl_numa_blind=blind, order=order)
                 got = b"".join(bytes(x) for x in out)
         else:  # identity
@@ -97,12 +103,12 @@ def run_one(rng, it):
             if use_stream:
                 got = b"".join(bytes(x) for x in forkrun.stream(
                     lambda b: bytes(b.data), src, workers=workers,
-                    nodes=nodes, dpl=dpl, dpl_zero_copy=zc,
+                    nodes=nodes, dpl=dpl, dpl_nodes='', dpl_zero_copy=zc,
                     dpl_numa_blind=blind, c_drain=cdrain, order=order))
             else:
                 out = forkrun.map(lambda b: bytes(b.data), src,
                                   workers=workers, nodes=nodes, dpl=dpl,
-                                  dpl_zero_copy=zc, dpl_numa_blind=blind,
+                                  dpl_nodes='', dpl_zero_copy=zc, dpl_numa_blind=blind,
                                   order=order)
                 got = b"".join(bytes(x) for x in out)
         # order="none" legitimately reorders: compare record multisets

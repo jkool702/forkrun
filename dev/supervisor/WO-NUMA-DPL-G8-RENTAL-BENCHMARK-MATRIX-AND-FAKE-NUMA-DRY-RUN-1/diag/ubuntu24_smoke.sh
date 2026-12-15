@@ -19,7 +19,12 @@ if ! timeout 600 "$ENGINE" pull ubuntu:24.04 >/dev/null 2>&1; then
     echo "SKIP: cannot pull ubuntu:24.04 (network?)"; exit 77
 fi
 echo "engine=$ENGINE repo=$REPO"
-timeout 1800 "$ENGINE" run --rm \
+# UBUNTU24_SUITE must be passed INTO the container explicitly -- the
+# first long-validation run silently re-ran the smoke because the
+# host env var never crossed the container boundary (prep-2 finding).
+SUITE_ENV=()
+[ "${UBUNTU24_SUITE:-0}" = "1" ] && SUITE_ENV=(-e UBUNTU24_SUITE=1)
+timeout 7200 "$ENGINE" run --rm "${SUITE_ENV[@]}" \
     -v "$REPO:/src:ro" -w /tmp \
     ubuntu:24.04 bash -euo pipefail -c '
 cp -a /src /tmp/repo && cd /tmp/repo

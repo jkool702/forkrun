@@ -124,7 +124,11 @@ def score_criteria(table, cells, diag, rows):
     # 3. Zero-copy rung reality
     out.append("\n## S10-3 Zero-copy rung accounting")
     rungs = defaultdict(int)
+    _zc_ids = {c["benchmark_id"] for c in cells if c.get("zero_copy")} \
+        if cells else None
     for r in rows:
+        if _zc_ids is not None and r.get("benchmark_id") not in _zc_ids:
+            continue  # non-ZC DPL reports carry the default rung too
         rep = (r.get("evidence") or {}).get("dpl_report") or {}
         t = rep.get("transfer")
         if t:
