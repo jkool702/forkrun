@@ -33,7 +33,7 @@ cp -a /src /tmp/repo && cd /tmp/repo
 # resulting 312-named helper carries a 3.14 stamp the version barrier
 # rightly refuses (B4 provenance: 8 stage0/UDF-route failures from
 # this alone). B5 showed the deeper copy: root fr_udf.o (compiled
-# against host Python.h) is linked into the new .so by make's
+# against host Python.h) is linked into the new .so by the make
 # timestamp logic. Purge both layers. Fresh rental clones have
 # neither file; a copied dev tree has both. Belt and braces, cheap.
 rm -f python/forkrun/_fr_udf*.so ./*.o
