@@ -32,9 +32,11 @@ cp -a /src /tmp/repo && cd /tmp/repo
 # _fr_udf.cpython-314 .so makes udf-lib consider itself built, and the
 # resulting 312-named helper carries a 3.14 stamp the version barrier
 # rightly refuses (B4 provenance: 8 stage0/UDF-route failures from
-# this alone). Fresh rental clones do not have these files; a copied
-# dev tree does. Belt and braces, cheap.
-rm -f python/forkrun/_fr_udf*.so
+# this alone). B5 showed the deeper copy: root fr_udf.o (compiled
+# against host Python.h) is linked into the new .so by make's
+# timestamp logic. Purge both layers. Fresh rental clones have
+# neither file; a copied dev tree has both. Belt and braces, cheap.
+rm -f python/forkrun/_fr_udf*.so ./*.o
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq gcc make python3 python3-dev git bash-builtins python3-setuptools python3-packaging python3-pip python3-wheel >/dev/null
