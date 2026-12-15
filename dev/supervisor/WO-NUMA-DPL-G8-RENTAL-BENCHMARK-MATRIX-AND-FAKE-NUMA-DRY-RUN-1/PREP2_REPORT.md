@@ -157,11 +157,40 @@ any failure found becomes a fix + regression note, not a footnote.
   valid iterations. Fixed soak mirrors the runner invocation;
   rerun: **5,000/5,000 exact, 0 fails** (756s, seed 20261214).
 
-### B2/B3 Ubuntu suite disposition
+### B Ubuntu suite disposition (B2→B7, four reruns, each found a real cause)
 
-B2 (first real suite run): 1,726 tests, failures=10, errors=2,
-skipped=95 — but the script piped through `tail -5`, losing the
-failing test names. Script fixed to `tail -300` (failure details
-print at the end of unittest output); B3 rerun captures them.
-<fill after B3: names + disposition vs known pre-existing set
-(release gate, realtime/registry flakes)>
+Final state (B7): 1,726 tests, failures=6, errors=2, skipped=29 —
+**all 8 remainder failures have exactly two environmental causes,
+neither is a product or Ubuntu defect:**
+
+1. **Packaging family (6 tests + 2 loader errors share it):**
+   Ubuntu 24.04's setuptools ships no `setuptools.command.bdist_wheel`
+   (python3-wheel provides `wheel.bdist_wheel` instead), and
+   `setup.py` imported the shim unconditionally. **Fixed in
+   `setup.py`** (try/except fallback to `wheel.bdist_wheel`, the one
+   import site — SSoT). Verified: host takes the shim branch,
+   ubuntu:24.04 container takes the wheel branch and
+   `setup.py --name --version` runs; the 2 affected local tests pass.
+   Babysitter note stands regardless: install
+   `python3-{setuptools,packaging,pip,wheel}` for suite runs.
+2. **`test_measurement_override_is_effective_and_documented`:**
+   `F_SETPIPE_SZ` to 1MiB is denied in the rootless container
+   (actual stays 65536). Pure container-namespace limit; bare-metal
+   rental as root takes the full size. No action.
+
+Provenance of the intermediate runs (each rerun earned its keep):
+B2 ran the smoke instead of the suite (env var never entered the
+container — fixed with `-e`); B3 captured names (failures=10,
+errors=2): missing setuptools/packaging/pip + unbuilt `udf-lib`;
+B4 (packages + udf-lib added) exposed a new cluster — stage0/UDF
+tests failing because a stale host `_fr_udf.cpython-314` artifact
+poisoned the container helper and the version barrier rightly
+refused it; B5 proved the deeper copy (root `fr_udf.o` linked by
+make timestamp logic) survived `.so` purge; B6 never ran (an
+apostrophe in a script comment broke the container quoting — caught
+by smoke-first discipline); B7 (both purge layers) = the result
+above, zero barrier refusals. Net rental-relevant facts: fresh-clone
+builds on ubuntu:24.04 are clean (none of the stale-artifact modes
+can occur — the files are gitignored build products), the substrate
++ UDF helper build and exact-smoke there, and the suite is green
+modulo the two items above.

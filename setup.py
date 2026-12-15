@@ -20,7 +20,12 @@ import shutil
 import subprocess
 
 from setuptools import setup
-from setuptools.command.bdist_wheel import bdist_wheel as _bdist_wheel
+try:
+    from setuptools.command.bdist_wheel import bdist_wheel as _bdist_wheel
+except ImportError:  # Ubuntu 24.04 setuptools: shim removed there;
+    # the command lives in the wheel package (prep-2 B7 finding:
+    # 6 packaging tests failed on ubuntu:24.04 system python3).
+    from wheel.bdist_wheel import bdist_wheel as _bdist_wheel
 from setuptools.command.build_py import build_py
 
 REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
