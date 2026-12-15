@@ -30,14 +30,21 @@ timeout 7200 "$ENGINE" run --rm "${SUITE_ENV[@]}" \
 cp -a /src /tmp/repo && cd /tmp/repo
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq gcc make python3 python3-dev git bash-builtins >/dev/null
+apt-get install -y -qq gcc make python3 python3-dev git bash-builtins python3-setuptools python3-packaging python3-pip >/dev/null
+# (setuptools/packaging/pip: provenance -- the B3 suite run failed the
+# whole packaging family with ModuleNotFoundError in a bare ubuntu:24.04
+# python3; the rental babysitter needs the same three for suite runs.)
 # (bash-builtins is the Ubuntu package carrying bash headers -- the
 # Makefile.substrate error message names it; libbash-dev does not
 # exist on 24.04. Verified by running this smoke.)
-make -f Makefile.substrate python-substrate >/tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
+make -f Makefile.substrate python-substrate >>/tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
+# udf-lib: per-minor UDF helper (_fr_udf<EXT_SUFFIX>.so). python-substrate
+# alone leaves helper_path()==None -> cleanroom UDF route tests fail
+# (B3 provenance). Harmless for the smoke; required for the suite.
+make -f Makefile.substrate udf-lib >>/tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
 if [ "${UBUNTU24_SUITE:-0}" = "1" ]; then
   echo "running full python suite in ubuntu:24.04 (prep-2 long validation)"
-  cd /tmp/repo/python && timeout 5400 python3 -m unittest discover -s tests -p "test_*.py" 2>&1 | tail -5
+  cd /tmp/repo/python && timeout 5400 python3 -m unittest discover -s tests -p "test_*.py" 2>&1 | tail -n 300
   exit ${PIPESTATUS[0]}
 fi
 python3 - <<PYEOF

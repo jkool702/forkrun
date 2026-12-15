@@ -128,3 +128,40 @@ pair and compute). Babysitter runs it at wrap-up (runbook §7).
 
 Chain results are appended to this report when the stages finish;
 any failure found becomes a fix + regression note, not a footnote.
+
+### Chain results (2026-12-14, fake-NUMA i9 host)
+
+- **A production (dress rehearsal): PASS.** 1,297 expected runs;
+  1,309 rows total in dress/runs.jsonl, all rc=0, **0 integrity
+  failures**. Wall 2:55:48. Calibration: the runner's default 5s
+  cooldown between runs is ~1.8h of that wall at medium sizes —
+  at rental `large` sizes measured time dominates and cooldown is
+  noise. Slowest cells (median): `scale-bash-w4-medium-uma-w1`
+  67.2s, w4/w1 legacy+dpl ~18s — the deliberate burn cells.
+  Analyzer (`diag/analyze_runs.py`) scored the full dress dataset
+  end-to-end (S10-1 pairs mostly within ±5% on fake NUMA, as
+  expected; S10-3 rungs splice/read_pwrite only — CFR EXDEV here).
+- **A Stage0: PASS after fixup.** First pass crashed rc=1 on the
+  unbuilt `prefault_pipeline` binary (dress script omitted the
+  build step the runbook §3 already prescribes). With binaries
+  built, resume completed: 23 cells, 138 runs, 0 integrity
+  failures, 0 non-zero exits.
+- **B Ubuntu 24.04 suite: see B3 note below.**
+- **C competitor smoke: PASS.** All six wrapper invocations rc=0
+  with sane rows at 300k records, light only: serial 143,501
+  rec/s, pool 960,607, executor 1,015,247, forkrun-UDF 1,483,731,
+  hf_datasets 108,860, forkrun-plugin DPL (@2) 5,888,676.
+- **D soak: PASS after config fix.** First run: 650/5,000 draws
+  were invalid combos (blind on `@1`; stream+DPL without
+  `dpl_nodes=''`), **zero exactness mismatches** in the 4,350
+  valid iterations. Fixed soak mirrors the runner invocation;
+  rerun: **5,000/5,000 exact, 0 fails** (756s, seed 20261214).
+
+### B2/B3 Ubuntu suite disposition
+
+B2 (first real suite run): 1,726 tests, failures=10, errors=2,
+skipped=95 — but the script piped through `tail -5`, losing the
+failing test names. Script fixed to `tail -300` (failure details
+print at the end of unittest output); B3 rerun captures them.
+<fill after B3: names + disposition vs known pre-existing set
+(release gate, realtime/registry flakes)>
