@@ -28,12 +28,20 @@ timeout 7200 "$ENGINE" run --rm "${SUITE_ENV[@]}" \
     -v "$REPO:/src:ro" -w /tmp \
     ubuntu:24.04 bash -euo pipefail -c '
 cp -a /src /tmp/repo && cd /tmp/repo
+# Purge per-interpreter artifacts copied from the host tree: a stale
+# _fr_udf.cpython-314 .so makes udf-lib consider itself built, and the
+# resulting 312-named helper carries a 3.14 stamp the version barrier
+# rightly refuses (B4 provenance: 8 stage0/UDF-route failures from
+# this alone). Fresh rental clones do not have these files; a copied
+# dev tree does. Belt and braces, cheap.
+rm -f python/forkrun/_fr_udf*.so
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq gcc make python3 python3-dev git bash-builtins python3-setuptools python3-packaging python3-pip >/dev/null
-# (setuptools/packaging/pip: provenance -- the B3 suite run failed the
-# whole packaging family with ModuleNotFoundError in a bare ubuntu:24.04
-# python3; the rental babysitter needs the same three for suite runs.)
+apt-get install -y -qq gcc make python3 python3-dev git bash-builtins python3-setuptools python3-packaging python3-pip python3-wheel >/dev/null
+# (setuptools/packaging/pip/wheel: provenance -- B3/B4 suite runs failed
+# the packaging family with ModuleNotFoundError in bare ubuntu:24.04
+# python3: setup.py needs setuptools.command.bdist_wheel, which Ubuntu
+# ships in python3-wheel. The rental babysitter needs the same set.)
 # (bash-builtins is the Ubuntu package carrying bash headers -- the
 # Makefile.substrate error message names it; libbash-dev does not
 # exist on 24.04. Verified by running this smoke.)
