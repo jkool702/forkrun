@@ -1,7 +1,7 @@
 # DPL / DZC architecture briefing (for external review)
 
 Branch: `WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1`
-(all paths below are repo-relative to branch root unless noted).
+(all paths below are repo-relative to repo root unless noted).
 
 ## 1. What this project is
 
@@ -59,7 +59,9 @@ Per-run context `fr_dist_ctx` (`distributed_pwrite_lazy.c:58`):
 - `Q` — claim quantum in bytes (default 2MiB,
   `FR_DIST_DEFAULT_Q`; caller-selectable, validated for
   representability).
-- `next_claim` — atomic fetch-add claim counter. Claim `i` always
+- `next_claim` — bounded CAS claim counter (`fr_dist_alloc_claim`,
+  `distributed_pwrite_lazy.c:335`; capacity-bounded allocation that
+  plain fetch-add cannot express without rollback). Claim `i` always
   covers source bytes `[i*Q, (i+1)*Q)` (fresh runs), so claims are
   disjoint by construction and read order is claim order.
 - `input_turn` — ordered-acquisition ticket for the serialized read
@@ -168,11 +170,15 @@ Each rung latches off run-wide on first refusal
 for splice); `ENOSPC/ENOMEM` retries with a 10ms fallow-reclaim
 sleep, as the ring copy loops do. Mid-transfer failure resumes the
 tail via `pread`, so `copied_out` (bytes already resident) can be
-`< got`; the descriptor commit handles the split. (A rung refusal
-latched after a partial splice into the *pipe* leg leaves those
-bytes in the per-executor pipe buffer — they are discarded when the
-fallback `pread`s the same range; the pipe pair is only a conduit,
-never the store of record, and is closed at executor exit.)
+`< got`; the descriptor commit handles the split. (On a second-leg splice failure the in-pipe residue is explicitly
+drained-and-discarded before any reuse (`fr_dist_drain_pipe`) —
+the fallback `pread`s the same range, but residue left in the pipe
+would otherwise be spliced at the next chunk's offset or block the
+next file->pipe splice. Pipe input is different again: bytes
+spliced out of the source pipe cannot be re-read, so the pipe-ZC
+fallback *recovers* them from the private pipe into staging before
+reading the remainder. Both paths were repaired and fault-tested
+per external reviews R1-F1/F2, 2026-12-18.)
 
 Measured reality on the dev host: CFR returns `EXDEV` for
 file->memfd from both tmpfs and ZFS, so the ladder serves by splice
@@ -373,7 +379,12 @@ and its spill child calls `p_dpl_ingest(..., attach=0, blind, zc)`
 then prints the attestation line (lines 3215-3233). Anything
 outside the v1 envelope declines *before* consuming input and the
 parent falls back to the in-process reactor path (warn, never
-raise — the envelope is opt-in acceleration).
+raise — the envelope is opt-in acceleration). **Restart-attach is
+not implemented in the launcher** (fresh runs only; ingest death is
+fatal there — its own options comment at `forkrun_cleanroom.c:233`
+says so). Attach exists in the in-process Python and Bash paths.
+(Corrected per external review R1-F5, 2026-12-18; an earlier draft
+of this briefing overclaimed attach parity across frontends.)
 
 **`stream()`** reaches the same DPL ingest through the husk of the
 NUMA pipeline (descriptor sources only); the serialized-pipe
@@ -453,12 +464,16 @@ none of that — no prefault, no madvise, no mmap destination.
    indefinitely (bounded in practice by emergency-abort polling
    via the private wake pipe on failure paths). Worth a reviewer's
    eye on liveness under a stalled scanner.
-8. **Cross-process abort latency on the scanner park.** The
-   publisher waits on `evfd_chunk_done` + its private wake pipe;
-   the wake pipe is only written by DPL-internal failure. The
-   parent's emergency abort is observed on the *input-turn* wait
-   (50ms slices) and rechecked after every wake here — but a pure
-   capacity park with no internal failure has no periodic
-   recheck. (The runbook's rental stop-conditions assume the
-   runner's own timeouts bound this; flagged for reviewers as the
-   one place where liveness relies on an external signal arriving.)
+8. **Abort wakeup on the admission park — fixed, with a residual
+   asymmetry now documented.** The admission wait now co-polls
+   `evfd_ingest_eof` (the abort blast channel) alongside
+   `evfd_chunk_done` and returns without draining it on abort,
+   mirroring `fr_dist_read_claim` — previously the chunk_done
+   token was drained on every wake, so an abort blast arriving
+   with a progress wake could be consumed unseen. Residual: a
+   scanner *alive but permanently stalled* (not dead, no abort)
+   still parks publication indefinitely — that is the
+   backpressure contract itself (production's gate behaves the
+   same way), and the rental harness bounds it with timeouts.
+   An in-DPL progress watchdog is a possible future hardening,
+   not present today. (External reviews R1-F4/R2-2.)

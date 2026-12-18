@@ -1892,7 +1892,7 @@ if in_section L; then
     rm -f "$_MD/ingest.pid" "$_MD/chk.out" "$_MD/err.txt" "$_MD/facts.sh"
     cat > "$_MD/funcs.sh" <<'FUNCEOF'
 ring_numa_ingest() {
-  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"
+  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"
 }
 FUNCEOF
 
@@ -2046,7 +2046,7 @@ if in_section L; then
     _MD="$TEST_DIR/dpl_frontier_normal"; mkdir -p "$_MD"
     cat > "$_MD/funcs.sh" <<'FUNCEOF'
 ring_numa_ingest() {
-  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"
+  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"
 }
 FUNCEOF
     seq 1 2000 > "$_MD/input.txt"
@@ -2104,7 +2104,7 @@ if in_section L; then
     rm -f "$_MD/ingest.pid" "$_MD/chk.out" "$_MD/frontier.out" "$_MD/err.txt" "$_MD/facts.sh"
     cat > "$_MD/funcs.sh" <<'FUNCEOF'
 ring_numa_ingest() {
-  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"
+  builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"
 }
 FUNCEOF
 
@@ -2263,7 +2263,7 @@ print(f\"{s.st_dev}:{s.st_ino}:{s.st_size}:{s.st_mtime_ns//10**9}:{s.st_mtime_ns
         # mutate while stopped at crashpoint 1 (pre-read) -> revalidation
         # at death must reject -> global abort, no attach launch.
         cat > "$_MD/funcs.sh" <<'FUNCEOF'
-ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"; }
+ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"; }
 FUNCEOF
         timeout -s KILL 30 bash -c "source '$FORKRUN_G2_CRASH_FRUN'; source '$_MD/funcs.sh'; export FR_DIST_CRASH_AT=1 FORKRUN_TEST_INGEST_PIDFILE='$_MD/ingest.pid' FORKRUN_TEST_DPL_FRONTIER_OUTFILE='$_MD/frontier.out'; FORKRUN_EXTRA_FUNCS='ring_numa_ingest' FORKRUN_EXTRA_VARS='FR_DIST_CRASH_AT FORKRUN_TEST_INGEST_PIDFILE FORKRUN_TEST_DPL_FRONTIER_OUTFILE FORKRUN_NUMA_INGEST_NODES FORKRUN_NUMA_INGEST_CLAIM' FORKRUN_NUMA_INGEST_NODES='0,1' FORKRUN_NUMA_INGEST_CLAIM=4096 frun --nodes=@2 -k -l 100 printf '%s\n' < '$_MD/input.txt'" > "$_MD/out1.txt" 2> "$_MD/err1.txt" &
         _wpid=$!
@@ -2322,7 +2322,7 @@ open('$_MD/partial.txt','w').write('x'*5000+'\n')
 open('$_MD/empty.txt','w').write('')
 "
         cat > "$_MD/funcs.sh" <<'FUNCEOF'
-ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"; }
+ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"; }
 FUNCEOF
         _lg_killfirst() {
             # Wait for the T (stopped-at-crashpoint) state before killing:
@@ -2489,7 +2489,7 @@ if in_section L; then
     if [[ -n "${FORKRUN_G2_CRASH_FRUN:-}" && -f "${FORKRUN_G2_CRASH_FRUN:-}" ]]; then
         seq 1 5000 > "$_MD/input.txt"
         cat > "$_MD/funcs.sh" <<'FUNCEOF'
-ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-4096}"; }
+ring_numa_ingest() { builtin ring_numa_ingest_distributed_pwrite_lazy "$1" "$2" "$3" "distributed-pwrite-lazy" "${FORKRUN_NUMA_INGEST_NODES:-}" "${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"; }
 FUNCEOF
         for _iter in 1 2 3; do
             _cd="$_MD/it$_iter"; mkdir -p "$_cd"

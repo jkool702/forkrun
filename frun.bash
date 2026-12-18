@@ -1716,7 +1716,11 @@ _forkrun_checkpoint_signal() {
                 # unaffected (abort-only on death, as before).
                 DPL_RESTART_ATTEMPTED=0; DPL_LAUNCHED=0; DPL_IDENT=""; DPL_NODES_CSV=""; DPL_Q=""
                 DPL_NODES_CSV="${FORKRUN_NUMA_INGEST_NODES:-}"
-                DPL_Q="${FORKRUN_NUMA_INGEST_CLAIM:-4096}"
+                # Default must match the C engine default
+                # (FR_DIST_DEFAULT_Q=2MiB) and Python's empty->C-default
+                # path, or the same DPL request runs at different claim
+                # granularity per frontend (external review R1-F8).
+                DPL_Q="${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"
                 _dpl_ident_out="$(ring_dpl_source_identity ${fd0} 2>/dev/null)"
                 if [[ "$_dpl_ident_out" == *"eligible=1"* ]]; then
                     DPL_IDENT="${_dpl_ident_out##*ident=}"
