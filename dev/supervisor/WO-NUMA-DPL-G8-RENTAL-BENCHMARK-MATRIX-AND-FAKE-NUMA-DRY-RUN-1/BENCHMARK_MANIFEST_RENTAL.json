@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "1d835bbb74805e8cdc49236d88cf37a395d6c124",
+ "source_commit": "59c573f7e22e4f35a200d4cba0d6a69b04360bfa",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
