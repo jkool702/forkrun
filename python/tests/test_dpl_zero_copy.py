@@ -134,16 +134,17 @@ class TestDplZeroCopy(unittest.TestCase):
         self.assertGreater(rep.get("zc_pipe_chunks", 0), 0)
 
     def test_inherited_offset_honored(self):
-        # Single-file review (2026-12-18): ZC used absolute offsets
-        # from 0, re-ingesting bytes the caller already consumed
-        # from the shared fd (shell header idiom). The read() path
-        # honored the position; ZC must too.
+        # INVARIANTS §16/§20 (F-PY-UMA1): the coordinate base is
+        # byte 0 ALWAYS, enforced by reset -- never by querying
+        # SEEK_CUR (query-then-trust dropped [0,K) heads 32 times).
+        # A caller-positioned fd is rewound at DPL entry; the full
+        # stream from byte 0 is ingested regardless of entry cursor.
         import forkrun
         data = b"".join(b"line%08d\n" % i for i in range(50000))
         path = self._write("offset.bin", data)
         fd = os.open(path, os.O_RDONLY)
         try:
-            os.lseek(fd, 13, os.SEEK_SET)   # caller consumes 13 bytes
+            os.lseek(fd, 13, os.SEEK_SET)   # dirty cursor mid-stream
             os.environ["FORKRUN_NUMA_INGEST_REPORT"] = self._report
             try:
                 out = forkrun.map(_echo, fd, nodes="@4", workers=4,
@@ -154,7 +155,7 @@ class TestDplZeroCopy(unittest.TestCase):
                 os.environ.pop("FORKRUN_NUMA_INGEST_REPORT", None)
         finally:
             os.close(fd)
-        self.assertEqual(got, data[13:])
+        self.assertEqual(got, data)   # byte 0 base, cursor irrelevant
 
     def test_zero_copy_requires_dpl(self):
         import forkrun

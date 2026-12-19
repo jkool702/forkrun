@@ -112,13 +112,14 @@ struct fr_dist_ctx {
        Set from the "numa-blind-v1" argv token (shim/Bash transport);
        never from ambient env here -- the caller owns the contract. */
     int numa_blind;
-    /* Inherited source offset (single-file review, 2026-12-18): the
-     * fd's position at entry. The non-ZC path's read() honors it;
-     * ZC's offset-explicit transfers must too, or the shell idiom
-     * `{ read hdr; frun …; } <file` re-ingests the header in ZC mode
-     * only. Fresh runs capture lseek(SEEK_CUR); attach forces 0
-     * (identity origin==0 contract). Memfd offsets stay raw_off;
-     * source offsets are src_base + raw_off. */
+    /* Inherited source offset (F-PY-UMA1 / INVARIANTS §16, §20):
+     * the coordinate base is byte 0, ALWAYS. DPL entry resets a
+     * regular-file fd to 0 (SEEK_SET) instead of querying SEEK_CUR
+     * -- query-then-trust on a fork-shared offset is the exact
+     * violation §16 bans (32 stale-head drops in F-PY-UMA1). The
+     * field remains as the attested record of the reset base
+     * (always 0 today); source offsets are src_base + raw_off so
+     * the arithmetic has one shape. */
     unsigned long src_base;
     /* Rental-prep zero-copy variant: regular-file chunks transfer via
        copy_file_range(infd@raw_off -> outfd@raw_off) directly in the
@@ -1809,19 +1810,18 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     /* independent of downstream worker batch + Python producer write */
 
     struct stat st; unsigned long total = ~0ul; int src_is_regular = 0;
-    unsigned long src_base = 0;
+    unsigned long src_base = 0;   /* INVARIANTS §16: base is 0, by reset */
     if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) {
         src_is_regular = 1;
-        /* Inherited offset: bytes before it are the caller's, not
-         * ours. Fresh runs only -- attach forces base 0 (gen-1
-         * origin contract) and seeks to att_B itself below. */
-        if (!attach_mode) {
-            off_t cur = lseek(infd, 0, SEEK_CUR);
-            if (cur > 0 && (unsigned long)cur <= (unsigned long)st.st_size)
-                src_base = (unsigned long)cur;
-            else if (cur > (off_t)st.st_size)
-                return EXECUTION_FAILURE;   /* offset past EOF: nothing sane to ingest */
-        }
+        /* §16 enforced by reset, fresh runs: a caller-positioned fd
+         * (shell header idiom) is rewound to byte 0 HERE, in the
+         * ingest child that owns the coordinate origin -- the same
+         * pattern core_scanner_loop uses (explicit SEEK_SET, base
+         * hardcoded 0). Attach seeks to att_B itself below and must
+         * find the position irrelevant besides that. Unseekable
+         * regular files cannot honor the contract: fail closed. */
+        if (!attach_mode && lseek(infd, 0, SEEK_SET) < 0)
+            return EXECUTION_FAILURE;
         total = (unsigned long)st.st_size - src_base;
     }
 
