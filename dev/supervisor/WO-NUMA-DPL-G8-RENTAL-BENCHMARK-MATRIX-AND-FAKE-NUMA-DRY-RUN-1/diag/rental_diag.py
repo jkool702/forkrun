@@ -77,6 +77,13 @@ def kernel_confounders():
         "thp_enabled": _read("/sys/kernel/mm/transparent_hugepage/enabled"),
         "thp_shmem": _read("/sys/kernel/mm/transparent_hugepage/shmem_enabled"),
         "governor_cpu0": _read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
+        # THP on shmem (single-file review): pwrite-allocated memfd
+        # pages only get huge folios under shmem_enabled=always/
+        # within_size; madvise-on-VMA does not apply to pwrite.
+        # Sampled again post-run by the babysitter if a THP delta
+        # between modes is suspected.
+        "shmem_huge_kb": next((l.split()[1] for l in open("/proc/meminfo")
+                               if l.startswith("ShmemHugePages:")), None),
         "cpu_steal_jiffies": steal,
         "loadavg": _read("/proc/loadavg"),
         "kernel": " ".join(os.uname()),

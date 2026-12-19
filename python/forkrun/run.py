@@ -477,7 +477,7 @@ _MAP_STREAM_KWARGS = frozenset((
     "output",
     "checkpoint_file", "strict_poison", "signal_policy",
     "c_worker_loop", "c_spawn_loop",
-    "dpl", "dpl_nodes", "dpl_q", "dpl_numa_blind", "dpl_zero_copy",
+    "dpl", "dpl_nodes", "dpl_q", "dpl_numa_blind", "dpl_zero_copy", "dpl_pread_only",
 ))
 
 
@@ -1042,6 +1042,10 @@ def _cleanroom_dpl_servable(dpl_cfg, num_nodes, numa_map_str):
     """
     if dpl_cfg is None:
         return True
+    # pread-only has no launcher token: declines here, served
+    # in-process (single-file review Hunch 1 experiment).
+    if dpl_cfg.get("pread_only"):
+        return False
     ident = ",".join(str(i) for i in range(num_nodes))
     if (dpl_cfg.get("nodes") or "") not in ("", ident):
         return False
@@ -1063,6 +1067,15 @@ def _dpl_cfg_from_kwargs(kwargs, num_nodes=None):
     """
     blind = bool(kwargs.get("dpl_numa_blind"))
     zero_copy = bool(kwargs.get("dpl_zero_copy"))
+    pread_only = bool(kwargs.get("dpl_pread_only"))
+    if pread_only and not kwargs.get("dpl"):
+        raise ValueError(
+            "dpl_pread_only=True requires dpl=True (pread-only is a DPL "
+            "transfer mode, not a standalone ingest mode)")
+    if pread_only and zero_copy:
+        raise ValueError(
+            "dpl_pread_only and dpl_zero_copy are mutually exclusive "
+            "transfer modes (pread-only pre-latches the zero-copy rungs)")
     if zero_copy and not kwargs.get("dpl"):
         raise ValueError(
             "dpl_zero_copy=True requires dpl=True (zero-copy is a DPL "
@@ -1081,7 +1094,16 @@ def _dpl_cfg_from_kwargs(kwargs, num_nodes=None):
     return {"nodes": kwargs.get("dpl_nodes") or "",
             "q": kwargs.get("dpl_q"),
             "blind": blind,
-            "zero_copy": zero_copy}
+            "zero_copy": zero_copy,
+            "pread_only": pread_only}
+
+
+def _dpl_zc_code(cfg):
+    """Shim zero_copy code: 0 off, 1 zero-copy ladder, 2 pread-only.
+    Single transport site for both ingest call sites (fresh+attach)."""
+    if not cfg:
+        return 0
+    return 2 if cfg.get("pread_only") else (1 if cfg.get("zero_copy") else 0)
 
 
 def _cleanroom_eligible(source, raw_mode, num_nodes, order, strict_poison,
@@ -9672,7 +9694,7 @@ def _dpl_try_restart(lib, helpers, pipe):
                     mask_csv.encode(), str(int(out[4])).encode(), 1,
                     pipe["dpl_ident"].encode(),
                     1 if pipe["dpl_cfg"].get("blind") else 0,
-                    1 if pipe["dpl_cfg"].get("zero_copy") else 0)
+                    _dpl_zc_code(pipe["dpl_cfg"]))
             except BaseException:
                 rc = 1
             os._exit(rc if isinstance(rc, int) and 0 <= rc < 256 else 1)
@@ -11690,7 +11712,7 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds,
                     (dpl_cfg.get("nodes") or "").encode(),
                     str(dpl_cfg.get("q") or "").encode(), 0, None,
                     1 if dpl_cfg.get("blind") else 0,
-                    1 if dpl_cfg.get("zero_copy") else 0)
+                    _dpl_zc_code(dpl_cfg))
             else:
                 rc = lib.fr_py_numa_ingest(src_fd, memfd, num_nodes)
         except BaseException:

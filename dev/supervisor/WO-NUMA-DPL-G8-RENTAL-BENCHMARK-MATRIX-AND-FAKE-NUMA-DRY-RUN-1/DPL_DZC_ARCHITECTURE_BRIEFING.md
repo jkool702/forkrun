@@ -165,6 +165,11 @@ engine's own `ring_copy_main`:
 3. **`pread` into staging**; the commit tail `pwrite`s the
    not-yet-resident remainder at `raw_off+copied`.
 
+The inherited fd offset is honored: `src_base` is captured at
+entry for regular files (the shell `{ read hdr; frun …; } <file`
+idiom), memfd offsets stay claim-relative, source offsets are
+`base + raw_off`. (Attach forces base 0 by its identity contract.)
+
 Each rung latches off run-wide on first refusal
 (`EXDEV/EOPNOTSUPP/EINVAL/ENOSYS` for CFR, `EINVAL/ENOSYS/EOPNOTSUPP`
 for splice); `ENOSPC/ENOMEM` retries with a 10ms fallow-reclaim
@@ -196,6 +201,12 @@ memfd (one kernel copy) — replacing the default's two copies
 read path so an abort interrupts a stalled producer identically.
 Falls back to `fr_dist_read_claim` on splice refusal.
 
+A fourth configuration, **pread-only** (`pread-v1` token /
+Python `dpl_pread_only=True`), pre-latches both rungs off: parallel
+explicit-offset `pread` with no turn and no splice mutex. It exists
+to measure whether the splice rungs beat plain parallel pread on
+cold-cache/NFS-like sources (single-file review Hunch 1).
+
 `sendfile` was evaluated as a candidate rung and **rejected on
 measurement**: file->memfd sendfile worked everywhere CFR failed
 but ran slower than read+pwrite on this host (2579 vs 2930 MB/s at
@@ -222,9 +233,12 @@ holding `c->mu`** (unlock -> wait -> relock -> recheck):
   work. This bounds metadata recycling independently of the queue
   check.
 - Waiting polls `evfd_chunk_done` (a wake *hint*, EFD_SEMAPHORE —
-  never treated as a credit) plus the private wake pipe, then
+  never treated as a credit) plus the private wake pipe and the
+  abort channel `evfd_ingest_eof`, in bounded 50ms slices, then
   rechecks the authoritative predicates. No lost wakeup (check
-  before wait), no lock held across the wait.
+  before wait), no lock held across the wait, and no unbounded
+  park: predicates that flip without a chunk_done token (indexer
+  progress) are still observed within one slice.
 
 On publish: fill `meta_ring[major]` (`raw_offset`, `raw_length`,
 `target_node`, `major_id`), append `major` to the target node's

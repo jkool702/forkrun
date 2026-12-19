@@ -1812,7 +1812,7 @@ int fr_py_set_dpl_blind(int blind) {
    attach-v1 + identity. Returns engine rc.
    Track 3: blind!=0 appends "numa-blind-v1" (placement-free
    executors; attestation mode_code 1->2).  Rental-prep zero-copy:
-   zero_copy!=0 appends "zero-copy-v1" (copy_file_range transfer
+   zero_copy==1 appends "zero-copy-v1" (copy_file_range transfer
    ladder in the executors; placement orthogonal).  Signature
    changes are internal-only (ctypes + launcher updated in
    lockstep; exported symbol set unchanged). */
@@ -1840,7 +1840,9 @@ int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
     }
     if (blind)
         argv[argc++] = (char *)"numa-blind-v1";
-    if (zero_copy)
+    if (zero_copy == 2)
+        argv[argc++] = (char *)"pread-v1";
+    else if (zero_copy)
         argv[argc++] = (char *)"zero-copy-v1";
     argv[argc] = NULL;
     return ring_numa_ingest_distributed_pwrite_lazy_main(argc, argv);

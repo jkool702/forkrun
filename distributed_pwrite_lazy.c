@@ -111,6 +111,14 @@ struct fr_dist_ctx {
        Set from the "numa-blind-v1" argv token (shim/Bash transport);
        never from ambient env here -- the caller owns the contract. */
     int numa_blind;
+    /* Inherited source offset (single-file review, 2026-12-18): the
+     * fd's position at entry. The non-ZC path's read() honors it;
+     * ZC's offset-explicit transfers must too, or the shell idiom
+     * `{ read hdr; frun …; } <file` re-ingests the header in ZC mode
+     * only. Fresh runs capture lseek(SEEK_CUR); attach forces 0
+     * (identity origin==0 contract). Memfd offsets stay raw_off;
+     * source offsets are src_base + raw_off. */
+    unsigned long src_base;
     /* Rental-prep zero-copy variant: regular-file chunks transfer via
        copy_file_range(infd@raw_off -> outfd@raw_off) directly in the
        kernel -- one copy, no staging buffer, and reads parallelize
@@ -119,7 +127,13 @@ struct fr_dist_ctx {
        "zero-copy-v1" argv token; orthogonal to placement (blind +
        zero-copy is a valid combination). */
     int zero_copy;
+    /* pread-only experiment (single-file review Hunch 1): parallel
+     * explicit-offset pread, no CFR/splice rungs. Implemented as
+     * zero_copy + pre-latched rungs; counted separately from
+     * zc_fallbacks so the experiment is identifiable in reports. */
+    int pread_only;
     int src_is_regular;
+    int zc_pipe_bytes;              /* F_GETPIPE_SZ after sizing (single-file review Hunch 2) */
     int no_copy_range;              /* latched on first EXDEV/EOPNOTSUPP */
     int no_splice;                  /* latched on first splice refusal */
     unsigned long zc_fallbacks;     /* atomic: chunks that fell back */
@@ -231,16 +245,26 @@ static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsign
     return (long)got;
 }
 
-/* robust pwrite: partial writes + EINTR; global offset; no lseek; no writes outside */
-static int fr_dist_pwrite_full(int fd, const unsigned char *buf, unsigned long len,
+static int fr_dist_transfer_cancelled(struct fr_dist_ctx *c);
+
+/* robust pwrite: partial writes + EINTR; global offset; no lseek; no writes outside.
+ * Cancellable (single-file review): ENOSPC retry and EAGAIN paths
+ * check cancellation, else a wedged fallow hangs teardown. c may be
+ * NULL only where the caller has already established no-cancel. */
+static int fr_dist_pwrite_full_ctx(struct fr_dist_ctx *c, int fd, const unsigned char *buf, unsigned long len,
                                unsigned long off) {
     unsigned long done = 0;
     while (done < len) {
+        if (c && fr_dist_transfer_cancelled(c)) return -2;
         ssize_t n = pwrite(fd, buf + done, (size_t)(len - done), (off_t)(off + done));
         if (n < 0) {
             if (errno == EINTR) continue;                 /* signal */
-            if (errno == EAGAIN || errno == EWOULDBLOCK) continue;
+            if (errno == EAGAIN || errno == EWOULDBLOCK) {
+                if (c && fr_dist_transfer_cancelled(c)) return -2;
+                continue;
+            }
             if (errno == ENOSPC || errno == ENOMEM) { /* retry like production */
+                if (c && fr_dist_transfer_cancelled(c)) return -2;
                 struct timespec ts = {0, 10000000}; nanosleep(&ts, NULL); continue;
             }
             return -1;                                    /* unrecoverable write error */
@@ -609,9 +633,12 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
         }
 #endif
         int efd = evfd_chunk_done; int wr = c->wake_r; int np = 0; struct pollfd pf[3];
-        int i_eof = -1;
+        int i_eof = -1, i_wake = -1;
         if (efd >= 0) { pf[np].fd=efd; pf[np].events=POLLIN; pf[np].revents=0; np++; }
-        if (wr >= 0) { pf[np].fd=wr; pf[np].events=POLLIN; pf[np].revents=0; np++; }
+        /* Record the wake slot explicitly (single-file review): the
+         * previous pf[np-1] guess silently targeted the EOF fd once
+         * the co-poll was added, deadening the wake-pipe drain. */
+        if (wr >= 0) { i_wake = np; pf[np].fd=wr; pf[np].events=POLLIN; pf[np].revents=0; np++; }
         /* External-abort co-poll (parity-1, external review R2):
          * pull_fire_alarm blasts BOTH evfd_chunk_done and
          * evfd_ingest_eof, but the chunk_done token also fires for
@@ -635,7 +662,13 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
                 "target=%d major=%llu np=%d efd=%d wake_r=%d wait_function=poll timeout=-1",
                 target, (unsigned long long)major, np, efd, wr);
 #endif
-        int pr = poll(pf, (nfds_t)np, -1);
+        /* Bounded 50ms slices (single-file review): the predicates
+         * can flip on indexer/scanner transitions that do not all
+         * fire evfd_chunk_done, and multiple parked walkers all wake
+         * on one semaphore token. A periodic recheck bounds both
+         * (mirrors the cv_input 50ms parity-1 slices). Cancellation
+         * still wakes instantly via the wake pipe / EOF blast. */
+        int pr = poll(pf, (nfds_t)np, 50);
 #ifdef FR_DIST_TEST_CRASHPOINTS
         {   /* capture errno before the emit can clobber it; restore after,
                so the original EINTR check below sees the poll's errno. */
@@ -649,7 +682,13 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
             errno = _adm_errno;
         }
 #endif
-        if (pr < 0) { if (errno==EINTR) continue; return -1; }
+        if (pr < 0) { if (errno==EINTR) continue;
+            /* Hard poll error (single-file review): wake everyone
+             * before returning, else peers parked on cv/poll hang
+             * until join reaps them one by one. */
+            __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
+            if (c->wake_w >= 0) { unsigned char b = 1; ssize_t _w = write(c->wake_w, &b, 1); (void)_w; }
+            return -1; }
         /* cancellation before any further publication.
          * evfd_ingest_eof readable => external abort in flight:
          * return WITHOUT draining (parity-1). */
@@ -663,7 +702,7 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort)) return -1;
         if (efd >= 0 && (pf[0].revents & POLLIN)) { uint64_t v; (void)sys_read(efd, &v, 8); }   /* hint; recheck */
-        if (wr >= 0 && (pf[np-1].revents & POLLIN)) { unsigned char d[64]; while (read(wr,d,sizeof d)>0){} }
+        if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) { unsigned char d[64]; while (read(wr,d,sizeof d)>0){} }
     }
 }
 
@@ -677,7 +716,13 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         (void)num_nodes;
         /* M1: claim.target_node == actual writer logical node; NOT `i % num_nodes`; NO modulo.
            target is the selected logical node recorded by the executor that materialized claim i. */
-        if (target < 0) { /* should not happen; fail closed */ c->cancelled = 1; break; }
+        if (target < 0) { /* should not happen; fail closed. Wake
+             * input-turn waiters too (cv_publish broadcast below does
+             * not reach cv_input; single-file review). */
+            c->cancelled = 1;
+            if (c->wake_w >= 0) { unsigned char b = 1; ssize_t _w = write(c->wake_w, &b, 1); (void)_w; }
+            pthread_cond_broadcast(&c->cv_input);
+            break; }
 
         uint64_t major = i; /* production current_major == claim order */
         /* M3: queue admission BEFORE exposing new queue entry. NOT holding c->mu / production lock across wait.
@@ -1001,9 +1046,11 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
                                    unsigned long *copied_out) {
     *copied_out = 0;
     unsigned long done = 0;
-    /* Rung 1: copy_file_range, <=8MiB slices, explicit offsets. */
+    /* Rung 1: copy_file_range, <=8MiB slices, explicit offsets.
+     * Source offset includes inherited base; destination (memfd)
+     * offset does not -- raw_off is memfd-space. */
     if (!__atomic_load_n(&c->no_copy_range, __ATOMIC_ACQUIRE)) {
-        loff_t soff = (loff_t)raw_off, doff = (loff_t)raw_off;
+        loff_t soff = (loff_t)(raw_off + c->src_base), doff = (loff_t)raw_off;
         int fallback = 0;
         while (done < want) {
             if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
@@ -1043,7 +1090,7 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
         /* mid-transfer fallback: resume tail via pread (rung 3 logic) */
         if (done > 0) {
             long tail = fr_dist_pread_full_at(c, staging, want - done,
-                                              raw_off + done);
+                                              raw_off + done + c->src_base);
             if (tail < 0) return -1;
             *copied_out = done;
             /* R1-F6: CFR served a prefix of this chunk; the report's
@@ -1057,7 +1104,7 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
     /* Rung 2: double-splice through the per-executor pipe (<=1MiB
        slices to respect pipe capacity). */
     if (pipe_rd >= 0 && !__atomic_load_n(&c->no_splice, __ATOMIC_ACQUIRE)) {
-        loff_t soff = (loff_t)(raw_off + done), doff = (loff_t)(raw_off + done);
+        loff_t soff = (loff_t)(raw_off + done + c->src_base), doff = (loff_t)(raw_off + done);
         int fallback = 0;
         while (done < want) {
             if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
@@ -1121,7 +1168,7 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
            same EOF-tail semantics as the read path. */
         if (done < want) {
             long tail = fr_dist_pread_full_at(c, staging, want - done,
-                                              raw_off + done);
+                                              raw_off + done + c->src_base);
             if (tail < 0) return -1;
             *copied_out = done;
             /* R1-F6: splice served a prefix; credit it alongside the
@@ -1133,7 +1180,7 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
     }
     /* Rung 3: pread into staging (commit tail pwrites it). */
     {
-        long got = fr_dist_pread_full_at(c, staging, want, raw_off);
+        long got = fr_dist_pread_full_at(c, staging, want, raw_off + c->src_base);
         if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
         return got;
     }
@@ -1274,7 +1321,17 @@ static void *fr_dist_executor(void *arg) {
         int pf[2];
         if (pipe2(pf, O_CLOEXEC) == 0) {
             zc_pipe_rd = pf[0]; zc_pipe_wr = pf[1];
-            (void)fcntl(zc_pipe_wr, F_SETPIPE_SZ, 1048576);
+            /* Check the sizing call (Hunch 2): a failed F_SETPIPE_SZ
+             * silently leaves 64KiB slices. Record the ACTUAL size
+             * for the report either way. */
+            if (fcntl(zc_pipe_wr, F_SETPIPE_SZ, 1048576) < 0) {
+                fprintf(stderr,
+                        "forkrun: DPL executor node=%d: F_SETPIPE_SZ(1MiB) "
+                        "failed (%s) -- splice slices at default pipe size\n",
+                        node, strerror(errno));
+            }
+            int actual = fcntl(zc_pipe_wr, F_GETPIPE_SZ);
+            if (actual > 0) __atomic_store_n(&c->zc_pipe_bytes, actual, __ATOMIC_RELAXED);
         } else {
             fprintf(stderr,
                     "forkrun: DPL executor node=%d: pipe2 failed (%s) -- "
@@ -1421,6 +1478,15 @@ static void *fr_dist_executor(void *arg) {
             break;
         }
         if (len < want) {                           /* final partial after ACTUAL EOF (not a short read) */
+            /* Short mid-stream invariant (single-file review): a
+             * short claim whose end is NOT the known total means the
+             * source shrank under us (or a rung mis-served) -- later
+             * claims would commit past a hole in offset space.
+             * Fail closed. Regular files only (unknown-size sources
+             * have no total to compare against). */
+            if (c->total_known != ~0ul && raw_off + len < c->total_known) {
+                pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break;
+            }
             if (!__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST)) {
                 __atomic_store_n(&c->eof_seen, 1, __ATOMIC_SEQ_CST);
                 __atomic_store_n(&c->eof_claim, i + 1, __ATOMIC_SEQ_CST);
@@ -1461,7 +1527,7 @@ static void *fr_dist_executor(void *arg) {
                 (void)fr_dist_crash_at(55);
             }
 #endif
-            if (fr_dist_pwrite_full(c->outfd, staging, len - copied,
+            if (fr_dist_pwrite_full_ctx(c, c->outfd, staging, len - copied,
                                     raw_off + copied) != 0) {
                 st->write_failures++; c->total_write_failures++;
                 fr_dist_fail(c); break;             /* no incomplete publish; wake all; not holding c->mu */
@@ -1534,15 +1600,16 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
                "\"numa_blind\":%s,\"placement_mode\":\"%s\","
-               "\"zero_copy\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"nodes\":[",
+               "\"zero_copy\":%s,\"pread_only\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_bytes\":%d,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, sp_calls, sp_ok,
                c->numa_blind ? "true" : "false",
                c->numa_blind ? "numa-blind" : "numa-aware",
                c->zero_copy ? "true" : "false",
+               c->pread_only ? "true" : "false",
                xfer,
-               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED),
+               __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED), c->zc_pipe_bytes,
                zc_pipe_n, zc_cfr_n, zc_spl_n);
     for (int i = 0; i < c->num_nodes; i++) {
         struct fr_dist_node_stat *s = &c->stats[i];
@@ -1590,6 +1657,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     int attach_mode = 0;
     int numa_blind = 0;
     int zero_copy = 0;
+    int pread_only = 0;
     const char *attach_identity = NULL;
     for (int ai = 7; ai < argc; ai++) {
         if (!argv[ai] || !argv[ai][0]) continue;
@@ -1602,6 +1670,9 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             numa_blind = 1;
         } else if (strcmp(argv[ai], "zero-copy-v1") == 0) {
             zero_copy = 1;
+        } else if (strcmp(argv[ai], "pread-v1") == 0) {
+            zero_copy = 1;      /* parallel explicit-offset path */
+            pread_only = 1;     /* rungs pre-latched below */
         } else {
             return EXECUTION_FAILURE;
         }
@@ -1656,7 +1727,21 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     /* independent of downstream worker batch + Python producer write */
 
     struct stat st; unsigned long total = ~0ul; int src_is_regular = 0;
-    if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) { total = (unsigned long)st.st_size; src_is_regular = 1; }
+    unsigned long src_base = 0;
+    if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) {
+        src_is_regular = 1;
+        /* Inherited offset: bytes before it are the caller's, not
+         * ours. Fresh runs only -- attach forces base 0 (gen-1
+         * origin contract) and seeks to att_B itself below. */
+        if (!attach_mode) {
+            off_t cur = lseek(infd, 0, SEEK_CUR);
+            if (cur > 0 && (unsigned long)cur <= (unsigned long)st.st_size)
+                src_base = (unsigned long)cur;
+            else if (cur > (off_t)st.st_size)
+                return EXECUTION_FAILURE;   /* offset past EOF: nothing sane to ingest */
+        }
+        total = (unsigned long)st.st_size - src_base;
+    }
 
     /* G2 attach preflight (all validation before any shared mutation):
        seekable regular file + identity match + no abort in flight +
@@ -1675,6 +1760,32 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             (uint64_t)st.st_ctim.tv_sec != ident[5] || (uint64_t)st.st_ctim.tv_nsec != ident[6])
             return EXECUTION_FAILURE;                     /* identity mismatch: fail closed */
         if (lseek(infd, 0, SEEK_CUR) < 0) return EXECUTION_FAILURE;  /* seekability probe */
+        /* Attestation continuity (single-file review probe 5): the
+         * replacement must be the SAME configuration gen-1 attested
+         * -- placement mode, Q, selected mask, global nodes, and
+         * transfer variant. A frontend passing a flipped blind/ZC
+         * token at attach must fail closed here, not silently
+         * contaminate the control measurement. */
+        if (!g_state || __atomic_load_n(&g_state->dpl_launch_token, __ATOMIC_ACQUIRE) != 1)
+            return EXECUTION_FAILURE;                     /* no gen-1 attestation to continue */
+        {
+            uint64_t want_mode = (uint64_t)(numa_blind ? 2 : 1);
+            if (__atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE) != want_mode)
+                return EXECUTION_FAILURE;                 /* placement mode flipped */
+            if (__atomic_load_n(&g_state->dpl_launch_q, __ATOMIC_ACQUIRE) != (uint64_t)Q)
+                return EXECUTION_FAILURE;                 /* Q changed */
+            if (__atomic_load_n(&g_state->dpl_launch_global_nodes, __ATOMIC_ACQUIRE) != (uint64_t)global_num_nodes)
+                return EXECUTION_FAILURE;                 /* topology changed */
+            if (__atomic_load_n(&g_state->dpl_launch_zero_copy, __ATOMIC_ACQUIRE) != (uint64_t)(zero_copy ? 1 : 0))
+                return EXECUTION_FAILURE;                 /* transfer variant changed */
+            uint64_t want_mask[8] = {0};
+            for (int k = 0; k < n_nodes; k++)
+                if (nodes[k] >= 0 && nodes[k] < FR_DIST_MAX_NODES)
+                    want_mask[nodes[k] / 64] |= (1ull << (nodes[k] % 64));
+            for (int w = 0; w < 8; w++)
+                if (__atomic_load_n(&g_state->dpl_launch_selected_mask[w], __ATOMIC_ACQUIRE) != want_mask[w])
+                    return EXECUTION_FAILURE;             /* selected set changed */
+        }
         if (atomic_load_relaxed(&state[0].emergency_abort)) return EXECUTION_FAILURE;
         if (!g_state || !state || global_num_nodes > (int)allocated_num_nodes)
             return EXECUTION_FAILURE;
@@ -1748,7 +1859,10 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     c.wake_r = -1; c.wake_w = -1; c.nodes = nodes;
     c.numa_blind = numa_blind;
     c.zero_copy = zero_copy;
+    c.pread_only = pread_only;
+    if (pread_only) { c.no_copy_range = 1; c.no_splice = 1; }
     c.src_is_regular = src_is_regular;
+    c.src_base = src_base;
     c.claim_done = calloc(capacity, sizeof(int));
     c.claim_off = calloc(capacity, sizeof(unsigned long));
     c.claim_len = calloc(capacity, sizeof(unsigned long));
@@ -1794,6 +1908,8 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
            Consumers validate against the mode they requested. */
         __atomic_store_n(&g_state->dpl_launch_mode_code,
                          (uint64_t)(numa_blind ? 2 : 1), __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_zero_copy,
+                         (uint64_t)(zero_copy ? 1 : 0), __ATOMIC_RELAXED);
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
         __atomic_store_n(&g_state->dpl_launch_token, 1, __ATOMIC_RELEASE);
     }

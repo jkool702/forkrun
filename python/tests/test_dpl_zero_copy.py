@@ -133,6 +133,29 @@ class TestDplZeroCopy(unittest.TestCase):
         self.assertEqual(rep.get("transfer"), "splice")
         self.assertGreater(rep.get("zc_pipe_chunks", 0), 0)
 
+    def test_inherited_offset_honored(self):
+        # Single-file review (2026-12-18): ZC used absolute offsets
+        # from 0, re-ingesting bytes the caller already consumed
+        # from the shared fd (shell header idiom). The read() path
+        # honored the position; ZC must too.
+        import forkrun
+        data = b"".join(b"line%08d\n" % i for i in range(50000))
+        path = self._write("offset.bin", data)
+        fd = os.open(path, os.O_RDONLY)
+        try:
+            os.lseek(fd, 13, os.SEEK_SET)   # caller consumes 13 bytes
+            os.environ["FORKRUN_NUMA_INGEST_REPORT"] = self._report
+            try:
+                out = forkrun.map(_echo, fd, nodes="@4", workers=4,
+                                  order="index", dpl=True, dpl_q=_Q,
+                                  dpl_zero_copy=True)
+                got = b"".join(bytes(x) for x in out)
+            finally:
+                os.environ.pop("FORKRUN_NUMA_INGEST_REPORT", None)
+        finally:
+            os.close(fd)
+        self.assertEqual(got, data[13:])
+
     def test_zero_copy_requires_dpl(self):
         import forkrun
         path = self._write("v.bin", b"abc\n")

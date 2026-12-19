@@ -1788,7 +1788,8 @@ struct GlobalState {
   uint64_t dpl_launch_outfd;
   uint64_t dpl_launch_global_nodes;
   uint64_t dpl_launch_q;
-  uint64_t dpl_launch_mode_code;                    /* 1 = distributed-pwrite-lazy */
+  uint64_t dpl_launch_mode_code;                    /* 1 = aware, 2 = blind */
+  uint64_t dpl_launch_zero_copy;                    /* 0/1 transfer variant (single-file review) */
   uint64_t dpl_launch_selected_mask[8];             /* 512-node bitmask */
 };
 
