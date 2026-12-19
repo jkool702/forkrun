@@ -124,3 +124,44 @@ signals. One measured user-visible effect (bimodality); the rest
 are tail-latency only. Fix order: V1 (measured) → V2 (converge
 loops) → V3/V4 (legacy tail latency, when those paths are next
 touched).
+
+## Addendum: full event-driven conformance inventory (owner's
+three mechanisms: eventfd wake / bounded-timeout backstop /
+spin-then-poll)
+
+Every sleep/select/poll in `python/forkrun/*.py` (29 sites),
+classified. Engine side (`forkrun_ring.c`) already conforms:
+bounded polls always co-poll the relevant `evfd_*` (e.g.
+`poll(pfds, 2, 100)` sites), claim-gate waits are spin-then-poll
+(usleep(100) → poll 2ms with monotonic backoff, SHAPES Shape 4),
+ENOSPC sleeps are the documented fallow exception.
+
+| Site | Mechanism today | Verdict |
+|---|---|---|
+| `_reactor.py:1167` main select (death+spawn+trap fds) | event-driven; 100ms timeout is backstop only | ✓ conformant (the backstop is what V1's fix must not remove) |
+| `_reactor.py:1227` `sleep(poll_timeout)` when watch empty | pure sleep, no fd armed | ⚠ violation-adjacent: reachable only when no workers/spawn/trap fds exist; bounded by construction. Dormant quantum with no event to shorten it. Rarely hit; note only. |
+| `_reactor.py:1447` poll_once select | event-driven + caller timeout | ✓ |
+| `_reactor.py:1284` trap-ack wait select | event-driven on the ack fd itself + timeout | ✓ (the ack is the event; timeout is the Shape-3 escape) |
+| `_reactor.py:491` death-confirm sleep 5ms | poll-confirm after pipe EOF seen, deadline-bounded | ~ spin-then-poll's poll half; acceptable (death already known; confirming exit status). 5ms quantum on a rare path. |
+| `_reactor.py:630` SIGKILL respawn backoff | deliberate jittered delay | ✓ policy, not discovery |
+| `_reactor.py:1030, 1602` zero-timeout peeks | nonblocking checks | ✓ (peeks, not waits) |
+| `run.py:6248` `_drain_records` select 100ms | event on signal_r + 100ms backstop | ~ conformant mechanism; V3 is about the *termination* check riding the same cadence |
+| `run.py:7883, 7920, 10573, 10625` sleep(0.05) loops | pure poll loops | ❌ V2 (see above) |
+| `run.py:8269` legacy reap sleep 5ms | poll loop | ❌ V4 (5ms quanta; legacy path) |
+| `run.py:9419, 9965, 11136, 12965` select(...,0) peeks | nonblocking | ✓ |
+| `run.py:10524` spill select 20ms | event-driven (ingest death + reactor fds) + 20ms backstop | ✓ conformant — the model V2 should converge to |
+| `run.py:12371/12375` gate ramp sleeps | spin-then-poll ramp (0.5→4ms) + 50ms supervise tick | ~ deliberate measured design (Shape 4 cousin); supervise tick is a bounded backstop. Startup-only. |
+| `_resume.py:242` waitpid poll 2ms | bounded-join backstop | ✓ (deadline is the contract; SIGKILL path) |
+| `_childreg.py:207` reap poll 5ms | teardown-only bounded reap | ✓ (post-mortem path; latency irrelevant) |
+
+**Pattern:** the reactor core is conformant; the shortfalls are
+all in *executor glue around* the reactor (legacy loops, drain
+termination, helper watches) — i.e., AI-era Python accretion
+exactly as the owner suspected. The fix direction in every case
+is the same: enroll the already-existing write-once fd (death
+pipe / signal pipe / results pipe) in the wait, keep the timeout
+as backstop. No new mechanisms needed — `ExtraWatch` + the
+existing death pipes cover V1/V3; V2 needs the readiness fd the
+engine already writes (`evfd_ingest_data` on the C-copy path) or
+convergence onto the 10524 select shape; V4 needs death pipes on
+the legacy path or acceptance as documented legacy latency.
