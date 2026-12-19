@@ -194,12 +194,16 @@ filesystem is an hour-one measurement, not an assumption.
 
 `fr_dist_transfer_pipe_chunk` (line 1094): the caller already holds
 the input turn (single-file-at-a-time by construction, so no
-multi-splicer hazard and no extra mutex). Data moves
-source-pipe -> per-executor pipe (buffer move, no copy) ->
-memfd (one kernel copy) — replacing the default's two copies
-(pipe->staging, staging->memfd). Polls the same wake set as the
-read path so an abort interrupts a stalled producer identically.
-Falls back to `fr_dist_read_claim` on splice refusal.
+multi-splicer hazard and no extra mutex). Data moves by **direct
+splice source-pipe -> memfd** (one kernel op; the same form
+`ring_copy_main` uses for UMA pipe ingest). The intermediate pipe
+is only unavoidable in the *file* ladder, where no direct
+file->memfd splice exists. Ladder order: direct splice first;
+on refusal, one double-splice slice through the per-executor pipe
+(residue recovered into staging, never discarded — pipe bytes
+cannot be re-read); then `fr_dist_read_claim`. Polls the same
+wake set as the read path (level-triggered wake pipe, never
+drained) so an abort interrupts a stalled producer identically.
 
 A fourth configuration, **pread-only** (`pread-v1` token /
 Python `dpl_pread_only=True`), pre-latches both rungs off: parallel

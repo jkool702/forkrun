@@ -83,6 +83,7 @@ struct fr_dist_ctx {
     unsigned long *claim_len;
     int *claim_node;            /* assigned target_node per claim */
     unsigned long published_count;
+    int publisher_active;         /* under mu: single-flight publish walk */
     unsigned long capacity;
     /* known total for regular file */
     unsigned long total_known;  /* ~0 if unknown */
@@ -210,11 +211,15 @@ static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsign
         int pr = poll(pf, (nfds_t)np, -1);   /* no timeout; no periodic polling */
         if (pr < 0) { if (errno == EINTR) continue; return -1; }
         if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) {
-            unsigned char d[64]; while (read(wake_r, d, sizeof(d)) > 0) { }
+            /* Do NOT drain wake_r (review-4 lost-wakeup race: a peer
+             * draining between our cancel-check and poll would strand
+             * us in poll(-1) forever). Level-triggered: the byte stays
+             * until teardown; loop-top rechecks observe it. */
             if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
                 __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
                 atomic_load_relaxed(&state[0].emergency_abort))
                 return FR_DIST_READ_CANCELLED;
+            continue;
         }
         if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) {
             /* External-abort wake (parity-1). Abort: return WITHOUT draining
@@ -397,6 +402,10 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     if (g_logical_to_phys_map)
         phys = (int)g_logical_to_phys_map[node];
     if (phys < 0) return fr_dist_setup_fail("phys-negative", node, phys, EINVAL);
+    /* Single-unsigned-long mask bound (review-4): nodes >= 64 cannot
+     * be expressed; fail closed rather than silently binding empty. */
+    if (phys >= (int)(sizeof(unsigned long) * 8))
+        return fr_dist_setup_fail("phys-mask-range", node, phys, EINVAL);
 
     /* affinity once: node-local eligible CPUs ∩ original; readback; fail-closed */
     cpu_set_t orig, node_set, want;
@@ -702,12 +711,18 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort)) return -1;
         if (efd >= 0 && (pf[0].revents & POLLIN)) { uint64_t v; (void)sys_read(efd, &v, 8); }   /* hint; recheck */
-        if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) { unsigned char d[64]; while (read(wr,d,sizeof d)>0){} }
+        /* wake_r deliberately NOT drained (level-triggered; review-4). */
     }
 }
 
 /* reuse production ordered publication; no premature; reorder to claim order */
 static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
+    /* Single-flight (review-4): only one thread walks admission at a
+     * time; others mark claim_done and return (the active walker
+     * re-evaluates after every relock). Ends the admission herd in
+     * which every done-executor parks on the same token. */
+    if (c->publisher_active) return;
+    c->publisher_active = 1;
     while (c->next_publish < c->total_claims && c->claim_done[c->next_publish]) {
         unsigned long i = c->next_publish;
         unsigned long raw_off = c->claim_off[i];
@@ -735,7 +750,13 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         if (cap_rc != 0 ||
             __atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
-            atomic_load_relaxed(&state[0].emergency_abort)) { c->cancelled = 1; break; }
+            atomic_load_relaxed(&state[0].emergency_abort)) {
+            /* Wake peers before leaving (review-4): publishers parked
+             * in wait_capacity / cv waits must not hang. */
+            c->cancelled = 1;
+            if (c->wake_w >= 0) { unsigned char b = 1; ssize_t _w = write(c->wake_w, &b, 1); (void)_w; }
+            pthread_cond_broadcast(&c->cv_input);
+            break; }
         /* recheck ordered + `claim_done` after unlock/relock. */
         if (c->next_publish != i || !c->claim_done[i]) { break; }
         if (!fr_dist_capacity_ok(c, target, major)) { /* spurious; re-loop */ continue; }
@@ -774,6 +795,7 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         c->published_count++;
         __atomic_fetch_add(&c->published_bytes, raw_len, __ATOMIC_RELAXED);
     }
+    c->publisher_active = 0;
     pthread_cond_broadcast(&c->cv_publish);
     if (c->next_publish >= c->total_claims) pthread_cond_broadcast(&c->cv_done);
 }
@@ -796,16 +818,24 @@ static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
         uint64_t h = __atomic_load_n(&state[target_node_eof].chunk_queue_head, __ATOMIC_RELAXED);
         uint64_t t = __atomic_load_n(&state[target_node_eof].chunk_queue_tail, __ATOMIC_ACQUIRE);
         if ((int64_t)(h - t) < 4) break;
-        int efd = evfd_chunk_done; int wr = c->wake_r; int np = 0; struct pollfd pf[2];
+        /* Co-poll the abort channel + bounded slices (review-4:
+         * unbounded poll(-1) here could park EOF publication while
+         * an abort lands and no chunk_done token ever fires). */
+        int efd = evfd_chunk_done; int wr = c->wake_r; int np = 0; struct pollfd pf[3];
+        int i_eof = -1;
         if (efd >= 0) { pf[np].fd=efd; pf[np].events=POLLIN; pf[np].revents=0; np++; }
         if (wr >= 0) { pf[np].fd=wr; pf[np].events=POLLIN; pf[np].revents=0; np++; }
+        if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd=evfd_ingest_eof; pf[np].events=POLLIN; pf[np].revents=0; np++; }
         if (np == 0) break;
-        int pr = poll(pf, (nfds_t)np, -1);
+        int pr = poll(pf, (nfds_t)np, 50);
         if (pr < 0) { if (errno==EINTR) continue; break; }
+        if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) break;   /* abort: loop-top checks decide */
         if (efd >= 0 && (pf[0].revents & POLLIN)) { uint64_t v; (void)sys_read(efd,&v,8); }
+        /* wake_r not drained (level-triggered). */
     }
     pthread_mutex_lock(&c->mu);
-    if (__atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) || atomic_load_relaxed(&state[0].emergency_abort)) return;
+    if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+        __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) || atomic_load_relaxed(&state[0].emergency_abort)) return;
 
     uint64_t major = current_major;   /* production `current_major`; then `current_major++`. */
     struct ChunkMeta *meta_eof = &g_state->meta_ring[major & META_RING_MASK];
@@ -1012,19 +1042,26 @@ static long fr_dist_pread_full_at(struct fr_dist_ctx *c, unsigned char *buf,
  * non-blocking on neither end is guaranteed, but a blocking read
  * here cannot hang: this thread is the pipe's only writer and the
  * residue was just written by it; FIONREAD bounds the loop. */
-static void fr_dist_drain_pipe(int pipe_rd) {
-    if (pipe_rd < 0) return;
-    int avail = 0;
-    if (ioctl(pipe_rd, FIONREAD, &avail) == 0 && avail > 0) {
-        unsigned char discard[65536];
+static int fr_dist_drain_pipe(int pipe_rd) {
+    /* Returns 0 iff the pipe is verifiably empty afterwards
+     * (review-4: FIONREAD failure must not silently pass). */
+    if (pipe_rd < 0) return 0;
+    unsigned char discard[65536];
+    for (int tries = 0; tries < 4; tries++) {
+        int avail = 0;
+        if (ioctl(pipe_rd, FIONREAD, &avail) != 0) return -1;
+        if (avail == 0) return 0;
         while (avail > 0) {
             ssize_t n = read(pipe_rd, discard,
                              (size_t)(avail < (int)sizeof(discard)
                                           ? avail : (int)sizeof(discard)));
+            if (n < 0 && errno == EINTR) continue;
             if (n <= 0) break;
             avail -= (int)n;
         }
+        if (avail > 0) return -1;
     }
+    return 0;
 }
 
 /* Zero-copy chunk transfer (regular files), house ladder mirroring
@@ -1059,7 +1096,9 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
             ssize_t n = (ssize_t)syscall(SYS_copy_file_range, c->infd, &soff,
                                          c->outfd, &doff, (size_t)slice, 0u);
             if (n > 0) { done += (unsigned long)n; continue; }
-            if (n == 0) break;                      /* EOF */
+            if (n == 0) break;                      /* EOF (or truncated source:
+                                                     * pread tail + commit invariant
+                                                     * arbitrate; see executor) */
             if (errno == EINTR) continue;
             if (errno == ENOSPC || errno == ENOMEM) {
                 if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
@@ -1091,7 +1130,7 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
         if (done > 0) {
             long tail = fr_dist_pread_full_at(c, staging, want - done,
                                               raw_off + done + c->src_base);
-            if (tail < 0) return -1;
+            if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
             *copied_out = done;
             /* R1-F6: CFR served a prefix of this chunk; the report's
              * chunk counters are per-rung-served, so credit the
@@ -1128,8 +1167,11 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
                     }
                     /* Second-leg failure with n1-pushed residue in the
                      * pipe: discard it before any reuse (F2). The
-                     * pread tail below re-reads the same range. */
-                    fr_dist_drain_pipe(pipe_rd);
+                     * pread tail below re-reads the same range.
+                     * Latch run-wide (review-4): a broken second leg
+                     * must not be retried by every later chunk. */
+                    if (fr_dist_drain_pipe(pipe_rd) != 0) return -1;
+                    __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
                     fallback = 1; break;
                 }
                 if (fallback) break;
@@ -1169,7 +1211,7 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
         if (done < want) {
             long tail = fr_dist_pread_full_at(c, staging, want - done,
                                               raw_off + done + c->src_base);
-            if (tail < 0) return -1;
+            if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
             *copied_out = done;
             /* R1-F6: splice served a prefix; credit it alongside the
              * pread tail so mixed chunks are visible as such. */
@@ -1186,15 +1228,26 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
     }
 }
 
-/* Zero-copy PIPE path: the caller already holds input_turn (the
-   serialized acquisition), so splicing here is single-file-at-a-time
-   by construction -- the multi-splicer hazard cannot occur.  Data
-   moves pipe -> per-executor pipe (buffer move, no copy) -> memfd
-   (one kernel copy), replacing today's pipe -> staging -> memfd
-   (two copies).  Polls mirror fr_dist_read_claim's wake set so an
-   abort interrupts a stalled producer exactly as the read path
-   does.  Falls back to fr_dist_read_claim on splice refusal.
-   Returns got (<=want; short only at EOF), -1, or CANCELLED. */
+/* Zero-copy PIPE path: DIRECT splice source-pipe -> memfd
+ * (owner request + review-4, 2026-12-18). The double-splice via a
+ * per-executor pipe was inherited from the FILE ladder, where it is
+ * unavoidable (no direct file->memfd splice exists); for pipe input
+ * it is pure overhead -- and it created the F1 recovery class
+ * (bytes spliced out of the source but stranded in the middle
+ * pipe). Direct splice is one kernel op, the same form
+ * ring_copy_main uses for UMA pipe ingest, and a failed or partial
+ * direct splice can never strand consumed bytes: whatever moved is
+ * resident at doff, whatever did not is still in the source pipe
+ * for the read_claim fallback tail.
+ *
+ * The caller holds input_turn (serialized acquisition), so this is
+ * single-splicer by construction -- no splice_mu needed here.
+ * Polls mirror fr_dist_read_claim's wake set (without draining
+ * wake_r -- level-triggered, review-4). Slices cap at 1MiB
+ * regardless of any pipe sizing (direct splice has no
+ * intermediate capacity constraint; the cap bounds
+ * abort-interrupt latency per syscall).
+ * Returns got (<=want; short only at EOF), -1, or CANCELLED. */
 static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
                                         unsigned char *staging,
                                         unsigned long raw_off,
@@ -1202,14 +1255,14 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
                                         int pipe_rd, int pipe_wr,
                                         unsigned long *copied_out) {
     *copied_out = 0;
-    if (pipe_rd < 0 ||
-        __atomic_load_n(&c->no_splice, __ATOMIC_ACQUIRE)) {
+    if (__atomic_load_n(&c->no_splice, __ATOMIC_ACQUIRE)) {
         long got = fr_dist_read_claim(c, staging, want);
         if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
         return got;
     }
     unsigned long done = 0;
     loff_t doff = (loff_t)raw_off;
+    (void)pipe_rd; (void)pipe_wr;   /* direct splice: no middle pipe */
     while (done < want) {
         if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
         struct pollfd pf[3]; int np = 0;
@@ -1217,13 +1270,14 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
         int i_wake = -1, i_eof = -1;
         if (c->wake_r >= 0) { i_wake = np; pf[np].fd = c->wake_r; pf[np].events = POLLIN; np++; }
         if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; np++; }
-        int pr = poll(pf, (nfds_t)np, -1);
+        /* Bounded 50ms slices: a trickling producer (POLLIN with
+         * <slice bytes, SPLICE_F_NONBLOCK -> EAGAIN) re-polls here
+         * instead of spinning; wake latency stays prompt via the
+         * level-triggered wake_r (never drained: review-4 race). */
+        int pr = poll(pf, (nfds_t)np, 50);
         if (pr < 0) { if (errno == EINTR) continue; return -1; }
         if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
-        if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) {
-            unsigned char d[64]; while (read(c->wake_r, d, sizeof(d)) > 0) { }
-            continue;
-        }
+        if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) continue;   /* recheck at loop top */
         if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) {
             if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
             uint64_t drain; while (sys_read(evfd_ingest_eof, &drain, 8) > 0) { }
@@ -1232,74 +1286,89 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
         if (!(pf[0].revents & (POLLIN | POLLPRI | POLLHUP | POLLERR))) continue;
         unsigned long slice = want - done;
         if (slice > (1ul << 20)) slice = 1ul << 20;
-        ssize_t n1 = splice(c->infd, NULL, pipe_wr, NULL, slice,
-                            SPLICE_F_NONBLOCK);
+        /* Blocking direct splice: the poll above established
+         * readability; blocking mode moves min(available, slice)
+         * and returns -- no EAGAIN spin, no stranded bytes. */
+        ssize_t n1 = splice(c->infd, NULL, c->outfd, &doff, slice, 0);
         if (n1 > 0) {
-            unsigned long pushed = 0;
-            int bad = 0;
-            while (pushed < (unsigned long)n1) {
-                ssize_t n2 = splice(pipe_rd, NULL, c->outfd, &doff,
-                                    (size_t)n1 - pushed, 0);
-                if (n2 > 0) { pushed += (unsigned long)n2; continue; }
-                if (n2 < 0 && errno == EINTR) continue;
-                if (n2 < 0 && (errno == ENOSPC || errno == ENOMEM)) {
-                    if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
-                    struct timespec ts = {0, 10000000};
-                    nanosleep(&ts, NULL);
-                    continue;
-                }
-                bad = 1; break;
-            }
-            if (bad) {
-                if (done == 0 && pushed == 0) {
-                    /* F1 (external review, 2026-12-18): n1 bytes were
-                     * already spliced OUT of the source pipe into the
-                     * private pipe. Reading the source now would skip
-                     * them silently. Recover exactly those bytes from
-                     * the private pipe into staging, THEN continue
-                     * reading the remainder from the source. */
-                    __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
-                    unsigned long recovered = 0;
-                    while (recovered < (unsigned long)n1) {
-                        ssize_t rn = read(pipe_rd, staging + recovered,
-                                          (size_t)((unsigned long)n1 - recovered));
-                        if (rn > 0) { recovered += (unsigned long)rn; continue; }
-                        if (rn < 0 && errno == EINTR) continue;
-                        return -1;   /* cannot recover consumed bytes: fail closed */
-                    }
-                    long tail = fr_dist_read_claim(c, staging + recovered,
-                                                   want - recovered);
-                    if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
-                    __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
-                    return (long)(recovered + (unsigned long)tail);
-                }
-                return -1;
-            }
             done += (unsigned long)n1;
+            if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
             continue;
         }
-        if (n1 == 0) break;                         /* EOF */
-        if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
-        if (done == 0 && (errno == EINVAL || errno == ENOSYS ||
-                          errno == EOPNOTSUPP)) {
-            __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
-            long got = fr_dist_read_claim(c, staging, want);
-            if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
-            return got;
+        if (n1 == 0) break;                         /* EOF: writer closed */
+        if (errno == EINTR) continue;
+        if (errno == ENOSPC || errno == ENOMEM) {
+            if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+            struct timespec ts = {0, 10000000};
+            nanosleep(&ts, NULL);                   /* fallow reclaim */
+            continue;
         }
-        if (done == 0) return -1;
-        /* mid-stream refusal: read the tail (copied prefix stays) */
-        long tail = fr_dist_read_claim(c, staging, want - done);
-        if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
-        *copied_out = done;
-        /* R1-F6: this chunk was MIXED (splice prefix + read tail);
-         * count both, or transfer="splice" overclaims purity. */
-        __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
-        __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
-        return (long)(done + (unsigned long)tail);
+        if (errno == EINVAL || errno == ENOSYS || errno == EOPNOTSUPP) {
+            /* Direct splice refused this fd pair (owner-suggested
+             * ladder: direct first, double-splice backup). Some
+             * fd-type combos refuse direct splice while both legs
+             * work individually. Try ONE double-splice slice through
+             * the private pipe; on any failure there, fall back to
+             * read_claim for the tail (unmoved bytes are still in
+             * the source; in-pipe residue is drained-and-verified).
+             * Latch no_splice either way: refusal is structural. */
+            __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
+            if (pipe_rd >= 0 && pipe_wr >= 0) {
+                ssize_t m1 = splice(c->infd, NULL, pipe_wr, NULL, slice,
+                                    SPLICE_F_NONBLOCK);
+                if (m1 > 0) {
+                    unsigned long pushed = 0;
+                    int bad = 0;
+                    while (pushed < (unsigned long)m1) {
+                        ssize_t m2 = splice(pipe_rd, NULL, c->outfd, &doff,
+                                            (size_t)m1 - pushed, 0);
+                        if (m2 > 0) { pushed += (unsigned long)m2; continue; }
+                        if (m2 < 0 && errno == EINTR) continue;
+                        bad = 1; break;
+                    }
+                    if (!bad) {
+                        done += (unsigned long)m1;
+                        __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
+                        continue;
+                    }
+                    /* Residue in private pipe == bytes already out of
+                     * the source: recover them into staging (F1 fix,
+                     * retained for this backup rung), then read tail. */
+                    /* Pipe input: residue in the private pipe was
+                     * spliced OUT of the source and CANNOT be
+                     * re-read -- recover it into staging (never
+                     * drain-discard on this path; that is file-only
+                     * hygiene). pushed bytes already landed at doff;
+                     * residue is m1-pushed. */
+                    {
+                        unsigned long recovered = 0;
+                        unsigned long residue = (unsigned long)m1 - pushed;
+                        while (recovered < residue) {
+                            ssize_t rn = read(pipe_rd, staging + recovered,
+                                              (size_t)(residue - recovered));
+                            if (rn > 0) { recovered += (unsigned long)rn; continue; }
+                            if (rn < 0 && errno == EINTR) continue;
+                            return -1;   /* cannot recover consumed bytes: fail closed */
+                        }
+                        long tail2 = fr_dist_read_claim(c, staging + recovered,
+                                                        want - done - pushed - recovered);
+                        if (tail2 < 0)
+                            return tail2 == FR_DIST_READ_CANCELLED ? tail2 : -1;
+                        *copied_out = done + pushed;
+                        __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+                        return (long)(done + pushed + recovered + (unsigned long)tail2);
+                    }
+                }
+            }
+            long tail = fr_dist_read_claim(c, staging, want - done);
+            if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
+            *copied_out = done;
+            __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+            return (long)(done + (unsigned long)tail);
+        }
+        return -1;
     }
     *copied_out = done;
-    if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
     return (long)done;
 }
 
@@ -1445,7 +1514,7 @@ static void *fr_dist_executor(void *arg) {
             pthread_mutex_unlock(&c->mu); break;
         }
         if (got < 0) {                                  /* input error / broken pipe */
-            st->write_failures++; c->total_write_failures++;
+            st->write_failures++; __atomic_fetch_add(&c->total_write_failures, 1, __ATOMIC_RELAXED);
             pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break;   /* not holding c->mu when failing */
         }
         /* recheck after read before committing consumed bytes.
@@ -1463,6 +1532,12 @@ static void *fr_dist_executor(void *arg) {
         if (!fr_dist_raw_end_ok(raw_off, len)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
 
         /* rigorous EOF; partial final claim; no zero-byte slots; cancel in-flight; `total_claims` once. */
+        if (len == 0 && c->total_known != ~0ul && raw_off < c->total_known && i > c->claim_base) {
+            /* Zero bytes read well before known EOF (review-4
+             * shrinkage): committing EOF here would strand later
+             * claims past a hole. Fail closed instead. */
+            pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break;
+        }
         if (len == 0) {                             /* empty EOF observation: NOT a data claim */
             if (!__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST)) {
                 __atomic_store_n(&c->eof_seen, 1, __ATOMIC_SEQ_CST);
@@ -1529,7 +1604,7 @@ static void *fr_dist_executor(void *arg) {
 #endif
             if (fr_dist_pwrite_full_ctx(c, c->outfd, staging, len - copied,
                                     raw_off + copied) != 0) {
-                st->write_failures++; c->total_write_failures++;
+                st->write_failures++; __atomic_fetch_add(&c->total_write_failures, 1, __ATOMIC_RELAXED);
                 fr_dist_fail(c); break;             /* no incomplete publish; wake all; not holding c->mu */
             }
         }
@@ -1583,7 +1658,7 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
              : (zc_spl_n && !zc_cfr_n) ? "splice"
              : (zc_cfr_n || zc_spl_n) ? "mixed" : "read_pwrite";
     else if (c->zero_copy && zc_pipe_n > 0)
-        xfer = "splice";
+        xfer = (__atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED) > 0) ? "splice+read(mixed)" : "splice";
     /* Compute attempts/successes BEFORE the single header write
      * (external review R2 nit: previously rewound and rewrote).
      * Name is honest: attempts include the EPERM-degraded case
@@ -1598,12 +1673,13 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"total_write_failures\":%lu,\"cancelled\":%d,\"failed\":%d,"
                "\"set_mempolicy_attempts_total\":%lu,\"set_mempolicy_success_total\":%lu,\"one_shared_memfd\":true,"
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
-               "\"ordered_input_acquisition\":true,\"ordered_publication\":true,"
+               "\"ordered_input_acquisition\":%s,\"ordered_publication\":true,"
                "\"numa_blind\":%s,\"placement_mode\":\"%s\","
                "\"zero_copy\":%s,\"pread_only\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_bytes\":%d,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, c->cancelled, c->failed, sp_calls, sp_ok,
+               (c->zero_copy && c->src_is_regular) ? "false" : "true",
                c->numa_blind ? "true" : "false",
                c->numa_blind ? "numa-blind" : "numa-aware",
                c->zero_copy ? "true" : "false",
@@ -1686,6 +1762,10 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     int global_num_nodes = num_nodes;
     if (global_num_nodes < 1) global_num_nodes = 1;
     if (global_num_nodes > FR_DIST_MAX_NODES) return EXECUTION_FAILURE;
+    /* Fresh-run bound mirror (review-4): attach checks this too;
+     * state[] indexing must never exceed what ring_init allocated. */
+    if (!attach_mode && g_state && allocated_num_nodes > 0 &&
+        global_num_nodes > (int)allocated_num_nodes) return EXECUTION_FAILURE;
 
     /* user-selectable node subset; default available nodes; invalid => clear error, fail safe */
     int nodes[FR_DIST_MAX_NODES]; int n_nodes = 0;
@@ -1694,7 +1774,8 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         char tmp[1024]; snprintf(tmp, sizeof(tmp), "%s", nodes_csv); char *save = NULL;
         for (char *t = strtok_r(tmp, ",", &save); t; t = strtok_r(NULL, ",", &save)) {
             char *end = NULL; long v = strtol(t, &end, 10);
-            if (end == t || v < 0 || v >= global_num_nodes) return EXECUTION_FAILURE; /* invalid; arbitrary valid subsets; global space */
+            /* Strict (review-4): trailing garbage ("0abc") fails closed. */
+            if (end == t || (end && *end != '\0') || v < 0 || v >= global_num_nodes) return EXECUTION_FAILURE; /* invalid; arbitrary valid subsets; global space */
             /* duplicate check */
             for (int k = 0; k < n_nodes; k++) if (nodes[k] == (int)v) return EXECUTION_FAILURE;
             if (n_nodes >= FR_DIST_MAX_NODES) return EXECUTION_FAILURE;
@@ -1717,6 +1798,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         /* M0A: reject unrepresentable Q; no arbitrary performance ceiling.
            `strtoul` wraps negatives + clamps ERANGE to ULONG_MAX; reject. type/syscall-representable only. */
         if (e == qs) { /* not a number: keep default (matches prior behavior) */ }
+        else if (*e != '\0') return EXECUTION_FAILURE;             /* trailing garbage (review-4) */
         else if (errno == ERANGE) return EXECUTION_FAILURE;
         else if (v == ULONG_MAX) return EXECUTION_FAILURE;     /* cannot represent +1; `strtoul("-1")` wrap */
         else if (qs[0] == '-') return EXECUTION_FAILURE;       /* negative */
@@ -1748,6 +1830,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
        G1 frontier reconciliation + byte-frontier derivation. */
     uint64_t att_P = 0, att_B = 0, att_lag = 0;
     int att_sentinel = 0, att_last_target = -1;
+    int att_term_node = -1;   /* terminal queue node, for lag-repair wake */
     if (attach_mode) {
         if (!attach_identity) return EXECUTION_FAILURE;
         uint64_t ident[8];
@@ -1760,6 +1843,15 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             (uint64_t)st.st_ctim.tv_sec != ident[5] || (uint64_t)st.st_ctim.tv_nsec != ident[6])
             return EXECUTION_FAILURE;                     /* identity mismatch: fail closed */
         if (lseek(infd, 0, SEEK_CUR) < 0) return EXECUTION_FAILURE;  /* seekability probe */
+        /* Inherited-offset continuity (review-4): gen-1 with a
+         * nonzero base ingested [base, size) into memfd [0, ...).
+         * Attach derives memfd-space frontier B and seeks the SOURCE
+         * to B -- correct only when base==0. A nonzero-base launch is
+         * therefore attach-ineligible: fail closed here rather than
+         * silently splice wrong bytes. (Frontends already gate this:
+         * identity origin==0 is required for restart eligibility.) */
+        if (__atomic_load_n(&g_state->dpl_launch_src_base, __ATOMIC_ACQUIRE) != 0)
+            return EXECUTION_FAILURE;                     /* nonzero-base launch: no attach */
         /* Attestation continuity (single-file review probe 5): the
          * replacement must be the SAME configuration gen-1 attested
          * -- placement mode, Q, selected mask, global nodes, and
@@ -1776,8 +1868,11 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
                 return EXECUTION_FAILURE;                 /* Q changed */
             if (__atomic_load_n(&g_state->dpl_launch_global_nodes, __ATOMIC_ACQUIRE) != (uint64_t)global_num_nodes)
                 return EXECUTION_FAILURE;                 /* topology changed */
-            if (__atomic_load_n(&g_state->dpl_launch_zero_copy, __ATOMIC_ACQUIRE) != (uint64_t)(zero_copy ? 1 : 0))
-                return EXECUTION_FAILURE;                 /* transfer variant changed */
+            {
+                uint64_t want_zc = pread_only ? 2 : (zero_copy ? 1 : 0);
+                if (__atomic_load_n(&g_state->dpl_launch_zero_copy, __ATOMIC_ACQUIRE) != want_zc)
+                    return EXECUTION_FAILURE;             /* transfer variant changed (0/1/2 exact) */
+            }
             uint64_t want_mask[8] = {0};
             for (int k = 0; k < n_nodes; k++)
                 if (nodes[k] >= 0 && nodes[k] < FR_DIST_MAX_NODES)
@@ -1809,6 +1904,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
                 if (state[n].chunk_queue[(heads[n] - 1) & META_RING_MASK] == M) { matches++; tnode = n; }
             }
             if (matches == 1) {
+                att_term_node = tnode;
                 struct ChunkMeta *tm = &g_state->meta_ring[M & META_RING_MASK];
                 term.raw_length = tm->raw_length; term.major_id = tm->major_id;
                 term.target_node = tm->target_node; term.queue_major = M; term.queue_node = tnode;
@@ -1909,7 +2005,9 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         __atomic_store_n(&g_state->dpl_launch_mode_code,
                          (uint64_t)(numa_blind ? 2 : 1), __ATOMIC_RELAXED);
         __atomic_store_n(&g_state->dpl_launch_zero_copy,
-                         (uint64_t)(zero_copy ? 1 : 0), __ATOMIC_RELAXED);
+                         (uint64_t)(pread_only ? 2 : (zero_copy ? 1 : 0)), __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_src_base,
+                         (uint64_t)src_base, __ATOMIC_RELAXED);
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
         __atomic_store_n(&g_state->dpl_launch_token, 1, __ATOMIC_RELEASE);
     }
@@ -1923,6 +2021,17 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         if (att_lag == 1) {
             __atomic_store_n(&g_state->ingest_publish_idx, H, __ATOMIC_RELEASE);
             __atomic_thread_fence(__ATOMIC_SEQ_CST);
+            /* Review-4: gen-1 may have died between head-commit
+             * (crashpoint 10) and publish_idx store (11) -- or after
+             * 11, before the indexer wake. Re-notify the terminal
+             * node's indexer so it cannot sleep on a committed entry.
+             * A spurious extra wake token is harmless (indexers
+             * re-check their queue head). */
+            if (att_term_node >= 0 && att_term_node < (int)allocated_num_nodes &&
+                evfd_indexer_arr && evfd_indexer_arr[att_term_node] >= 0) {
+                uint64_t one = 1;
+                sys_write(evfd_indexer_arr[att_term_node], &one, 8);
+            }
         }
         if (att_sentinel) {
             uint64_t eof_raw = __atomic_load_n(&g_state->ingest_eof_idx, __ATOMIC_ACQUIRE);

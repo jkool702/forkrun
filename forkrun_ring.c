@@ -1789,7 +1789,8 @@ struct GlobalState {
   uint64_t dpl_launch_global_nodes;
   uint64_t dpl_launch_q;
   uint64_t dpl_launch_mode_code;                    /* 1 = aware, 2 = blind */
-  uint64_t dpl_launch_zero_copy;                    /* 0/1 transfer variant (single-file review) */
+  uint64_t dpl_launch_zero_copy;                    /* 0 off, 1 ladder, 2 pread-only */
+  uint64_t dpl_launch_src_base;                     /* inherited source offset at launch */
   uint64_t dpl_launch_selected_mask[8];             /* 512-node bitmask */
 };
 
@@ -2484,6 +2485,11 @@ static int ring_init_main(int argc, char **argv) {
       return EXECUTION_FAILURE;
     }
     atomic_store_relaxed(&g_state->ingest_publish_idx, 0);
+    /* Stale-attestation hygiene (review-4): a reused segment must
+     * never carry a previous run's launch record. */
+    atomic_store_relaxed(&g_state->dpl_launch_token, 0);
+    atomic_store_relaxed(&g_state->dpl_launch_zero_copy, 0);
+    atomic_store_relaxed(&g_state->dpl_launch_src_base, 0);
     atomic_store_relaxed(&g_state->ingest_eof_idx, ~(uint64_t)0);
     g_state->abort_reason = 0;
     g_state->is_resume_mode = 0;
