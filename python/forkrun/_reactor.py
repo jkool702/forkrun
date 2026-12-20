@@ -1154,6 +1154,28 @@ def reactor_loop(state, drain_gen=None, poll_timeout=0.1, service=None,
         # warns about).
         death_of = {}
         extra_fds = _extra_fds(extra_watch)
+        helper_fds = set()
+        # V1 quiescence wakeups (EOF-protocol spirit audit, 2026-12-19):
+        # helper death pipes are write-once-never-read-by-the-reactor
+        # EOF signals (POLLHUP at helper exit; sole reader remains
+        # the service hook's classification). Enrolling the LIVE
+        # ones makes pipeline-quiescence discovery event-driven
+        # instead of round-cadence -- the mechanism behind the
+        # measured 100ms bimodality on short discard cells. The set
+        # is rebuilt from live helper state EVERY round (never
+        # cached): a classified helper's pipe is closed by
+        # check_scanner_death and drops out here automatically.
+        # Callers opt in by providing live_death_fds() -> iterable.
+        _live = getattr(state, "live_death_fds", None)
+        if callable(_live):
+            try:
+                for _fd in _live():
+                    if _fd is not None and _fd >= 0:
+                        helper_fds.add(_fd)
+                        if _fd not in extra_fds:
+                            extra_fds.append(_fd)
+            except Exception:
+                pass   # wakeup enrollment is an optimization; never fatal
         watch = reactor_watch_fds(state, extra=extra_fds, death_of=death_of)
         extra_set = set(extra_fds)
 
@@ -1170,6 +1192,18 @@ def reactor_loop(state, drain_gen=None, poll_timeout=0.1, service=None,
             except (OSError, ValueError):
                 readable = []
             for fd in readable:
+                if fd in helper_fds:
+                    # Helper death is readable: classify NOW via the
+                    # service hook rather than waiting for the next
+                    # round / timeout. The reactor still never reads
+                    # the helper pipe; _watch_numa_pipeline remains
+                    # sole classifier/reader. This is the actual V1
+                    # latency fix: enrollment alone only woke the loop
+                    # to the same per-round service call it would have
+                    # made after a timeout.
+                    if service is not None:
+                        service()
+                    continue
                 if fd in extra_set:
                     # A WAKEUP event only. The PUMP owns the read side
                     # (framing, reassembly, EOF); reading here would
@@ -1216,6 +1250,13 @@ def reactor_loop(state, drain_gen=None, poll_timeout=0.1, service=None,
                     if state.note_ready(wid, _chunk):
                         continue
                     kind, _new = state.worker_died_poll(wid)
+                    if kind == "deferred":
+                        # Death pipe EOF seen but child not yet reapable:
+                        # do not let the next select sleep a full
+                        # poll_timeout on an already-signaled death.
+                        # The reap sweep (2ms-throttled backstop) will
+                        # classify it; force an immediate re-round.
+                        drained_last = True
                     _slot = state.workers.get(wid)
                     if _slot is not None and not _slot.alive:
                         # Respawn failed or cap reached with no live

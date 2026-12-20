@@ -9716,6 +9716,29 @@ def _dpl_try_restart(lib, helpers, pipe):
         return False
 
 
+def _live_helper_death_fds(pipe, helpers):
+    """Live helper death-pipe read ends (V1 quiescence wakeups).
+
+    Returns the fds a reactor round should select on (wake-only,
+    never read by the reactor; classification stays with the
+    service hook). Sourced from live helper state each call --
+    classified helpers have their entry set to None by
+    check_scanner_death's close discipline, so they drop out
+    automatically (EOF_SPIRIT_AUDIT L1: never cache this set).
+    """
+    fds = []
+    d = pipe.get("ingest_death")
+    if d is not None and d >= 0 and helpers.get("ingest_kind") is None:
+        fds.append(d)
+    for key in ("index", "scan"):
+        deaths = pipe.get("indexer_deaths" if key == "index"
+                          else "scanner_deaths") or []
+        done = helpers.get(key) or {}
+        for node, fd in enumerate(deaths):
+            if fd is not None and fd >= 0 and node not in done:
+                fds.append(fd)
+    return fds
+
 def _pipeline_quiescent(helpers, num_nodes):
     """Full-pipeline quiescence (W-REL6-5: single implementation).
 
@@ -12242,6 +12265,8 @@ def _execute_numa_locked(payload, source, *, sink, lines, bytes_, dpl_cfg=None,
 
         def _watch_pipeline():
             _watch_numa_pipeline(lib, pipe, helpers, num_nodes)
+        # V1: wake-only helper death fds for quiescence discovery.
+        state.live_death_fds = lambda: _live_helper_death_fds(pipe, helpers)
         def _fork_node(node):
             _fork_workers_for_node(state, wid_node, node, forked)
 
@@ -12782,6 +12807,8 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
 
         def _watch_pipeline():
             _watch_numa_pipeline(lib, pipe, helpers, num_nodes)
+        # V1: wake-only helper death fds for quiescence discovery.
+        state.live_death_fds = lambda: _live_helper_death_fds(pipe, helpers)
         def _fork_timing():
             if len(forked) >= num_nodes:
                 return

@@ -1474,10 +1474,14 @@ static int fr_py_claim_wait_poll(void) {
                 break;
         }
     }
-    if (pfds[2].fd >= 0 && (pfds[2].revents & POLLIN)) {
-        uint64_t v;
-        (void)sys_read(pfds[2].fd, &v, 8);
-    }
+    /* EOF eventfd is NEVER read here (EOF_PROTOCOL Sec.2): it is a
+     * write-once terminal broadcast. Draining it (the previous
+     * behavior) let the first woken worker consume the token for
+     * every sibling, stranding the rest in full 100ms poll quanta
+     * before their state recheck -- the measured short-cell
+     * bimodality (one worker exits instantly, siblings pay 100ms).
+     * Leave it readable forever; every poller wakes instantly and
+     * the authoritative scanner_finished recheck decides. */
     return 1;
 }
 

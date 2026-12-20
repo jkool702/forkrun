@@ -68,6 +68,43 @@ runs (n=354): clusters at 50-95ms and 155-180ms, near-empty
 Recommendation: (3) for analysis hygiene now; (1) only if a
 post-rental latency profile justifies touching the reactor.
 
+## RESOLVED 2026-12-19: shim drained the EOF eventfd (EOF_PROTOCOL §2 violation)
+
+The mechanism above (quiescence discovery latency) was real but
+secondary — fixing it (V1 helper wake-only enrollment) did NOT
+collapse the bimodality (A/B: 10-12/20 slow remained). Full
+instrumentation (LD_PRELOAD poll logging + temporary C debug
+prints of scanner_finished/worker-EOF timestamps + worker-side
+claim/complete tracing) isolated the true mechanism:
+
+- Scanners finish promptly (all 4 nodes within ~0.3ms) and blast
+  `evfd_eof_arr[node]` (non-semaphore, write-once).
+- First worker to wake returns EOF instantly. Siblings wait a
+  full 100ms poll quantum (native poll trace: `dur=100ms rev=0`
+  on all three fds), then exit on the state recheck.
+- Cause: `fr_py_claim_wait_poll` in `python/forkrun/_shim.c`
+  **read the EOF eventfd** to "drain hints" — one read drains a
+  non-semaphore eventfd fully, consuming the terminal broadcast
+  for every sibling. The engine's own claim path never reads it
+  (EOF_PROTOCOL §2: polled but never read). The Python shim's
+  mirrored wait helper violated §2 in exactly the way the
+  protocol exists to prevent.
+
+Fix: never read `pfds[2]` in `fr_py_claim_wait_poll` (data-evfd
+bounded drain retained — semaphore tokens are per-waiter and
+correct). A/B on the bimodal cell, 20 trials: slow mode 10-12/20
+→ **0/20**, median 165.7ms → 73.3ms, max 172ms → 85ms. Suites:
+DPL 29 OK, streaming 55 OK, soak 400/400. The V1 helper-enrollment
+change is retained (conformant, closes round-cadence discovery
+for helper deaths) but was not the bimodality mechanism.
+
+Lesson: the shim mirrors engine wait logic, and a mirrored copy
+drifted from the original on exactly the detail that mattered
+(read vs never-read). The engine's `do_lockfree_claim` was the
+authoritative implementation all along; the shim helper is a
+second implementation of the same wait — SSoT applies to waits
+too.
+
 ## Update 2026-12-18 (evening): mechanism isolated + EOF_PROTOCOL fix chosen
 
 Instrumented probes (runner-identical subprocess shape) localized
