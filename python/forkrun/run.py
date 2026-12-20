@@ -12246,7 +12246,11 @@ def _execute_numa_locked(payload, source, *, sink, lines, bytes_, dpl_cfg=None,
                         order_w=order_w if use_orderer else -1,
                         trap_ack_w=trap_w, on_error=on_error,
                         engine_fds=engine_fds, splice=splice,
-                        node_cpus=node_cpus)
+                        # R5-01: blind DPL must not pin workers in Python
+                        # before the engine's g_numa_blind gate can skip
+                        # its own pinning (half-blind control run).
+                        node_cpus=(None if (dpl_cfg and dpl_cfg.get("blind"))
+                                   else node_cpus))
         state.trap_ack_r = trap_r
         # W-PYSPAWNWIRE: park BOTH spawn ends on state from the start so
         # teardown owns them on every path, including early errors. The
@@ -12781,7 +12785,9 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
                         order_w=order_w if use_orderer else -1,
                         trap_ack_w=trap_w, on_error=on_error,
                         engine_fds=engine_fds, splice=splice,
-                        node_cpus=node_cpus)
+                        # R5-01: see _execute_numa_locked.
+                        node_cpus=(None if (dpl_cfg and dpl_cfg.get("blind"))
+                                   else node_cpus))
         state.trap_ack_r = trap_r
         # W-PYSPAWNWIRE: park BOTH spawn ends on state from the start so
         # teardown owns them on every path, including early errors. The

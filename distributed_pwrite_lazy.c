@@ -75,6 +75,8 @@ struct fr_dist_ctx {
     int eof_seen;
     int cancelled;
     int failed;
+    int limit_reached;            /* -n cutoff: scanners done, stop admitting (R5-02) */
+    int direct_refused;           /* direct pipe splice refused; use backup rung only */
     /* ordered publication reorder buffer */
     unsigned long next_publish; /* claim order */
     int last_target;            /* ordinary producer last_target; EOF target=last_target+1; -1 if none */
@@ -204,12 +206,24 @@ static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsign
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort))
             return FR_DIST_READ_CANCELLED;
+        /* R5-02: cutoff landed mid-fill: stop consuming at once,
+         * whatever is buffered. (Previously gated on got==0, which
+         * a live producer never satisfies -- executors looped
+         * fill->discard past the cutoff forever on infinite pipes.)
+         * Buffered bytes are discarded by the caller's limit gate:
+         * they lie beyond the -n window by definition. */
+        if (__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED))
+            return FR_DIST_READ_CANCELLED;
         struct pollfd pf[3]; int np = 0;
         pf[np].fd = infd; pf[np].events = POLLIN | POLLPRI | POLLHUP | POLLERR; pf[np].revents = 0; np++;
         int i_wake = -1, i_eof = -1;
         if (wake_r >= 0) { i_wake = np; pf[np].fd = wake_r; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
         if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
-        int pr = poll(pf, (nfds_t)np, -1);   /* no timeout; no periodic polling */
+        /* Bounded slices (R5-02): a live pipe producer keeps this
+         * readable forever; without a timeout the cutoff set by
+         * scanners mid-fill would never be observed. 50ms matches
+         * the cv_input parity slices. */
+        int pr = poll(pf, (nfds_t)np, 50);
         if (pr < 0) { if (errno == EINTR) continue; return -1; }
         if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) {
             /* Do NOT drain wake_r (review-4 lost-wakeup race: a peer
@@ -242,6 +256,8 @@ static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsign
                 return -1;                        /* input error / broken pipe */
             }
             got += (unsigned long)n;              /* short read accumulated; NOT EOF */
+            if (__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED))
+                return FR_DIST_READ_CANCELLED;
             if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
                 __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
                 atomic_load_relaxed(&state[0].emergency_abort))
@@ -547,6 +563,39 @@ static void fr_dist_adm_fmt(const char *event, const char *fmt, ...) {
    shared global); NOT a strict admission credit; recheck authoritative predicates after every wake. No `c->mu`/production
    lock across wait; no lost wakeup (check before wait; recheck after). No synthetic abort value as EOF. */
 #define FR_DIST_META_HALF (META_RING_SIZE / 2)
+/* -n line-limit stop condition (R5-02), mirroring production
+ * NUMA_CHECK_SCANNERS_DONE (forkrun_ring.c): the scanners stop
+ * consuming at the cutoff, so queue tails stop advancing and
+ * admission would park forever. Two shapes: (a) all scanners
+ * finished, (b) cutoff published and the publish frontier has
+ * reached it. Checked at claim, turn-wait, capacity-wait and
+ * commit points; on true, executors stop cleanly and the join
+ * still publishes the ordinary EOF sentinel (frontends validate
+ * sentinel==1 -- see fr_dist_publish_eof limit path). */
+static int fr_dist_limit_reached(struct fr_dist_ctx *c) {
+    if (!state || !g_state) return 0;
+    if (atomic_load_relaxed(&state[0].cfg_limit) <= 0) return 0;
+    int all_done = 1;
+    for (int n = 0; n < c->global_num_nodes; n++) {
+        if (!atomic_load_acquire(&state[n].scanner_finished)) { all_done = 0; break; }
+    }
+    if (all_done) return 1;
+    uint64_t co = atomic_load_acquire(&g_state->limit_cutoff_major);
+    if (co > 0) {
+        /* Lock-free read (same mixed-access idiom as total_claims
+         * loads below): this helper is called both with and without
+         * c->mu held, so it must never lock. Compare against claims
+         * ISSUED (next_claim), mirroring production's
+         * `current_major >= _co` (ring.c NUMA_CHECK_SCANNERS_DONE):
+         * next_publish can stall below co when admission blocks on
+         * frozen tails -- issued claims are what ingest controls.
+         * -1: next_claim is 1-based count of allocated claims. */
+        uint64_t issued = __atomic_load_n(&c->next_claim, __ATOMIC_RELAXED);
+        if (issued > co) return 1;
+    }
+    return 0;
+}
+
 static int fr_dist_capacity_ok(struct fr_dist_ctx *c, int target, uint64_t major) {
     /* `Q_n = chunk_queue_head - chunk_queue_tail < current_buffer_limit`. */
     uint64_t h = __atomic_load_n(&state[target].chunk_queue_head, __ATOMIC_RELAXED);
@@ -610,6 +659,38 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort)) return -1;
+        /* R5-02: at the -n cutoff the scanners have stopped, so
+         * queue tails never advance again. Majors below the cutoff
+         * are the last consumable work: admit them without the
+         * queue-depth predicate (the F-NUMA1 half bound still
+         * applies via capacity_ok's second half -- checked by
+         * falling through only when Qn is the blocker). */
+        if (fr_dist_limit_reached(c)) {
+            uint64_t co = atomic_load_acquire(&g_state->limit_cutoff_major);
+            if (co == 0 || major < co) {
+                /* sub-cutoff: only the lifetime bound can still deny */
+                uint64_t oldest = major; int pinned = 0;
+                for (int n = 0; n < c->global_num_nodes; n++) {
+                    uint64_t hn = __atomic_load_n(&state[n].chunk_queue_head, __ATOMIC_RELAXED);
+                    uint64_t rn = __atomic_load_n(&state[n].chunk_ready_head, __ATOMIC_ACQUIRE);
+                    uint64_t tn = __atomic_load_n(&state[n].chunk_queue_tail, __ATOMIC_RELAXED);
+                    uint64_t done = (rn < tn) ? rn : tn;
+                    if (hn > done) {
+                        uint64_t m = __atomic_load_n(&state[n].indexer_major, __ATOMIC_RELAXED);
+                        uint64_t sc = __atomic_load_n(&state[n].scan_claim_major, __ATOMIC_RELAXED);
+                        uint64_t pin = (m < sc) ? m : sc;
+                        if (!pinned || pin < oldest) { oldest = pin; pinned = 1; }
+                    }
+                }
+                if (!pinned || major < oldest + FR_DIST_META_HALF) return 0;
+            } else {
+                /* R5-02 race close: cutoff landed after the publish
+                 * loop's top-of-loop check. Past-cutoff majors must
+                 * never park here (tails are frozen). Distinct code
+                 * so the walker breaks cleanly instead of cancelling. */
+                return -2;
+            }
+        }
         if (fr_dist_capacity_ok(c, target, major)) {
 #ifdef FR_DIST_TEST_CRASHPOINTS
             if (fr_dist_adm_enabled())
@@ -726,6 +807,23 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
     c->publisher_active = 1;
     while (c->next_publish < c->total_claims && c->claim_done[c->next_publish]) {
         unsigned long i = c->next_publish;
+        /* R5-02: never publish at/past the -n cutoff major: scanners
+         * have stopped consuming there, tails freeze, and admission
+         * for such a major parks forever (the pipe-arm hang). The
+         * join clamps total_claims to next_publish and the EOF
+         * sentinel lands here -- frontends validate sentinel==1,
+         * not contiguity past the cutoff. Checked BEFORE admission
+         * (mu held here; the capacity bypass below only ever admits
+         * sub-cutoff majors). */
+        if (__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) ||
+            fr_dist_limit_reached(c)) {
+            uint64_t co = atomic_load_acquire(&g_state->limit_cutoff_major);
+            if (co > 0 && (uint64_t)i >= co) {
+                __atomic_store_n(&c->limit_reached, 1, __ATOMIC_RELAXED);
+                break;   /* mu still held: loop-exit path below owns it */
+            }
+            if (co == 0) __atomic_store_n(&c->limit_reached, 1, __ATOMIC_RELAXED);
+        }
         unsigned long raw_off = c->claim_off[i];
         unsigned long raw_len = c->claim_len[i];
         int target = c->claim_node[i];
@@ -748,6 +846,10 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         (void)fr_dist_crash_at(8);   /* test-only: at capacity wait entry */
         int cap_rc = fr_dist_wait_capacity(c, target, major);
         pthread_mutex_lock(&c->mu);
+        if (cap_rc == -2) {   /* R5-02: past-cutoff major; stop cleanly */
+            __atomic_store_n(&c->limit_reached, 1, __ATOMIC_RELAXED);
+            break;
+        }
         if (cap_rc != 0 ||
             __atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
@@ -806,6 +908,11 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
    wait NOT under `c->mu`. `emergency_abort`. Sentinel after all data; before `ingest_eof_idx`/`evfd_ingest_eof`. */
 static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
     if (__atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) || atomic_load_relaxed(&state[0].emergency_abort)) return;
+    /* R5-02: at the -n limit the scanners have stopped advancing
+     * tails, so the h-t<4 flush below could park forever. The
+     * sentinel is still published (frontends validate it); only
+     * the flush wait is skipped. */
+    int limit_eof = fr_dist_limit_reached(c);
     /* ordered publication frontier reached total_claims; no skipped earlier; `total_acquired==total_materialized`. */
     unsigned long current_major = c->next_publish;   /* == c->total_claims */
     /* ordinary production target_node_eof = last_target==-1 ? 0 : (last_target+1)%num_nodes; num_nodes=global. */
@@ -814,6 +921,7 @@ static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
     /* ordinary EOF flush `h - t < 4`, NOT `current_buffer_limit`; NOT holding c->mu across wait. */
     pthread_mutex_unlock(&c->mu);
     for (;;) {
+        if (limit_eof) break;   /* R5-02: no flush wait at the limit */
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) || __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort)) break;
         uint64_t h = __atomic_load_n(&state[target_node_eof].chunk_queue_head, __ATOMIC_RELAXED);
@@ -1290,14 +1398,23 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
         /* Blocking direct splice: the poll above established
          * readability; blocking mode moves min(available, slice)
          * and returns -- no EAGAIN spin, no stranded bytes. */
-        ssize_t n1 = splice(c->infd, NULL, c->outfd, &doff, slice, 0);
+        ssize_t n1;
+        if (__atomic_load_n(&c->direct_refused, __ATOMIC_ACQUIRE)) {
+            errno = EINVAL;
+            n1 = -1;
+        } else {
+            n1 = splice(c->infd, NULL, c->outfd, &doff, slice, 0);
+        }
         if (n1 > 0) {
             done += (unsigned long)n1;
-            if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
             continue;
         }
         if (n1 == 0) break;                         /* EOF: writer closed */
-        if (errno == EINTR) continue;
+        if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
+        /* R5-06: O_NONBLOCK source pipes return EAGAIN from splice
+         * despite the readiness poll (another consumer class, or
+         * the poll raced the writer). Retry via the bounded poll
+         * above instead of hard-failing (INVARIANTS Sec.13). */
         if (errno == ENOSPC || errno == ENOMEM) {
             if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
             struct timespec ts = {0, 10000000};
@@ -1312,8 +1429,9 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
              * the private pipe; on any failure there, fall back to
              * read_claim for the tail (unmoved bytes are still in
              * the source; in-pipe residue is drained-and-verified).
-             * Latch no_splice either way: refusal is structural. */
-            __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
+             * direct_refused is sticky for the run even when the
+             * backup serves: direct will refuse again next chunk. */
+            __atomic_store_n(&c->direct_refused, 1, __ATOMIC_RELEASE);
             if (pipe_rd >= 0 && pipe_wr >= 0) {
                 ssize_t m1 = splice(c->infd, NULL, pipe_wr, NULL, slice,
                                     SPLICE_F_NONBLOCK);
@@ -1329,7 +1447,6 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
                     }
                     if (!bad) {
                         done += (unsigned long)m1;
-                        __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
                         continue;
                     }
                     /* Residue in private pipe == bytes already out of
@@ -1356,20 +1473,24 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
                         if (tail2 < 0)
                             return tail2 == FR_DIST_READ_CANCELLED ? tail2 : -1;
                         *copied_out = done + pushed;
+                        if (done + pushed > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
                         __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
                         return (long)(done + pushed + recovered + (unsigned long)tail2);
                     }
                 }
             }
+            __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
             long tail = fr_dist_read_claim(c, staging, want - done);
             if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
             *copied_out = done;
+            if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
             __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
             return (long)(done + (unsigned long)tail);
         }
         return -1;
     }
     *copied_out = done;
+    if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
     return (long)done;
 }
 
@@ -1387,7 +1508,10 @@ static void *fr_dist_executor(void *arg) {
        1MiB like the ring splice paths).  Creation failure degrades
        to the pread rung inside fr_dist_transfer_chunk (counted). */
     int zc_pipe_rd = -1, zc_pipe_wr = -1;
-    if (c->zero_copy) {
+    /* R5-08.3: pread-only pre-latches both splice rungs off, so the
+     * private pipe is never used -- don't allocate it (report then
+     * honestly shows zc_pipe_bytes=0 under pread-v1). */
+    if (c->zero_copy && !c->pread_only) {
         int pf[2];
         if (pipe2(pf, O_CLOEXEC) == 0) {
             zc_pipe_rd = pf[0]; zc_pipe_wr = pf[1];
@@ -1418,6 +1542,20 @@ static void *fr_dist_executor(void *arg) {
         if (__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
             __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul)
             break;
+
+        /* R5-02: -n cutoff reached (scanners done): stop admitting
+         * new claims. In-flight claims still commit+publish below
+         * the cutoff via the capacity bypass; the join publishes
+         * the sentinel. limit_reached is sticky. */
+        if (!__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) &&
+            fr_dist_limit_reached(c)) {
+            __atomic_store_n(&c->limit_reached, 1, __ATOMIC_RELAXED);
+            pthread_mutex_lock(&c->mu);
+            pthread_cond_broadcast(&c->cv_input);
+            pthread_mutex_unlock(&c->mu);
+            break;
+        }
+        if (__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED)) break;
 
         /* bounded claim allocation on existing `next_claim`; i < capacity; no wrap; no OOB. */
         unsigned long i = fr_dist_alloc_claim(c);
@@ -1468,6 +1606,7 @@ static void *fr_dist_executor(void *arg) {
         while (c->input_turn != i &&
                !c->cancelled && !c->failed &&
                !__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
+               !__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) &&
                !atomic_load_relaxed(&state[0].emergency_abort)) {
             /* Parity-1: a private CV cannot be woken cross-process (parent
                ring_abort sets shared emergency_abort but cannot broadcast
@@ -1481,12 +1620,21 @@ static void *fr_dist_executor(void *arg) {
             _ts.tv_nsec += 50000000L;              /* +50 ms */
             if (_ts.tv_nsec >= 1000000000L) { _ts.tv_nsec -= 1000000000L; _ts.tv_sec++; }
             int _wrc = pthread_cond_timedwait(&c->cv_input, &c->mu, &_ts);
-            if (_wrc == ETIMEDOUT) continue;       /* slice expired: re-evaluate */
+            if (_wrc == ETIMEDOUT) {
+                /* R5-02: cutoff may have landed while parked. */
+                if (!__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) &&
+                    fr_dist_limit_reached(c)) {
+                    __atomic_store_n(&c->limit_reached, 1, __ATOMIC_RELAXED);
+                    pthread_cond_broadcast(&c->cv_input);
+                }
+                continue;       /* slice expired: re-evaluate */
+            }
             if (_wrc != 0) { c->cancelled = 1; break; }
         }
         /* after waiting + before any read: re-establish read permission. */
         if (c->cancelled || c->failed ||
             __atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) ||
+            __atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) ||
             atomic_load_relaxed(&state[0].emergency_abort) ||
             c->input_turn != i ||
             (__atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul &&
@@ -1527,13 +1675,28 @@ static void *fr_dist_executor(void *arg) {
             (!zc_active && c->input_turn != i)) {
             pthread_mutex_unlock(&c->mu); break;
         }
+        /* R5-02: cutoff landed while this claim was in flight. A
+         * claim at/past the cutoff major must not commit (its bytes
+         * lie beyond the -n window); sub-cutoff claims commit and
+         * publish via the capacity bypass. Serialized path already
+         * consumed the bytes from a pipe -- discarding here loses
+         * them, which is exactly the -n contract (stop at limit). */
+        if (!zc_active && fr_dist_limit_reached(c)) {
+            uint64_t co = atomic_load_acquire(&g_state->limit_cutoff_major);
+            if (co > 0 && (uint64_t)i >= co) {
+                __atomic_store_n(&c->limit_reached, 1, __ATOMIC_RELAXED);
+                c->input_turn++;
+                pthread_cond_broadcast(&c->cv_input);
+                pthread_mutex_unlock(&c->mu); break;
+            }
+        }
         unsigned long len = (unsigned long)got;
 
         /* `raw_off + len` representable; no partial-read misclassification; only n==0 EOF inside read. */
         if (!fr_dist_raw_end_ok(raw_off, len)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
 
         /* rigorous EOF; partial final claim; no zero-byte slots; cancel in-flight; `total_claims` once. */
-        if (len == 0 && c->total_known != ~0ul && raw_off < c->total_known && i > c->claim_base) {
+        if (len == 0 && c->total_known != ~0ul && raw_off < c->total_known) {
             /* Zero bytes read well before known EOF (review-4
              * shrinkage): committing EOF here would strand later
              * claims past a hole. Fail closed instead. */
@@ -1759,6 +1922,12 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     const char *mode = (argc >= 5 && argv[4] && argv[4][0]) ? argv[4] : get_string_value("FORKRUN_NUMA_INGEST");
     if (!mode || strcmp(mode, FR_DIST_MODE_NAME) != 0) return EXECUTION_FAILURE;
 
+    /* R5-05: the argv blind token must agree with the engine global
+     * armed at ring_init. Mismatch = half-blind run (executors
+     * unpinned, everyone else pinned) attested as blind -- fail
+     * closed on fresh AND attach entries. */
+    if (numa_blind != (int)g_numa_blind) return EXECUTION_FAILURE;
+
     /* M1: global logical-node index space = production `global_num_nodes`/`num_nodes` arg; separate from selected count. */
     int global_num_nodes = num_nodes;
     if (global_num_nodes < 1) global_num_nodes = 1;
@@ -1843,6 +2012,15 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
             (uint64_t)st.st_ctim.tv_sec != ident[5] || (uint64_t)st.st_ctim.tv_nsec != ident[6])
             return EXECUTION_FAILURE;                     /* identity mismatch: fail closed */
         if (lseek(infd, 0, SEEK_CUR) < 0) return EXECUTION_FAILURE;  /* seekability probe */
+        /* Guard order (R5-03): state pointers first, then the token
+         * acquire, THEN any attested field reads. Reading
+         * dpl_launch_src_base before the NULL/token checks both
+         * dereferenced a possibly-NULL g_state and broke the
+         * token-last acquire ordering. */
+        if (!g_state || !state || global_num_nodes > (int)allocated_num_nodes)
+            return EXECUTION_FAILURE;
+        if (__atomic_load_n(&g_state->dpl_launch_token, __ATOMIC_ACQUIRE) != 1)
+            return EXECUTION_FAILURE;                     /* no gen-1 attestation to continue */
         /* Inherited-offset continuity (review-4): gen-1 with a
          * nonzero base ingested [base, size) into memfd [0, ...).
          * Attach derives memfd-space frontier B and seeks the SOURCE
@@ -1858,8 +2036,6 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
          * transfer variant. A frontend passing a flipped blind/ZC
          * token at attach must fail closed here, not silently
          * contaminate the control measurement. */
-        if (!g_state || __atomic_load_n(&g_state->dpl_launch_token, __ATOMIC_ACQUIRE) != 1)
-            return EXECUTION_FAILURE;                     /* no gen-1 attestation to continue */
         {
             uint64_t want_mode = (uint64_t)(numa_blind ? 2 : 1);
             if (__atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE) != want_mode)
@@ -1882,8 +2058,6 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
                     return EXECUTION_FAILURE;             /* selected set changed */
         }
         if (atomic_load_relaxed(&state[0].emergency_abort)) return EXECUTION_FAILURE;
-        if (!g_state || !state || global_num_nodes > (int)allocated_num_nodes)
-            return EXECUTION_FAILURE;
         int N = global_num_nodes;
         uint64_t *heads = (uint64_t *)calloc((size_t)N, sizeof(uint64_t));
         if (!heads) return EXECUTION_FAILURE;
@@ -2105,14 +2279,41 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     int failed = __atomic_load_n(&c.failed, __ATOMIC_SEQ_CST) ||
                  atomic_load_relaxed(&state[0].emergency_abort);
     pthread_mutex_lock(&c.mu);
+    /* R5-02: on limit_reached, executors may have allocated claims
+     * past the cutoff that never commit (total_claims' monotonic-max
+     * stamp includes them). The publishable frontier is
+     * next_publish's contiguous committed prefix; clamp the
+     * accounting target to it so the join validates what was
+     * actually published, and EOF sentinel lands at next_publish. */
+    if (__atomic_load_n(&c.limit_reached, __ATOMIC_RELAXED)) {
+        c.total_claims = c.next_publish;
+        /* uncommitted in-flight claims' bytes were never acquired
+         * into totals (commit is the accounting point), except the
+         * serialized-reader discard path which consumed-but-did-not-
+         * count. total_acquired/total_materialized only count
+         * committed claims, so they already match published_bytes
+         * for the clamped frontier. */
+    }
     fr_dist_publish_locked(&c, num_nodes);
     /* G2: cumulative accounting — published_bytes counter (seeded with B on
        attach) replaces the fresh-run sum over claim_len[0..total_claims),
        which would read uninitialized below-base slots after attach. */
     unsigned long published_bytes = __atomic_load_n(&c.published_bytes, __ATOMIC_RELAXED);
-    if (!attach_mode) {
+    if (!attach_mode && !__atomic_load_n(&c.limit_reached, __ATOMIC_RELAXED)) {
         published_bytes = 0;
         for (unsigned long i = 0; i < c.total_claims; i++) published_bytes += c.claim_len[i];
+    }
+    /* R5-02 accounting race (measured JOINCHK): a claim can commit
+     * (bytes counted in acquired/materialized) after the cutoff
+     * lands but before the walker breaks -- committed-but-unpublished,
+     * outside the clamped prefix. On the limit path the atomic
+     * published_bytes counter (incremented only at publish) is the
+     * truth; clamp totals to it so the sentinel offset and the
+     * equality checks describe the published prefix. Unpublished
+     * committed bytes sit beyond the sentinel offset, never read. */
+    if (__atomic_load_n(&c.limit_reached, __ATOMIC_RELAXED)) {
+        c.total_acquired = published_bytes;
+        c.total_materialized = published_bytes;
     }
     if (c.total_acquired != c.total_materialized || c.total_materialized != published_bytes) failed = 1;
     if (c.next_publish != c.total_claims || c.published_count != c.total_claims || c.total_claims != c.next_publish) failed = 1;

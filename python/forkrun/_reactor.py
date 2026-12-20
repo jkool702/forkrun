@@ -1401,7 +1401,7 @@ class ExtraWatch:
 def _extra_fds(extra_watch):
     """The live fds of a list of ExtraWatch holders (disarmed ones drop out)."""
     if not extra_watch:
-        return ()
+        return []   # must be a list: reactor_loop appends live_death_fds (R5-07)
     out = []
     for holder in extra_watch:
         fd = getattr(holder, "fd", holder)

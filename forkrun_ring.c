@@ -2427,6 +2427,12 @@ static int ring_init_main(int argc, char **argv) {
    * forked children inherit the value. */
   {
     const char *blind_env = get_string_value("FORKRUN_NUMA_BLIND");
+    /* Substrate stub fallback (R5-05): get_string_value is a NULL
+     * stub in the Python substrate, so in-process blind arming via
+     * setenv was silently inert -- g_numa_blind stayed 0 and
+     * indexers/scanners/workers remained pinned in Python blind
+     * runs (half-blind). Mirrors fr_dist_report_path's fallback. */
+    if (!blind_env) blind_env = getenv("FORKRUN_NUMA_BLIND");
     g_numa_blind = (blind_env && strcmp(blind_env, "1") == 0) ? 1 : 0;
   }
 
