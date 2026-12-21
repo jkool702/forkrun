@@ -95,14 +95,26 @@ matching the engine overshoot drain. Poll re-wakes immediately if
 the counter is still nonzero, so no wakeup is lost; authoritative
 state is rechecked by the caller on every cycle.
 
-Residual (documented, out of scope): the `active_waiters`
-underflow race itself lives in frozen `forkrun_ring.c`
-(`cleanup_waiter_state`, ring.c:1955). Proposed minimal frozen
-follow-up: make the decrement an atomic CAS loop
+Residual (documented, out of scope at the time): the
+`active_waiters` underflow race itself lives in frozen
+`forkrun_ring.c` (`cleanup_waiter_state`, ring.c:1955). Proposed
+minimal frozen follow-up: make the decrement an atomic CAS loop
 (load; if 0 stop; CAS(v→v−1)) so it can never wrap. With bounded
 drains everywhere the underflow is now harmless (one inflated
 token deposit; mirror repairs the gauge at the next transition),
 so this is a hardening item, not a liveness requirement.
+
+**UPDATE 2026-12-20 (R5-18, review-5 P2): the CAS follow-up has
+landed.** `cleanup_waiter_state()` in `forkrun_ring.c` now uses
+exactly the loop proposed above (SEQ_CST CAS, zero-guarded on every
+retry). Necessity is the measured wrap in §2–3 above: the guarded
+load-then-subtract across two processes is what produced the
+`0xFFFFFFFF` token deposit. The shim popcount mirror remains a
+competing writer on the Python path and still repairs transients;
+the CAS ensures the engine writer can never create the wrap.
+Regression coverage: `test_dpl_scanner_wedge` (this file's cell),
+`test_recovery_adversarial` (waiter-gauge accounting). See
+`EXTERNAL_REVIEW5_RESPONSE_20261220.md` R5-18.
 
 ## 5. Validation
 

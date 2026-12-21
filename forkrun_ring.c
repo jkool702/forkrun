@@ -1970,8 +1970,24 @@ static struct SharedState *state = NULL;
 static inline void cleanup_waiter_state() {
   if (is_waiting_on_ring) {
     int node = (my_numa_node == -1) ? 0 : my_numa_node;
-    if (state && atomic_load_relaxed(&state[node].active_waiters) > 0) {
-      atomic_fetch_sub(&state[node].active_waiters, 1);
+    if (state) {
+      /* R5-18: CAS decrement, never wrap. The old guarded
+       * check-then-subtract raced across processes: two cleanups
+       * could both load 1 and both subtract, wrapping the gauge to
+       * 0xFFFFFFFF -- which the scanner then committed as ~4e9 wake
+       * tokens in one eventfd write (Track-1 wedge root cause).
+       * Load; if 0 stop; CAS(v -> v-1); retry on contention. The
+       * Python shim's popcount mirror remains a competing writer and
+       * repairs any transient value at its next transition; this
+       * loop ensures THIS writer can never create the wrap. */
+      uint32_t _aw = atomic_load_relaxed(&state[node].active_waiters);
+      while (_aw > 0 &&
+             !__atomic_compare_exchange_n(&state[node].active_waiters,
+                                          &_aw, _aw - 1, true,
+                                          __ATOMIC_SEQ_CST,
+                                          __ATOMIC_ACQUIRE)) {
+        /* _aw reloaded by the failed CAS; retest the zero guard. */
+      }
     }
     is_waiting_on_ring = false;
   }
