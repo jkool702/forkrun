@@ -1830,6 +1830,10 @@ int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
     int argc = 0;
     if (infd < 0 || outfd < 0 || num_nodes < 1 || num_nodes > 512)
         return 1;
+    /* R5-14: domain validation -- blind in {0,1}, zero_copy in
+     * {0,1,2}; anything else is a caller bug, fail closed. */
+    if ((blind != 0 && blind != 1) || zero_copy < 0 || zero_copy > 2)
+        return 1;
     argv[argc++] = a0;
     snprintf(a1, sizeof(a1), "%d", infd); argv[argc++] = a1;
     snprintf(a2, sizeof(a2), "%d", outfd); argv[argc++] = a2;
@@ -1857,6 +1861,12 @@ int fr_py_dpl_ingest(int infd, int outfd, int num_nodes,
 int fr_py_dpl_launch(uint64_t *out) {
     if (!g_state || !out) return -1;
     out[0] = __atomic_load_n(&g_state->dpl_launch_token, __ATOMIC_ACQUIRE);
+    if (out[0] == 0) {
+        /* R5-09: token==0 is a complete observation; do not leak
+         * stale words from a previous run's attestation. */
+        for (int i = 1; i < 14; i++) out[i] = 0;
+        return 0;
+    }
     out[1] = __atomic_load_n(&g_state->dpl_launch_infd, __ATOMIC_ACQUIRE);
     out[2] = __atomic_load_n(&g_state->dpl_launch_outfd, __ATOMIC_ACQUIRE);
     out[3] = __atomic_load_n(&g_state->dpl_launch_global_nodes, __ATOMIC_ACQUIRE);
@@ -1864,6 +1874,19 @@ int fr_py_dpl_launch(uint64_t *out) {
     out[5] = __atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE);
     for (int w = 0; w < 8; w++)
         out[6 + w] = __atomic_load_n(&g_state->dpl_launch_selected_mask[w], __ATOMIC_ACQUIRE);
+    return 0;
+}
+
+/* R5-09: extended reader (frozen 14-word ABI above unchanged).
+ * out[0..13] identical to fr_py_dpl_launch; out[14]=zero_copy
+ * (0/1/2), out[15]=src_base. Token==0 zeroes out[1..15]. */
+int fr_py_dpl_launch_ext(uint64_t *out) {
+    if (!g_state || !out) return -1;
+    int rc = fr_py_dpl_launch(out);
+    if (rc != 0) return rc;
+    if (out[0] == 0) { out[14] = 0; out[15] = 0; return 0; }
+    out[14] = __atomic_load_n(&g_state->dpl_launch_zero_copy, __ATOMIC_ACQUIRE);
+    out[15] = __atomic_load_n(&g_state->dpl_launch_src_base, __ATOMIC_ACQUIRE);
     return 0;
 }
 
@@ -1879,6 +1902,7 @@ int fr_py_dpl_source_identity(int fd, int revalidate, uint64_t *out) {
     out[2] = st.st_size >= 0 ? (uint64_t)st.st_size : 0;
     out[3] = (uint64_t)st.st_mtim.tv_sec; out[4] = (uint64_t)st.st_mtim.tv_nsec;
     out[5] = (uint64_t)st.st_ctim.tv_sec; out[6] = (uint64_t)st.st_ctim.tv_nsec;
+    out[7] = 0;   /* R5-14: never leave cur-derived word uninitialized */
     off_t cur = lseek(fd, 0, SEEK_CUR);
     if (cur < 0) return 0;
     out[7] = (uint64_t)cur;

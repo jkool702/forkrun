@@ -192,6 +192,8 @@ typedef int (*fn_dpl_ingest)(int infd, int outfd, int num_nodes,
                              int attach, const char *identity, int blind,
                              int zero_copy);
 typedef int (*fn_dpl_launch)(uint64_t *out14);
+typedef int (*fn_dpl_launch_ext)(uint64_t *out16);
+typedef int (*fn_dpl_frontier)(uint64_t *out5);
 
 struct opts {
     const char *so_path;
@@ -2642,6 +2644,15 @@ int main(int argc, char **argv) {
         fprintf(stderr, "forkrun-cleanroom: --dpl-zc requires --dpl-q\n");
         return 64;
     }
+    /* R5-12.3: direct CLI callers get no parent-side normalization;
+     * workers < nodes would strand born-local rings (INVARIANTS
+     * Sec.18). Python normalizes before dispatch; enforce here too. */
+    if (o.dpl_q && o.workers < o.num_nodes) {
+        fprintf(stderr, "forkrun-cleanroom: --dpl-q requires "
+                        "--workers >= --nodes (%d < %d)\n",
+                o.workers, o.num_nodes);
+        return 64;
+    }
     if (o.num_nodes > 1) {
         /* NUMA workers are plugin workers: the node-taking loop exists
          * for that envelope. UDF (W-EXP-1.5) and spawn NUMA are not
@@ -2952,6 +2963,8 @@ int main(int argc, char **argv) {
     fn_numa_ingest       p_numa_ingest = NULL;
     fn_dpl_ingest        p_dpl_ingest = NULL;
     fn_dpl_launch        p_dpl_launch = NULL;
+    fn_dpl_launch_ext    p_dpl_launch_ext = NULL;
+    fn_dpl_frontier      p_dpl_frontier = NULL;
     fn_indexer_numa      p_indexer = NULL;
     fn_numa_scanner      p_nscanner = NULL;
     fn_fallow_phys       p_fphys = NULL;
@@ -2970,6 +2983,8 @@ int main(int argc, char **argv) {
         if (o.dpl_q) {
             p_dpl_ingest = (fn_dpl_ingest) sym(h, "fr_py_dpl_ingest");
             p_dpl_launch = (fn_dpl_launch) sym(h, "fr_py_dpl_launch");
+            p_dpl_launch_ext = (fn_dpl_launch_ext) sym(h, "fr_py_dpl_launch_ext");
+            p_dpl_frontier = (fn_dpl_frontier) sym(h, "fr_py_dpl_frontier");
         }
         p_eof_posted = (fn_eof_posted)  sym(h, "fr_py_ingest_eof_posted");
         p_index_complete = (fn_node_complete)
@@ -3219,9 +3234,45 @@ int main(int argc, char **argv) {
                     rc = p_dpl_ingest(o.source_fd, memfd, o.num_nodes,
                                       o.numa_map, o.dpl_q, 0, NULL,
                                       o.dpl_blind, o.dpl_zc);
-                    if (rc == 0 && p_dpl_launch) {
-                        uint64_t abuf[14];
-                        if (p_dpl_launch(abuf) == 0)
+                    if (rc == 0) {
+                        /* R5-12: validate the launch attestation, do
+                         * not merely print it. Any mismatch fails the
+                         * ingest child closed -- a launcher that
+                         * cannot prove it ran the requested DPL
+                         * configuration must not report success. */
+                        uint64_t abuf[16];
+                        int arc = -1;
+                        if (p_dpl_launch_ext) arc = p_dpl_launch_ext(abuf);
+                        else if (p_dpl_launch) arc = p_dpl_launch(abuf);
+                        uint64_t want_mode = o.dpl_blind ? 2 : 1;
+                        uint64_t want_zc = o.dpl_zc ? 1 : 0;
+                        int attest_ok = (arc == 0 && abuf[0] == 1 &&
+                            (int64_t)abuf[1] == (int64_t)o.source_fd &&
+                            (int64_t)abuf[2] == (int64_t)memfd &&
+                            abuf[3] == (uint64_t)o.num_nodes &&
+                            abuf[5] == want_mode &&
+                            abuf[4] > 0);
+                        if (attest_ok && p_dpl_launch_ext) {
+                            attest_ok = (abuf[14] == want_zc && abuf[15] == 0);
+                        }
+                        if (attest_ok) {
+                            /* full 512-bit mask: domain + non-empty +
+                             * exactly the identity selected set */
+                            uint64_t want_mask[8] = {0};
+                            for (int n = 0; n < o.num_nodes; n++)
+                                want_mask[n/64] |= (1ull << (n%64));
+                            for (int w = 0; w < 8; w++)
+                                if (abuf[6+w] != want_mask[w]) { attest_ok = 0; break; }
+                        }
+                        if (!attest_ok) {
+                            fprintf(stderr,
+                                    "forkrun-cleanroom: DPL attestation "
+                                    "validation failed (rc=%d token=%llu) -- "
+                                    "failing ingest closed\n",
+                                    arc,
+                                    (unsigned long long)(arc==0?abuf[0]:0));
+                            rc = 1;
+                        } else {
                             fprintf(stderr,
                                     "DPL_LAUNCH_V1 token=%llu q=%llu "
                                     "global=%llu mode=%llu mask0=%llu\n",
@@ -3230,6 +3281,7 @@ int main(int argc, char **argv) {
                                     (unsigned long long)abuf[3],
                                     (unsigned long long)abuf[5],
                                     (unsigned long long)abuf[6]);
+                        }
                     }
                 } else {
                     rc = p_numa_ingest(o.source_fd, memfd, o.num_nodes);
@@ -4106,6 +4158,24 @@ int main(int argc, char **argv) {
             fprintf(stderr, "forkrun-cleanroom: ingest EOF was never "
                             "posted -- refusing to report success\n");
             bad = 1;
+        }
+        /* R5-12.2: DPL clean-exit frontier validation (sentinel
+         * committed), matching Bash/Python -- eof_posted alone does
+         * not prove the sentinel was published. */
+        if (o.dpl_q && p_dpl_frontier && !bad) {
+            uint64_t fout[5] = {0,0,0,0,0};
+            if (p_dpl_frontier(fout) != 0 || fout[2] != 1 ||
+                fout[0] != fout[1] + 1 || fout[4] != 0) {
+                fprintf(stderr, "forkrun-cleanroom: DPL ingest exited "
+                                "without committed EOF (sentinel=%llu "
+                                "H=%llu P=%llu lag=%llu) -- refusing "
+                                "success\n",
+                        (unsigned long long)fout[2],
+                        (unsigned long long)fout[0],
+                        (unsigned long long)fout[1],
+                        (unsigned long long)fout[4]);
+                bad = 1;
+            }
         }
     } else {
     if (g_sup_on && sup_stop_helpers() != 0)

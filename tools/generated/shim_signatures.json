@@ -114,6 +114,11 @@
     "linkage": "extern",
     "return": "int"
   },
+  "fr_py_dpl_launch_ext": {
+    "args": "uint64_t *out",
+    "linkage": "extern",
+    "return": "int"
+  },
   "fr_py_dpl_source_identity": {
     "args": "int fd, int revalidate, uint64_t *out",
     "linkage": "extern",

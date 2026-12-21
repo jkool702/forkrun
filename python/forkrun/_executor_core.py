@@ -473,6 +473,17 @@ def init_engine(lib, *, lines, bytes_, topology=None, num_nodes=1,
                                  num_nodes, numa_map.encode()
                                  if numa_map else None)
     else:
+        # R5-14: UMA has no blind concept; blind=True here is a caller
+        # bug. Also disarm any leaked FORKRUN_NUMA_BLIND from an
+        # earlier in-process NUMA run so it cannot poison a later
+        # engine init in this process.
+        if numa_blind:
+            raise ValueError(
+                "numa_blind=True on a UMA topology (blind is a "
+                "multi-node DPL placement mode)")
+        _setter = getattr(lib, "fr_py_set_dpl_blind", None)
+        if _setter is not None:
+            _setter(0)
         rc = lib.fr_py_init(lines or 0, bytes_ or 0)
     if rc != RC_OK:
         raise RuntimeError("NUMA substrate init failed"

@@ -361,7 +361,12 @@ class TestShimBindings(unittest.TestCase):
         # `blind` parameter (same symbol; ctypes + launcher updated in
         # lockstep) -- no other signature or layout changes.
         # Extern 69 -> 70; static stays 17.
-        self.assertEqual((n_ext, n_st), (70, 17),
+        # R5-09 (external review 5): ONE new extern,
+        # fr_py_dpl_launch_ext -- extended attestation reader
+        # (16 words: frozen 14 + zero_copy + src_base). The frozen
+        # fr_py_dpl_launch 14-word layout is unchanged.
+        # Extern 70 -> 71; static stays 17.
+        self.assertEqual((n_ext, n_st), (71, 17),
                          "ABI surface changed (extern=%d static=%d) — "
                          "if intentional, regenerate + justify in the "
                          "behavior-delta audit" % (n_ext, n_st))

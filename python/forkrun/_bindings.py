@@ -293,6 +293,11 @@ def _setup_signatures(lib) -> None:
                 pass
             lib.fr_py_dpl_launch.argtypes = [ctypes.POINTER(ctypes.c_uint64)]
             lib.fr_py_dpl_launch.restype = ctypes.c_int
+            try:
+                lib.fr_py_dpl_launch_ext.argtypes = [ctypes.POINTER(ctypes.c_uint64)]
+                lib.fr_py_dpl_launch_ext.restype = ctypes.c_int
+            except AttributeError:
+                pass   # older substrate: launch_ext unavailable
             lib.fr_py_dpl_source_identity.argtypes = [
                 ctypes.c_int, ctypes.c_int, ctypes.POINTER(ctypes.c_uint64)]
             lib.fr_py_dpl_source_identity.restype = ctypes.c_int

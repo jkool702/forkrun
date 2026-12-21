@@ -2619,15 +2619,30 @@ W_NODE[$3]=$2
                         _ing_agn="${_ing_attest##*global_nodes=}"; _ing_agn="${_ing_agn%% *}"
                         _ing_aq="${_ing_attest##*q=}"; _ing_aq="${_ing_aq%% *}"
                         _ing_amask="${_ing_attest##*mask=}"; _ing_amask="${_ing_amask%% *}"
+                        # R5-10: complete attestation validation -- mode,
+                        # placement, transfer variant, and base must all
+                        # match the requested configuration. Missing
+                        # fields (pre-R5-09 blob) extract empty and fail
+                        # closed via the exact comparisons below.
+                        _ing_amode="${_ing_attest##*mode=}"; _ing_amode="${_ing_amode%% *}"
+                        _ing_aplace="${_ing_attest##*placement=}"; _ing_aplace="${_ing_aplace%% *}"
+                        _ing_azc=""; _ing_asb=""
+                        [[ "$_ing_attest" == *"zero_copy="* ]] && { _ing_azc="${_ing_attest##*zero_copy=}"; _ing_azc="${_ing_azc%% *}"; }
+                        [[ "$_ing_attest" == *"src_base="* ]] && { _ing_asb="${_ing_attest##*src_base=}"; _ing_asb="${_ing_asb%% *}"; }
+                        _ing_exp_place="numa-aware"; [[ "${DPL_NUMA_BLIND:-0}" == 1 ]] && _ing_exp_place="numa-blind"
+                        _ing_exp_zc=0; [[ "${DPL_ZERO_COPY:-0}" == 1 ]] && _ing_exp_zc=1
                         if [[ "$_ing_afdinfd" == "$fd0" && "$_ing_afdoutfd" == "$fd_write" \
-                            && "$_ing_agn" == "$FORKRUN_NUM_NODES" && -n "$_ing_aq" && -n "$_ing_amask" ]]; then
+                            && "$_ing_agn" == "$FORKRUN_NUM_NODES" && -n "$_ing_aq" && -n "$_ing_amask" \
+                            && "$_ing_amode" == "distributed-pwrite-lazy" \
+                            && "$_ing_aplace" == "$_ing_exp_place" \
+                            && "$_ing_azc" == "$_ing_exp_zc" && "$_ing_asb" == "0" ]]; then
                             DPL_LAUNCHED=1
                             DPL_NODES_CSV="$_ing_amask"
                             DPL_Q="$_ing_aq"
                         fi
                     fi
                     if [[ -n "${FORKRUN_TEST_DPL_CLASSIFY_TRACE:-}" ]]; then
-                        echo "classify attest=<_ing_attest> launched=${DPL_LAUNCHED:-0} att=${DPL_RESTART_ATTEMPTED:-0}" >> "$FORKRUN_TEST_DPL_CLASSIFY_TRACE" 2>/dev/null || true
+                        echo "classify attest=${_ing_attest} launched=${DPL_LAUNCHED:-0} att=${DPL_RESTART_ATTEMPTED:-0}" >> "$FORKRUN_TEST_DPL_CLASSIFY_TRACE" 2>/dev/null || true
                     fi
 
                     # G3 clean-exit EOF validation (DPL only): status 0 with
@@ -2676,7 +2691,7 @@ W_NODE[$3]=$2
                                 _ing_ident_now="$(ring_dpl_source_identity ${fd0} revalidate 2>/dev/null)"
                                 _ing_reason=0
                                 ring_abort_reason _ing_reason 2>/dev/null
-                                if [[ "$_ing_ident_now" == *"ident=${DPL_IDENT}"* ]] && (( _ing_reason == 0 )); then
+                                if [[ "$_ing_ident_now" == "DPL_SOURCE_IDENTITY_V1 eligible=1 ident=${DPL_IDENT}" ]] && (( _ing_reason == 0 )); then
                                     DPL_RESTART_ATTEMPTED=1
                                     if ring_pipe fd_ingest_death_r fd_ingest_death_w; then
                                         dpl_blind_tok=""; [[ "${DPL_NUMA_BLIND:-0}" == 1 ]] && dpl_blind_tok="numa-blind-v1"
@@ -2798,7 +2813,7 @@ _frun_complete() {
           -E --retry-nonzero-exit +E --no-retry-nonzero-exit \
           -l --lines --batchsize -b --bytes -j -P --workers -t --timeout --nodes --numa \
           -o --order -d --delim --delimiter -h --help --usage --halt \
-          --resume --checkpoint-file --tui --version"
+          --resume --checkpoint-file --tui --version --dpl-numa-blind --dpl-zero-copy"
 
     # File completion for --resume and --checkpoint-file
     if [[ ${prev} == --resume || ${prev} == --checkpoint-file ]]; then

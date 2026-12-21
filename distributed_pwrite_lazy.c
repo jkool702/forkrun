@@ -1976,6 +1976,16 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     }
     if (Q < 1) Q = 1;
     if (!fr_dist_size_ok(Q)) return EXECUTION_FAILURE;          /* Q!=0; Q<=SIZE_MAX; Q<=INT64_MAX; malloc/staging safe */
+    /* R5-15: minor-field wrap guard, mirroring ring_numa_ingest_main
+     * (forkrun_ring.c:3127): chunk_size <= FR_MINOR_MASK*min_batch_sz.
+     * DPL fails closed on explicitly oversize Q (its strictness
+     * posture for invalid arguments) instead of clamping silently. */
+    {
+        uint64_t min_batch_sz = (state && state[0].mode_byte && state[0].cfg_batch_start > 0)
+            ? (uint64_t)state[0].cfg_batch_start : 1;
+        if (Q > (unsigned long)FR_MINOR_MASK * min_batch_sz)
+            return EXECUTION_FAILURE;
+    }
     /* independent of downstream worker batch + Python producer write */
 
     struct stat st; unsigned long total = ~0ul; int src_is_regular = 0;

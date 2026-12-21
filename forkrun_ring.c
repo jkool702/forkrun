@@ -2496,6 +2496,14 @@ static int ring_init_main(int argc, char **argv) {
     atomic_store_relaxed(&g_state->dpl_launch_token, 0);
     atomic_store_relaxed(&g_state->dpl_launch_zero_copy, 0);
     atomic_store_relaxed(&g_state->dpl_launch_src_base, 0);
+    /* R5-09: clear every attestation word on the reuse path so no
+     * stale field survives into a token==0 observation. */
+    atomic_store_relaxed(&g_state->dpl_launch_infd, 0);
+    atomic_store_relaxed(&g_state->dpl_launch_outfd, 0);
+    atomic_store_relaxed(&g_state->dpl_launch_global_nodes, 0);
+    atomic_store_relaxed(&g_state->dpl_launch_q, 0);
+    atomic_store_relaxed(&g_state->dpl_launch_mode_code, 0);
+    for (int _w = 0; _w < 8; _w++) atomic_store_relaxed(&g_state->dpl_launch_selected_mask[_w], 0);
     atomic_store_relaxed(&g_state->ingest_eof_idx, ~(uint64_t)0);
     g_state->abort_reason = 0;
     g_state->is_resume_mode = 0;
@@ -4599,10 +4607,11 @@ uint64_t chunk_bounds[16] = {0};
             uint64_t _drain = 0;
             while (sys_read(evfd_ingest_data, &_drain, 8) > 0) { }
           }
-          if (evfd_ingest_eof >= 0) {
-            uint64_t _drain = 0;
-            while (sys_read(evfd_ingest_eof, &_drain, 8) > 0) { }
-          }
+          /* R5-13: evfd_ingest_eof is NEVER drained (EOF_PROTOCOL Sec.2:
+           * write-once terminal broadcast, non-semaphore). The old
+           * drain here wiped the global blast for every other waiter
+           * (indexers/scanners) in this pre-flight poll loop. State
+           * rechecks below already observe ingest_eof_idx/abort. */
         } else {
           usleep(100); /* no eventfds (pre-init): keep the old behaviour */
         }
@@ -10771,8 +10780,10 @@ static int ring_dpl_launch_main(int argc, char **argv) {
     uint64_t gn = __atomic_load_n(&g_state->dpl_launch_global_nodes, __ATOMIC_ACQUIRE);
     uint64_t q = __atomic_load_n(&g_state->dpl_launch_q, __ATOMIC_ACQUIRE);
     uint64_t mc = __atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE);
+    uint64_t zc = __atomic_load_n(&g_state->dpl_launch_zero_copy, __ATOMIC_ACQUIRE);
+    uint64_t sb = __atomic_load_n(&g_state->dpl_launch_src_base, __ATOMIC_ACQUIRE);
     /* Track 3: mode_code 1 = NUMA-aware DPL, 2 = NUMA-blind DPL. */
-    if (token != 1 || mc < 1 || mc > 2 || gn < 1 || gn > FR_MAX_LOGICAL_NODES || q == 0) {
+    if (token != 1 || mc < 1 || mc > 2 || gn < 1 || gn > FR_MAX_LOGICAL_NODES || q == 0 || zc > 2) {
         fprintf(stderr, "ring_dpl_launch: inconsistent attestation token=%llu mode=%llu gn=%llu\n",
                 (unsigned long long)token, (unsigned long long)mc, (unsigned long long)gn);
         return EXECUTION_FAILURE;
@@ -10786,14 +10797,23 @@ static int ring_dpl_launch_main(int argc, char **argv) {
                     (unsigned long long)n);
             return EXECUTION_FAILURE;
         }
-    printf("DPL_LAUNCH_V1 valid=1 token=1 infd=%llu outfd=%llu global_nodes=%llu q=%llu mode=distributed-pwrite-lazy placement=%s mask=",
+    printf("DPL_LAUNCH_V1 valid=1 token=1 infd=%llu outfd=%llu global_nodes=%llu q=%llu mode=distributed-pwrite-lazy placement=%s zero_copy=%llu src_base=%llu mask=",
            (unsigned long long)infd, (unsigned long long)outfd,
            (unsigned long long)gn, (unsigned long long)q,
-           mc == 2 ? "numa-blind" : "numa-aware");
+           mc == 2 ? "numa-blind" : "numa-aware",
+           (unsigned long long)zc, (unsigned long long)sb);
     int first = 1;
     for (uint64_t n = 0; n < gn; n++)
         if (mask[n / 64] & (1ull << (n % 64)))
             printf("%s%llu", first ? "" : ",", (unsigned long long)n), first = 0;
+    if (first) {
+        /* R5-09: an attested launch with an empty selected set is
+         * torn/inconsistent -- fail closed instead of printing
+         * mask= (empty) which parsers read as "no constraint". */
+        fprintf(stderr, "ring_dpl_launch: empty selected mask (gn=%llu)\n",
+                (unsigned long long)gn);
+        return EXECUTION_FAILURE;
+    }
     printf("\n");
     return EXECUTION_SUCCESS;
 }

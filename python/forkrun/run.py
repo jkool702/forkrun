@@ -1089,10 +1089,38 @@ def _dpl_cfg_from_kwargs(kwargs, num_nodes=None):
             "dpl_numa_blind=True requires a multi-node topology "
             "(nodes>1 with dpl=True); NUMA-blind placement is "
             "meaningless on a single node")
+    # R5-11: Q domain -- None (engine default) or a positive int.
+    # dpl_q=0 previously became "" (via `or ""`) and silently ran
+    # the 2MiB default; bools are ints in Python, reject explicitly.
+    _q = kwargs.get("dpl_q")
+    # R5-11 domain, compat with the established string form
+    # (dpl_q="65536" predates this validation and both the test
+    # matrix and rental harness use it): decimal digit strings
+    # canonicalize to int; bools/floats/garbage/<=0 fail closed.
+    if isinstance(_q, str):
+        if _q.isdigit() and int(_q) >= 1:
+            _q = int(_q)
+        else:
+            raise ValueError("dpl_q must be a positive int or None, got %r" % (_q,))
+    elif _q is not None and (isinstance(_q, bool) or not isinstance(_q, int)
+                             or _q < 1):
+        raise ValueError("dpl_q must be a positive int or None, got %r" % (_q,))
     if not kwargs.get("dpl"):
         return None
+    # R5-11.4: DPL transfer options on a 1-node topology are silently
+    # ignored by every frontend today. Loud warning (not an error:
+    # plain dpl=True on nodes=auto/1 stays a silent no-op for
+    # owner-confirmed back-compat; explicit transfer knobs warn).
+    if num_nodes is not None and num_nodes < 2 and (zero_copy or pread_only
+                                                    or kwargs.get("dpl_nodes")
+                                                    or _q is not None):
+        import warnings as _warnings
+        _warnings.warn(
+            "dpl transfer options have no effect on a single-node "
+            "topology (num_nodes=%r); DPL requires nodes>1" % (num_nodes,),
+            stacklevel=3)
     return {"nodes": kwargs.get("dpl_nodes") or "",
-            "q": kwargs.get("dpl_q"),
+            "q": _q,
             "blind": blind,
             "zero_copy": zero_copy,
             "pread_only": pread_only}
@@ -2270,7 +2298,7 @@ def _execute_cleanroom(source, *, lines, bytes_, workers, plugin_path,
         # G8 cleanroom DPL v1 (fresh runs; identity numa-map only —
         # enforced at dispatch and again in the launcher). Empty q =
         # DPL default, exactly as the in-process shim treats "".
-        argv += ["--dpl-q", str(dpl_cfg.get("q") or "")]
+        argv += ["--dpl-q", ("" if dpl_cfg.get("q") is None else str(dpl_cfg.get("q")))]
         if dpl_cfg.get("blind"):
             argv += ["--dpl-blind"]
         if dpl_cfg.get("zero_copy"):
@@ -9664,19 +9692,57 @@ def _dpl_try_restart(lib, helpers, pipe):
         _exp_mode = 2 if cfg.get("blind") else 1
         if lib.fr_py_dpl_launch(out) != 0 or out[0] != 1 or out[5] != _exp_mode:
             return False
-        # Attested values must match the launch-time capture.
-        exp_nodes = cfg.get("nodes") or ""
-        mask_csv = ",".join(
-            str(n) for n in range(int(out[3]))
-            if out[6 + (n // 64)] & (1 << (n % 64))) if out[3] else ""
-        if exp_nodes and mask_csv != exp_nodes:
+        # R5-11: full attestation validation -- descriptors, Q,
+        # mask domain/non-empty, global nodes. A valid-looking but
+        # foreign attestation must not launch a replacement.
+        if int(out[1]) != int(pipe.get("src_fd", -1)):
+            return False
+        if int(out[2]) != int(pipe.get("memfd", -1)):
+            return False
+        _exp_q = cfg.get("q")
+        if int(out[4]) <= 0:
+            return False
+        if _exp_q is not None and int(out[4]) != int(_exp_q):
             return False
         if int(out[3]) != int(pipe.get("num_nodes") or out[3]):
             return False
+        _gn = int(out[3])
+        if _gn < 1 or _gn > 512:
+            return False
+        for _n in range(_gn, 512):
+            if out[6 + (_n // 64)] & (1 << (_n % 64)):
+                return False   # mask bit outside global domain
+        mask_csv = ",".join(
+            str(n) for n in range(_gn)
+            if out[6 + (n // 64)] & (1 << (n % 64)))
+        if not mask_csv:
+            return False       # empty selected set: torn attestation
+        # R5-11: integer-set comparison (unsorted dpl_nodes input
+        # previously never matched sorted mask emission).
+        exp_nodes = cfg.get("nodes") or ""
+        if exp_nodes:
+            try:
+                _exp_set = {int(x) for x in str(exp_nodes).split(",")
+                            if x.strip() != ""}
+            except ValueError:
+                return False
+            if _exp_set != {int(x) for x in mask_csv.split(",")}:
+                return False
+        # R5-11: extended fields when the substrate offers them.
+        _ext = getattr(lib, "fr_py_dpl_launch_ext", None)
+        if _ext is not None:
+            _out_ext = (_ct.c_uint64 * 16)()
+            if _ext(_out_ext) != 0 or _out_ext[0] != 1:
+                return False
+            if int(_out_ext[14]) != _dpl_zc_code(cfg):
+                return False   # transfer variant changed
+            if int(_out_ext[15]) != 0:
+                return False   # nonzero-base launch: no attach (S16)
         r = _dpl_identity_str(lib, pipe["src_fd"], revalidate=True)
         if r is None or r[0] != pipe.get("dpl_ident"):
             return False
-        if lib.fr_py_abort_reason() not in (0, -1):
+        # R5-11: -1 means no live engine -- never safe to restart.
+        if lib.fr_py_abort_reason() != 0:
             return False
         helpers["dpl_attempted"] = 1
         death_r, death_w = os.pipe()
@@ -10964,6 +11030,11 @@ def _execute_ingest_stream_reactor(payload, source, *, lines, bytes_,
         cdrain = {"pid": None, "results_r": None, "pump": None,
                   "watch": None,
                   "status": None, "alive": True}
+        # R5-16: mutable extra_watch list -- the watch holder is
+        # created lazily inside _fork_cdrain_if_needed, after the
+        # reactor_loop call below is set up. Passing a list object
+        # (not a snapshot) lets enrollment land when the drain forks.
+        cdrain_watch_list = []
 
         def _fork_cdrain_if_needed():
             nonlocal signal_r, cdrain_pid, cresults_r
@@ -10975,6 +11046,7 @@ def _execute_ingest_stream_reactor(payload, source, *, lines, bytes_,
             # the C drain's results pipe (see the streaming-reactor
             # site for the rationale). The PUMP owns the read side.
             cdrain["watch"] = ExtraWatch(cdrain["results_r"])
+            cdrain_watch_list.append(cdrain["watch"])
             cdrain["pump"] = _make_results_pump(
                 cdrain["results_r"], order=order, stats=stats,
                 watch=cdrain["watch"])
@@ -11230,7 +11302,7 @@ def _execute_ingest_stream_reactor(payload, source, *, lines, bytes_,
         try:
             yield from reactor_loop(
                 state, drain_gen=_pump_drain,
-                extra_watch=[cdrain["watch"]] if cdrain["watch"] else None)
+                extra_watch=cdrain_watch_list)
         except BaseException as _exc:
             # W-PY22 abort choreography on abnormal generator exit
             # (consumer abandon/GeneratorExit, worker-crash
@@ -11733,7 +11805,7 @@ def _numa_fork_pipeline(lib, memfd, src_fd, num_nodes, engine_fds,
                 rc = lib.fr_py_dpl_ingest(
                     src_fd, memfd, num_nodes,
                     (dpl_cfg.get("nodes") or "").encode(),
-                    str(dpl_cfg.get("q") or "").encode(), 0, None,
+                    ("" if dpl_cfg.get("q") is None else str(dpl_cfg.get("q"))).encode(), 0, None,
                     1 if dpl_cfg.get("blind") else 0,
                     _dpl_zc_code(dpl_cfg))
             else:
@@ -12840,6 +12912,8 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
         cdrain_n = {"pid": None, "results_r": None, "pump": None,
                     "watch": None,
                     "status": None, "alive": True}
+        # R5-16: see cdrain_watch_list rationale above.
+        cdrain_n_watch_list = []
 
         def _pump_drain_c_numa():
             # W-PY21-A quantum: results-pipe consumer. The spill
@@ -12855,6 +12929,7 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
                 # streaming-reactor site for the rationale). The PUMP
                 # owns the read side.
                 cdrain_n["watch"] = ExtraWatch(cdrain_n["results_r"])
+                cdrain_n_watch_list.append(cdrain_n["watch"])
                 cdrain_n["pump"] = _make_results_pump(
                     cdrain_n["results_r"], order=order, stats=stats,
                     watch=cdrain_n["watch"])
@@ -13024,7 +13099,7 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
         try:
             yield from reactor_loop(
                 state, drain_gen=_pump_drain,
-                extra_watch=[cdrain_n["watch"]] if cdrain_n["watch"] else None)
+                extra_watch=cdrain_n_watch_list)
         finally:
             pass
 

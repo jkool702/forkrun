@@ -8,7 +8,7 @@
  *
  * Scope: declarations, argument types, return types only.
  * No semantic contracts (see test_invariant_gate.py §3/§6/§9).
- * Extern entries are the dlsym-visible ABI surface (70);
+ * Extern entries are the dlsym-visible ABI surface (71);
  * static entries are internal (17, listed with linkage in
  * shim_signatures.json, omitted here).
  *
@@ -48,6 +48,7 @@ int fr_py_diag_node(int node, uint64_t *out);
 int fr_py_dpl_frontier(uint64_t *out);
 int fr_py_dpl_ingest(int infd, int outfd, int num_nodes, const char *nodes_csv, const char *q_str, int attach, const char *identity, int blind, int zero_copy);
 int fr_py_dpl_launch(uint64_t *out);
+int fr_py_dpl_launch_ext(uint64_t *out);
 int fr_py_dpl_source_identity(int fd, int revalidate, uint64_t *out);
 int fr_py_drain_loop(int signal_r, const int *out_fds, int num_workers, int results_fd, int drain_mode);
 int fr_py_emit(int out_fd, int signal_fd, uint64_t wid, uint64_t batch_idx, const char *data, uint64_t data_len);
