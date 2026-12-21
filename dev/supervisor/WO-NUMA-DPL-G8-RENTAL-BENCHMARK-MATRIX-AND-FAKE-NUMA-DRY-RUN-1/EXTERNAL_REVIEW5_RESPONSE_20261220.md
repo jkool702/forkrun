@@ -92,10 +92,22 @@ source rather than taken on trust.
   Verified in kernel `mm/mempolicy.c`: `get_nodes()` decrements
   `--maxnode` before masking, so 64 clears bit 63; 65 -> 64 copies
   exactly one long (no over-read). Node 63 is now bindable.
-- **R5-17.3**: not listed as remaining by the second review and no
-  remaining site identified in the current tree; treated as closed
-  by P0 (attach guard order / EOF-flush lineage). If intended
-  otherwise, it needs its text restated.
+- **R5-17.3** (`fr_dist_drain_pipe` FIONREAD/read loop): the
+  earlier addendum's dismissal was wrong -- corrected here. The
+  loop is safe by a private-pipe ownership proof now documented at
+  the function: the pipe pair is created inside `fr_dist_executor`
+  after every fork of the run, and exactly one thread (its owner)
+  ever writes or reads it, sequentially; so `avail` can only
+  decrease by the drain's own reads and a blocking read bounded by
+  `avail` cannot block or lose bytes. Independently of the proof,
+  the try-loop exhaustion path now ends in an explicit final
+  FIONREAD empty-check and fails closed (`-1`) instead of the old
+  unverified `return 0`.
+- **CI gate wiring**: `test_dpl_limit_bash` is now named in the
+  sanitizer-validation and python-check ASAN test commands
+  (previously only proximity in the tree), making the `-n`
+  regression an enforced CI gate rather than a present-but-unrun
+  test.
 - **R5-17.4** EOF-flush hard poll errors now fail the run closed
   (`fr_dist_fail`, no sentinel publication) instead of breaking out
   as if the flush had succeeded.

@@ -211,5 +211,5 @@ jobs:
           make -f Makefile.substrate python-substrate CC="$CC" CFLAGS="$CFLAGS" PY_OUT=/tmp/san_substrate.so
           ls /tmp/san_substrate.so
           cd python/tests
-          FORKRUN_LIB=/tmp/san_substrate.so python3 -m unittest test_v0 test_fault test_reactor test_spawn -v
+          FORKRUN_LIB=/tmp/san_substrate.so python3 -m unittest test_v0 test_fault test_reactor test_spawn test_dpl_limit_bash -v
           CONTAINER

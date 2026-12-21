@@ -1190,7 +1190,27 @@ static long fr_dist_pread_full_at(struct fr_dist_ctx *c, unsigned char *buf,
  * residue was just written by it; FIONREAD bounds the loop. */
 static int fr_dist_drain_pipe(int pipe_rd) {
     /* Returns 0 iff the pipe is verifiably empty afterwards
-     * (review-4: FIONREAD failure must not silently pass). */
+     * (review-4: FIONREAD failure must not silently pass).
+     *
+     * R5-17.3 ownership proof (why the FIONREAD/read loop is safe):
+     * the pipe pair is created inside fr_dist_executor, AFTER every
+     * fork of this run (executor pthreads are spawned last, in the
+     * ingest main), so no other process ever inherits either end.
+     * Within the process, exactly ONE thread -- the owning executor
+     * -- ever splices into pipe_wr (leg 1, serialized by splice_mu
+     * only because executors share the SOURCE, not the pipe) or
+     * reads pipe_rd (leg 2, and this drain). The drain is called
+     * from that same thread's leg-2 failure path, sequentially --
+     * no leg-1 splice can be in flight. Therefore FIONREAD's avail
+     * count can decrease ONLY by our own reads below, and a
+     * blocking read(len<=avail) on a pipe with avail>0 bytes
+     * present returns >0 without blocking (pipe semantics: a read
+     * returns as soon as any data is available). No other reader
+     * can steal bytes between FIONREAD and read; no writer can
+     * add bytes during the drain. The final-empty check after the
+     * try loop is defense-in-depth: should that proof ever stop
+     * holding, exhausting the tries now fails closed instead of
+     * the old unverified `return 0`. */
     if (pipe_rd < 0) return 0;
     unsigned char discard[65536];
     for (int tries = 0; tries < 4; tries++) {
@@ -1207,7 +1227,13 @@ static int fr_dist_drain_pipe(int pipe_rd) {
         }
         if (avail > 0) return -1;
     }
-    return 0;
+    /* R5-17.3: explicit final-empty verification -- never return 0
+     * on an unverified pipe. */
+    {
+        int avail = -1;
+        if (ioctl(pipe_rd, FIONREAD, &avail) != 0) return -1;
+        return avail == 0 ? 0 : -1;
+    }
 }
 
 /* Zero-copy chunk transfer (regular files), house ladder mirroring
