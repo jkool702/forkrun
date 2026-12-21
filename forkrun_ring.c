@@ -1791,6 +1791,7 @@ struct GlobalState {
   uint64_t dpl_launch_mode_code;                    /* 1 = aware, 2 = blind */
   uint64_t dpl_launch_zero_copy;                    /* 0 off, 1 ladder, 2 pread-only */
   uint64_t dpl_launch_src_base;                     /* inherited source offset at launch */
+  uint64_t dpl_launch_degraded;                     /* R5c: 1 once any executor degraded (EPERM mempolicy) */
   uint64_t dpl_launch_selected_mask[8];             /* 512-node bitmask */
 };
 
@@ -2512,6 +2513,7 @@ static int ring_init_main(int argc, char **argv) {
     atomic_store_relaxed(&g_state->dpl_launch_token, 0);
     atomic_store_relaxed(&g_state->dpl_launch_zero_copy, 0);
     atomic_store_relaxed(&g_state->dpl_launch_src_base, 0);
+    atomic_store_relaxed(&g_state->dpl_launch_degraded, 0);
     /* R5-09: clear every attestation word on the reuse path so no
      * stale field survives into a token==0 observation. */
     atomic_store_relaxed(&g_state->dpl_launch_infd, 0);
@@ -10770,10 +10772,14 @@ static int ring_dpl_source_identity_main(int argc, char **argv) {
         printf("DPL_SOURCE_IDENTITY_V1 eligible=0 reason=seek\n");
         return EXECUTION_SUCCESS;
     }
-    if (cur != 0 && !revalidate) {
-        printf("DPL_SOURCE_IDENTITY_V1 eligible=0 reason=origin\n");
-        return EXECUTION_SUCCESS;
-    }
+    /* Gauntlet (#4): pre-positioned fds are restart-eligible. DPL entry
+     * resets a regular-file fd to byte 0 (INVARIANTS Sec.16), so the
+     * coordinate origin is 0 regardless of the inherited offset --
+     * gating eligibility on cur==0 silently disabled restart for the
+     * `{ read hdr; frun; } < file` shape even though the reset makes
+     * the origin unambiguous. The probe above (SEEK_CUR) still proves
+     * seekability; revalidate is retained for call-site compatibility. */
+    (void)revalidate;
     printf("DPL_SOURCE_IDENTITY_V1 eligible=1 ident=%llu:%llu:%llu:%lld:%lld:%lld:%lld:0\n",
            (unsigned long long)st.st_dev, (unsigned long long)st.st_ino,
            (unsigned long long)st.st_size,
@@ -10803,6 +10809,7 @@ static int ring_dpl_launch_main(int argc, char **argv) {
     uint64_t mc = __atomic_load_n(&g_state->dpl_launch_mode_code, __ATOMIC_ACQUIRE);
     uint64_t zc = __atomic_load_n(&g_state->dpl_launch_zero_copy, __ATOMIC_ACQUIRE);
     uint64_t sb = __atomic_load_n(&g_state->dpl_launch_src_base, __ATOMIC_ACQUIRE);
+    uint64_t dg = __atomic_load_n(&g_state->dpl_launch_degraded, __ATOMIC_ACQUIRE);
     /* Track 3: mode_code 1 = NUMA-aware DPL, 2 = NUMA-blind DPL. */
     if (token != 1 || mc < 1 || mc > 2 || gn < 1 || gn > FR_MAX_LOGICAL_NODES || q == 0 || zc > 2) {
         fprintf(stderr, "ring_dpl_launch: inconsistent attestation token=%llu mode=%llu gn=%llu\n",
@@ -10818,11 +10825,11 @@ static int ring_dpl_launch_main(int argc, char **argv) {
                     (unsigned long long)n);
             return EXECUTION_FAILURE;
         }
-    printf("DPL_LAUNCH_V1 valid=1 token=1 infd=%llu outfd=%llu global_nodes=%llu q=%llu mode=distributed-pwrite-lazy placement=%s zero_copy=%llu src_base=%llu mask=",
+    printf("DPL_LAUNCH_V1 valid=1 token=1 infd=%llu outfd=%llu global_nodes=%llu q=%llu mode=distributed-pwrite-lazy placement=%s zero_copy=%llu src_base=%llu degraded=%llu mask=",
            (unsigned long long)infd, (unsigned long long)outfd,
            (unsigned long long)gn, (unsigned long long)q,
            mc == 2 ? "numa-blind" : "numa-aware",
-           (unsigned long long)zc, (unsigned long long)sb);
+           (unsigned long long)zc, (unsigned long long)sb, (unsigned long long)dg);
     int first = 1;
     for (uint64_t n = 0; n < gn; n++)
         if (mask[n / 64] & (1ull << (n % 64)))

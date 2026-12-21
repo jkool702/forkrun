@@ -1884,9 +1884,10 @@ int fr_py_dpl_launch_ext(uint64_t *out) {
     if (!g_state || !out) return -1;
     int rc = fr_py_dpl_launch(out);
     if (rc != 0) return rc;
-    if (out[0] == 0) { out[14] = 0; out[15] = 0; return 0; }
+    if (out[0] == 0) { out[14] = 0; out[15] = 0; out[16] = 0; return 0; }
     out[14] = __atomic_load_n(&g_state->dpl_launch_zero_copy, __ATOMIC_ACQUIRE);
     out[15] = __atomic_load_n(&g_state->dpl_launch_src_base, __ATOMIC_ACQUIRE);
+    out[16] = __atomic_load_n(&g_state->dpl_launch_degraded, __ATOMIC_ACQUIRE);   /* gauntlet: EPERM degradation visible */
     return 0;
 }
 
@@ -1907,7 +1908,10 @@ int fr_py_dpl_source_identity(int fd, int revalidate, uint64_t *out) {
     if (cur < 0) return 0;
     out[7] = (uint64_t)cur;
     if (!S_ISREG(st.st_mode) || st.st_size < 0) return 0;
-    if (cur != 0 && !revalidate) return 0;
+    /* Gauntlet (#4): see ring_dpl_source_identity_main -- DPL entry
+     * resets the fd to 0 (Sec.16), so inherited offset must not gate
+     * restart eligibility. Seekability already proven above. */
+    (void)revalidate;
     return 1;
 }
 

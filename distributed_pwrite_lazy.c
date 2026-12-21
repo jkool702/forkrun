@@ -144,6 +144,11 @@ struct fr_dist_ctx {
     int zc_pipe_bytes;              /* F_GETPIPE_SZ after sizing (single-file review Hunch 2) */
     int no_copy_range;              /* latched on first EXDEV/EOPNOTSUPP */
     int no_splice;                  /* latched on first splice refusal */
+    unsigned long max_read_ahead;   /* atomic: peak (next_claim-next_publish) */
+    unsigned long zc_cfr_bytes;     /* atomic: bytes served by CFR rung */
+    unsigned long zc_splice_bytes;  /* atomic: bytes served by file double-splice */
+    unsigned long zc_pipe_data_bytes; /* atomic: bytes served by pipe rungs */
+    unsigned long zc_fallback_bytes;  /* atomic: bytes served by fallback rungs */
     unsigned long zc_fallbacks;     /* atomic: chunks that fell back */
     unsigned long zc_pipe_chunks;   /* atomic: pipe chunks served by splice */
     unsigned long zc_cfr_chunks;    /* atomic: file chunks served by CFR */
@@ -502,6 +507,10 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
            Every other errno stays fail-closed: EINVAL etc. are
            programming errors, not environment policy. */
         if (e == EPERM) {
+            /* Gauntlet: degraded must be attestation-visible, not only
+             * in the JSON report -- mode_code stays 1 (aware attempted)
+             * while placement is in fact affinity-only. */
+            if (g_state) __atomic_store_n(&g_state->dpl_launch_degraded, 1, __ATOMIC_RELAXED);
             fprintf(stderr,
                     "forkrun: DPL executor node=%d phys=%d: set_mempolicy "
                     "denied (EPERM) -- continuing without memory-policy "
@@ -614,9 +623,16 @@ static int fr_dist_limit_reached(struct fr_dist_ctx *c) {
          * `current_major >= _co` (ring.c NUMA_CHECK_SCANNERS_DONE):
          * next_publish can stall below co when admission blocks on
          * frozen tails -- issued claims are what ingest controls.
-         * -1: next_claim is 1-based count of allocated claims. */
+         * Parity is exact, no off-by-one: production's current_major
+         * is the count of PUBLISHED majors and exits when it reaches
+         * co (major co is never published); DPL's next_claim is the
+         * count of ALLOCATED claims, so `issued >= co` means indices
+         * 0..co-1 are allocated and claim co is never even read.
+         * (The old `issued > co` allocated+read claim co and then
+         * discarded it -- one extra quantum consumed from a pipe
+         * past the limit. R5 completion review.) */
         uint64_t issued = __atomic_load_n(&c->next_claim, __ATOMIC_RELAXED);
-        if (issued > co) return 1;
+        if (issued >= co) return 1;
     }
     return 0;
 }
@@ -923,6 +939,10 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         }
         c->last_target = target;   /* ordinary last_target=target_node */
         c->next_publish++;
+        /* H1 read-ahead window: wake alloc-waiters per advance, not
+         * only at walk exit -- a long walk under a slow consumer must
+         * release window slots as they open. */
+        pthread_cond_broadcast(&c->cv_publish);
         c->published_count++;
         __atomic_fetch_add(&c->published_bytes, raw_len, __ATOMIC_RELAXED);
     }
@@ -1294,13 +1314,14 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
             break;
         }
         if (!fallback) {
-            if (done > 0) __atomic_fetch_add(&c->zc_cfr_chunks, 1, __ATOMIC_ACQ_REL);
+            if (done > 0) { __atomic_fetch_add(&c->zc_cfr_chunks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_cfr_bytes, done, __ATOMIC_ACQ_REL); }
             *copied_out = done; return (long)done;
         }
         if (done < want && fallback && done == 0) {
             /* fall through to rung 2 with done==0 */
         } else if (done == want) {
             __atomic_fetch_add(&c->zc_cfr_chunks, 1, __ATOMIC_ACQ_REL);
+            __atomic_fetch_add(&c->zc_cfr_bytes, done, __ATOMIC_ACQ_REL);
             *copied_out = done; return (long)done;
         }
         /* mid-transfer fallback: resume tail via pread (rung 3 logic) */
@@ -1313,7 +1334,9 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
              * chunk counters are per-rung-served, so credit the
              * partial CFR service as well as the fallback. */
             __atomic_fetch_add(&c->zc_cfr_chunks, 1, __ATOMIC_ACQ_REL);
+            __atomic_fetch_add(&c->zc_cfr_bytes, done, __ATOMIC_ACQ_REL);
             __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+            __atomic_fetch_add(&c->zc_fallback_bytes, (unsigned long)tail, __ATOMIC_ACQ_REL);
             return (long)(done + (unsigned long)tail);
         }
     }
@@ -1376,11 +1399,12 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
             break;
         }
         if (!fallback) {
-            if (done > 0) __atomic_fetch_add(&c->zc_splice_chunks, 1, __ATOMIC_ACQ_REL);
+            if (done > 0) { __atomic_fetch_add(&c->zc_splice_chunks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_splice_bytes, done, __ATOMIC_ACQ_REL); }
             *copied_out = done; return (long)done;
         }
         if (done == want) {
             __atomic_fetch_add(&c->zc_splice_chunks, 1, __ATOMIC_ACQ_REL);
+            __atomic_fetch_add(&c->zc_splice_bytes, done, __ATOMIC_ACQ_REL);
             *copied_out = done; return (long)done;
         }
         /* transfer stopped early (EOF shortfall or rung refusal):
@@ -1394,15 +1418,16 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
             *copied_out = done;
             /* R1-F6: splice served a prefix; credit it alongside the
              * pread tail so mixed chunks are visible as such. */
-            if (done > 0) __atomic_fetch_add(&c->zc_splice_chunks, 1, __ATOMIC_ACQ_REL);
+            if (done > 0) { __atomic_fetch_add(&c->zc_splice_chunks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_splice_bytes, done, __ATOMIC_ACQ_REL); }
             __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+            __atomic_fetch_add(&c->zc_fallback_bytes, (unsigned long)tail, __ATOMIC_ACQ_REL);
             return (long)(done + (unsigned long)tail);
         }
     }
     /* Rung 3: pread into staging (commit tail pwrites it). */
     {
         long got = fr_dist_pread_full_at(c, staging, want, raw_off + c->src_base);
-        if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+        if (got >= 0) { __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_fallback_bytes, (unsigned long)got, __ATOMIC_ACQ_REL); }
         return got;
     }
 }
@@ -1436,7 +1461,7 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
     *copied_out = 0;
     if (__atomic_load_n(&c->no_splice, __ATOMIC_ACQUIRE)) {
         long got = fr_dist_read_claim(c, staging, want);
-        if (got >= 0) __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+        if (got >= 0) { __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_fallback_bytes, (unsigned long)got, __ATOMIC_ACQ_REL); }
         return got;
     }
     unsigned long done = 0;
@@ -1545,8 +1570,9 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
                         if (tail2 < 0)
                             return tail2 == FR_DIST_READ_CANCELLED ? tail2 : -1;
                         *copied_out = done + pushed;
-                        if (done + pushed > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
+                        if (done + pushed > 0) { __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_pipe_data_bytes, done + pushed, __ATOMIC_ACQ_REL); }
                         __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+                        __atomic_fetch_add(&c->zc_fallback_bytes, recovered + (unsigned long)tail2, __ATOMIC_ACQ_REL);
                         return (long)(done + pushed + recovered + (unsigned long)tail2);
                     }
                 }
@@ -1555,15 +1581,77 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
             long tail = fr_dist_read_claim(c, staging, want - done);
             if (tail < 0) return tail == FR_DIST_READ_CANCELLED ? tail : -1;
             *copied_out = done;
-            if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
+            if (done > 0) { __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_pipe_data_bytes, done, __ATOMIC_ACQ_REL); }
             __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
+            __atomic_fetch_add(&c->zc_fallback_bytes, (unsigned long)tail, __ATOMIC_ACQ_REL);
             return (long)(done + (unsigned long)tail);
         }
         return -1;
     }
     *copied_out = done;
-    if (done > 0) __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL);
+    if (done > 0) { __atomic_fetch_add(&c->zc_pipe_chunks, 1, __ATOMIC_ACQ_REL); __atomic_fetch_add(&c->zc_pipe_data_bytes, done, __ATOMIC_ACQ_REL); }
     return (long)done;
+}
+
+/* H1 read-ahead bound (second gauntlet review): single-flight
+ * publication (fr_dist_publish_locked) means capacity backpressure
+ * gates only the WALKER; the other executors return from
+ * publish_locked immediately and would otherwise claim+materialize
+ * unboundedly ahead of next_publish -- with a slow/dead consumer,
+ * fallow cannot reclaim unpublished ranges, so a large file would
+ * be copied wholesale into the memfd (Shmem growth limited only by
+ * source size/producer speed).
+ *
+ * Bound: before allocating a new claim, wait (cancel-aware, 50ms
+ * CLOCK_MONOTONIC slices on cv_publish, broadcast per next_publish
+ * advance and at walk exit) while
+ *     next_claim - next_publish >= W,  W = global_nodes*L + executors
+ * with L the live production chunk_buffer_limit (floor 4, mirroring
+ * fr_dist_capacity_ok). Read-ahead memory is then <~ W*Q bytes.
+ * Deadlock-free: the head claim (index == next_publish) is always
+ * already allocated by construction of the walk (the walker only
+ * advances over claim_done heads), and the walker itself never
+ * waits here -- it already holds its claim. Terminal states
+ * (cancelled/failed/abort/eof_seen/limit) escape promptly; the
+ * 50ms slice bounds observation of cross-process aborts that
+ * cannot broadcast this process-private condvar.
+ * Returns 1 = proceed to allocate, 0 = stop (terminal). */
+static int fr_dist_wait_window(struct fr_dist_ctx *c) {
+    pthread_mutex_lock(&c->mu);
+    for (;;) {
+        if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+            __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+            atomic_load_relaxed(&state[0].emergency_abort)) break;
+        if (__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) ||
+            fr_dist_limit_reached(c)) break;
+        if (__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
+            __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul) break;
+        uint32_t L = __atomic_load_n(&state[0].chunk_buffer_limit, __ATOMIC_RELAXED);
+        if (L < 4) L = 4;
+        uint64_t W = (uint64_t)(c->global_num_nodes > 0 ? c->global_num_nodes : 1) * L
+                   + (uint64_t)(c->num_nodes > 0 ? c->num_nodes : 1);
+        uint64_t nc = __atomic_load_n(&c->next_claim, __ATOMIC_SEQ_CST);
+        uint64_t np = (uint64_t)c->next_publish;
+        if (nc < np || nc - np < W) break;   /* room: proceed */
+        struct timespec _ts;
+        clock_gettime(CLOCK_MONOTONIC, &_ts);
+        _ts.tv_nsec += 50000000L;
+        if (_ts.tv_nsec >= 1000000000L) { _ts.tv_nsec -= 1000000000L; _ts.tv_sec++; }
+        int _wrc = pthread_cond_timedwait(&c->cv_publish, &c->mu, &_ts);
+        if (_wrc != 0 && _wrc != ETIMEDOUT) {
+            __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
+            break;
+        }
+    }
+    int proceed = !(__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
+                    __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
+                    atomic_load_relaxed(&state[0].emergency_abort) ||
+                    __atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) ||
+                    fr_dist_limit_reached(c) ||
+                    (__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
+                     __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul));
+    pthread_mutex_unlock(&c->mu);
+    return proceed;
 }
 
 static void *fr_dist_executor(void *arg) {
@@ -1629,8 +1717,23 @@ static void *fr_dist_executor(void *arg) {
         }
         if (__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED)) break;
 
+        /* H1: bound read-ahead BEFORE allocating (see
+         * fr_dist_wait_window). Terminal stop breaks cleanly --
+         * the join/EOF path owns completion from here. */
+        if (!fr_dist_wait_window(c)) break;
+
         /* bounded claim allocation on existing `next_claim`; i < capacity; no wrap; no OOB. */
         unsigned long i = fr_dist_alloc_claim(c);
+        /* H1: record peak read-ahead (diagnostic + window test). */
+        if (i != FR_DIST_CLAIM_NONE) {
+            uint64_t _nc = __atomic_load_n(&c->next_claim, __ATOMIC_RELAXED);
+            uint64_t _np = __atomic_load_n(&c->next_publish, __ATOMIC_RELAXED);
+            uint64_t _ahead = (_nc > _np) ? (_nc - _np) : 0;
+            uint64_t _cur = __atomic_load_n(&c->max_read_ahead, __ATOMIC_RELAXED);
+            while (_ahead > _cur &&
+                   !__atomic_compare_exchange_n(&c->max_read_ahead, &_cur, _ahead,
+                                                true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {}
+        }
         (void)fr_dist_crash_at(1);   /* test-only: immediately after FAA */
         if (i == FR_DIST_CLAIM_NONE) { fr_dist_fail(c); break; }   /* not holding c->mu */
 
@@ -1915,9 +2018,11 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
      * Name is honest: attempts include the EPERM-degraded case
      * where the policy was NOT established (R1-F6). */
     unsigned long sp_calls = 0, sp_ok = 0;
+    int placement_degraded = 0;
     for (int i = 0; i < c->num_nodes; i++) {
         sp_calls += (unsigned long)c->stats[i].set_mempolicy_calls;
         if (c->stats[i].mempolicy_ok) sp_ok++;
+        else if (c->stats[i].started && !c->numa_blind) placement_degraded = 1;
     }
     fprintf(f, "{\"mode\":\"%s\",\"executor_count\":%d,\"num_nodes\":%d,\"Q\":%lu,"
                "\"total_claims\":%lu,\"total_acquired\":%lu,\"total_materialized\":%lu,"
@@ -1926,7 +2031,7 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":%s,\"ordered_publication\":true,"
                "\"numa_blind\":%s,\"placement_mode\":\"%s\",\"attach_mode\":%d,\"claim_base\":%lu,\"claim_origin\":%lu,"
-               "\"zero_copy\":%s,\"pread_only\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_bytes\":%d,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"nodes\":[",
+               "\"zero_copy\":%s,\"pread_only\":%s,\"placement_degraded\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_bytes\":%d,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"zc_cfr_bytes\":%lu,\"zc_splice_bytes\":%lu,\"zc_pipe_data_bytes\":%lu,\"zc_fallback_bytes\":%lu,\"max_read_ahead_claims\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
                c->total_write_failures, __atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST), __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST), sp_calls, sp_ok,
@@ -1936,9 +2041,15 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                c->attach_mode, c->claim_base, c->claim_origin,
                c->zero_copy ? "true" : "false",
                c->pread_only ? "true" : "false",
+               placement_degraded ? "true" : "false",
                xfer,
                __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED), c->zc_pipe_bytes,
-               zc_pipe_n, zc_cfr_n, zc_spl_n);
+               zc_pipe_n, zc_cfr_n, zc_spl_n,
+               __atomic_load_n(&c->zc_cfr_bytes, __ATOMIC_RELAXED),
+               __atomic_load_n(&c->zc_splice_bytes, __ATOMIC_RELAXED),
+               __atomic_load_n(&c->zc_pipe_data_bytes, __ATOMIC_RELAXED),
+               __atomic_load_n(&c->zc_fallback_bytes, __ATOMIC_RELAXED),
+               __atomic_load_n(&c->max_read_ahead, __ATOMIC_RELAXED));
     for (int i = 0; i < c->num_nodes; i++) {
         struct fr_dist_node_stat *s = &c->stats[i];
         fprintf(f, "%s{\"node\":%d,\"started\":%d,\"affinity_ok\":%d,\"mempolicy_ok\":%d,"
@@ -2055,7 +2166,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         v = strtoul(qs, &e, 0);
         /* M0A: reject unrepresentable Q; no arbitrary performance ceiling.
            `strtoul` wraps negatives + clamps ERANGE to ULONG_MAX; reject. type/syscall-representable only. */
-        if (e == qs) { /* not a number: keep default (matches prior behavior) */ }
+        if (e == qs) return EXECUTION_FAILURE;   /* gauntlet: unparseable Q fails closed -- silently defaulting to 2MiB made Bash/frontend adoption mask a bad request */
         else if (*e != '\0') return EXECUTION_FAILURE;             /* trailing garbage (review-4) */
         else if (errno == ERANGE) return EXECUTION_FAILURE;
         else if (v == ULONG_MAX) return EXECUTION_FAILURE;     /* cannot represent +1; `strtoul("-1")` wrap */
@@ -2229,6 +2340,11 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     c.numa_blind = numa_blind;
     c.zero_copy = zero_copy;
     c.pread_only = pread_only;
+    /* Gauntlet: pread-v1 is a regular-file-only variant (parallel
+     * explicit-offset pread). On a pipe it cannot pread; accepting it
+     * silently became serialized read_claim while the report claimed
+     * pread_only=true. Fail closed at entry instead. */
+    if (pread_only && !(fstat(infd, &st) == 0 && S_ISREG(st.st_mode))) return EXECUTION_FAILURE;
     if (pread_only) { c.no_copy_range = 1; c.no_splice = 1; }
     c.src_is_regular = src_is_regular;
     c.src_base = src_base;
@@ -2291,6 +2407,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
                          (uint64_t)(pread_only ? 2 : (zero_copy ? 1 : 0)), __ATOMIC_RELAXED);
         __atomic_store_n(&g_state->dpl_launch_src_base,
                          (uint64_t)src_base, __ATOMIC_RELAXED);
+        __atomic_store_n(&g_state->dpl_launch_degraded, 0, __ATOMIC_RELAXED);
         __atomic_thread_fence(__ATOMIC_SEQ_CST);
         __atomic_store_n(&g_state->dpl_launch_token, 1, __ATOMIC_RELEASE);
     }

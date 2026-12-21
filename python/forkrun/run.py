@@ -1042,10 +1042,8 @@ def _cleanroom_dpl_servable(dpl_cfg, num_nodes, numa_map_str):
     """
     if dpl_cfg is None:
         return True
-    # pread-only has no launcher token: declines here, served
-    # in-process (single-file review Hunch 1 experiment).
-    if dpl_cfg.get("pread_only"):
-        return False
+    # pread-only: servable since the launcher gained --dpl-pread
+    # (gauntlet #3); previously declined here for lack of a token.
     ident = ",".join(str(i) for i in range(num_nodes))
     if (dpl_cfg.get("nodes") or "") not in ("", ident):
         return False
@@ -2301,7 +2299,9 @@ def _execute_cleanroom(source, *, lines, bytes_, workers, plugin_path,
         argv += ["--dpl-q", ("" if dpl_cfg.get("q") is None else str(dpl_cfg.get("q")))]
         if dpl_cfg.get("blind"):
             argv += ["--dpl-blind"]
-        if dpl_cfg.get("zero_copy"):
+        if dpl_cfg.get("pread_only"):
+            argv += ["--dpl-pread"]
+        elif dpl_cfg.get("zero_copy"):
             argv += ["--dpl-zc"]
     if spawn_argv:
         # Stage 3: the command vector travels as DISTINCT elements.
@@ -9666,6 +9666,20 @@ def _poll_ingest_once(lib, helpers, pipe):
                 "forkrun: NUMA ingest failed (status %r)"
                 % (code,))
         if kind == "clean" and pipe.get("dpl_cfg") is not None:
+            # Gauntlet (#2): a completed FRESH run must also validate its
+            # launch attestation against the request (same shared
+            # validator as restart) -- frontier evidence alone must not
+            # be trusted for a run that may not be the configured DPL.
+            try:
+                _att_ok = _dpl_attestation_ok(lib, pipe) is not None
+            except Exception:
+                _att_ok = False
+            if not _att_ok:
+                if not _helper_death_excused("error", False, lib):
+                    lib.fr_py_abort()
+                    raise RuntimeError(
+                        "forkrun: DPL ingest exited cleanly but launch "
+                        "attestation did not validate against the request")
             # G4 clean-exit EOF validation via the G1 accessor.
             try:
                 import ctypes as _ct
@@ -9680,66 +9694,78 @@ def _poll_ingest_once(lib, helpers, pipe):
                         "forkrun: DPL ingest exited without committed EOF")
 
 
+def _dpl_attestation_ok(lib, pipe):
+    """Shared DPL launch-attestation validator (gauntlet #2, SSoT): the
+    attested record must match the REQUESTED configuration -- mode,
+    descriptors, Q, global nodes, selected-node set, transfer variant,
+    src_base -- never adopted from the attestation itself. Used by the
+    restart path (must validate before forking a replacement) AND the
+    clean-exit path (a fresh run whose attestation does not validate
+    must not be trusted on frontier evidence alone).
+
+    Returns (gn, q, mask_csv) on success, None on any mismatch.
+    Degraded (EPERM mempolicy, ext[16]) does NOT invalidate: placement
+    mode and coordinate base are unchanged; degradation is reported,
+    not a config forgery.
+    """
+    import ctypes as _ct
+    out = (_ct.c_uint64 * 14)()
+    cfg = pipe["dpl_cfg"]
+    _exp_mode = 2 if cfg.get("blind") else 1
+    if lib.fr_py_dpl_launch(out) != 0 or out[0] != 1 or out[5] != _exp_mode:
+        return None
+    if int(out[1]) != int(pipe.get("src_fd", -1)):
+        return None
+    if int(out[2]) != int(pipe.get("memfd", -1)):
+        return None
+    _exp_q = cfg.get("q")
+    if int(out[4]) <= 0:
+        return None
+    if _exp_q is not None and int(out[4]) != int(_exp_q):
+        return None
+    if int(out[3]) != int(pipe.get("num_nodes") or out[3]):
+        return None
+    _gn = int(out[3])
+    if _gn < 1 or _gn > 512:
+        return None
+    for _n in range(_gn, 512):
+        if out[6 + (_n // 64)] & (1 << (_n % 64)):
+            return None   # mask bit outside global domain
+    mask_csv = ",".join(
+        str(n) for n in range(_gn)
+        if out[6 + (n // 64)] & (1 << (n % 64)))
+    if not mask_csv:
+        return None       # empty selected set: torn attestation
+    exp_nodes = cfg.get("nodes") or ""
+    if exp_nodes:
+        try:
+            _exp_set = {int(x) for x in str(exp_nodes).split(",")
+                        if x.strip() != ""}
+        except ValueError:
+            return None
+        if _exp_set != {int(x) for x in mask_csv.split(",")}:
+            return None
+    _ext = getattr(lib, "fr_py_dpl_launch_ext", None)
+    if _ext is not None:
+        _out_ext = (_ct.c_uint64 * 17)()
+        if _ext(_out_ext) != 0 or _out_ext[0] != 1:
+            return None
+        if int(_out_ext[14]) != _dpl_zc_code(cfg):
+            return None   # transfer variant changed
+        if int(_out_ext[15]) != 0:
+            return None   # nonzero-base launch: no attach (S16)
+    return (_gn, int(out[4]), mask_csv)
+
+
 def _dpl_try_restart(lib, helpers, pipe):
     """Validate attestation+identity, consume the one attempt, fork the
     attach replacement. Returns True iff a replacement was launched.
     Any ambiguity returns False (caller aborts)."""
     try:
-        import ctypes as _ct
-        out = (_ct.c_uint64 * 14)()
-        cfg = pipe["dpl_cfg"]
-        # Attested mode must match the requested placement (Track 3:
-        # 1 = NUMA-aware, 2 = NUMA-blind); a mismatch means the
-        # gen-1 launch was not the run the caller asked for.
-        _exp_mode = 2 if cfg.get("blind") else 1
-        if lib.fr_py_dpl_launch(out) != 0 or out[0] != 1 or out[5] != _exp_mode:
+        _att = _dpl_attestation_ok(lib, pipe)
+        if _att is None:
             return False
-        # R5-11: full attestation validation -- descriptors, Q,
-        # mask domain/non-empty, global nodes. A valid-looking but
-        # foreign attestation must not launch a replacement.
-        if int(out[1]) != int(pipe.get("src_fd", -1)):
-            return False
-        if int(out[2]) != int(pipe.get("memfd", -1)):
-            return False
-        _exp_q = cfg.get("q")
-        if int(out[4]) <= 0:
-            return False
-        if _exp_q is not None and int(out[4]) != int(_exp_q):
-            return False
-        if int(out[3]) != int(pipe.get("num_nodes") or out[3]):
-            return False
-        _gn = int(out[3])
-        if _gn < 1 or _gn > 512:
-            return False
-        for _n in range(_gn, 512):
-            if out[6 + (_n // 64)] & (1 << (_n % 64)):
-                return False   # mask bit outside global domain
-        mask_csv = ",".join(
-            str(n) for n in range(_gn)
-            if out[6 + (n // 64)] & (1 << (n % 64)))
-        if not mask_csv:
-            return False       # empty selected set: torn attestation
-        # R5-11: integer-set comparison (unsorted dpl_nodes input
-        # previously never matched sorted mask emission).
-        exp_nodes = cfg.get("nodes") or ""
-        if exp_nodes:
-            try:
-                _exp_set = {int(x) for x in str(exp_nodes).split(",")
-                            if x.strip() != ""}
-            except ValueError:
-                return False
-            if _exp_set != {int(x) for x in mask_csv.split(",")}:
-                return False
-        # R5-11: extended fields when the substrate offers them.
-        _ext = getattr(lib, "fr_py_dpl_launch_ext", None)
-        if _ext is not None:
-            _out_ext = (_ct.c_uint64 * 16)()
-            if _ext(_out_ext) != 0 or _out_ext[0] != 1:
-                return False
-            if int(_out_ext[14]) != _dpl_zc_code(cfg):
-                return False   # transfer variant changed
-            if int(_out_ext[15]) != 0:
-                return False   # nonzero-base launch: no attach (S16)
+        _gn, _q, mask_csv = _att
         r = _dpl_identity_str(lib, pipe["src_fd"], revalidate=True)
         if r is None or r[0] != pipe.get("dpl_ident"):
             return False
@@ -9758,8 +9784,8 @@ def _dpl_try_restart(lib, helpers, pipe):
                 scrub_fds(pipe["engine_fds"]
                           | {pipe["src_fd"], pipe["memfd"], death_w})
                 rc = lib.fr_py_dpl_ingest(
-                    pipe["src_fd"], pipe["memfd"], int(out[3]),
-                    mask_csv.encode(), str(int(out[4])).encode(), 1,
+                    pipe["src_fd"], pipe["memfd"], _gn,
+                    mask_csv.encode(), str(_q).encode(), 1,
                     pipe["dpl_ident"].encode(),
                     1 if pipe["dpl_cfg"].get("blind") else 0,
                     _dpl_zc_code(pipe["dpl_cfg"]))
@@ -9782,7 +9808,6 @@ def _dpl_try_restart(lib, helpers, pipe):
         return True
     except Exception:
         return False
-
 
 def _live_helper_death_fds(pipe, helpers):
     """Live helper death-pipe read ends (V1 quiescence wakeups).

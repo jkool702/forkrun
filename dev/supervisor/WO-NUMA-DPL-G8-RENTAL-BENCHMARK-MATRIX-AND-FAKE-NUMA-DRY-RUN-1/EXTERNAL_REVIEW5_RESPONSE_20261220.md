@@ -153,3 +153,61 @@ Verification for this round is recorded in the companion commit
 message (suites + rebuilds). Physical NUMA validation remains not
 performed; this closes the pre-rental code/documentation checklist
 the second review enumerated.
+
+## Addendum 2026-12-20 (third review, gauntlet) — read-ahead + attestation parity
+
+- **H1 unbounded read-ahead (fixed).** Single-flight publication
+  removed the accidental throttle: non-walker executors returned
+  from `publish_locked` and kept materializing. Executors now wait
+  before `fr_dist_alloc_claim`, under `mu` on `cv_publish` (50 ms
+  CLOCK_MONOTONIC slices, broadcast per `next_publish` advance),
+  while `next_claim - next_publish >= W = global_nodes*L +
+  num_executors`. The head claim is always already allocated, so
+  the walker can never be window-starved. Peak read-ahead is
+  tracked (`max_read_ahead_claims` in the report) and pinned by
+  `test_dpl_window.py` (SIGSTOP-all-but-ingest-host stall).
+- **`-n` off-by-one (fixed).** `fr_dist_limit_reached` used
+  `issued > co`; production parity is `>=` (claim `co` is now never
+  allocated/read, so pipes no longer lose a quantum past the limit).
+- **Bash fail-open attestation (fixed, highest priority).**
+  `DPL_REQUESTED` is recorded at launch (stock and wrapper paths);
+  on clean exit `REQUESTED && !LAUNCHED` is fatal, and the frontier
+  check runs whenever DPL was requested. Attested Q/mask are now
+  COMPARED against the captured request (exact Q, set-compared
+  mask) before adoption for attach.
+- **Python fresh-run attestation (fixed).** `_dpl_attestation_ok`
+  extracted as the single validator shared by restart and the
+  clean-exit path in `_poll_ingest_once`.
+- **pread-v1 (completed).** Rejected at DPL entry for non-regular
+  input (was silently read_claim while reporting pread_only);
+  `--dpl-pread` added to Bash (token `pread-v1`, expected attested
+  zero_copy=2) and cleanroom (code 2; Python cleanroom envelope now
+  transports it instead of declining).
+- **Cleanroom _ext (fixed).** Missing `fr_py_dpl_launch_ext` now
+  fails closed instead of skipping zero_copy/src_base checks;
+  Q compared numerically when supplied. Timing disposition: the
+  spill-child check runs after `p_dpl_ingest` returns, but on
+  mismatch it converts the child to failure and the supervisor
+  aborts the job -- no output is trusted, so the outcome is
+  fail-closed even though not early.
+- **EPERM degradation (fixed).** New attestation word
+  `dpl_launch_degraded` (ext[16], also printed by
+  `ring_dpl_launch`) set on the EPERM mempolicy path, plus
+  `placement_degraded` in the JSON report. Mode code stays 1
+  (aware attempted) but degradation is now visible everywhere.
+- **fd reset (documented).** Bash help + RESILIENCE note: DPL
+  resets a regular-file fd to byte 0 at entry (shared OFD side
+  effect; final position is mode-dependent). Identity probes no
+  longer gate restart eligibility on the inherited offset
+  (origin is 0 by the reset semantics), in both `ring.c` and the
+  shim.
+- **CLAIM parsing (fixed).** Unparseable `FORKRUN_NUMA_INGEST_CLAIM`
+  / Q argv now fails closed instead of silently defaulting to 2MiB.
+- **Byte counters (added).** `zc_cfr_bytes`, `zc_splice_bytes`,
+  `zc_pipe_data_bytes`, `zc_fallback_bytes` alongside the existing
+  chunk counters.
+- **Restart-on-signal-death (documented)** in RESILIENCE_PROTOCOL.
+- **DZC pipe benchmark**: deferred to the rental campaign by
+  design -- direct splice removes a leg but the turn still spans
+  the copy; fake-NUMA pipe numbers are not evidence either way.
+  No code change.

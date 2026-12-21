@@ -365,6 +365,7 @@ EOF
   <default>             : Pass arguments fully quoted via cmdline ("${A[@]}"). (no flag needed)
   -U, --unsafe          : Pass arguments unquoted via cmdline (${A[*]}). (WARNING: This flag forces Bash AST array expansion. Do NOT use this flag to speed up external binaries, as it disables the ultra-fast C-level vfork engine!)
   -s, --stdin           : Pass data to the worker via its stdin (instead of via cmdline arguments).
+                          NOTE (DPL regular files): DPL ingest resets the input fd to byte 0 at entry (INVARIANTS S16 -- the coordinate base is always 0, enforced by reset, never by trusting the inherited offset). The fd is a shared open-file description: `{ read hdr; frun; } < file` reads the header in the shell, then frun ingests from byte 0. The fd's final position after the run depends on the transfer mode (serialized read leaves it at EOF; zero-copy/pread leave it at 0).
   -b, --bytes <N>       : Byte mode. Split the stream into N-byte chunks instead of using delimiters (implies -s). Supports standard prefixes (e.g., -b 1M).
   -z, --null            : Use NULL (\0) as the record delimiter instead of newline.
   -d, --delim <char>    : Use a custom single-character record delimiter.
@@ -396,6 +397,7 @@ EOF
   --nodes, --numa <map> : Control NUMA topology mapping. Nodes that do not exist will be skipped (excluding for @N).
   --dpl-numa-blind      : DPL only (FORKRUN_NUMA_INGEST=distributed-pwrite-lazy): run the distributed ingest with NO enforced NUMA placement (no executor affinity/mempolicy, no scanner/indexer/worker pinning). Shard architecture unchanged; attestation mode 2. Control mode for isolating distributed-scheduling vs locality benefits.
   --dpl-zero-copy       : DPL only: transfer regular-file chunks with copy_file_range (fallback: double-splice, then read/write) instead of read+pwrite staging. Parallel reads across executors. Report field "transfer" attests the rung used.
+  --dpl-pread           : DPL only (regular files): parallel explicit-offset pread transfer (no copy_file_range/splice rungs; attested zero_copy=2). Rejected at DPL entry for pipe input. Mutually exclusive with --dpl-zero-copy.
                           auto (default): Autodetect all physical online nodes.
                           @N: Oversubscribe / force N logical nodes.
                           0,1: Explicitly bind to physical NUMA nodes 0 and 1.
@@ -1179,6 +1181,8 @@ EOF
             # --- DPL ZERO-COPY (--dpl-zero-copy, rental-prep) ---
             --dpl-zero-copy)
                 DPL_ZERO_COPY=1 ;;
+            --dpl-pread)
+                DPL_PREAD=1 ;;
 
             # --- ORDER (-o buffered) ---
             @(-o|--order)?(?([= $'\t'])@(realtime|unbuffered|buffered|atomic|order?(ed))))
@@ -1494,6 +1498,16 @@ EOF
         DPL_NUMA_BLIND=1
         export FORKRUN_NUMA_BLIND=1
     fi
+    if [[ "${DPL_PREAD:-0}" == 1 && "${DPL_ZERO_COPY:-0}" == 1 ]]; then
+        echo "forkrun [ERROR]: --dpl-pread and --dpl-zero-copy are mutually exclusive" >&2
+        NORMAL_EXIT_FLAG=true
+        return 1
+    fi
+    if [[ "${DPL_PREAD:-0}" == 1 && "${FORKRUN_NUMA_INGEST:-}" != "distributed-pwrite-lazy" ]]; then
+        echo "forkrun [ERROR]: --dpl-pread requires DPL ingest (FORKRUN_NUMA_INGEST=distributed-pwrite-lazy)" >&2
+        NORMAL_EXIT_FLAG=true
+        return 1
+    fi
     if [[ "${DPL_ZERO_COPY:-0}" == 1 || "${FORKRUN_NUMA_INGEST_ZC:-}" == 1 ]]; then
         if [[ "${FORKRUN_NUMA_INGEST:-}" != "distributed-pwrite-lazy" ]]; then
             echo "forkrun [ERROR]: --dpl-zero-copy requires DPL ingest (FORKRUN_NUMA_INGEST=distributed-pwrite-lazy)" >&2
@@ -1714,13 +1728,18 @@ _forkrun_checkpoint_signal() {
                 # ring_numa_ingest entry is a user wrapper override, AND the
                 # source identity is eligible. Ineligible fresh runs are
                 # unaffected (abort-only on death, as before).
-                DPL_RESTART_ATTEMPTED=0; DPL_LAUNCHED=0; DPL_IDENT=""; DPL_NODES_CSV=""; DPL_Q=""
+                DPL_RESTART_ATTEMPTED=0; DPL_LAUNCHED=0; DPL_REQUESTED=0; DPL_IDENT=""; DPL_NODES_CSV=""; DPL_Q=""
                 DPL_NODES_CSV="${FORKRUN_NUMA_INGEST_NODES:-}"
                 # Default must match the C engine default
                 # (FR_DIST_DEFAULT_Q=2MiB) and Python's empty->C-default
                 # path, or the same DPL request runs at different claim
                 # granularity per frontend (external review R1-F8).
                 DPL_Q="${FORKRUN_NUMA_INGEST_CLAIM:-2097152}"
+                # Gauntlet (#1/#2): capture the REQUESTED configuration
+                # verbatim. Attested values are COMPARED against these,
+                # never silently adopted (adoption made the attach-time
+                # continuity check compare attestation with itself).
+                DPL_REQ_Q="$DPL_Q"; DPL_REQ_NODES="${FORKRUN_NUMA_INGEST_NODES:-}"
                 _dpl_ident_out="$(ring_dpl_source_identity ${fd0} 2>/dev/null)"
                 if [[ "$_dpl_ident_out" == *"eligible=1"* ]]; then
                     DPL_IDENT="${_dpl_ident_out##*ident=}"
@@ -1732,12 +1751,15 @@ _forkrun_checkpoint_signal() {
                 DPL_LAUNCHED=0
                 unset _dpl_ident_out
                 ring_pipe fd_ingest_death_r fd_ingest_death_w || ring_abort
+                if [[ "${FORKRUN_NUMA_INGEST:-}" == "distributed-pwrite-lazy" ]]; then
+                    DPL_REQUESTED=1
+                fi
                 if [[ "${FORKRUN_NUMA_INGEST:-}" == "distributed-pwrite-lazy" && "$(type -t ring_numa_ingest 2>/dev/null)" != "function" ]]; then
                     # Canonical stock DPL launch (G4): direct builtin with the
                     # exact DPL argument vector; entry attests DPL_LAUNCH_V1.
                     # Track 3: append the blind token iff armed (flag or env).
                     dpl_blind_tok=""; [[ "${DPL_NUMA_BLIND:-0}" == 1 ]] && dpl_blind_tok="numa-blind-v1"
-                    dpl_zc_tok=""; [[ "${DPL_ZERO_COPY:-0}" == 1 ]] && dpl_zc_tok="zero-copy-v1"
+                    dpl_zc_tok=""; [[ "${DPL_PREAD:-0}" == 1 ]] && dpl_zc_tok="pread-v1"; [[ "${DPL_ZERO_COPY:-0}" == 1 ]] && dpl_zc_tok="zero-copy-v1"
                     ( exec {fd_ingest_death_r}<&- {fd_trap_ack_w}>&-; builtin ring_numa_ingest_distributed_pwrite_lazy ${fd0} ${fd_write} $FORKRUN_NUM_NODES "distributed-pwrite-lazy" "$DPL_NODES_CSV" "$DPL_Q" $dpl_blind_tok $dpl_zc_tok || ring_abort ) &
                 else
                     ( exec {fd_ingest_death_r}<&- {fd_trap_ack_w}>&-; ring_numa_ingest ${fd0} ${fd_write} $FORKRUN_NUM_NODES $ordered_flag || ring_abort ) &
@@ -2631,11 +2653,28 @@ W_NODE[$3]=$2
                         [[ "$_ing_attest" == *"src_base="* ]] && { _ing_asb="${_ing_attest##*src_base=}"; _ing_asb="${_ing_asb%% *}"; }
                         _ing_exp_place="numa-aware"; [[ "${DPL_NUMA_BLIND:-0}" == 1 ]] && _ing_exp_place="numa-blind"
                         _ing_exp_zc=0; [[ "${DPL_ZERO_COPY:-0}" == 1 ]] && _ing_exp_zc=1
+                        [[ "${DPL_PREAD:-0}" == 1 ]] && _ing_exp_zc=2
+                        # Gauntlet (#2): compare attested Q and mask against
+                        # the REQUESTED configuration (captured at launch),
+                        # never adopt-then-compare. Requested mask empty
+                        # means "all global nodes".
+                        _ing_req_mask="${DPL_REQ_NODES:-}"
+                        if [[ -z "$_ing_req_mask" ]]; then
+                            _ing_req_mask="$(seq -s, 0 $((FORKRUN_NUM_NODES - 1)) 2>/dev/null)"
+                        fi
+                        _ing_q_ok=0; [[ "$_ing_aq" == "${DPL_REQ_Q:-}" && -n "$_ing_aq" ]] && _ing_q_ok=1
+                        _ing_mask_ok=0
+                        _ing_req_sorted="$(echo "$_ing_req_mask" | tr ',' '\n' | sort -n | paste -sd,)"
+                        _ing_att_sorted="$(echo "$_ing_amask" | tr ',' '\n' | sort -n | paste -sd,)"
+                        if [[ -n "$_ing_amask" && "$_ing_att_sorted" == "$_ing_req_sorted" ]]; then
+                            _ing_mask_ok=1
+                        fi
                         if [[ "$_ing_afdinfd" == "$fd0" && "$_ing_afdoutfd" == "$fd_write" \
                             && "$_ing_agn" == "$FORKRUN_NUM_NODES" && -n "$_ing_aq" && -n "$_ing_amask" \
                             && "$_ing_amode" == "distributed-pwrite-lazy" \
                             && "$_ing_aplace" == "$_ing_exp_place" \
-                            && "$_ing_azc" == "$_ing_exp_zc" && "$_ing_asb" == "0" ]]; then
+                            && "$_ing_azc" == "$_ing_exp_zc" && "$_ing_asb" == "0" ]] \
+                            && (( _ing_q_ok == 1 && _ing_mask_ok == 1 )); then
                             DPL_LAUNCHED=1
                             DPL_NODES_CSV="$_ing_amask"
                             DPL_Q="$_ing_aq"
@@ -2648,10 +2687,19 @@ W_NODE[$3]=$2
                     # G3 clean-exit EOF validation (DPL only): status 0 with
                     # no abort in flight must prove a committed sentinel.
                     _ing_launched=0
-                    if (( status == 0 )) && [[ "${DPL_LAUNCHED:-0}" == 1 ]]; then
+                    if (( status == 0 )) && [[ "${DPL_REQUESTED:-0}" == 1 ]]; then
                         _ing_reason=0
                         ring_abort_reason _ing_reason 2>/dev/null
-                        if (( _ing_reason == 0 )); then
+                        if (( _ing_reason == 0 )) && [[ "${DPL_LAUNCHED:-0}" != 1 ]]; then
+                            # Gauntlet (#1): DPL was REQUESTED but the launch
+                            # attestation is missing/mismatched on a clean
+                            # exit. Fail-open (old behaviour) silently waived
+                            # the EOF check -- treat it as the fatal it is.
+                            echo "forkrun [FATAL]: DPL ingest exited cleanly but launch attestation did not validate against the request. Aborting to prevent data loss." >&2
+                            ring_abort
+                            NORMAL_EXIT_FLAG=false
+                            _ret_val=1
+                        elif (( _ing_reason == 0 )); then
                             _ing_frontier="$(ring_dpl_frontier 2>/dev/null)"
                             _ing_eofv="${_ing_frontier##*eof_idx=}"; _ing_eofv="${_ing_eofv%% *}"
                             _ing_qv="${_ing_frontier##*queue_items=}"; _ing_qv="${_ing_qv%% *}"
@@ -2695,7 +2743,7 @@ W_NODE[$3]=$2
                                     DPL_RESTART_ATTEMPTED=1
                                     if ring_pipe fd_ingest_death_r fd_ingest_death_w; then
                                         dpl_blind_tok=""; [[ "${DPL_NUMA_BLIND:-0}" == 1 ]] && dpl_blind_tok="numa-blind-v1"
-                                        dpl_zc_tok=""; [[ "${DPL_ZERO_COPY:-0}" == 1 ]] && dpl_zc_tok="zero-copy-v1"
+                                        dpl_zc_tok=""; [[ "${DPL_PREAD:-0}" == 1 ]] && dpl_zc_tok="pread-v1"; [[ "${DPL_ZERO_COPY:-0}" == 1 ]] && dpl_zc_tok="zero-copy-v1"
                                         ( exec {fd_ingest_death_r}<&- {fd_trap_ack_w}>&-; unset FR_DIST_CRASH_AT; builtin ring_numa_ingest_distributed_pwrite_lazy ${fd0} ${fd_write} $FORKRUN_NUM_NODES "distributed-pwrite-lazy" "$DPL_NODES_CSV" "$DPL_Q" "attach-v1" "$DPL_IDENT" $dpl_blind_tok $dpl_zc_tok || ring_abort ) &
                                         INGEST_P=$!
                                         exec {fd_ingest_death_w}>&-
@@ -2813,7 +2861,7 @@ _frun_complete() {
           -E --retry-nonzero-exit +E --no-retry-nonzero-exit \
           -l --lines --batchsize -b --bytes -j -P --workers -t --timeout --nodes --numa \
           -o --order -d --delim --delimiter -h --help --usage --halt \
-          --resume --checkpoint-file --tui --version --dpl-numa-blind --dpl-zero-copy"
+          --resume --checkpoint-file --tui --version --dpl-numa-blind --dpl-zero-copy --dpl-pread"
 
     # File completion for --resume and --checkpoint-file
     if [[ ${prev} == --resume || ${prev} == --checkpoint-file ]]; then

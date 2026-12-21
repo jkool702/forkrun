@@ -237,8 +237,10 @@ struct opts {
                            (G8 cleanroom DPL v1: fresh runs only, identity
                            numa-map required; ingest-death restart is the
                            reactor path's, not the launcher's yet) */
-    int dpl_zc;         /* Rental-prep: --dpl-zc (requires --dpl-q);
-                           zero-copy transfer ladder in executors. */
+    int dpl_zc;         /* Gauntlet: transfer variant code -- 0 off,
+                           1 = --dpl-zc ladder, 2 = --dpl-pread
+                           (requires --dpl-q). Same code shim/attestation
+                           use, so validation compares codes, not bools. */
     int dpl_blind;      /* Track 3: --dpl-blind (requires --dpl-q);
                            placement-free DPL ingest, attestation
                            mode_code 2.  Armed via FORKRUN_NUMA_BLIND
@@ -2561,6 +2563,8 @@ int main(int argc, char **argv) {
             o.dpl_blind = 1;
         else if (!strcmp(argv[i], "--dpl-zc"))
             o.dpl_zc = 1;
+        else if (!strcmp(argv[i], "--dpl-pread"))
+            o.dpl_zc = 2;
         else if (!strcmp(argv[i], "--order") && i + 1 < argc) {
             const char *m = argv[++i];
             if (!strcmp(m, "none"))       o.order_index = 0;
@@ -2641,7 +2645,7 @@ int main(int argc, char **argv) {
         return 64;
     }
     if (o.dpl_zc && !o.dpl_q) {
-        fprintf(stderr, "forkrun-cleanroom: --dpl-zc requires --dpl-q\n");
+        fprintf(stderr, "forkrun-cleanroom: --dpl-zc/--dpl-pread requires --dpl-q\n");
         return 64;
     }
     /* R5-12.3: direct CLI callers get no parent-side normalization;
@@ -3240,20 +3244,33 @@ int main(int argc, char **argv) {
                          * ingest child closed -- a launcher that
                          * cannot prove it ran the requested DPL
                          * configuration must not report success. */
-                        uint64_t abuf[16];
+                        /* Gauntlet: the _ext reader is REQUIRED. The old
+                         * fallback (plain 14-word launch, skipping the
+                         * zero_copy/src_base checks when _ext was missing)
+                         * silently waived exactly the fields a stale
+                         * substrate could get wrong. No _ext = no proof =
+                         * fail closed. (Timing note: validation runs here
+                         * in the spill child after p_dpl_ingest returns;
+                         * on mismatch rc=1 fails the whole job via the
+                         * supervisor, so no output is ever trusted from an
+                         * unvalidated ingest -- fail-closed in outcome,
+                         * not merely in the report.) */
+                        uint64_t abuf[17];
                         int arc = -1;
                         if (p_dpl_launch_ext) arc = p_dpl_launch_ext(abuf);
-                        else if (p_dpl_launch) arc = p_dpl_launch(abuf);
                         uint64_t want_mode = o.dpl_blind ? 2 : 1;
-                        uint64_t want_zc = o.dpl_zc ? 1 : 0;
+                        uint64_t want_zc = (uint64_t)o.dpl_zc;
                         int attest_ok = (arc == 0 && abuf[0] == 1 &&
                             (int64_t)abuf[1] == (int64_t)o.source_fd &&
                             (int64_t)abuf[2] == (int64_t)memfd &&
                             abuf[3] == (uint64_t)o.num_nodes &&
                             abuf[5] == want_mode &&
-                            abuf[4] > 0);
-                        if (attest_ok && p_dpl_launch_ext) {
-                            attest_ok = (abuf[14] == want_zc && abuf[15] == 0);
+                            abuf[14] == want_zc && abuf[15] == 0);
+                        if (attest_ok && o.dpl_q && o.dpl_q[0]) {
+                            char *_qe = NULL;
+                            unsigned long long _wq = strtoull(o.dpl_q, &_qe, 0);
+                            if (_qe == o.dpl_q || *_qe != '\0' || abuf[4] != _wq)
+                                attest_ok = 0;   /* Q must match the request numerically */
                         }
                         if (attest_ok) {
                             /* full 512-bit mask: domain + non-empty +
