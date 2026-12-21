@@ -65,3 +65,79 @@ not silently dropped.
   adjudicated on its merits rather than guessed at.
 - No physical-NUMA conclusions are drawn from any of this; the rental
   campaign remains the only source of dual-socket evidence.
+
+## Addendum 2026-12-20 (later) — R5 completion round
+
+A second external review of the P0/P1/P2 state above found the
+dispositions incomplete in four areas. All are now closed in
+`fix(dpl): R5 completion ...` (this addendum's companion commit);
+the criticisms were verified against the tree before acting, and
+the maxnode and packing claims were checked against kernel/engine
+source rather than taken on trust.
+
+- **R5-13 reopened and completed.** The P1 pass removed two of five
+  `evfd_ingest_eof` drains; three remained in
+  `distributed_pwrite_lazy.c` (`fr_dist_read_claim`,
+  `fr_dist_wait_capacity`, `fr_dist_transfer_pipe_chunk`). All three
+  now never drain: the waiter records the observation and drops the
+  fd from its own poll set for the rest of the call (50 ms slices +
+  loop-top authoritative flag checks bound abort latency; no
+  busy-spin, no consumed sibling wakeup). The init-boundary drain in
+  `forkrun_ring.c` was adjudicated legitimate (sole owner resetting
+  its own eventfds between runs, no live waiter) and annotated.
+- **R5-17.1** plain `c->cancelled = 1` stores (4 sites) and plain
+  reads under `mu` (3 sites) converted to SEQ_CST atomic
+  store/load, matching every other reader.
+- **R5-17.2** mempolicy maxnode 64 -> 65 on both set and get paths.
+  Verified in kernel `mm/mempolicy.c`: `get_nodes()` decrements
+  `--maxnode` before masking, so 64 clears bit 63; 65 -> 64 copies
+  exactly one long (no over-read). Node 63 is now bindable.
+- **R5-17.3**: not listed as remaining by the second review and no
+  remaining site identified in the current tree; treated as closed
+  by P0 (attach guard order / EOF-flush lineage). If intended
+  otherwise, it needs its text restated.
+- **R5-17.4** EOF-flush hard poll errors now fail the run closed
+  (`fr_dist_fail`, no sentinel publication) instead of breaking out
+  as if the flush had succeeded.
+- **R5-17.5** DPL condvars now use a `CLOCK_MONOTONIC` attr and the
+  timedwait deadline is computed from `CLOCK_MONOTONIC` (wall-clock
+  steps can no longer stretch/collapse abort-observation slices).
+- **R5-17.6** recognized rung refusals (CFR and file double-splice)
+  now latch run-wide even after partial progress; previously only
+  `done == 0` failures latched, so a serve-prefix-then-fail rung
+  was retried on every chunk and the report over-credited it.
+- **R5-17.7** report `transfer` classification now accounts for
+  fallback-served bytes on the file ladder as well (e.g.
+  `copy_file_range+read(mixed)`), mirroring the pipe branch; the
+  report also gains `attach_mode`, `claim_base`, `claim_origin` so
+  a restart generation's generation-local counters can never be
+  mistaken for a fresh run's.
+- **R5-17.8** affinity readback is now exact-equality, not
+  subset-only: extra bits after a successful set are a mismatch.
+- **R5-18 cleanups**: unreachable `return 0;` after
+  `return fr_py_notify_committed(...)` in `_shim.c` removed
+  (cppcheck `duplicateBreak`); duplicated `_core_init_engine`
+  if/else in run.py's `_init_engine_and_fds` unified into one
+  kwargs-built call (grep confirms no second init sequence exists
+  at call sites); duplicated identical SIGTERM/SIGINT install
+  block in `forkrun_cleanroom.c` removed.
+- **Permanent -n coverage**: `python/tests/test_dpl_limit_bash.py`
+  drives the Bash DPL frontend (`-n 100`, file and infinite-pipe
+  arms) asserting clean termination with exactly 100 ordered lines.
+  (`-n` is Bash-only; Python `run()` exposes no limit parameter, so
+  coverage lives where the feature lives.)
+- **P3 documentation sync completed in the actual docs** (not just
+  this response): `ARCHITECTURE.md` (D10 sandbox wording, DPL
+  pthreads), `BORN_LOCAL_NUMA.md` (new \u00a76: DPL + four behavioral
+  differences), `DESIGN.md` (major_ring 64-bit storage / 42-bit
+  packed major + 22-bit minor in `FR_PACK_KEY`, UMA minor
+  stamping), `INVARIANTS.md` (`head > min(ready, tail)`),
+  `RESILIENCE_PROTOCOL.md` (G3 one-attempt DPL restart; D10 Layer-2
+  wording), `SECURITY.md` (new residual #5: G3 memfd-reuse proof),
+  `SHAPES.md` (DPL pthread sharing is TSan-visible); `DOCS_ALL.md`
+  twins updated in lockstep.
+
+Verification for this round is recorded in the companion commit
+message (suites + rebuilds). Physical NUMA validation remains not
+performed; this closes the pre-rental code/documentation checklist
+the second review enumerated.

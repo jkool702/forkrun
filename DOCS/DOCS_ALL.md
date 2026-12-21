@@ -80,6 +80,8 @@ flowchart TD
 ### 1. Born-Local NUMA Pipeline
 Proactive data placement ensures that data is physically allocated on the NUMA node that will consume it. This eliminates the vast majority of cross-socket memory traffic that plagues traditional tools.
 
+The opt-in **distributed-pwrite-lazy (DPL)** ingest (`FORKRUN_NUMA_INGEST=distributed-pwrite-lazy`) keeps the same born-local invariant with a different execution shape: one executor **pthread per node inside the ingest process** (not a separate ingest process per node), each pinning affinity + `MPOL_BIND` exactly once at startup, materializing its claims into the **single shared ingress memfd** at explicit global byte offsets (parallel `pwrite` / `copy_file_range` / splice rungs -- never per-node memfds). Serialized sources still acquire in claim order (`input_turn`); publication is ordered through a reorder buffer. See `BORN_LOCAL_NUMA.md` §6 for the four behavioral differences from the process-per-node ingest.
+
 → [`BORN_LOCAL_NUMA.md`](BORN_LOCAL_NUMA.md)
 
 ### 2. Lock-Free Ring Buffer Core
@@ -97,7 +99,7 @@ Optimistic execution with near-zero happy-path overhead, instant failure detecti
 
 - **Crash Escrow:** Lock-free transaction rollback channel for worker transient failures.
 - **Seqlock Ledger:** Monotonic `resume_horizon` and jagged-edge interval tracking.
-- **3-Layer Resume Security (v3.5.0+):** Parent-shell UID/permission provenance gate (with interactive command preview for shared scratch directories) → `PATH=''` restricted sandbox subprocess → Setup authorization gate.
+- **3-Layer Resume Security (v3.5.0+):** Parent-shell UID/permission provenance gate (with interactive command preview for shared scratch directories) → D10 restricted sandbox subprocess (`env -i` with PATH set to a freshly-created, immediately-deleted mktemp directory -- never `PATH=''`, which POSIX search resolves as CWD) → Setup authorization gate.
 
 → [`RESILIENCE_PROTOCOL.md`](RESILIENCE_PROTOCOL.md) and [`EOF_PROTOCOL.md`](EOF_PROTOCOL.md)
 
@@ -225,6 +227,20 @@ When a batch of $N$ lines straddles a 2 MB NUMA chunk boundary, the worker execu
 
 
 **Run-length dependence of steal rate.** The 0.0–0.2% file-input cross-socket figure holds for meaningful run lengths (≥ a few hundred chunks). Micro-runs of ~50 chunks can show a single-steal 2.0% startup transient from initial load-balancing; this is expected and amortizes to <0.2% on longer streams.
+
+
+---
+
+## §6. Distributed Pwrite-Lazy (DPL) Ingest — the Parallel Born-Local Variant
+
+`FORKRUN_NUMA_INGEST=distributed-pwrite-lazy` (Python: `dpl=True`) is an alternative NUMA ingest that preserves every born-local guarantee above -- one shared ingress memfd, chunks physically resident on their target node before scanning, workers never crossing sockets -- while changing *how* chunks are produced. Four behavioral differences from the process-per-node ingest (§1):
+
+1. **Placement is per-executor-thread, once.** Instead of one ingest process re-pinning itself per chunk (`set_mempolicy` + affinity on every node switch), DPL runs **one pthread per selected node inside the ingest process**, each calling `sched_setaffinity` + `set_mempolicy(MPOL_BIND)` **exactly once at startup** (with exact readback verification). No per-chunk policy syscalls, no policy thrash, no mbind. (`--dpl-numa-blind` / `dpl_numa_blind=True` skips even the once-only placement: executors impose nothing; shard ownership and publication are unchanged, and the run attests placement mode 2.)
+2. **Writes are parallel and offset-explicit into the single shared memfd.** Executors materialize their own claims concurrently with `pwrite` at the claim's absolute global offset -- there is still exactly **one** shared memfd (never per-node memfds), and the fallow hole-punching discipline is unchanged. With zero-copy (`--dpl-zero-copy`), regular-file chunks transfer via `copy_file_range` (fallback: double-splice, then read/pwrite) and pipe chunks via direct `splice(pipe -> memfd)` (fallback: double-splice, then read) -- parallel kernel copies instead of staging through the executor.
+3. **Acquisition is claim-ordered, publication is ordered.** Serialized sources (pipes) are acquired under an `input_turn` ticket so bytes enter the memfd in claim order; materialized claims are then published strictly in claim order through a reorder buffer (single-flight publisher). The born-local ingest needs neither mechanism (one thread, one order).
+4. **Admission is a lifetime bound, not a backlog heuristic.** DPL admits chunk *major* `m` to node *n* only when both (a) the node's unclaimed depth `Qn = head - tail` is below the claim quantum limit `L` (scanner over-claim `Qn < 0` is admitted -- denying it deadlocks against the over-claiming scanner), and (b) the **F-NUMA1 meta-lifetime pin** holds: `m < oldest + META_RING_SIZE/2` where `oldest = min(indexer_major, scan_claim_major)` over nodes with unfinished work (`head > min(ready, tail)`). This replaces the geometric ramp + starvation heuristics of §1.2 with a hard bound derived from meta-ring recycling safety.
+
+Everything downstream of publication -- indexers, scanners, rings, workers, stealing, ordering -- is identical to §§2-4. DPL additionally supports a **one-attempt restart-attach** (G3): if the ingest process dies, one replacement generation may attach to the same memfd after identity + frontier validation and resume from the validated byte frontier (see `RESILIENCE_PROTOCOL.md`); the born-local ingest has no equivalent.
 
 -----------------------------------------
 # CHANGELOG.md
@@ -4708,10 +4724,11 @@ Each ring slot is described by up to four parallel arrays:
 
 * `offset_ring` (64-bit): Start byte offset of the batch in the backing memfd.
 * `end_ring` (64-bit): End byte offset of the batch. The worker's data range is `[offset_ring[slot], end_ring[slot])`. No line count is stored; the byte range is sufficient.
-* `major_ring` (32-bit, NUMA only): The NUMA chunk sequence number this batch belongs to, used by `ring_order` to merge per-node streams into global output order.
+* `major_ring` (**64-bit storage**, NUMA only): The NUMA chunk sequence number this batch belongs to, used by `ring_order` to merge per-node streams into global output order. The *effective* major identity is **42 bits**: the batch ordering key `FR_PACK_KEY(major, minor)` packs major into the high 42 bits (`FR_MAJOR_MASK`) and minor into the low 22 bits (`FR_MINOR_BITS = 22`, `forkrun_substrate.h` -- single source shared with the plugin ABI), so one `(major, minor)` identity is exactly 64 bits (42 + 22) and must fit there to survive packing.
 * `minor_ring` (32-bit, NUMA only): The batch's sequence number within its chunk.
   * **Bit 31 (`FLAG_MAJOR_EOF = 1U << 31`)**: Set on the *last* batch of a NUMA chunk, signaling the ordering subsystem to advance to the next major sequence. Clear on all other batches.
-  * **Bits 30–0**: The minor (within-chunk) batch index.
+  * **Bits 30–0**: The minor (within-chunk) batch index as *stored*. The packed ordering key uses only the low 22 bits, so a chunk must never contain 2^22 batches (the DPL minor-field guard, R5-15, fails closed on oversize Q for exactly this reason).
+  * UMA mode stamps the **low 32 bits of the global slot index** instead (no chunk structure); slot identity compares `(major, minor)` jointly.
 
 ### 3.3 Atomic Invariants
 
@@ -5888,7 +5905,11 @@ markers (relaxed stores; published per consumed chunk / per
 successful claim) and the ingest lifetime bound
 (`ring_numa_ingest_main`): stall publish while
 `frontier - min(marker) >= META_RING_SIZE/2` over nodes with
-`head > ready`. Indexer progress alone is insufficient (observed:
+unfinished work, qualified as `head > min(ready, tail)` (done =
+min(chunk_ready_head, chunk_queue_tail) -- a node whose indexer has
+drained but whose scanner has not claimed still pins, because its
+unclaimed tickets' metas need protection). Indexer progress alone
+is insufficient (observed:
 nine consecutive +4096-stale first-reads on a node whose indexer
 had moved on) — the scanner marker is load-bearing. Nodes with
 empty queues don't pin; EOF bypasses; staleness stalls more, never
@@ -6713,7 +6734,7 @@ To detect worker deaths instantly and reliably—even uncatchable signals like `
 
 This guarantees absolute, immediate failure detection without requiring the orchestrator to actively ping or `wait()` on worker PIDs in a polling loop.
 
-**Ingest coverage (parity-1):** the ingest subshells — NUMA `ring_numa_ingest` (including the opt-in `distributed-pwrite-lazy` mode, whose executors are threads *inside* that process) and UMA `ring_copy` — carry the same death-pipe contract (`ring_poll` type 5, `INGEST_DEATH`, non-core like `INDEXER_DEATH`). The parent captures the ingest PID at fork and closes its write-end copy before any later child forks, so kernel teardown on SIGKILL/OOM is observable. Classification is the single `INGEST_DEATH` reactor arm: reap → consult abort-in-flight reason → excuse only an established emergency-path exit, otherwise `ring_abort` (checkpoint + non-zero exit). Clean ingest exit (status 0) is dropped silently; downstream EOF/drain is unchanged. There is deliberately **no ingest respawn**: unpublished ingest claim state is private to the ingest process, so the safe disposition is whole-run abort + `--resume`.
+**Ingest coverage (parity-1):** the ingest subshells — NUMA `ring_numa_ingest` (including the opt-in `distributed-pwrite-lazy` mode, whose executors are threads *inside* that process) and UMA `ring_copy` — carry the same death-pipe contract (`ring_poll` type 5, `INGEST_DEATH`, non-core like `INDEXER_DEATH`). The parent captures the ingest PID at fork and closes its write-end copy before any later child forks, so kernel teardown on SIGKILL/OOM is observable. Classification is the single `INGEST_DEATH` reactor arm: reap → consult abort-in-flight reason → excuse only an established emergency-path exit, otherwise `ring_abort` (checkpoint + non-zero exit). Clean ingest exit (status 0) is dropped silently; downstream EOF/drain is unchanged. **Ingest respawn exists in exactly one place: G3's one-attempt DPL restart.** For the opt-in `distributed-pwrite-lazy` ingest on a regular file, a dead ingest is restarted ONCE as an attach generation: the replacement re-validates the launch attestation and the source identity (dev/ino/size/mtim/ctim, origin 0), reconciles against the G1 frontier (sentinel-verified published prefix, byte frontier B), and resumes claiming from claim_base=B's major -- all validation before any shared-state mutation, failing closed to whole-run abort on any ambiguity. A second death is not restarted again. Everywhere else the original rule stands: unpublished ingest claim state is private to the ingest process, so the disposition is whole-run abort + `--resume` (this includes pipe DPL, which has no sized identity to attach to).
 
 **Published-frontier accessor (G1):** `ring_dpl_frontier` is a read-only builtin that reports the exact DPL publication frontier from the surviving shared mapping — per-node `chunk_queue_head` values, `ingest_publish_idx`, `ingest_eof_idx`, sentinel presence/major, and the derived data-claim frontier (`DPL_FRONTIER_V1 …` one-line format). The per-node head release store is the publication commit record, so the head sum is authoritative; `ingest_publish_idx` legitimately lags it by at most one entry (the store-order window) and is validated, never trusted over the heads. An EOF sentinel (zero-length terminal metadata entry) is excluded from the data frontier. The accessor is fail-closed on any inconsistent snapshot, mutates nothing, and its precondition is a definitively dead/reaped ingest publisher (no live-writer coherence is provided). It proves publication only — never scanner consumption, worker completion, ACK, or reclamation — and it is not a recovery or restart interface.
 
@@ -6873,7 +6894,7 @@ The engine guarantees **Bounded At-Least-Once Execution** by default.
 Because resume files dictate commands and environment restoration, `forkrun` enforces a strict 3-layer security model to prevent code execution vulnerabilities when resuming in shared cluster scratch directories:
 
 1. **Layer 1 (Provenance & Permission Gate):** UID ownership and permission check (`8#022`).
-2. **Layer 2 (Restricted Subshell Sandbox):** `env -i PATH='' bash --restricted` execution, function wiping, and round-trip variable serialization verification.
+2. **Layer 2 (Restricted Subshell Sandbox):** `env -i PATH="<deleted-mktemp-dir>" bash --norc --noprofile --restricted` execution (the D10 construction: PATH points at a freshly-created, immediately-deleted mktemp directory -- an *empty* PATH is NOT dead, POSIX search treats an empty component as CWD; see SECURITY.md), function wiping, and round-trip variable serialization verification.
 3. **Layer 3 (Authorization Decision Gate):** Double-token frame split; custom setup commands and functions are evaluated only after interactive user authorization.
 
 See [`SECURITY.md`](SECURITY.md) for the complete security specification.
@@ -7072,7 +7093,8 @@ what will run.
    regenerate-from-source.** The input memfd may have holes beyond the checkpoint
    horizon; resume re-ingests the original stream, so this is invisible. Any
    future feature that reuses a crashed run's memfd must re-derive this proof.
-5. **Pre-consent process termination.** The sandbox extraction executes
+5. **DPL G3 restart-attach reuses a crashed run's ingress memfd -- safe only under frontier reconciliation.** The one sanctioned memfd-reuse path (G3 one-attempt DPL restart) must re-derive residual #4's proof before trusting any reused byte: (a) attach is *identity-bound* -- the source must re-validate as the same file (dev/ino/size/mtim/ctim, origin 0) or attach fails closed; (b) only the *published prefix* is trusted -- frontier reconciliation (sentinel-verified H/P/lag against the shared rings) derives the byte frontier B, and regions beyond B are **re-ingested from the source**, never consumed from the memfd (workers only ever read published batches, so unpublished/hole regions are inert); (c) all validation completes before any shared-state mutation. Any ambiguity aborts to whole-run `--resume` (regenerate-from-source); there is no attempt to salvage unpublished claims.
+6. **Pre-consent process termination.** The sandbox extraction executes
    before the ownership/permission gate (F29-B's ordering: prompts preview
    extracted values, which requires extraction first). A hostile checkpoint
    can terminate the calling shell before the consent prompt fires. This is
@@ -7267,7 +7289,7 @@ Frame answer: it can't happen *if* Law 3 held — every exit path publishes. And
 Check: both halves of the hang fix. Match — and the drill demonstrates *why* both halves exist.
 
 **Drill 7 — Sanitizer limitations.** *TSan passes but the ring still races in production. Why isn't that evidence of absence?*
-Frame answer: forkrun's coordination is cross-*process* on `MAP_SHARED` — TSan's shadow memory is per-process, so the inter-process acquire/release pairs (Shape 2) are invisible to it. The guarantees are enforced by the invariants and exercised by the stress matrix; sanitizers cover the intra-process fraction.
+Frame answer: forkrun's coordination is cross-*process* on `MAP_SHARED` — TSan's shadow memory is per-process, so the inter-process acquire/release pairs (Shape 2) are invisible to it. The guarantees are enforced by the invariants and exercised by the stress matrix; sanitizers cover the intra-process fraction. That fraction is larger than it looks: the DPL ingest's per-node executors are **pthreads sharing one in-process context** (`fr_dist_ctx`: claim frontier, condvars, cancellation flags), so DPL-internal races ARE TSan-visible and the sanitizer build covers them -- this is precisely how the non-atomic `cancelled` stores (R5-17.1) class of defect is caught. DPL's cross-process pairs (executor threads vs scanner/indexer processes on the shared rings) remain TSan-invisible, same as the rest of the engine.
 Check: MAINTAINERS.md §5. Match.
 
 ---

@@ -2534,6 +2534,11 @@ static int ring_init_main(int argc, char **argv) {
 
     // PHYSICS FIX: Comprehensively drain all eventfds to prevent false EOFs
     // and spurious wakeups from previous invocations.
+    // (R5-13 adjudication: this init-boundary drain is the SOLE OWNER
+    // resetting its own eventfds between runs -- no waiter is live.
+    // It is not a waiter drain; EOF_PROTOCOL Sec.2's never-read rule
+    // binds waiters during a run, which is why the DPL wait paths no
+    // longer drain evfd_ingest_eof.)
     uint64_t _drain;
     while (sys_read(evfd_ingest_eof, &_drain, 8) > 0) {
     }

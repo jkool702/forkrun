@@ -344,7 +344,11 @@ markers (relaxed stores; published per consumed chunk / per
 successful claim) and the ingest lifetime bound
 (`ring_numa_ingest_main`): stall publish while
 `frontier - min(marker) >= META_RING_SIZE/2` over nodes with
-`head > ready`. Indexer progress alone is insufficient (observed:
+unfinished work, qualified as `head > min(ready, tail)` (done =
+min(chunk_ready_head, chunk_queue_tail) -- a node whose indexer has
+drained but whose scanner has not claimed still pins, because its
+unclaimed tickets' metas need protection). Indexer progress alone
+is insufficient (observed:
 nine consecutive +4096-stale first-reads on a node whose indexer
 had moved on) — the scanner marker is load-bearing. Nodes with
 empty queues don't pin; EOF bypasses; staleness stalls more, never

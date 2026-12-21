@@ -64,10 +64,11 @@ Each ring slot is described by up to four parallel arrays:
 
 * `offset_ring` (64-bit): Start byte offset of the batch in the backing memfd.
 * `end_ring` (64-bit): End byte offset of the batch. The worker's data range is `[offset_ring[slot], end_ring[slot])`. No line count is stored; the byte range is sufficient.
-* `major_ring` (32-bit, NUMA only): The NUMA chunk sequence number this batch belongs to, used by `ring_order` to merge per-node streams into global output order.
+* `major_ring` (**64-bit storage**, NUMA only): The NUMA chunk sequence number this batch belongs to, used by `ring_order` to merge per-node streams into global output order. The *effective* major identity is **42 bits**: the batch ordering key `FR_PACK_KEY(major, minor)` packs major into the high 42 bits (`FR_MAJOR_MASK`) and minor into the low 22 bits (`FR_MINOR_BITS = 22`, `forkrun_substrate.h` -- single source shared with the plugin ABI), so one `(major, minor)` identity is exactly 64 bits (42 + 22) and must fit there to survive packing.
 * `minor_ring` (32-bit, NUMA only): The batch's sequence number within its chunk.
   * **Bit 31 (`FLAG_MAJOR_EOF = 1U << 31`)**: Set on the *last* batch of a NUMA chunk, signaling the ordering subsystem to advance to the next major sequence. Clear on all other batches.
-  * **Bits 30–0**: The minor (within-chunk) batch index.
+  * **Bits 30–0**: The minor (within-chunk) batch index as *stored*. The packed ordering key uses only the low 22 bits, so a chunk must never contain 2^22 batches (the DPL minor-field guard, R5-15, fails closed on oversize Q for exactly this reason).
+  * UMA mode stamps the **low 32 bits of the global slot index** instead (no chunk structure); slot identity compares `(major, minor)` jointly.
 
 ### 3.3 Atomic Invariants
 

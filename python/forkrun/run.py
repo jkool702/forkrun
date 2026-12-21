@@ -3813,13 +3813,15 @@ def _init_engine_and_fds(*, lines, bytes_, spec, num_nodes=None,
     """
     pre_fds = snapshot_fds()
     lib = load()
-    if num_nodes is None:
-        _core_init_engine(lib, lines=lines or 0, bytes_=bytes_ or 0,
-                          spec=spec)
-    else:
-        _core_init_engine(lib, lines=lines or 0, bytes_=bytes_ or 0,
-                          num_nodes=num_nodes, numa_map=numa_map, spec=spec,
-                          numa_blind=numa_blind)
+    # R5-18.2: ONE init call. The old if/else duplicated the call with
+    # overlapping kwargs; num_nodes=None means "topology from spec"
+    # (init_engine's own default), so it must be omitted, not passed.
+    _init_kw = {}
+    if num_nodes is not None:
+        _init_kw = {"num_nodes": num_nodes, "numa_map": numa_map,
+                    "numa_blind": numa_blind}
+    _core_init_engine(lib, lines=lines or 0, bytes_=bytes_ or 0,
+                      spec=spec, **_init_kw)
     # Engine fds for child keep sets (W-PY16 addendum scrub).
     return lib, snapshot_fds() - pre_fds
 

@@ -106,6 +106,10 @@ struct fr_dist_ctx {
        so the formula reduces to the original i*Q. */
     unsigned long claim_base;
     unsigned long claim_origin;
+    int attach_mode;              /* R5-17.7: 1 iff this generation attached
+                                   * to a predecessor frontier (G2 restart);
+                                   * reported so analysis never confuses a
+                                   * generation-local report with a fresh run. */
     unsigned long published_bytes;
     /* Track 3 NUMA-blind: executors impose NO node affinity and NO
        memory policy (ordinary OS placement).  Shard ownership and
@@ -172,7 +176,7 @@ static void fr_dist_wake_all(struct fr_dist_ctx *c) {
     __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
     if (c->wake_w >= 0) { unsigned char b = 1; (void)sys_write(c->wake_w, &b, 1); }
     pthread_mutex_lock(&c->mu);
-    c->cancelled = 1;
+    __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
     pthread_cond_broadcast(&c->cv_input);
     pthread_cond_broadcast(&c->cv_publish);
     pthread_cond_broadcast(&c->cv_done);
@@ -196,11 +200,18 @@ static void fr_dist_fail(struct fr_dist_ctx *c) {
    blasts `evfd_ingest_eof` (pull_fire_alarm_reason), so that eventfd is co-polled here.
    On abort we return WITHOUT draining it (scanner semantics preserved; scanners exit via
    the emergency flag). A non-abort token (not expected while executors are active: the
-   EOF sentinel is published only after join) is drained to prevent a spin and ignored. */
+   EOF sentinel is published only after join) is NEVER drained either (R5-13 completion,
+   EOF_PROTOCOL Sec.2: write-once terminal broadcast, non-semaphore -- draining would
+   consume a sibling waiter's terminal wakeup). Instead this waiter records the
+   observation and drops the fd from its own poll set for the rest of the call, so the
+   level-readable eventfd cannot busy-spin here; the 50ms slices + loop-top flag
+   checks still bound abort observation. */
 #define FR_DIST_READ_CANCELLED (-2L)
 static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsigned long want) {
     unsigned long got = 0;
     int infd = c->infd; int wake_r = c->wake_r;
+    int eof_seen = 0;   /* R5-13: evfd_ingest_eof observed here; excluded from
+                         * later polls in this call (never drained). */
     while (got < want) {
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
@@ -218,7 +229,7 @@ static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsign
         pf[np].fd = infd; pf[np].events = POLLIN | POLLPRI | POLLHUP | POLLERR; pf[np].revents = 0; np++;
         int i_wake = -1, i_eof = -1;
         if (wake_r >= 0) { i_wake = np; pf[np].fd = wake_r; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
-        if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
+        if (evfd_ingest_eof >= 0 && !eof_seen) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; pf[np].revents = 0; np++; }
         /* Bounded slices (R5-02): a live pipe producer keeps this
          * readable forever; without a timeout the cutoff set by
          * scanners mid-fill would never be observed. 50ms matches
@@ -238,12 +249,14 @@ static long fr_dist_read_claim(struct fr_dist_ctx *c, unsigned char *buf, unsign
         }
         if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) {
             /* External-abort wake (parity-1). Abort: return WITHOUT draining
-               evfd_ingest_eof (see header). Non-abort token: drain + re-poll. */
+               evfd_ingest_eof (see header). Non-abort token: NEVER drain
+               (R5-13); record observation, drop fd from this call's poll
+               set, recheck authoritative flags at loop top. */
             if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
                 __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
                 atomic_load_relaxed(&state[0].emergency_abort))
                 return FR_DIST_READ_CANCELLED;
-            uint64_t _drain; while (sys_read(evfd_ingest_eof, &_drain, 8) > 0) { }
+            eof_seen = 1;
             continue;
         }
         if (pf[0].revents & POLLNVAL) return -1;
@@ -455,15 +468,27 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     cpu_set_t rb; CPU_ZERO(&rb);
     if (sched_getaffinity(0, sizeof(rb), &rb) != 0)
         return fr_dist_setup_fail("sched_getaffinity(readback)", node, phys, errno);
+    /* R5-17.8: EXACT readback, not subset. After a successful
+     * sched_setaffinity the kernel mask is exactly `want` (a stricter
+     * cpuset restriction makes readback a proper subset -- also a
+     * mismatch, caught by want\rb; extra bits mean something else
+     * re-pinned this thread -- mismatch the other way). The old
+     * want-subset-of-readback check waved both extra-bit cases
+     * through as affinity_ok. */
     for (int cpu = 0; cpu < CPU_SETSIZE; cpu++)
-        if (CPU_ISSET(cpu, &want) && !CPU_ISSET(cpu, &rb))
+        if (CPU_ISSET(cpu, &want) != CPU_ISSET(cpu, &rb))
             return fr_dist_setup_fail("affinity-readback-mismatch", node, phys, EINVAL);
     st->affinity_ok = 1;
 
     /* thread-local memory policy EXACTLY ONCE at startup; no per-claim; no mbind */
     unsigned long mask = 0;
     if (phys >= 0 && phys < (int)(sizeof(unsigned long) * 8)) mask = 1ul << phys;
-    int rc = (int)syscall(__NR_set_mempolicy, MPOL_BIND, &mask, (unsigned long)(sizeof(unsigned long) * 8));
+    /* R5-17.2: maxnode must be 65, not 64. Kernel get_nodes() decrements
+     * --maxnode before masking, so 64 clears bit 63 and node 63 could
+     * never be bound; 65 decrements to 64 and still copies exactly one
+     * unsigned long (BITS_TO_LONGS(64)==1) -- no over-read. Same for
+     * get_mempolicy below (copy_nodes_to_user sizes from maxnode-1). */
+    int rc = (int)syscall(__NR_set_mempolicy, MPOL_BIND, &mask, (unsigned long)(sizeof(unsigned long) * 8 + 1));
     st->set_mempolicy_calls++;
     if (rc != 0) {
         int e = errno;
@@ -489,7 +514,7 @@ static int fr_dist_setup_node(struct fr_dist_ctx *c, int node, struct fr_dist_no
     st->mempolicy_ok = 1;
 #ifdef __NR_get_mempolicy
     {
-        int mode = -1; unsigned long outmask = 0; unsigned long maxnode = sizeof(unsigned long) * 8;
+        int mode = -1; unsigned long outmask = 0; unsigned long maxnode = sizeof(unsigned long) * 8 + 1;   /* R5-17.2: see set path */
         /* readback policy established (NOT proof of physical page placement).
          * External review R1-F7/R2: compare the mask too, not only the
          * mode -- a policy bound to the WRONG node is a failure the
@@ -655,6 +680,8 @@ static int fr_dist_capacity_ok(struct fr_dist_ctx *c, int target, uint64_t major
 
 /* cancellation-aware `evfd_chunk_done` (+ private wake) wait; no timeout; no periodic; NOT holding c->mu. */
 static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t major) {
+    int eof_seen = 0;   /* R5-13: evfd_ingest_eof observed here; excluded from
+                         * later polls in this call (never drained). */
     for (;;) {
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
@@ -741,9 +768,10 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
          * channel; on abort we return WITHOUT draining it,
          * mirroring fr_dist_read_claim (scanner semantics
          * preserved). A non-abort token here cannot occur while
-         * executors run (EOF is published only after join); drain
-         * and recheck defensively. */
-        if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd=evfd_ingest_eof; pf[np].events=POLLIN; pf[np].revents=0; np++; }
+         * executors run (EOF is published only after join); never
+         * drain it (R5-13) -- record, drop from this call's poll
+         * set, and recheck defensively at loop top. */
+        if (evfd_ingest_eof >= 0 && !eof_seen) { i_eof = np; pf[np].fd=evfd_ingest_eof; pf[np].events=POLLIN; pf[np].revents=0; np++; }
         if (np == 0) { /* no wakeup fd; can't block; but predicate recheck... no polling loop: recheck once */
             return fr_dist_capacity_ok(c, target, major) ? 0 : -1;
         }
@@ -787,7 +815,7 @@ static int fr_dist_wait_capacity(struct fr_dist_ctx *c, int target, uint64_t maj
             if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
                 __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
                 atomic_load_relaxed(&state[0].emergency_abort)) return -1;
-            uint64_t _drain; while (sys_read(evfd_ingest_eof, &_drain, 8) > 0) { }
+            eof_seen = 1;   /* R5-13: never drain; loop-top rechecks flags. */
         }
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
@@ -833,7 +861,7 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
         if (target < 0) { /* should not happen; fail closed. Wake
              * input-turn waiters too (cv_publish broadcast below does
              * not reach cv_input; single-file review). */
-            c->cancelled = 1;
+            __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
             if (c->wake_w >= 0) { unsigned char b = 1; ssize_t _w = write(c->wake_w, &b, 1); (void)_w; }
             pthread_cond_broadcast(&c->cv_input);
             break; }
@@ -856,7 +884,7 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
             atomic_load_relaxed(&state[0].emergency_abort)) {
             /* Wake peers before leaving (review-4): publishers parked
              * in wait_capacity / cv waits must not hang. */
-            c->cancelled = 1;
+            __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
             if (c->wake_w >= 0) { unsigned char b = 1; ssize_t _w = write(c->wake_w, &b, 1); (void)_w; }
             pthread_cond_broadcast(&c->cv_input);
             break; }
@@ -937,7 +965,16 @@ static void fr_dist_publish_eof(struct fr_dist_ctx *c) {
         if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd=evfd_ingest_eof; pf[np].events=POLLIN; pf[np].revents=0; np++; }
         if (np == 0) break;
         int pr = poll(pf, (nfds_t)np, 50);
-        if (pr < 0) { if (errno==EINTR) continue; break; }
+        if (pr < 0) { if (errno==EINTR) continue;
+            /* R5-17.4: hard poll error is NOT flush satisfaction. The old
+             * break fell through to sentinel publication, attesting a
+             * complete EOF flush that never happened. Fail closed:
+             * fr_dist_fail wakes peers; the post-loop failed check then
+             * returns without publishing the sentinel. (mu is not held
+             * here -- it was released before this loop.) */
+            fprintf(stderr, "forkrun: DPL EOF flush poll failed: %s\n", strerror(errno));
+            fr_dist_fail(c);
+            break; }
         if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) break;   /* abort: loop-top checks decide */
         if (efd >= 0 && (pf[0].revents & POLLIN)) { uint64_t v; (void)sys_read(efd,&v,8); }
         /* wake_r not drained (level-triggered). */
@@ -1215,8 +1252,13 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
                 nanosleep(&ts, NULL);               /* fallow reclaim */
                 continue;
             }
-            if (done == 0 && (errno == EXDEV || errno == EOPNOTSUPP ||
-                              errno == EINVAL || errno == ENOSYS)) {
+            if (errno == EXDEV || errno == EOPNOTSUPP ||
+                errno == EINVAL || errno == ENOSYS) {
+                /* R5-17.6: latch on RECOGNIZED refusal even after partial
+                 * progress -- the old done==0 gate retried CFR on every
+                 * later chunk (serve-prefix-then-fail repeatedly) and let
+                 * the report over-credit CFR. Bytes already moved stay
+                 * moved; the tail resumes below. */
                 __atomic_store_n(&c->no_copy_range, 1, __ATOMIC_RELEASE);
                 fallback = 1;
                 break;
@@ -1295,8 +1337,10 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
                 nanosleep(&ts, NULL);
                 continue;
             }
-            if (done == 0 && (errno == EINVAL || errno == ENOSYS ||
-                              errno == EOPNOTSUPP)) {
+            if (errno == EINVAL || errno == ENOSYS ||
+                errno == EOPNOTSUPP) {
+                /* R5-17.6: latch on recognized refusal regardless of
+                 * partial progress (see rung 1). */
                 __atomic_store_n(&c->no_splice, 1, __ATOMIC_RELEASE);
                 fallback = 1;
                 break;
@@ -1370,6 +1414,8 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
         return got;
     }
     unsigned long done = 0;
+    int eof_seen = 0;   /* R5-13: evfd_ingest_eof observed here; excluded from
+                         * later polls in this call (never drained). */
     loff_t doff = (loff_t)raw_off;
     (void)pipe_rd; (void)pipe_wr;   /* direct splice: no middle pipe */
     while (done < want) {
@@ -1378,7 +1424,7 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
         pf[np].fd = c->infd; pf[np].events = POLLIN | POLLPRI | POLLHUP | POLLERR; np++;
         int i_wake = -1, i_eof = -1;
         if (c->wake_r >= 0) { i_wake = np; pf[np].fd = c->wake_r; pf[np].events = POLLIN; np++; }
-        if (evfd_ingest_eof >= 0) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; np++; }
+        if (evfd_ingest_eof >= 0 && !eof_seen) { i_eof = np; pf[np].fd = evfd_ingest_eof; pf[np].events = POLLIN; np++; }
         /* Bounded 50ms slices: a trickling producer (POLLIN with
          * <slice bytes, SPLICE_F_NONBLOCK -> EAGAIN) re-polls here
          * instead of spinning; wake latency stays prompt via the
@@ -1389,7 +1435,7 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
         if (i_wake >= 0 && (pf[i_wake].revents & POLLIN)) continue;   /* recheck at loop top */
         if (i_eof >= 0 && (pf[i_eof].revents & POLLIN)) {
             if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
-            uint64_t drain; while (sys_read(evfd_ingest_eof, &drain, 8) > 0) { }
+            eof_seen = 1;   /* R5-13: never drain; loop-top rechecks state. */
             continue;
         }
         if (!(pf[0].revents & (POLLIN | POLLPRI | POLLHUP | POLLERR))) continue;
@@ -1604,7 +1650,7 @@ static void *fr_dist_executor(void *arg) {
         pthread_mutex_lock(&c->mu);
         /* recheck EOF + terminal + cancellation UNDER c->mu BEFORE reading; no post-EOF read. */
         while (c->input_turn != i &&
-               !c->cancelled && !c->failed &&
+               !__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) && !__atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) &&
                !__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
                !__atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) &&
                !atomic_load_relaxed(&state[0].emergency_abort)) {
@@ -1616,7 +1662,7 @@ static void *fr_dist_executor(void *arg) {
                handoff is still immediate via cv_input broadcasts; internal
                cancellation still wakes instantly via fr_dist_wake_all. */
             struct timespec _ts;
-            clock_gettime(CLOCK_REALTIME, &_ts);
+            clock_gettime(CLOCK_MONOTONIC, &_ts);   /* R5-17.5: matches cv_input attr */
             _ts.tv_nsec += 50000000L;              /* +50 ms */
             if (_ts.tv_nsec >= 1000000000L) { _ts.tv_nsec -= 1000000000L; _ts.tv_sec++; }
             int _wrc = pthread_cond_timedwait(&c->cv_input, &c->mu, &_ts);
@@ -1629,10 +1675,10 @@ static void *fr_dist_executor(void *arg) {
                 }
                 continue;       /* slice expired: re-evaluate */
             }
-            if (_wrc != 0) { c->cancelled = 1; break; }
+            if (_wrc != 0) { __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST); break; }
         }
         /* after waiting + before any read: re-establish read permission. */
-        if (c->cancelled || c->failed ||
+        if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) || __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->limit_reached, __ATOMIC_RELAXED) ||
             atomic_load_relaxed(&state[0].emergency_abort) ||
@@ -1670,7 +1716,7 @@ static void *fr_dist_executor(void *arg) {
            (Zero-copy path never waits on input_turn -- transfers are
            offset-explicit and parallel -- so the turn check applies
            only to the serialized reader.) */
-        if (c->cancelled || c->failed ||
+        if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) || __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
             atomic_load_relaxed(&state[0].emergency_abort) ||
             (!zc_active && c->input_turn != i)) {
             pthread_mutex_unlock(&c->mu); break;
@@ -1816,13 +1862,28 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
     unsigned long zc_cfr_n = __atomic_load_n(&c->zc_cfr_chunks, __ATOMIC_RELAXED);
     unsigned long zc_spl_n = __atomic_load_n(&c->zc_splice_chunks, __ATOMIC_RELAXED);
     unsigned long zc_pipe_n = __atomic_load_n(&c->zc_pipe_chunks, __ATOMIC_RELAXED);
-    const char *xfer = "read_pwrite";
+    /* R5-17.7: classification must account for fallback-served bytes on
+     * the FILE ladder too. A chunk credited to CFR/splice that also
+     * fell back for its tail (mixed chunk) made the transfer read as
+     * pure "copy_file_range"/"splice" while zc_fallbacks said otherwise
+     * -- rental conclusions drawn from the transfer field alone were
+     * wrong. Mirror the pipe branch: append "+read(mixed)" whenever
+     * fallbacks served any bytes. Tests that tally these strings treat
+     * each distinct value as its own bucket, which is the point. */
+    char xfer_buf[64];
+    unsigned long zc_fb_n = __atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED);
+    const char *xfer_base = "read_pwrite";
     if (c->zero_copy && c->src_is_regular)
-        xfer = (zc_cfr_n && !zc_spl_n) ? "copy_file_range"
-             : (zc_spl_n && !zc_cfr_n) ? "splice"
-             : (zc_cfr_n || zc_spl_n) ? "mixed" : "read_pwrite";
+        xfer_base = (zc_cfr_n && !zc_spl_n) ? "copy_file_range"
+                  : (zc_spl_n && !zc_cfr_n) ? "splice"
+                  : (zc_cfr_n || zc_spl_n) ? "mixed" : "read_pwrite";
     else if (c->zero_copy && zc_pipe_n > 0)
-        xfer = (__atomic_load_n(&c->zc_fallbacks, __ATOMIC_RELAXED) > 0) ? "splice+read(mixed)" : "splice";
+        xfer_base = "splice";
+    if ((c->zero_copy && (zc_cfr_n || zc_spl_n || zc_pipe_n)) && zc_fb_n > 0 && strcmp(xfer_base, "read_pwrite") != 0)
+        snprintf(xfer_buf, sizeof(xfer_buf), "%s+read(mixed)", xfer_base);
+    else
+        snprintf(xfer_buf, sizeof(xfer_buf), "%s", xfer_base);
+    const char *xfer = xfer_buf;
     /* Compute attempts/successes BEFORE the single header write
      * (external review R2 nit: previously rewound and rewrote).
      * Name is honest: attempts include the EPERM-degraded case
@@ -1838,14 +1899,15 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                "\"set_mempolicy_attempts_total\":%lu,\"set_mempolicy_success_total\":%lu,\"one_shared_memfd\":true,"
                "\"no_mbind\":true,\"no_per_claim_policy\":true,\"pwrite_lazy\":true,"
                "\"ordered_input_acquisition\":%s,\"ordered_publication\":true,"
-               "\"numa_blind\":%s,\"placement_mode\":\"%s\","
+               "\"numa_blind\":%s,\"placement_mode\":\"%s\",\"attach_mode\":%d,\"claim_base\":%lu,\"claim_origin\":%lu,"
                "\"zero_copy\":%s,\"pread_only\":%s,\"transfer\":\"%s\",\"zc_fallbacks\":%lu,\"zc_pipe_bytes\":%d,\"zc_pipe_chunks\":%lu,\"zc_cfr_chunks\":%lu,\"zc_splice_chunks\":%lu,\"nodes\":[",
                FR_DIST_MODE_NAME, c->num_nodes, c->num_nodes, c->Q,
                c->total_claims, c->total_acquired, c->total_materialized,
-               c->total_write_failures, c->cancelled, c->failed, sp_calls, sp_ok,
+               c->total_write_failures, __atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST), __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST), sp_calls, sp_ok,
                (c->zero_copy && c->src_is_regular) ? "false" : "true",
                c->numa_blind ? "true" : "false",
                c->numa_blind ? "numa-blind" : "numa-aware",
+               c->attach_mode, c->claim_base, c->claim_origin,
                c->zero_copy ? "true" : "false",
                c->pread_only ? "true" : "false",
                xfer,
@@ -2136,6 +2198,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     c.published_bytes = (unsigned long)att_B;
     c.last_target = att_last_target;
     c.claim_base = (unsigned long)att_P; c.claim_origin = (unsigned long)att_B;
+    c.attach_mode = attach_mode;
     c.wake_r = -1; c.wake_w = -1; c.nodes = nodes;
     c.numa_blind = numa_blind;
     c.zero_copy = zero_copy;
@@ -2154,9 +2217,19 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     }
     if (pthread_mutex_init(&c.mu, NULL) != 0) { /* sync failure */ return EXECUTION_FAILURE; }
     if (pthread_mutex_init(&c.splice_mu, NULL) != 0) { return EXECUTION_FAILURE; }
-    if (pthread_cond_init(&c.cv_input, NULL) != 0 ||
-        pthread_cond_init(&c.cv_publish, NULL) != 0 ||
-        pthread_cond_init(&c.cv_done, NULL) != 0) { /* sync failure */ return EXECUTION_FAILURE; }
+    {   /* R5-17.5: CLOCK_MONOTONIC condvars. cv_input timedwaits use
+         * 50ms slices that bound external-abort observation; a wall-clock
+         * step (NTP, suspend/resume, admin date change) must not be able
+         * to stretch or collapse those slices. cv_publish/cv_done take
+         * the same attr for one consistent clock discipline. */
+        pthread_condattr_t cattr;
+        if (pthread_condattr_init(&cattr) != 0) return EXECUTION_FAILURE;
+        if (pthread_condattr_setclock(&cattr, CLOCK_MONOTONIC) != 0 ||
+            pthread_cond_init(&c.cv_input, &cattr) != 0 ||
+            pthread_cond_init(&c.cv_publish, &cattr) != 0 ||
+            pthread_cond_init(&c.cv_done, &cattr) != 0) { /* sync failure */ return EXECUTION_FAILURE; }
+        pthread_condattr_destroy(&cattr);
+    }
 
     /* M0B private per-run cancellation wake pipe; NOT early-flush; NOT shared; cleaned up at teardown. */
     {

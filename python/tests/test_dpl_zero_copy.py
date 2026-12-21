@@ -86,8 +86,13 @@ class TestDplZeroCopy(unittest.TestCase):
         # on this kernel, so the double-splice rung serves file
         # chunks; on filesystems where CFR works it serves instead.
         # Either is attested zero-copy -- read_pwrite is not.
+        # R5-17.7: a rung that served a prefix chunk whose tail fell
+        # back to read+pwrite is classified "+read(mixed)", never as
+        # the pure rung -- accept those buckets too.
         self.assertIn(rep.get("transfer"),
-                      ("copy_file_range", "splice", "mixed"))
+                      ("copy_file_range", "splice", "mixed",
+                       "copy_file_range+read(mixed)",
+                       "splice+read(mixed)", "mixed+read(mixed)"))
         self.assertGreater(
             rep.get("zc_cfr_chunks", 0) + rep.get("zc_splice_chunks", 0), 0)
         self.assertIn("zc_fallbacks", rep)

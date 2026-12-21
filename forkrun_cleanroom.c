@@ -3521,20 +3521,6 @@ int main(int argc, char **argv) {
      * signalled to EBADF and the drain blocked on the signal pipe
      * forever. The spare is closed LAST, after the supervision loop. */
     /* Stage 3: terminate cleanly enough to honour the process-group
-     * guarantee. Installed AFTER the worker table exists so the handler
-     * can see it. */
-    {
-        struct sigaction sa_term;
-        memset(&sa_term, 0, sizeof sa_term);
-        sa_term.sa_handler = fr_on_terminate;
-        sigemptyset(&sa_term.sa_mask);
-        (void)sigaction(SIGTERM, &sa_term, NULL);
-        (void)sigaction(SIGINT, &sa_term, NULL);
-        g_worker_pids = pids;
-        g_worker_count = o.workers;
-    }
-
-    /* Stage 3: terminate cleanly enough to honour the process-group
      * guarantee. Installed after the worker table exists so the handler
      * can see it. Without it SIGTERM killed the launcher on the default
      * disposition: no teardown, no group signal, and every command

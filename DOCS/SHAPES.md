@@ -181,7 +181,7 @@ Frame answer: it can't happen *if* Law 3 held — every exit path publishes. And
 Check: both halves of the hang fix. Match — and the drill demonstrates *why* both halves exist.
 
 **Drill 7 — Sanitizer limitations.** *TSan passes but the ring still races in production. Why isn't that evidence of absence?*
-Frame answer: forkrun's coordination is cross-*process* on `MAP_SHARED` — TSan's shadow memory is per-process, so the inter-process acquire/release pairs (Shape 2) are invisible to it. The guarantees are enforced by the invariants and exercised by the stress matrix; sanitizers cover the intra-process fraction.
+Frame answer: forkrun's coordination is cross-*process* on `MAP_SHARED` — TSan's shadow memory is per-process, so the inter-process acquire/release pairs (Shape 2) are invisible to it. The guarantees are enforced by the invariants and exercised by the stress matrix; sanitizers cover the intra-process fraction. That fraction is larger than it looks: the DPL ingest's per-node executors are **pthreads sharing one in-process context** (`fr_dist_ctx`: claim frontier, condvars, cancellation flags), so DPL-internal races ARE TSan-visible and the sanitizer build covers them -- this is precisely how the non-atomic `cancelled` stores (R5-17.1) class of defect is caught. DPL's cross-process pairs (executor threads vs scanner/indexer processes on the shared rings) remain TSan-invisible, same as the rest of the engine.
 Check: MAINTAINERS.md §5. Match.
 
 ---

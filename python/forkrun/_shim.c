@@ -4824,7 +4824,6 @@ int fr_py_complete(int signal_fd, uint64_t wid, uint64_t batch_idx,
      * kept. */
     fr_py_maybe_die_before_notify(signal_fd, out_fd, (int)wid);
     return fr_py_notify_committed(signal_fd, out_fd, wid);
-    return 0;
 }
 
 /* W-PY21-B.d: C sequential copy for non-seekable sources.

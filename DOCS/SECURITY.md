@@ -108,7 +108,8 @@ what will run.
    regenerate-from-source.** The input memfd may have holes beyond the checkpoint
    horizon; resume re-ingests the original stream, so this is invisible. Any
    future feature that reuses a crashed run's memfd must re-derive this proof.
-5. **Pre-consent process termination.** The sandbox extraction executes
+5. **DPL G3 restart-attach reuses a crashed run's ingress memfd -- safe only under frontier reconciliation.** The one sanctioned memfd-reuse path (G3 one-attempt DPL restart) must re-derive residual #4's proof before trusting any reused byte: (a) attach is *identity-bound* -- the source must re-validate as the same file (dev/ino/size/mtim/ctim, origin 0) or attach fails closed; (b) only the *published prefix* is trusted -- frontier reconciliation (sentinel-verified H/P/lag against the shared rings) derives the byte frontier B, and regions beyond B are **re-ingested from the source**, never consumed from the memfd (workers only ever read published batches, so unpublished/hole regions are inert); (c) all validation completes before any shared-state mutation. Any ambiguity aborts to whole-run `--resume` (regenerate-from-source); there is no attempt to salvage unpublished claims.
+6. **Pre-consent process termination.** The sandbox extraction executes
    before the ownership/permission gate (F29-B's ordering: prompts preview
    extracted values, which requires extraction first). A hostile checkpoint
    can terminate the calling shell before the consent prompt fires. This is

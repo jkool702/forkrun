@@ -76,6 +76,8 @@ flowchart TD
 ### 1. Born-Local NUMA Pipeline
 Proactive data placement ensures that data is physically allocated on the NUMA node that will consume it. This eliminates the vast majority of cross-socket memory traffic that plagues traditional tools.
 
+The opt-in **distributed-pwrite-lazy (DPL)** ingest (`FORKRUN_NUMA_INGEST=distributed-pwrite-lazy`) keeps the same born-local invariant with a different execution shape: one executor **pthread per node inside the ingest process** (not a separate ingest process per node), each pinning affinity + `MPOL_BIND` exactly once at startup, materializing its claims into the **single shared ingress memfd** at explicit global byte offsets (parallel `pwrite` / `copy_file_range` / splice rungs -- never per-node memfds). Serialized sources still acquire in claim order (`input_turn`); publication is ordered through a reorder buffer. See `BORN_LOCAL_NUMA.md` §6 for the four behavioral differences from the process-per-node ingest.
+
 → [`BORN_LOCAL_NUMA.md`](BORN_LOCAL_NUMA.md)
 
 ### 2. Lock-Free Ring Buffer Core
@@ -93,7 +95,7 @@ Optimistic execution with near-zero happy-path overhead, instant failure detecti
 
 - **Crash Escrow:** Lock-free transaction rollback channel for worker transient failures.
 - **Seqlock Ledger:** Monotonic `resume_horizon` and jagged-edge interval tracking.
-- **3-Layer Resume Security (v3.5.0+):** Parent-shell UID/permission provenance gate (with interactive command preview for shared scratch directories) → `PATH=''` restricted sandbox subprocess → Setup authorization gate.
+- **3-Layer Resume Security (v3.5.0+):** Parent-shell UID/permission provenance gate (with interactive command preview for shared scratch directories) → D10 restricted sandbox subprocess (`env -i` with PATH set to a freshly-created, immediately-deleted mktemp directory -- never `PATH=''`, which POSIX search resolves as CWD) → Setup authorization gate.
 
 → [`RESILIENCE_PROTOCOL.md`](RESILIENCE_PROTOCOL.md) and [`EOF_PROTOCOL.md`](EOF_PROTOCOL.md)
 
