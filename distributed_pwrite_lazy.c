@@ -2201,6 +2201,15 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
 
     struct stat st; unsigned long total = ~0ul; int src_is_regular = 0;
     unsigned long src_base = 0;   /* INVARIANTS §16: base is 0, by reset */
+    /* Pipe-input parity with legacy ingest (forkrun_ring.c:3133/8492):
+     * a default 64KiB pipe throttles producer/consumer handshake on
+     * every claim; attempt the 1MiB resize on FIFO sources. Failure is
+     * non-fatal (restricted environments may refuse) -- the resize is
+     * a throughput optimization, never a correctness gate. (Gauntlet
+     * pipe-baseline catch: DPL was the only ingest path not resizing.) */
+    if (fstat(infd, &st) == 0 && S_ISFIFO(st.st_mode)) {
+        (void)fcntl(infd, F_SETPIPE_SZ, 1048576);
+    }
     if (fstat(infd, &st) == 0 && S_ISREG(st.st_mode) && st.st_size >= 0) {
         src_is_regular = 1;
         /* §16 enforced by reset, fresh runs: a caller-positioned fd
