@@ -1605,9 +1605,16 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
  * Bound: before allocating a new claim, wait (cancel-aware, 50ms
  * CLOCK_MONOTONIC slices on cv_publish, broadcast per next_publish
  * advance and at walk exit) while
- *     next_claim - next_publish >= W,  W = global_nodes*L + executors
+ *     next_claim - next_publish >= W,
+ *     W = global_nodes*(L+2) + 2*executors + 4
  * with L the live production chunk_buffer_limit (floor 4, mirroring
- * fr_dist_capacity_ok). Read-ahead memory is then <~ W*Q bytes.
+ * fr_dist_capacity_ok). The headroom over the bare gn*L+executors
+ * form is load-bearing (post-R5 dry run): healthy steady-state depth
+ * is already queued(<=gn*L) + materializing(<=executors) + walker
+ * in-flight, and Bash discard cells saturated the bare formula every
+ * rep (peak == W, throughput -62%) while pylocked stayed under it.
+ * W must sit ABOVE healthy depth so the wait fires only on genuine
+ * publication stalls. Read-ahead memory is then <~ W*Q bytes.
  * Deadlock-free: the head claim (index == next_publish) is always
  * already allocated by construction of the walk (the walker only
  * advances over claim_done heads), and the walker itself never
@@ -1628,8 +1635,8 @@ static int fr_dist_wait_window(struct fr_dist_ctx *c) {
             __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul) break;
         uint32_t L = __atomic_load_n(&state[0].chunk_buffer_limit, __ATOMIC_RELAXED);
         if (L < 4) L = 4;
-        uint64_t W = (uint64_t)(c->global_num_nodes > 0 ? c->global_num_nodes : 1) * L
-                   + (uint64_t)(c->num_nodes > 0 ? c->num_nodes : 1);
+        uint64_t W = (uint64_t)(c->global_num_nodes > 0 ? c->global_num_nodes : 1) * (L + 2)
+                   + 2ull * (uint64_t)(c->num_nodes > 0 ? c->num_nodes : 1) + 4;
         uint64_t nc = __atomic_load_n(&c->next_claim, __ATOMIC_SEQ_CST);
         uint64_t np = (uint64_t)c->next_publish;
         if (nc < np || nc - np < W) break;   /* room: proceed */
@@ -2175,15 +2182,20 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     }
     if (Q < 1) Q = 1;
     if (!fr_dist_size_ok(Q)) return EXECUTION_FAILURE;          /* Q!=0; Q<=SIZE_MAX; Q<=INT64_MAX; malloc/staging safe */
-    /* R5-15: minor-field wrap guard, mirroring ring_numa_ingest_main
-     * (forkrun_ring.c:3127): chunk_size <= FR_MINOR_MASK*min_batch_sz.
-     * DPL fails closed on explicitly oversize Q (its strictness
-     * posture for invalid arguments) instead of clamping silently. */
+    /* R5-15 (corrected by post-R5 dry run): minor-field wrap guard with
+     * PRODUCTION PARITY -- ring_numa_ingest_main CLAMPS chunk_size to
+     * FR_MINOR_MASK*min_batch_sz (forkrun_ring.c:3151), it does not
+     * fail. DPL's original fail-closed choice broke planned rental
+     * qsweep cells (Q=4MiB and 16MiB both exceed the bound at
+     * min_batch_sz=1): mirror production and clamp. The attested Q is
+     * the clamped value, so frontends compare attested-vs-requested
+     * with the clamp-boundary rule (attested == requested, or attested
+     * is an exact FR_MINOR_MASK multiple below the request). */
     {
         uint64_t min_batch_sz = (state && state[0].mode_byte && state[0].cfg_batch_start > 0)
             ? (uint64_t)state[0].cfg_batch_start : 1;
-        if (Q > (unsigned long)FR_MINOR_MASK * min_batch_sz)
-            return EXECUTION_FAILURE;
+        uint64_t qbound = FR_MINOR_MASK * min_batch_sz;
+        if (qbound > 0 && (uint64_t)Q > qbound) Q = (unsigned long)qbound;
     }
     /* independent of downstream worker batch + Python producer write */
 

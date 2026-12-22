@@ -1096,7 +1096,13 @@ def _dpl_cfg_from_kwargs(kwargs, num_nodes=None):
     # matrix and rental harness use it): decimal digit strings
     # canonicalize to int; bools/floats/garbage/<=0 fail closed.
     if isinstance(_q, str):
-        if _q.isdigit() and int(_q) >= 1:
+        # Established sentinel: "" means engine default (the G8 harness
+        # drivers and cleanroom --dpl-q "" transport pass it for every
+        # non-DPL cell). Canonicalize to None -- NOT an error. (Caught
+        # by the post-R5 dry run: 198 pylocked rows failed on this.)
+        if _q == "":
+            _q = None
+        elif _q.isdigit() and int(_q) >= 1:
             _q = int(_q)
         else:
             raise ValueError("dpl_q must be a positive int or None, got %r" % (_q,))
@@ -9722,7 +9728,12 @@ def _dpl_attestation_ok(lib, pipe):
     if int(out[4]) <= 0:
         return None
     if _exp_q is not None and int(out[4]) != int(_exp_q):
-        return None
+        # Production-parity clamp (dry-run fix): DPL clamps Q to
+        # FR_MINOR_MASK*min_batch_sz; attested at an exact mask multiple
+        # strictly below the request is the clamp, not a forgery.
+        _att_q = int(out[4])
+        if not (_att_q < int(_exp_q) and _att_q % 4194303 == 0):
+            return None
     if int(out[3]) != int(pipe.get("num_nodes") or out[3]):
         return None
     _gn = int(out[3])

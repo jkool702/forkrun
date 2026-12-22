@@ -126,8 +126,9 @@ class TestDplReadAheadWindow(unittest.TestCase):
             rep = json.load(fh)
         peak = rep.get("max_read_ahead_claims")
         self.assertIsNotNone(peak, "report missing max_read_ahead_claims")
-        # W = gn*L + executors = 4*4 + 4 = 20; peak <= W + executors (+slack).
-        self.assertLessEqual(peak, 20 + 4 + 4,
+        # W = gn*(L+2) + 2*executors + 4 = 4*6 + 8 + 4 = 36;
+        # peak <= W + executors (+slack).
+        self.assertLessEqual(peak, 36 + 4 + 4,
                              "peak read-ahead %r exceeds window bound "
                              "(report: %s)" % (peak, rep))
         # Byte counters ride along (gauntlet suggestion).

@@ -2662,7 +2662,12 @@ W_NODE[$3]=$2
                         if [[ -z "$_ing_req_mask" ]]; then
                             _ing_req_mask="$(seq -s, 0 $((FORKRUN_NUM_NODES - 1)) 2>/dev/null)"
                         fi
-                        _ing_q_ok=0; [[ "$_ing_aq" == "${DPL_REQ_Q:-}" && -n "$_ing_aq" ]] && _ing_q_ok=1
+                        _ing_q_ok=0
+                        if [[ -n "$_ing_aq" && "$_ing_aq" == "${DPL_REQ_Q:-}" ]]; then
+                            _ing_q_ok=1
+                        elif [[ -n "$_ing_aq" && -n "${DPL_REQ_Q:-}" ]] && (( _ing_aq < DPL_REQ_Q && _ing_aq % 4194303 == 0 )); then
+                            _ing_q_ok=1   # production-parity Q clamp (dry-run fix)
+                        fi
                         _ing_mask_ok=0
                         _ing_req_sorted="$(echo "$_ing_req_mask" | tr ',' '\n' | sort -n | paste -sd,)"
                         _ing_att_sorted="$(echo "$_ing_amask" | tr ',' '\n' | sort -n | paste -sd,)"

@@ -3269,8 +3269,11 @@ int main(int argc, char **argv) {
                         if (attest_ok && o.dpl_q && o.dpl_q[0]) {
                             char *_qe = NULL;
                             unsigned long long _wq = strtoull(o.dpl_q, &_qe, 0);
-                            if (_qe == o.dpl_q || *_qe != '\0' || abuf[4] != _wq)
-                                attest_ok = 0;   /* Q must match the request numerically */
+                            if (_qe == o.dpl_q || *_qe != '\0' ||
+                                (abuf[4] != _wq &&
+                                 !(abuf[4] < _wq && _wq > 0 && abuf[4] % 4194303ull == 0 &&
+                                   abuf[4] > 0)))
+                                attest_ok = 0;   /* Q must match request, or be its production clamp */
                         }
                         if (attest_ok) {
                             /* full 512-bit mask: domain + non-empty +
