@@ -284,6 +284,22 @@ def _discard_fn(b):
     return None
 _mode = %(frontend)r
 _src = %(src)r
+_cat = None
+if %(pipe)r:
+    # Pipe-input mode: feed the fixture through a real pipe via cat.
+    # Producer starts before the timed region; map/stream consumption
+    # (which waits for pipe EOF) is inside it. Pipe sized to 1MiB like
+    # frun's own stdin resize so the producer is not the bottleneck
+    # beyond the kernel pipe copy itself.
+    import os as _os, subprocess as _sp, fcntl as _fc
+    _r, _w = _os.pipe()
+    try:
+        _fc.fcntl(_w, _fc.F_SETPIPE_SZ, 1048576)
+    except Exception:
+        pass
+    _cat = _sp.Popen(["cat", _src], stdout=_w)
+    _os.close(_w)
+    _src = _r
 import time as _time
 _t0 = _time.perf_counter_ns()
 if _plugin:
@@ -308,12 +324,15 @@ else:
         _payload, _src, nodes=%(nodes)r, workers=%(workers)d,
         dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
                        dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index"))
+if _cat is not None:
+    _cat.wait()
+    _os.close(_src)
 print("G8_MAP_NS=%%d" %% (_time.perf_counter_ns() - _t0), flush=True)
 open(%(out)r, "wb").write(_data)
 '''
 
 
-def bash_command(cell, inp, out_path, report_path, pidf, plugins=None):
+def bash_command(cell, inp, out_path, report_path, pidf, plugins=None, pipe_input=False):
     env = dict(os.environ)
     parts = [f"source {FRUN}"]
     extra = ["FORKRUN_TEST_INGEST_PIDFILE"]
@@ -364,10 +383,14 @@ def bash_command(cell, inp, out_path, report_path, pidf, plugins=None):
     # argv-style (printf '%s\\n' = command + format arg). Quoting it as a
     # single word makes frun look for a command literally named
     # "printf %s\\n" (rc=127, measured).
-    parts.append(
-        f"FORKRUN_EXTRA_VARS={shlex_quote(' '.join(extra))} "
-        f"FORKRUN_TEST_INGEST_PIDFILE={pidf} "
-        f"frun {' '.join(args)} {payload} < {inp} > {out_path}")
+    _frun_cmd = (f"FORKRUN_EXTRA_VARS={shlex_quote(' '.join(extra))} "
+                 f"FORKRUN_TEST_INGEST_PIDFILE={pidf} "
+                 f"frun {' '.join(args)} {payload}")
+    if pipe_input:
+        # Pipe-input baseline: cat producer -> frun stdin (real pipe).
+        parts.append(f"cat {inp} | {_frun_cmd} > {out_path}")
+    else:
+        parts.append(f"{_frun_cmd} < {inp} > {out_path}")
     return ["bash", "-c", "; ".join(parts)], env
 
 
@@ -376,7 +399,7 @@ def shlex_quote(s):
 
 
 def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None,
-               report_path=None):
+               report_path=None, pipe_input=False):
     driver = os.path.join(drivers_dir, cell["benchmark_id"] + ".py")
     nodes = "1" if cell["global_nodes"] == 1 else f"@{cell['global_nodes']}"
     dpl_nodes = "" if cell["selected_nodes"] == list(range(cell["global_nodes"])) \
@@ -396,6 +419,7 @@ def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None,
             "q": str(cell["q_bytes"]) if cell["q_bytes"] else "",
             "plugin": plugin_spec,
             "discard": cell.get("payload_kind") == "discard",
+            "pipe": bool(pipe_input),
         })
     env = dict(os.environ)
     env["FORKRUN_TEST_INGEST_PIDFILE"] = pidf
@@ -634,7 +658,8 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         out_bytes = os.path.getsize(_mlcsv) if os.path.exists(_mlcsv) else 0
     elif cell["frontend"] == "bash":
         argv, env = bash_command(cell, inp, out_path, report_path, pidf,
-                                 ctx.get("plugins"))
+                                 ctx.get("plugins"),
+                                 pipe_input=ctx.get("pipe_input", False))
         argv = ["timeout", "-s", "KILL", str(cell["timeout_s"])] + argv
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
             rc, ev_extra, _ = _run_timed(argv, env, cell["timeout_s"] + 30, se)
@@ -655,7 +680,8 @@ def run_one(cell, rep_kind, rep_idx, ctx):
                 (cell["workload"], cell["size_class"], cell["frontend"])]
     else:
         argv, env = py_command(cell, inp, out_path, pidf, ctx["drivers"],
-                               ctx.get("plugins"), report_path)
+                               ctx.get("plugins"), report_path,
+                               pipe_input=ctx.get("pipe_input", False))
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
             rc, ev_extra, out_text = _run_timed(
                 argv, env, cell["timeout_s"] + 30, se, capture_stdout=True)
@@ -807,6 +833,8 @@ def main():
     ap.add_argument("--seed", type=int, default=20261210)
     ap.add_argument("--cooldown-s", type=float, default=5.0,
                     help="untimed sleep between runs (thermal recovery; 0=off)")
+    ap.add_argument("--pipe-input", action="store_true",
+                    help="feed fixtures via a real pipe (cat producer) instead of a regular file")
     ap.add_argument("--cells", default=None,
                     help="comma-separated benchmark_id filter (repeatability reruns)")
     args = ap.parse_args()
@@ -854,6 +882,7 @@ def main():
         json.dump(env_snap, f, indent=1)
     artifact_hash = sha256_file(FRUN)[:16]
     ctx = {"tmp": tmp, "drivers": drivers, "fixtures": fixtures,
+           "pipe_input": args.pipe_input,
            "hashes": hashes, "expected": expected,
            "source_commit": manifest["source_commit"],
            "stage0_commit": manifest["stage0_source_commit"],
