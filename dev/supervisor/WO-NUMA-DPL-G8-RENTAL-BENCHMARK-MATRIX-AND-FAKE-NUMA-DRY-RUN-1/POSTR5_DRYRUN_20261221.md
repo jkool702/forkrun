@@ -75,3 +75,29 @@ two real regressions (both would have hit the rental harness) that
 the unit suite missed. No further pre-rental i9 baseline is needed;
 this run *is* the baseline (modulo the bash-discard harness-context
 effect, which the rental measures in-situ regardless).
+
+## Addendum (2026-12-21 evening) — zombie processes were the environment
+
+Owner killed several zombied forkrun processes left running in the
+background on this box. Rerunning the four Bash discard-DPL cells
+plus a pylocked control through the harness on the cleaned box:
+
+- discard-bash-...-dpl-blind-n4: **1239 MB/s** (was 473 today,
+  1241 Dec 18) -- restored to Dec 18 level, tight reps.
+- discard-bash-...-dpl-n4: **1240 MB/s** (was 519 today).
+- discard-bash-...-dpl-n2 / -blind-n2: ~1240 MB/s (was 519-575).
+- discard-pylocked-...-dpl-n4 (control): ~3850 MB/s, consistent
+  with the clean fast mode seen in the full rerun.
+
+The "-62% environmental" verdict above is thus upgraded from
+inference to demonstrated cause: leftover zombied forkrun
+processes from earlier interactive test sessions were depressing
+harness-context Bash DPL cells (standalone shapes were unaffected
+enough to mask it). No code change was involved at any point --
+Dec 18 code through today's harness also reproduced the slow
+numbers while zombies lived. Clean-box results:
+`results-m1-postr5/bashdiscard-clean-runs.jsonl`.
+
+Lesson for the rental babysitter (already in runbook spirit, now
+measured): audit/kill leftover forkrun processes before each
+phase; a single-digit-%CPU zombie set cost >2x on some cells.
