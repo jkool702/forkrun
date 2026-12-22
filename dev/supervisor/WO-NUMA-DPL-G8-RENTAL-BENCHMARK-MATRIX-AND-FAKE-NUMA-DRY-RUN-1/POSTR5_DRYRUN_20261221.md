@@ -101,3 +101,33 @@ numbers while zombies lived. Clean-box results:
 Lesson for the rental babysitter (already in runbook spirit, now
 measured): audit/kill leftover forkrun processes before each
 phase; a single-digit-%CPU zombie set cost >2x on some cells.
+
+## Addendum 2026-12-22 — clean-box full rerun (supersedes Dec 21 absolutes)
+
+Full production rerun on the cleaned box (zombies killed by owner;
+pre-flight: load 0.07, zero forkrun processes), same
+manifest/seed, HEAD `283955a7`. Results: `results-m1-postr5clean/`.
+
+- **Integrity: 0 failures** (1307 rows). The two R5 regressions
+  stay fixed (no `dpl_q=''` or Q-clamp failures recur).
+- **Vs Dec 18 (185 common cells): median +3.3%**, p10 −4.3%,
+  p90 +51.0% (positive skew = bimodality-fix family). plugin-
+  pylocked +5.8%, prod-pylocked +2.9%, bash-all +0.3% medians.
+  No production regression.
+- **Zombie effect, sized**: clean-vs-contaminated-Dec21 median
+  −0.6% overall, but **Bash discard-DPL +150%** (473→1240 MB/s,
+  i.e. zombies cost 2.5x there) while bash-all otherwise −0.2%.
+  The zombies taxed almost exclusively the pure ingest/dispatch
+  ceiling cells (discard `:` payload), which is why standalone
+  shapes with output work masked it. (The apparent prod-pylocked
+  "−71%" in dirty-vs-clean medians is an artifact of fast-fail
+  inflated Bps in the contaminated run's failed rows, not a
+  slowdown.)
+- **Blind/aware (39 pairs, clean): median ratio 0.992**, range
+  0.848–1.175; Bash discard pairs exactly 1.000. The placement
+  machinery remains throughput-free on UMA hardware, now on
+  uncontaminated absolutes.
+
+**This clean run is the pre-rental i9 baseline.** The contaminated
+Dec 21 numbers (`results-m1-postr5/`) remain as documented
+evidence of the zombie effect size.
