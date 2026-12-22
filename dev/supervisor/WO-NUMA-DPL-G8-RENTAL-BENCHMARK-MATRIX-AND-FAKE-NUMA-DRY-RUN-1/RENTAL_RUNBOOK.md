@@ -188,7 +188,7 @@ commit + push results after *every* phase (see §9):
 | 9:30–10:15 | Q sweep (`qsweep2-*`, reps=3) |
 | 10:15–11:30 | Competitor tier (`histml-comp-*`; ray last, time-boxed) |
 | 11:30–13:00 | Headline repeats at discovered optima, second seed |
-| 13:00–20:00 | Fill by value: failure injection, expanded repeatability, no-THP spots, pipe-fed streaming, thermal soak |
+| 13:00–20:00 | Fill by value: **failure injection on large streams first** (see below), expanded repeatability, no-THP spots, pipe-fed streaming, thermal soak |
 | 20:00–24:00 | Buffer + wrap-up; no new long cells after T+20 |
 
 ```sh
@@ -201,6 +201,16 @@ python3 $G8/run_g8_benchmarks.py \
   --outdir results-rental --section stage0 --seed 20261210
 # then --cells <phase cells> per sweep phase, own outdirs, --cooldown-s 10
 ```
+
+**Cell-size policy (owner direction, Dec 2026):** forkrun targets
+massive streams (AI/ML training-data pipelines are the headline use
+case: sustained throughput + resilience over hours-long streams,
+not startup latency). The 256 MiB `medium` cells are
+startup-dominated (sub-second runs; the 5–10 s inter-rep cooldown
+exceeds the measured work) — treat them as smoke/regression
+canaries. If the clock presses, cut medium cells first and protect
+≥2 GiB cells (`p2g`, `large`) plus the failure-injection dilation
+below; decision-grade conclusions come from sustained large cells.
 
 Per cell: 2 warmup + 5 measured (production), 1 + 5 (Stage0);
 integrity (sha256) checked on every run; failures recorded in
@@ -227,6 +237,12 @@ implies nothing about the final DPL architecture.
 
 Before each section: load < 2×cores, available RAM > 50%, no orphan
 benchmark processes (`pgrep -f run_g8_benchmarks` only self).
+**Orphan forkrun audit (measured, Dec 2026):** `pgrep -f frun` must
+show no leftover processes between phases — kill by exact PID only.
+Zombied frun processes from interactive sessions depressed Bash
+discard-DPL harness cells by >2× while standalone shapes masked it
+(post-R5 dry run, POSTR5_DRYRUN_20261221.md addendum). Audit before
+EVERY phase, not just at rental start.
 Stop the batch if: available memory < 25% RAM, sustained swap,
 thermal throttle flags in dmesg, any integrity failure (record +
 continue other cells only after diagnosing), a process cannot be
