@@ -10139,10 +10139,28 @@ def _execute_streaming_reactor(payload, source, *, lines, bytes_,
                     _remaining = _coalesce_deadline - _time.monotonic()
                     if _remaining <= 0:
                         break
+                    # Death-wakeable wait (kill-tax fix): include live
+                    # workers' death pipes so a death breaks coalescing
+                    # IMMEDIATELY instead of burning the full budget per
+                    # burst call (64 calls x 20ms = 1.28s detection delay
+                    # measured 2026-12-23). On death wakeup, bail out and
+                    # let the reactor round classify/respawn at once.
+                    _wake_fds = [signal_r] if signal_r is not None and signal_r >= 0 else []
+                    _death_fds = set()
+                    for _slot in state.workers.values():
+                        if _slot.alive and _slot.death_r is not None and _slot.death_r >= 0:
+                            _death_fds.add(_slot.death_r)
+                            _wake_fds.append(_slot.death_r)
+                    if len(_pending) >= 128 or sig_eof:
+                        break
+                    if not _wake_fds:
+                        break
                     try:
-                        _select.select([signal_r], [], [],
-                                       min(0.005, _remaining))
+                        _ready, _, _ = _select.select(
+                            _wake_fds, [], [], min(0.005, _remaining))
                     except (OSError, ValueError):
+                        break
+                    if _death_fds and any(_fd in _death_fds for _fd in _ready):
                         break
                 # Consume signals (wakeups only — content ignored).
                 # W-PYSIGCURSOR: cursor, not a reslice per signal — the
