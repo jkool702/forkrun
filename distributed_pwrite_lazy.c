@@ -87,6 +87,14 @@ struct fr_dist_ctx {
     unsigned long published_count;
     int publisher_active;         /* under mu: single-flight publish walk */
     unsigned long capacity;
+    /* Windowed claim indexing (unknown-size sources only): arrays are
+     * sized claim_window and indexed i % claim_window; slot reuse is
+     * gated by next_publish_mirror (atomic mirror of next_publish):
+     * claim i+W allocates only after claim i is published, and a
+     * published claim's array slot is never read again. 0 = absolute
+     * indexing (sized regular files, exact capacity, attach path). */
+    unsigned long claim_window;
+    unsigned long next_publish_mirror;   /* atomic; publisher stores */
     /* known total for regular file */
     unsigned long total_known;  /* ~0 if unknown */
     /* global ordered output offset base (production global raw_offset space) */
@@ -161,6 +169,10 @@ struct fr_dist_ctx {
        serializes it by construction. */
     pthread_mutex_t splice_mu;
 };
+
+static inline unsigned long fr_dist_slot(const struct fr_dist_ctx *c, unsigned long i) {
+    return c->claim_window ? (i % c->claim_window) : i;
+}
 
 #ifdef FR_DIST_TEST_CRASHPOINTS
 static int fr_dist_crash_at(int n);
@@ -361,17 +373,35 @@ static int fr_dist_size_ok(unsigned long Q) {
     return 1;
 }
 
-/* known-total capacity `ceil(total/Q)+4`, checked; unknown stream fixed finite. */
+/* Claim-array capacity.
+ * Known total: exact `ceil(total/Q)+4`, checked (sized files; attach
+ * arithmetic depends on absolute indices -- unchanged).
+ * Unknown size (pipes/streams): a bounded RECYCLING WINDOW of
+ * FR_DIST_CLAIM_WINDOW slots. The M0A finite hard cap it replaced
+ * (1<<20 claims = 2 TiB at Q=2MiB, 256 GiB at Q=256KiB) aborted
+ * hours-long pipe streams mid-flight -- at ~750 MB/s in ~49 min --
+ * which is exactly the AI/ML training-data envelope this engine
+ * targets. Window slots are safe to reuse once published (see
+ * fr_dist_slot / alloc gate); sized files never enter window mode. */
+#define FR_DIST_CLAIM_WINDOW 4096ul
 static int fr_dist_capacity_compute(unsigned long total, unsigned long Q, unsigned long *capacity_out) {
     unsigned long claims = 0, capacity, slack = 4ul;
     if (Q == 0) return 0;
     if (!fr_dist_size_ok(Q)) return 0;
-    if (total != ~0ul) {
+    if (total == ~0ul) {
+        unsigned long w = FR_DIST_CLAIM_WINDOW;
+        const char *_tw = getenv("FR_DIST_TEST_WINDOW");
+        if (_tw && *_tw) {
+            char *_e = NULL; unsigned long _v = strtoul(_tw, &_e, 10);
+            if (_e != _tw && *_e == '\0' && _v >= 8ul && _v <= FR_DIST_CLAIM_WINDOW) w = _v;
+        }
+        *capacity_out = w;   /* window mode: exact fit, no slack */
+        return 1;
+    }
+    {
         unsigned long full = total / Q, rem = total % Q;
         claims = full + (rem ? 1ul : 0ul);          /* ceil(total/Q) */
         if (full > ULONG_MAX - (rem ? 1ul : 0ul)) return 0;
-    } else {
-        claims = (1ul << 20);                       /* finite hard cap (M0A); not recycling */
     }
     if (claims > ULONG_MAX - slack) return 0;       /* + slack overflow */
     capacity = claims + slack;
@@ -388,7 +418,17 @@ static int fr_dist_capacity_compute(unsigned long total, unsigned long Q, unsign
 static unsigned long fr_dist_alloc_claim(struct fr_dist_ctx *c) {
     unsigned long old = __atomic_load_n(&c->next_claim, __ATOMIC_SEQ_CST);
     for (;;) {
-        if (old >= c->capacity || old == ULONG_MAX) return FR_DIST_CLAIM_NONE; /* fail-closed; no OOB; no wrap */
+        if (c->claim_window) {
+            /* Window gate: never allocate into a slot whose previous
+             * occupant is unpublished. The H1 wait already keeps
+             * next_claim-next_publish < ~36 << W, so this is a
+             * fail-closed backstop, unreachable in healthy runs. */
+            unsigned long mp = __atomic_load_n(&c->next_publish_mirror, __ATOMIC_SEQ_CST);
+            if (old == ULONG_MAX) return FR_DIST_CLAIM_NONE;
+            if (mp <= old && old - mp >= c->claim_window) return FR_DIST_CLAIM_NONE;
+        } else if (old >= c->capacity || old == ULONG_MAX) {
+            return FR_DIST_CLAIM_NONE; /* fail-closed; no OOB; no wrap */
+        }
         unsigned long expected = old;
         if (__atomic_compare_exchange_n(&c->next_claim, &expected, old + 1ul,
                                         false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST))
@@ -849,7 +889,7 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
      * which every done-executor parks on the same token. */
     if (c->publisher_active) return;
     c->publisher_active = 1;
-    while (c->next_publish < c->total_claims && c->claim_done[c->next_publish]) {
+    while (c->next_publish < c->total_claims && c->claim_done[fr_dist_slot(c, c->next_publish)]) {
         unsigned long i = c->next_publish;
         /* R5-02: never publish at/past the -n cutoff major: scanners
          * have stopped consuming there, tails freeze, and admission
@@ -868,9 +908,9 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
             }
             if (co == 0) __atomic_store_n(&c->limit_reached, 1, __ATOMIC_RELAXED);
         }
-        unsigned long raw_off = c->claim_off[i];
-        unsigned long raw_len = c->claim_len[i];
-        int target = c->claim_node[i];
+        unsigned long raw_off = c->claim_off[fr_dist_slot(c, i)];
+        unsigned long raw_len = c->claim_len[fr_dist_slot(c, i)];
+        int target = c->claim_node[fr_dist_slot(c, i)];
         (void)num_nodes;
         /* M1: claim.target_node == actual writer logical node; NOT `i % num_nodes`; NO modulo.
            target is the selected logical node recorded by the executor that materialized claim i. */
@@ -905,7 +945,7 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
             pthread_cond_broadcast(&c->cv_input);
             break; }
         /* recheck ordered + `claim_done` after unlock/relock. */
-        if (c->next_publish != i || !c->claim_done[i]) { break; }
+        if (c->next_publish != i || !c->claim_done[fr_dist_slot(c, i)]) { break; }
         if (!fr_dist_capacity_ok(c, target, major)) { /* spurious; re-loop */ continue; }
 
         struct ChunkMeta *meta = &g_state->meta_ring[major & META_RING_MASK];
@@ -938,7 +978,19 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
             uint64_t one = 1; sys_write(evfd_indexer_arr[target], &one, 8);
         }
         c->last_target = target;   /* ordinary last_target=target_node */
+        /* Window mode: clear this slot's done flag at publish
+         * completion -- after the recheck above (which re-reads it),
+         * under mu, and before the mirror store below releases
+         * allocators. Slot reuse (claim i+W allocates only after
+         * mirror > i) then always observes done==0 until commit of
+         * i+W sets it: the walker can never stale-read a previous
+         * occupant's done=1 and republish its off/len/node. */
+        if (c->claim_window) c->claim_done[fr_dist_slot(c, i)] = 0;
         c->next_publish++;
+        /* Window-mode alloc gate: release this claim's slot only AFTER
+         * its contents have been consumed above (SEQ_CST store pairs
+         * with the alloc-side mirror load). */
+        __atomic_store_n(&c->next_publish_mirror, c->next_publish, __ATOMIC_SEQ_CST);
         /* H1 read-ahead window: wake alloc-waiters per advance, not
          * only at walk exit -- a long walk under a slow consumer must
          * release window slots as they open. */
@@ -1685,6 +1737,12 @@ static int fr_dist_wait_window(struct fr_dist_ctx *c) {
         if (L < 4) L = 4;
         uint64_t W = (uint64_t)(c->global_num_nodes > 0 ? c->global_num_nodes : 1) * (L + 2)
                    + 2ull * (uint64_t)(c->num_nodes > 0 ? c->num_nodes : 1) + 4;
+        /* Window-full is backpressure, never failure: the effective
+         * threshold is min(H1 bound, claim window). With the default
+         * 4096 window the H1 bound dominates; under the test seam
+         * (tiny W) the window wait parks here on cv_publish with the
+         * same terminal-state escapes as every other wait. */
+        if (c->claim_window && W > c->claim_window) W = c->claim_window;
         uint64_t nc = __atomic_load_n(&c->next_claim, __ATOMIC_SEQ_CST);
         uint64_t np = (uint64_t)c->next_publish;
         if (nc < np || nc - np < W) break;   /* room: proceed */
@@ -1819,7 +1877,7 @@ static void *fr_dist_executor(void *arg) {
             /* Zero-copy path: explicit offsets need no input_turn --
              * executors transfer fully in parallel; only the
              * descriptor commit below is serialized (under c->mu). */
-            if (i >= c->capacity) break;
+            if (!c->claim_window && i >= c->capacity) break;   /* window: mirror gate in alloc */
             if (!fr_dist_want_ok(raw_off, want, c->Q)) { fr_dist_fail(c); break; }
             if (!fr_dist_raw_end_ok(raw_off, want)) { fr_dist_fail(c); break; }
             t0 = fr_dist_now_ns();
@@ -1871,7 +1929,7 @@ static void *fr_dist_executor(void *arg) {
              i >= __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST))) {
             pthread_mutex_unlock(&c->mu); break;
         }
-        if (i >= c->capacity) { pthread_mutex_unlock(&c->mu); break; }   /* no array access; alloc checked */
+        if (!c->claim_window && i >= c->capacity) { pthread_mutex_unlock(&c->mu); break; }   /* alloc checked */
 
         if (!fr_dist_want_ok(raw_off, want, c->Q)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
         if (!fr_dist_raw_end_ok(raw_off, want)) { pthread_mutex_unlock(&c->mu); fr_dist_fail(c); break; }
@@ -1970,11 +2028,13 @@ static void *fr_dist_executor(void *arg) {
           if (i + 1 > tc) __atomic_store_n(&c->total_claims, i + 1, __ATOMIC_SEQ_CST); }
 
         /* associate bytes with claim; RELEASE input order BEFORE pwrite */
-        /* capacity sized to total_claims; i < capacity checked; index directly; no overlapping claims */
-        c->claim_off[i] = raw_off; c->claim_len[i] = len;
+        /* Slot via fr_dist_slot (window mode: i % claim_window, gated by
+         * next_publish_mirror so the previous occupant is published and
+         * never read again; sized mode: absolute, i < capacity checked). */
+        c->claim_off[fr_dist_slot(c, i)] = raw_off; c->claim_len[fr_dist_slot(c, i)] = len;
         /* M1: target_node == actual writer logical node == executor policy node. NOT `i % num_nodes`. */
         int target = node;
-        c->claim_node[i] = target;
+        c->claim_node[fr_dist_slot(c, i)] = target;
         c->input_turn++;
         pthread_cond_broadcast(&c->cv_input);
         pthread_mutex_unlock(&c->mu);
@@ -2011,7 +2071,7 @@ static void *fr_dist_executor(void *arg) {
 
         /* mark done + ordered publication (no premature publication) */
         pthread_mutex_lock(&c->mu);
-        c->claim_done[i] = 1;
+        c->claim_done[fr_dist_slot(c, i)] = 1;
         (void)fr_dist_crash_at(7);   /* test-only: claim_done set, before publish */
         fr_dist_publish_locked(c, c->num_nodes);
         pthread_mutex_unlock(&c->mu);
@@ -2396,6 +2456,8 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
     c.infd = infd; c.outfd = outfd; c.num_nodes = num_nodes; c.global_num_nodes = global_num_nodes; c.Q = Q; c.total_known = total;
     c.eof_claim = ~0ul;
     c.cancelled = 0; c.failed = 0; c.capacity = capacity;
+    c.claim_window = (total == ~0ul) ? capacity : 0;
+    c.next_publish_mirror = (unsigned long)att_P;
     /* G2: absolute baselines (fresh: P=B=0, identical to historical init). */
     c.next_claim = (unsigned long)att_P; c.input_turn = (unsigned long)att_P;
     c.next_publish = (unsigned long)att_P; c.total_claims = (unsigned long)att_P;
@@ -2594,7 +2656,10 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
        attach) replaces the fresh-run sum over claim_len[0..total_claims),
        which would read uninitialized below-base slots after attach. */
     unsigned long published_bytes = __atomic_load_n(&c.published_bytes, __ATOMIC_RELAXED);
-    if (!attach_mode && !__atomic_load_n(&c.limit_reached, __ATOMIC_RELAXED)) {
+    if (!attach_mode && !c.claim_window && !__atomic_load_n(&c.limit_reached, __ATOMIC_RELAXED)) {
+        /* Sized mode only: window slots are recycled, so the sum would
+         * recount occupants. Window mode uses the atomic counter
+         * (seeded B on attach; pipes never attach). */
         published_bytes = 0;
         for (unsigned long i = 0; i < c.total_claims; i++) published_bytes += c.claim_len[i];
     }
