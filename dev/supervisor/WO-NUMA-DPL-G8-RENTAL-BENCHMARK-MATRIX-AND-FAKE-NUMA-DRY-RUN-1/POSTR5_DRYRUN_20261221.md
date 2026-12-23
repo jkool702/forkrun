@@ -307,3 +307,22 @@ pool comparison is the sharpest form of the claim: forkrun-clean
 kills still finishes exact, and the pool's under-kill outcome is
 not a slower number -- it is job failure (`bench_pool_fault`:
 survived=False).
+
+**Why stream per-kill tax (~2s) >> map (~0.2-0.45s) — probed 2026-12-23:**
+single-kill timeline probes (3.6 GiB, kill mid-stream): other
+workers keep completing instantly (+0.000s), but the killed
+batch's replay completion lands at +1.57s unprofiled vs +0.012s
+under strace (clone +159ms after death incl. the deliberate
+50-200ms SIGKILL backoff, W-REL5-C9). Same quantum-timing
+bimodality family as the drain fix: the recovery episode
+(classify -> backoff -> fork/respawn -> replay) executes on the
+consumer/reactor thread, so ordered emission stalls at the hole
+for the episode duration; map mode hides most of it because the
+C drain/orderer processes keep collecting in parallel. The
+episode latency is bimodal (12ms fast mode vs 1.6s slow mode)
+depending on reactor-round timing at death. Post-rental
+optimization candidate: overlap respawn fork/init off the
+consumer thread, or shrink death-classification quanta on the
+stream path. At realistic MTBF (minutes+) the tax is negligible
+either way; at MTBF=0.1s stream-mode recovery throughput caps
+at ~0.5 kills/s serialized.
