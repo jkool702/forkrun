@@ -199,3 +199,31 @@ discard ceilings); native python/bash modes at medium/p2g are
 adequate and far cheaper in wall time (5 s cooldowns dominate
 256 MiB cells). Rental time goes to large sustained streams +
 fault injection, per updated runbook/babysitter.
+
+## Addendum 2026-12-22 (evening) — pipe rung flip: double-splice primary
+
+Spot-checks at HEAD (Dec-14 matrix shape, thread-fed 1 GiB discard):
+direct single-splice 1312/1126 MB/s vs forced double-splice
+**1559/1318 MB/s (+19%/+17%)**; claim-sized direct slices identical
+to 1 MiB slices (1316/1109) -- slice cap exonerated. Attestation
+throughout: direct was genuinely serving (`transfer=splice`,
+fallbacks=0), just slower -- leg-1 pipe->pipe steering drains the
+producer's pipe at steering speed without a copy handshake, while
+direct pays poll+splice_write copy per slice, turn-held.
+
+**Change** (`distributed_pwrite_lazy.c`): pipe ZC rung order flipped
+-- double-splice primary (preset `direct_refused` when the private
+pair exists), direct single-splice as leg-1-refusal fallback,
+transient leg-1 errors retried in-loop, EOF leg-1 breaks cleanly
+(no spurious fallback count). Residue-recovery path unchanged.
+
+**Cat-fed harness retest** (W1-large discard ZC cells, `--pipe-input`):
+ZC 2755->**4124** (n2), 2831->**4205** (n4), blind-ZC 2842->**4201**,
+2761->**4281 MB/s** (+42..+55%), now **beating plain-DPL twins by
++5..11%** in the same run -- consistent with Dec 14's +4..9% at one
+third the absolutes. Suites: test_dpl* 36 OK, cleanroom 260 OK.
+
+Updated pipe-default recommendation: **ZC (double-splice-led)
+for pipe input, plain DPL for file input** -- the original
+hypothesis, with the rung that actually delivers it corrected.
+Rental Tier-2 remains the confirming measurement.

@@ -1432,17 +1432,25 @@ static long fr_dist_transfer_chunk(struct fr_dist_ctx *c, unsigned char *staging
     }
 }
 
-/* Zero-copy PIPE path: DIRECT splice source-pipe -> memfd
- * (owner request + review-4, 2026-12-18). The double-splice via a
- * per-executor pipe was inherited from the FILE ladder, where it is
- * unavoidable (no direct file->memfd splice exists); for pipe input
- * it is pure overhead -- and it created the F1 recovery class
- * (bytes spliced out of the source but stranded in the middle
- * pipe). Direct splice is one kernel op, the same form
- * ring_copy_main uses for UMA pipe ingest, and a failed or partial
- * direct splice can never strand consumed bytes: whatever moved is
- * resident at doff, whatever did not is still in the source pipe
- * for the read_claim fallback tail.
+/* Zero-copy PIPE path: DOUBLE-splice primary (pipe -> per-executor
+ * pipe -> memfd), direct single-splice as refusal fallback.
+ *
+ * Order flipped 2026-12-22 on spot-check evidence: at HEAD the
+ * direct form (owner request + review-4) measures 17-19% SLOWER
+ * than the forced double-splice backup under the Dec-14 matrix
+ * shape (thread-fed 1GiB discard: 1312 vs 1559 MB/s @4w14), and
+ * loses 8/8 pairings in the verbatim matrix rerun where
+ * double-splice won 7/8 in Dec 14. Mechanism: leg-1 pipe->pipe
+ * splice is zero-copy buffer steering into a 1MiB private pipe --
+ * the producer's pipe drains at steering speed and bursts land
+ * without a copy handshake; leg-2 then does the single
+ * splice_write copy to memfd. Direct splice polls + copies per
+ * <=1MiB slice, turn-held, producer stalled during every copy.
+ * (Slice-size enlargement changed nothing -- 1316 vs 1312 -- so
+ * the gap is structural, not syscall count.) The F1 residue
+ * class (bytes stranded in the middle pipe on leg-2 failure) is
+ * handled by the recover-into-staging path below, as it was when
+ * double-splice was the only rung.
  *
  * The caller holds input_turn (serialized acquisition), so this is
  * single-splicer by construction -- no splice_mu needed here.
@@ -1468,7 +1476,15 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
     int eof_seen = 0;   /* R5-13: evfd_ingest_eof observed here; excluded from
                          * later polls in this call (never drained). */
     loff_t doff = (loff_t)raw_off;
-    (void)pipe_rd; (void)pipe_wr;   /* direct splice: no middle pipe */
+    /* Rung flip (see header): with a private pair available, steer
+     * every iteration through the double-splice backup block below
+     * by presetting the sticky direct_refused flag -- the synthetic
+     * EINVAL then routes here per iteration exactly as a genuine
+     * refusal does. Direct splice remains as the leg-1-refusal
+     * fallback inside that block. Without a pair, direct stays
+     * primary (pipe_rd/pipe_wr < 0 only when pipe2 failed). */
+    if (pipe_rd >= 0 && pipe_wr >= 0)
+        __atomic_store_n(&c->direct_refused, 1, __ATOMIC_RELEASE);
     while (done < want) {
         if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
         struct pollfd pf[3]; int np = 0;
@@ -1574,6 +1590,38 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
                         __atomic_fetch_add(&c->zc_fallbacks, 1, __ATOMIC_ACQ_REL);
                         __atomic_fetch_add(&c->zc_fallback_bytes, recovered + (unsigned long)tail2, __ATOMIC_ACQ_REL);
                         return (long)(done + pushed + recovered + (unsigned long)tail2);
+                    }
+                }
+                if (m1 == 0) break;   /* EOF: all writers closed, pipe drained
+                                       * (direct path breaks the same way). Without
+                                       * this the final short chunk falls into the
+                                       * read tail and counts a spurious fallback. */
+                /* Double-splice was PRIMARY above (direct_refused preset);
+                 * it only ever served as the refusal backup before, so
+                 * its transient errors were never retried in-loop. Now
+                 * they must be: NONBLOCK leg-1 can EAGAIN/EINTR after the
+                 * readiness poll, and ENOSPC needs the fallow sleep. */
+                if (m1 < 0 && (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK))
+                    continue;
+                if (m1 < 0 && (errno == ENOSPC || errno == ENOMEM)) {
+                    if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+                    struct timespec ts = {0, 10000000};
+                    nanosleep(&ts, NULL);
+                    continue;
+                }
+                if (m1 < 0 && (errno == EINVAL || errno == ENOSYS || errno == EOPNOTSUPP)) {
+                    /* Leg-1 refused (fd pair rejects pipe->pipe splice):
+                     * direct single-splice is the fallback rung. One
+                     * slice; on refusal fall through to the read tail. */
+                    ssize_t dn = splice(c->infd, NULL, c->outfd, &doff, slice, 0);
+                    if (dn > 0) { done += (unsigned long)dn; continue; }
+                    if (dn == 0) break;   /* EOF */
+                    if (errno == EINTR || errno == EAGAIN || errno == EWOULDBLOCK) continue;
+                    if (errno == ENOSPC || errno == ENOMEM) {
+                        if (fr_dist_transfer_cancelled(c)) return FR_DIST_READ_CANCELLED;
+                        struct timespec ts = {0, 10000000};
+                        nanosleep(&ts, NULL);
+                        continue;
                     }
                 }
             }
