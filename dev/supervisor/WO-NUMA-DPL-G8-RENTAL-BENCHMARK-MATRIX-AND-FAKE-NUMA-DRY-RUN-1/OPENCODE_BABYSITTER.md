@@ -260,7 +260,10 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-stage0 --section stage0 --seed 20261210
 ```
-Checkpoint push **after every batch** (§6). Note: `histml-*`
+Checkpoint push **after every batch** (§6). **Cell-size policy
+(owner direction):** if the clock presses, cut `medium` (256 MiB,
+startup-dominated) cells first — protect `large`/`p2g` (≥2 GiB)
+sustained cells and Phase 6 failure injection. Note: `histml-*`
 cells live in their batch's outdir, so the bench corpus pregen
 (~7 min) is paid once per outdir containing them — keep histml
 cells together in one batch to pay it once.
@@ -305,13 +308,24 @@ skipped for time, repeat the Phase 1 headline pairs (discard +
 yyjson aware/blind at both `@2` and `@4`) instead.
 
 ### Phase 6 — Fill remaining time, in this priority order
-1. **Failure injection suite** (production recovery on this hardware):
+1. **Failure injection suite FIRST among fill items** (production
+   recovery on this hardware — headline resilience evidence for the
+   AI/ML audience: deliberate mid-stream worker kills at sustained
+   throughput, byte-exact output, ms-scale recovery):
    ```sh
+   cd python && python3 -m unittest discover -s tests -p "test_resilience_headline.py"
    cd python && python3 -m unittest discover -s tests -p "test_dpl_frontend_parity.py"
    cd python && python3 -m unittest discover -s tests -p "test_numa_recovery.py"
    cd python && python3 -m unittest discover -s tests -p "test_dpl_zero_copy.py"
    cd python && python3 -m unittest discover -s tests -p "test_dpl_numa_blind.py"
+   python3 diag/soak_exactness.py --iterations 300 --seed 7 --log results-rental-soak.log
    ```
+   `test_resilience_headline` prints its numbers
+   (`forkrun_clean`/`forkrun_killed`/`processpool_clean` MB/s +
+   max recovery gap) — capture that line into the report verbatim.
+   With time remaining, extend the headline shape to a W1-large
+   stream (10 GiB fixture, same kill payload pattern) as a manual
+   demo run into `results-rental-failures/`.
    Record outputs (tee to `results-rental-failures.log`), commit+push.
 2. **No-THP spots:** flip THP to `madvise`/`never` (between outdirs
    only), run discard + yyjson aware/blind headline cells into
