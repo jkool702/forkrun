@@ -266,17 +266,16 @@ behaviour is covered by reactor unit tests):
 
 | Failures | Stream MTBF | Stream MB/s | Stream tax | Map MTBF | Map MB/s | Map tax |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0 (clean) | — | 379 | — | — | 1547 | — |
-| 1 | ~10s (one kill) | 326 | +1.66s | — | 1476 | +0.33s |
-| 10 | 1.06s | 163 | +13.5s | 0.64s | 942 | +4.46s |
-| 100 | 0.03s | 31 | +113.8s | 0.18s | 436 | +17.7s |
-| ProcessPool clean (same input) | — | 259 | — | — | — | — |
+| 0 (clean) | — | 1268 | — | — | 1560 | — |
+| 1 | one kill | 981 | +2.48s | — | 1504 | +0.25s |
+| 10 | 2.78s | 346 | +22.5s | 0.55s | 938 | +4.56s |
+| 100 | 0.14s | 51 | +200s | 0.18s | 454 | +17.3s |
+| ProcessPool clean (same input) | — | 285 | — | — | — | — |
 
-(Stream baseline: 3.6 GiB fixture + sleep-stretched payload, wall
-10.2s. Map baseline: full 10 GiB fixture, wall 6.9s -- sized
-per-mode to the ~10s-class baseline at each mode's own clean rate.
-Per-kill recovery cost: stream ~1.3s serialized episodes vs map
-~0.18-0.45s amortized across 16 workers. Both byte-exact at every
+(Full 10 GiB fixture both modes, coalescing pump, CRC32 consumers.
+Earlier rows in this table's history were sleep-stretched/sha-bound
+artifacts -- superseded. Per-kill recovery: stream ~2s serialized
+episodes vs map ~0.2-0.45s amortized. Both byte-exact at every
 failure count; pool has no recovery at any count.)
 
 **Ordered-stream quantum fix (2026-12-23)**: ordered stream()
