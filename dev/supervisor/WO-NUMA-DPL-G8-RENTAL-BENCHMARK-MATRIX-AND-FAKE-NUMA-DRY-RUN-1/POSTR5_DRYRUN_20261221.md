@@ -264,13 +264,19 @@ stream, 3.6 GiB, 16 workers, byte-exact hash-verified at every
 failure count; respawn cap lifted in-test -- production cap
 behaviour is covered by reactor unit tests):
 
-| Failures | Observed MTBF | Wall | Throughput | Tax vs clean |
-|---:|---:|---:|---:|---:|
-| 0 (clean) | — | 10.8s | 357 MB/s | — |
-| 1 | ~10s (one kill) | 11.3s | 341 MB/s | +0.5s |
-| 10 | 1.36s | 24.0s | 161 MB/s | +13.2s |
-| 100 | 0.04s | 133.3s | 29 MB/s | +122.5s |
-| ProcessPool clean (same input) | — | 13.6s | 285 MB/s | — |
+| Failures | Stream MTBF | Stream MB/s | Stream tax | Map MTBF | Map MB/s | Map tax |
+|---:|---:|---:|---:|---:|---:|---:|
+| 0 (clean) | — | 357 | — | — | 1592 | — |
+| 1 | ~10s (one kill) | 341 | +0.5s | — | 1444 | +0.25s |
+| 10 | 1.36s | 161 | +13.2s | 0.30s | 693 | +3.15s |
+| 100 | 0.04s | 29 | +122.5s | 0.12s | 260 | +12.4s |
+| ProcessPool clean (same input) | — | 285 | — | — | — | — |
+
+(Stream baseline wall 10.8s; map baseline wall 2.4s on the same
+3.6 GiB input -- map collects internally, stream yields per record.
+Per-kill recovery cost: stream ~1.3s serialized episodes vs map
+~0.12-0.32s amortized across 16 workers. Both byte-exact at every
+failure count; pool has no recovery at any count.)
 
 Recovery episodes serialize at ~1.3s/kill in stream mode (vs
 ~100ms/kill wall tax in the map-mode headline test): throughput

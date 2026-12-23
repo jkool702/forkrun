@@ -103,13 +103,17 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
             h.update(bytes(rec))
         return h.hexdigest(), time.monotonic() - t0
 
-    def test_throughput_vs_failure_count(self):
+    def _prepare(self):
         workdir = tempfile.mkdtemp(prefix="mtbfc_")
         self.addCleanup(lambda: shutil.rmtree(workdir, ignore_errors=True))
         path = os.path.join(workdir, "in.bin")
         with open(_FIXTURE, "rb") as src, open(path, "wb") as dst:
             shutil.copyfileobj(src, dst, length=1 << 20)
             dst.truncate(_BYTES)
+        return path
+
+    def test_throughput_vs_failure_count(self):
+        path = self._prepare()
         size = os.path.getsize(path)
         h = hashlib.sha256()
         with open(path, "rb") as fh:
@@ -189,6 +193,71 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
             clean_mbps, pool_mbps * 0.9,
             "forkrun-clean %.0f MB/s < 0.9x ProcessPool %.0f MB/s"
             % (clean_mbps, pool_mbps))
+
+
+    def test_throughput_vs_failure_count_map(self):
+        """Same fixture/kill design through map() instead of stream():
+        recovery cost per kill in map mode vs stream mode (stream
+        episodes serialize at ~1.3 s/kill; map-mode headline showed
+        ~0.1 s-class episodes). Prints MTBF-MAP curve lines."""
+        path = self._prepare()
+        size = os.path.getsize(path)
+        h = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk.upper())
+        want_hash = h.hexdigest()
+
+        def run_map(spec):
+            t0 = time.monotonic()
+            out = forkrun.map(spec, path, nodes=1, workers=_WORKERS,
+                              orchestrator=True, order="index")
+            dt = time.monotonic() - t0
+            hh = hashlib.sha256()
+            for rec in out:
+                hh.update(bytes(rec))
+            return hh.hexdigest(), dt
+
+        plugin_dir = tempfile.mkdtemp(prefix="mtbfm_")
+        self.addCleanup(lambda: shutil.rmtree(plugin_dir, ignore_errors=True))
+        sys.path.insert(0, plugin_dir)
+        curve = []
+        try:
+            spec0 = _write_payload(plugin_dir, 0, 0, "mtbfm_clean")
+            got, t_clean = run_map(spec0)
+            self.assertEqual(got, want_hash, "map clean run not exact")
+            print("\nMTBF-MAP baseline wall=%.2fs throughput=%.0fMB/s"
+                  % (t_clean, size / t_clean / 1e6), flush=True)
+            for target in _FAILURES:
+                for f in glob.glob(os.path.join(plugin_dir, "s-*")):
+                    os.unlink(f)
+                seg = max(1, size // (target + 1))
+                spec = _write_payload(plugin_dir, seg, target,
+                                      "mtbfm_f%d" % target)
+                got, dt = run_map(spec)
+                self.assertEqual(got, want_hash,
+                                 "map failures=%d: output not exact" % target)
+                kfiles = sorted(glob.glob(os.path.join(plugin_dir, "s-*")))
+                kill_ts = sorted(float(open(f).read()) for f in kfiles)
+                gaps = [b - a for a, b in zip(kill_ts, kill_ts[1:])]
+                obs = statistics.median(gaps) if gaps else float("inf")
+                mbps = size / dt / 1e6
+                curve.append((target, obs, len(kfiles), dt, mbps))
+                print("MTBF-MAP failures=%d observed_mtbf=%.2fs kills=%d "
+                      "wall=%.2fs throughput=%.0fMB/s tax=%.2fs "
+                      "per_kill=%.2fs"
+                      % (target, obs, len(kfiles), dt, mbps,
+                         dt - t_clean,
+                         (dt - t_clean) / max(1, len(kfiles))), flush=True)
+        finally:
+            sys.path.remove(plugin_dir)
+        for target, obs, nkills, dt, mbps in curve:
+            self.assertGreaterEqual(
+                nkills, max(1, target // 2),
+                "map failures=%d: only %d kills landed" % (target, nkills))
+        by_target = {c[0]: c for c in curve}
+        self.assertGreater(by_target[100][3] - t_clean,
+                           by_target[1][3] - t_clean)
 
 
 if __name__ == "__main__":
