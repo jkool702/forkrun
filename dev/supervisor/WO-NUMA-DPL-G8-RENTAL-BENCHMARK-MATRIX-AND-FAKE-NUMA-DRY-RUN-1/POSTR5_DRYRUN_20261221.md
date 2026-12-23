@@ -256,3 +256,31 @@ rental Tier-2 confirms on real NUMA. The 2 TiB pipe-stream ceiling
 is lifted (windowed indexing, 4096 slots); hours-long pipe streams
 run to INT64_MAX bytes. No further i9 dry runs are needed before
 the rental -- this + the clean file baseline are the reference set.
+
+## Addendum 2026-12-23 (morning) — throughput vs failure count (MTBF curve)
+
+`test_resilience_mtbf.py` (segment-gated kills on a ~10s baseline
+stream, 3.6 GiB, 16 workers, byte-exact hash-verified at every
+failure count; respawn cap lifted in-test -- production cap
+behaviour is covered by reactor unit tests):
+
+| Failures | Observed MTBF | Wall | Throughput | Tax vs clean |
+|---:|---:|---:|---:|---:|
+| 0 (clean) | — | 10.8s | 357 MB/s | — |
+| 1 | ~10s (one kill) | 11.3s | 341 MB/s | +0.5s |
+| 10 | 1.36s | 24.0s | 161 MB/s | +13.2s |
+| 100 | 0.04s | 133.3s | 29 MB/s | +122.5s |
+| ProcessPool clean (same input) | — | 13.6s | 285 MB/s | — |
+
+Recovery episodes serialize at ~1.3s/kill in stream mode (vs
+~100ms/kill wall tax in the map-mode headline test): throughput
+collapses gracefully under sustained 25 kills/s-equivalent
+pressure but **never loses or duplicates a byte** -- at 100
+failures the run still completes exact at 29 MB/s. At realistic
+training-pipeline MTBF (minutes to hours) the tax is <1%: one
+1.3s episode per 10s+ of work, vanishing as streams grow. The
+pool comparison is the sharpest form of the claim: forkrun-clean
+(357) beats pool-clean (285) on the same input, forkrun-under-
+kills still finishes exact, and the pool's under-kill outcome is
+not a slower number -- it is job failure (`bench_pool_fault`:
+survived=False).
