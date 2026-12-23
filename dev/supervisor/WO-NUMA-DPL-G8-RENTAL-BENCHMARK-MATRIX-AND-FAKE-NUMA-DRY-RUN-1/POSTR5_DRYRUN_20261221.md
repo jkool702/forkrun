@@ -266,24 +266,35 @@ behaviour is covered by reactor unit tests):
 
 | Failures | Stream MTBF | Stream MB/s | Stream tax | Map MTBF | Map MB/s | Map tax |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0 (clean) | — | 357 | — | — | 1590 | — |
-| 1 | ~10s (one kill) | 341 | +0.5s | — | 1513 | +0.34s |
-| 10 | 1.36s | 161 | +13.2s | 0.56s | 1047 | +3.5s |
-| 100 | 0.04s | 29 | +122.5s | 0.17s | 476 | +15.8s |
-| ProcessPool clean (same input) | — | 285 | — | — | — | — |
+| 0 (clean) | — | 379 | — | — | 1547 | — |
+| 1 | ~10s (one kill) | 326 | +1.66s | — | 1476 | +0.33s |
+| 10 | 1.06s | 163 | +13.5s | 0.64s | 942 | +4.46s |
+| 100 | 0.03s | 31 | +113.8s | 0.18s | 436 | +17.7s |
+| ProcessPool clean (same input) | — | 259 | — | — | — | — |
 
-(Stream baseline: 3.6 GiB fixture, wall 10.8s. Map baseline: full
-10 GiB fixture, wall 6.75s -- sized per-mode to the ~10s-class
-baseline at each mode's own clean rate. Per-kill recovery cost:
-stream ~1.3s serialized episodes vs map ~0.16-0.35s amortized
-across 16 workers. Decomposition of the clean-rate gap (10 GiB,
-upper payload): stream no-op consumer = hash consumer (345 vs
-351 MB/s -- consumer innocent); map bytes 947 vs map view
-1251 MB/s (copy cost ~25%); the remaining ~2.7x is the Python
-_drain_records loop (select/pread/reassembly per batch through
-generator layers, consumer-paced) vs C drain + mmap views.
-Both modes byte-exact at every failure count; pool has no
-recovery at any count.)
+(Stream baseline: 3.6 GiB fixture + sleep-stretched payload, wall
+10.2s. Map baseline: full 10 GiB fixture, wall 6.9s -- sized
+per-mode to the ~10s-class baseline at each mode's own clean rate.
+Per-kill recovery cost: stream ~1.3s serialized episodes vs map
+~0.18-0.45s amortized across 16 workers. Both byte-exact at every
+failure count; pool has no recovery at any count.)
+
+**Ordered-stream quantum fix (2026-12-23)**: ordered stream()
+through the C orderer measured 369-413 MB/s unprofiled but
+1198 MB/s under cProfile -- quantum-size bimodality: the pump
+wakes per trickled batch, so per-quantum overhead (fstat+pread+
+split+reactor round) dominates on small-record streams.
+Consumer pacing makes it worse, not better (sleep probe), so
+this is pump-side coalescing, not consumer behaviour. Fix in
+_pump_drain's orderer branch: one bounded coalesce wait
+(<=5ms, wakeable via signal_r, skipped when records >=128 or
+no worker alive) lets the orderer accumulate a bigger prefix
+per quantum. Result on W1-large ordered stream: 380 -> 950-1220
+MB/s (order=none parity ~1400); first-result latency unchanged
+within startup noise; streaming suites 55 OK, MTBF curve
+re-verified byte-exact at all failure counts. Note the MTBF
+stream arm above is sleep-shaped (clean rate sleep-bound), so
+its absolutes predate/do not reflect the coalesce lift.
 
 Recovery episodes serialize at ~1.3s/kill in stream mode (vs
 ~100ms/kill wall tax in the map-mode headline test): throughput
