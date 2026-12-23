@@ -266,17 +266,24 @@ behaviour is covered by reactor unit tests):
 
 | Failures | Stream MTBF | Stream MB/s | Stream tax | Map MTBF | Map MB/s | Map tax |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0 (clean) | — | 357 | — | — | 1592 | — |
-| 1 | ~10s (one kill) | 341 | +0.5s | — | 1444 | +0.25s |
-| 10 | 1.36s | 161 | +13.2s | 0.30s | 693 | +3.15s |
-| 100 | 0.04s | 29 | +122.5s | 0.12s | 260 | +12.4s |
+| 0 (clean) | — | 357 | — | — | 1590 | — |
+| 1 | ~10s (one kill) | 341 | +0.5s | — | 1513 | +0.34s |
+| 10 | 1.36s | 161 | +13.2s | 0.56s | 1047 | +3.5s |
+| 100 | 0.04s | 29 | +122.5s | 0.17s | 476 | +15.8s |
 | ProcessPool clean (same input) | — | 285 | — | — | — | — |
 
-(Stream baseline wall 10.8s; map baseline wall 2.4s on the same
-3.6 GiB input -- map collects internally, stream yields per record.
-Per-kill recovery cost: stream ~1.3s serialized episodes vs map
-~0.12-0.32s amortized across 16 workers. Both byte-exact at every
-failure count; pool has no recovery at any count.)
+(Stream baseline: 3.6 GiB fixture, wall 10.8s. Map baseline: full
+10 GiB fixture, wall 6.75s -- sized per-mode to the ~10s-class
+baseline at each mode's own clean rate. Per-kill recovery cost:
+stream ~1.3s serialized episodes vs map ~0.16-0.35s amortized
+across 16 workers. Decomposition of the clean-rate gap (10 GiB,
+upper payload): stream no-op consumer = hash consumer (345 vs
+351 MB/s -- consumer innocent); map bytes 947 vs map view
+1251 MB/s (copy cost ~25%); the remaining ~2.7x is the Python
+_drain_records loop (select/pread/reassembly per batch through
+generator layers, consumer-paced) vs C drain + mmap views.
+Both modes byte-exact at every failure count; pool has no
+recovery at any count.)
 
 Recovery episodes serialize at ~1.3s/kill in stream mode (vs
 ~100ms/kill wall tax in the map-mode headline test): throughput

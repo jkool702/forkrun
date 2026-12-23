@@ -200,7 +200,10 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         recovery cost per kill in map mode vs stream mode (stream
         episodes serialize at ~1.3 s/kill; map-mode headline showed
         ~0.1 s-class episodes). Prints MTBF-MAP curve lines."""
-        path = self._prepare()
+        # Full 10 GiB fixture: at map's ~1.3-1.6 GB/s clean rate this
+        # is the ~10 s baseline (stream arm's 3.6 GiB truncation was
+        # sized for stream's ~360 MB/s). No truncation copy needed.
+        path = _FIXTURE
         size = os.path.getsize(path)
         h = hashlib.sha256()
         with open(path, "rb") as fh:
