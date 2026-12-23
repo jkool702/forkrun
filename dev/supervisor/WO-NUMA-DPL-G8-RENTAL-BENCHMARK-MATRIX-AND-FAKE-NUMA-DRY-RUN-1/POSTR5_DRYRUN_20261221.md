@@ -227,3 +227,32 @@ Updated pipe-default recommendation: **ZC (double-splice-led)
 for pipe input, plain DPL for file input** -- the original
 hypothesis, with the rung that actually delivers it corrected.
 Rental Tier-2 remains the confirming measurement.
+
+## Addendum 2026-12-23 — final pipe baseline at final code (flip + window)
+
+Full production pipe rerun at HEAD `a4f2031b` (dress4, 244 cells,
+**0 integrity failures**), superseding the pre-flip/pre-window pipe
+numbers above. Results: `results-m1-postr5pipefinal/`.
+
+- **Flip validated at scale**: within-pipe DZC/DPL medians are now
+  medium **1.095**, p2g **1.008**, large **1.103** (was 0.84/1.01/
+  0.79 with direct-splice primary). Double-splice-led ZC beats
+  plain DPL on pipes at medium and large, ties at p2g (payload-bound).
+  Discard-large ZC pipe/file rose 0.56 -> 0.82.
+- **Window fix is performance-neutral**: final vs pre-window pipe
+  median delta **+0.3%** over 223 common cells (ZC-cell gains from
+  the flip offset by noise elsewhere; no ceiling regression --
+  file-large discard DPL remains 5451/6292 MB/s).
+- **Pipe vs file (final code)**: work cells medium 1.00 / p2g 0.96;
+  large work 0.85-0.92; discard ceilings 0.58-0.82 (producer +
+  turn serialization is structural pipe tax, UMA splice least
+  affected at 0.96).
+- **Blind/aware (final pipe, 47 pairs): median 0.989** -- placement
+  machinery free on UMA hardware, final confirmation.
+
+**Defaults recommendation (updated)**: plain DPL for file input;
+double-splice-led ZC for pipe input. Both behind existing flags;
+rental Tier-2 confirms on real NUMA. The 2 TiB pipe-stream ceiling
+is lifted (windowed indexing, 4096 slots); hours-long pipe streams
+run to INT64_MAX bytes. No further i9 dry runs are needed before
+the rental -- this + the clean file baseline are the reference set.
