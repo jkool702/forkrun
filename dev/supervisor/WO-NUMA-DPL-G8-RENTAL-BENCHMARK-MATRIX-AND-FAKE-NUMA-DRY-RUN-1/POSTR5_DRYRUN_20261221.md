@@ -266,17 +266,18 @@ behaviour is covered by reactor unit tests):
 
 | Failures | Stream MTBF | Stream MB/s | Stream tax | Map MTBF | Map MB/s | Map tax |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0 (clean) | — | 1268 | — | — | 1560 | — |
-| 1 | one kill | 981 | +2.48s | — | 1504 | +0.25s |
-| 10 | 2.78s | 346 | +22.5s | 0.55s | 938 | +4.56s |
-| 100 | 0.14s | 51 | +200s | 0.18s | 454 | +17.3s |
+| 0 (clean) | — | 1179 | — | — | 1496 | — |
+| 1 | one kill | 873 | +3.19s | — | 1480 | +0.07s |
+| 10 | 2.17s | 368 | +20.0s | 0.57s | 970 | +4.29s |
+| 100 | 1.24s | 61 | +168s | 0.17s | 469 | +17.3s |
 | ProcessPool clean (same input) | — | 285 | — | — | — | — |
 
 (Full 10 GiB fixture both modes, coalescing pump, CRC32 consumers.
-Earlier rows in this table's history were sleep-stretched/sha-bound
-artifacts -- superseded. Per-kill recovery: stream ~2s serialized
-episodes vs map ~0.2-0.45s amortized. Both byte-exact at every
-failure count; pool has no recovery at any count.)
+Stream rows are the death-wakeable-coalesce build (detection
+1.25s -> 5ms; remaining ~2s/kill is serialized classify+backoff+
+fork+replay on the consumer thread -- post-rental candidate).
+Map per-kill amortizes 0.2-0.45s across 16 workers. Both
+byte-exact at every failure count; pool has no recovery.)
 
 **Ordered-stream quantum fix (2026-12-23)**: ordered stream()
 through the C orderer measured 369-413 MB/s unprofiled but
