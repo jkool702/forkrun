@@ -10113,31 +10113,35 @@ def _execute_streaming_reactor(payload, source, *, lines, bytes_,
                 # a bigger prefix amortizes the quantum; latency cost
                 # is capped at that one wait and only paid while
                 # workers are alive and output is trickling.
-                for _coalesce in range(2):
+                _coalesce_deadline = _time.monotonic() + 0.02
+                while True:
                     try:
                         _sz = os.fstat(coll_fd).st_size
                     except OSError:
                         _sz = drain_state[0]
-                    if _sz <= drain_state[0]:
-                        break
-                    try:
-                        _ch = os.pread(coll_fd, _sz - drain_state[0],
-                                       drain_state[0])
-                    except OSError:
-                        _ch = b""
-                    if not _ch:
-                        break
-                    drain_state[0] += len(_ch)
-                    recs, tail = _split_records(drain_state[1] + _ch)
-                    drain_state[1] = tail
-                    if recs:
-                        _pending.extend(blob for _, blob in recs)
-                    if len(recs) >= 128 or sig_eof:
+                    if _sz > drain_state[0]:
+                        try:
+                            _ch = os.pread(coll_fd, _sz - drain_state[0],
+                                           drain_state[0])
+                        except OSError:
+                            _ch = b""
+                        if _ch:
+                            drain_state[0] += len(_ch)
+                            recs, tail = _split_records(
+                                drain_state[1] + _ch)
+                            drain_state[1] = tail
+                            if recs:
+                                _pending.extend(blob for _, blob in recs)
+                    if len(_pending) >= 128 or sig_eof:
                         break
                     if not any(s.alive for s in state.workers.values()):
                         break
+                    _remaining = _coalesce_deadline - _time.monotonic()
+                    if _remaining <= 0:
+                        break
                     try:
-                        _select.select([signal_r], [], [], 0.005)
+                        _select.select([signal_r], [], [],
+                                       min(0.005, _remaining))
                     except (OSError, ValueError):
                         break
                 # Consume signals (wakeups only — content ignored).

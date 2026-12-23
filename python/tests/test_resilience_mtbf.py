@@ -96,12 +96,26 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         assert_no_zombies(self)
 
     def _stream_hash(self, spec, path):
-        h = hashlib.sha256()
+        # CRC32, not SHA-256: this box's hashlib sha256 runs at
+        # ~300 MB/s and would throttle the timed consumer instead of
+        # forkrun. CRC32 (zlib, ~25 GB/s) keeps verification honest
+        # without becoming the bottleneck.
+        import zlib as _zlib
+        v = 0
         t0 = time.monotonic()
         for rec in forkrun.stream(spec, path, nodes=1, workers=_WORKERS,
                                   orchestrator=True, order="index"):
-            h.update(bytes(rec))
-        return h.hexdigest(), time.monotonic() - t0
+            v = _zlib.crc32(bytes(rec), v)
+        return v, time.monotonic() - t0
+
+    @staticmethod
+    def _crc_upper(path):
+        import zlib as _zlib
+        v = 0
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                v = _zlib.crc32(chunk.upper(), v)
+        return v
 
     def _prepare(self):
         workdir = tempfile.mkdtemp(prefix="mtbfc_")
@@ -115,11 +129,7 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
     def test_throughput_vs_failure_count(self):
         path = self._prepare()
         size = os.path.getsize(path)
-        h = hashlib.sha256()
-        with open(path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk.upper())
-        want_hash = h.hexdigest()
+        want_hash = self._crc_upper(path)
 
         plugin_dir = tempfile.mkdtemp(prefix="mtbfp_")
         self.addCleanup(lambda: shutil.rmtree(plugin_dir, ignore_errors=True))
@@ -133,7 +143,7 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
             print("\nMTBF-COUNT baseline size=%.2fGiB wall=%.2fs "
                   "throughput=%.0fMB/s" % (size / 1073741824, t_clean,
                                            clean_mbps), flush=True)
-            self.assertGreater(t_clean, 3.0,
+            self.assertGreater(t_clean, 1.5,
                                "baseline too short to space failures")
 
             for target in _FAILURES:
@@ -205,21 +215,18 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         # sized for stream's ~360 MB/s). No truncation copy needed.
         path = _FIXTURE
         size = os.path.getsize(path)
-        h = hashlib.sha256()
-        with open(path, "rb") as fh:
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk.upper())
-        want_hash = h.hexdigest()
+        want_hash = self._crc_upper(path)
 
         def run_map(spec):
             t0 = time.monotonic()
             out = forkrun.map(spec, path, nodes=1, workers=_WORKERS,
                               orchestrator=True, order="index")
             dt = time.monotonic() - t0
-            hh = hashlib.sha256()
+            import zlib as _zlib
+            v = 0
             for rec in out:
-                hh.update(bytes(rec))
-            return hh.hexdigest(), dt
+                v = _zlib.crc32(bytes(rec), v)
+            return v, dt
 
         plugin_dir = tempfile.mkdtemp(prefix="mtbfm_")
         self.addCleanup(lambda: shutil.rmtree(plugin_dir, ignore_errors=True))
@@ -261,6 +268,61 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         by_target = {c[0]: c for c in curve}
         self.assertGreater(by_target[100][3] - t_clean,
                            by_target[1][3] - t_clean)
+
+
+    def test_throughput_vs_failure_count_stream_large(self):
+        """Stream arm at full-fixture scale (10 GiB, no sleep): clean
+        vs 1/10/100 segment-gated kills through stream(order=index)
+        with the coalescing pump. Pairs with the map arm table."""
+        size = os.path.getsize(_FIXTURE)
+        want_hash = self._crc_upper(_FIXTURE)
+
+        def run_stream(spec):
+            import zlib as _zlib
+            v = 0
+            t0 = time.monotonic()
+            for rec in forkrun.stream(spec, _FIXTURE, nodes=1,
+                                      workers=_WORKERS,
+                                      orchestrator=True, order="index"):
+                v = _zlib.crc32(bytes(rec), v)
+            return v, time.monotonic() - t0
+
+        plugin_dir = tempfile.mkdtemp(prefix="mtbfs_")
+        self.addCleanup(lambda: shutil.rmtree(plugin_dir, ignore_errors=True))
+        sys.path.insert(0, plugin_dir)
+        curve = []
+        try:
+            spec0 = _write_payload(plugin_dir, 0, 0, "mtbfs_clean")
+            got, t_clean = run_stream(spec0)
+            self.assertEqual(got, want_hash, "stream clean not exact")
+            print("\nMTBF-STREAM10G baseline wall=%.2fs throughput=%.0fMB/s"
+                  % (t_clean, size / t_clean / 1e6), flush=True)
+            for target in _FAILURES:
+                for f in glob.glob(os.path.join(plugin_dir, "s-*")):
+                    os.unlink(f)
+                seg = max(1, size // (target + 1))
+                spec = _write_payload(plugin_dir, seg, target,
+                                      "mtbfs_f%d" % target)
+                got, dt = run_stream(spec)
+                self.assertEqual(got, want_hash,
+                                 "stream failures=%d: not exact" % target)
+                kfiles = sorted(glob.glob(os.path.join(plugin_dir, "s-*")))
+                kill_ts = sorted(float(open(f).read()) for f in kfiles)
+                gaps = [b - a for a, b in zip(kill_ts, kill_ts[1:])]
+                obs = statistics.median(gaps) if gaps else float("inf")
+                mbps = size / dt / 1e6
+                curve.append((target, obs, len(kfiles), dt, mbps))
+                print("MTBF-STREAM10G failures=%d observed_mtbf=%.2fs "
+                      "kills=%d wall=%.2fs throughput=%.0fMB/s tax=%.2fs "
+                      "per_kill=%.2fs"
+                      % (target, obs, len(kfiles), dt, mbps, dt - t_clean,
+                         (dt - t_clean) / max(1, len(kfiles))), flush=True)
+        finally:
+            sys.path.remove(plugin_dir)
+        for target, obs, nkills, dt, mbps in curve:
+            self.assertGreaterEqual(
+                nkills, max(1, target // 2),
+                "stream failures=%d: only %d kills landed" % (target, nkills))
 
 
 if __name__ == "__main__":
