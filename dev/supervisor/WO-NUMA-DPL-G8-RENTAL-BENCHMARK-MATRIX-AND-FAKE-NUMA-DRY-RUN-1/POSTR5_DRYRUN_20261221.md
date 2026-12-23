@@ -131,3 +131,71 @@ manifest/seed, HEAD `283955a7`. Results: `results-m1-postr5clean/`.
 **This clean run is the pre-rental i9 baseline.** The contaminated
 Dec 21 numbers (`results-m1-postr5/`) remain as documented
 evidence of the zombie effect size.
+
+## Addendum 2026-12-22 — pipe-input baseline + W1-large file/pipe scoring + headline resilience
+
+**Runs** (clean box, pre-flight audited; all integrity-clean):
+pipe main (dress3, 1022 measured rows, 0 failures) + pipe
+supplement (74→49 trimmed large cells, 0 failures) + file large
+set (64 discard/plugin cells, 0 failures). Results:
+`results-m1-postr5pipe/`, `results-m1-postr5large-file/`.
+
+**Pipe resize catch**: DPL entry never resized a FIFO input pipe
+(legacy ingest does); Bash pipeline DPL cells ran at 64 KiB until
+the parity fix (`9717e64e`, with regression test). Harness Python
+producer and legacy paths already resized to 1 MiB.
+
+**Pipe vs file (209 common cells, median pipe/file):**
+work cells ≈ parity (medium 1.00, p2g 0.98); large work cells
+0.79–0.84 (producer-bound at sustained 10 GiB); discard ceilings
+0.56–0.85 at every size (turn serialization + producer handshake
+is the ceiling tax; UMA splice path least affected, 0.965).
+
+**DPL-vs-DZC hypothesis ("DPL for files, DZC for pipes"): NOT
+supported on this host at any size.** Within-input DZC/DPL medians:
+pipe — medium 0.84, p2g 1.01, large 0.79; file — medium 0.89,
+p2g 0.99, large 0.84. Direct single-splice never beats plain
+read+pwrite except at p2g parity (payload-bound shapes hide
+transfer). The turn-held splice loop (~2.1–2.8 GB/s ceiling)
+caps below `read_claim` (~2.6–3.8 GB/s) on discard shapes.
+
+**Dec-14 matrix rerun at HEAD** (`run_pipe_dzc_matrix.py` verbatim,
+thread-fed 1 GiB): DZC now **loses 8/8 pairings** (ratios
+0.92–0.95) where double-splice won 7/8 (+4…+9%) on Dec 14.
+Absolutes are era-comparable (~1022–1534 MB/s both eras), so this
+is a same-shape regression attributable to the direct-splice
+change (landed review-4) and/or intervening R5-era wait changes —
+not producer shape (identical script) and not `cat` (absolutes
+here are thread-fed exactly as Dec 14). **Recommendation for
+rental**: keep both rungs behind flags (already the case);
+default plain DPL for both input types on current evidence;
+revisit only if rental Tier-2 pipe cells (real NUMA, different
+producer) contradict. Investigating a direct-vs-double-splice
+A/B toggle is optional follow-up, not a rental blocker: DZC
+remains within ~20% and available opt-in.
+
+**File-large ceilings intact** (the regression scare that
+motivated the file run): bash discard DPL n4 **5451 MB/s** today
+vs 5318 Dec 14; pylocked **6292 vs 5748**; legacy 4097 vs 4349;
+UMA 3554 vs 3740. DPL's file ceiling is unimpaired — the pipe
+delta is structural (producer + turn serialization), and the H1
+window (peak 38 ≈ W+2 at ceiling shapes) costs nothing measurable
+(W=∞ experiment identical).
+
+**Blind/aware**: pipe-large median aware/blind 1.007 (26 pairs);
+file pairs 1.000 — placement machinery free, as established.
+
+**Headline resilience** (`test_resilience_headline.py`, 40M lines,
+~515 MB, 6 mid-stream SIGKILLs): byte-exact output, max recovery
+gap **64 ms**, forkrun clean **732 MB/s** vs killed **393 MB/s**
+vs ProcessPool-clean **485 MB/s** (fork context). Forkrun *under
+kills* delivers ~81% of a no-recovery pool's clean throughput —
+and the pool cannot survive the kills at all. Recovery tax is
+~100 ms/kill fixed cost, amortizing to noise at training scale.
+
+**Forward manifest policy** (owner direction): large inputs only
+where sustained rates exceed ~1 GB/s (C-plugin/callback work and
+discard ceilings); native python/bash modes at medium/p2g are
+adequate and far cheaper in wall time (5 s cooldowns dominate
+256 MiB cells). Rental time goes to large sustained streams +
+fault injection, per updated runbook/babysitter.
