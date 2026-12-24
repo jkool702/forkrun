@@ -225,6 +225,16 @@ class ReactorState:
         # Trap-ACK timeout tracking: wid -> monotonic deadline.
         self.trap_ack_deadlines = {}
 
+        # Deferred SIGKILL respawns: wid -> (due_monotonic, node,
+        # trap_ack_pending). The W-REL5-C9 jittered backoff used to
+        # _time.sleep() inline in _classify -- on the reactor thread,
+        # serializing every death by 50-200ms and stalling the
+        # consumer-paced stream drain for the duration. Deferring to
+        # a due-queue checked per round keeps the pressure-relief
+        # intent (respawn still waits the jitter) without blocking
+        # supervision of everything else.
+        self._respawn_due = {}
+
         # Spawn pipe (scanner -> parent). -1 disarms.
         self.spawn_r = -1
 
@@ -625,11 +635,23 @@ class ReactorState:
             # transient pressure a chance to clear). Other deaths
             # respawn immediately (deterministic crashes converge
             # via escrow/poison without delay).
+            # DEFERRED (kill-tax fix): the backoff used to sleep the
+            # reactor thread inline, serializing concurrent deaths
+            # (~140ms each, consumer stalled throughout). Register a
+            # due time instead; check_respawn_dues() spawns when due.
+            # Returns ("deferred", None): death fully classified and
+            # accounted (statuses/recovered already recorded above);
+            # only the replacement spawn is pending. Retries of
+            # worker_died on this wid return ("clean", None) via the
+            # not-alive guard, so no double-classification.
             import random as _random  # noqa: PLC0415
 
-            _time.sleep(_random.uniform(
-                RESPAWN_SIGKILL_BACKOFF_MIN_S,
-                RESPAWN_SIGKILL_BACKOFF_MAX_S))
+            self._respawn_due[wid] = (
+                _time.monotonic() + _random.uniform(
+                    RESPAWN_SIGKILL_BACKOFF_MIN_S,
+                    RESPAWN_SIGKILL_BACKOFF_MAX_S),
+                slot.node, slot.trap_ack_pending)
+            return ("deferred", None)
         new_slot = self.spawn_worker(wid=wid, node=slot.node)
         if new_slot is None:
             self.n_unrecovered += 1
@@ -640,6 +662,28 @@ class ReactorState:
         # path — no grace is ever armed there.)
         new_slot.trap_ack_pending = slot.trap_ack_pending
         return ("respawned", new_slot)
+
+    def check_respawn_dues(self):
+        """Spawn generations whose SIGKILL backoff has elapsed.
+
+        Called once per reactor round (top, beside trap timeouts).
+        Spawning here keeps the backoff off the death-classification
+        path: concurrent deaths queue as dues instead of serializing
+        sleeps on the reactor thread.
+        """
+        if not self._respawn_due:
+            return
+        now = _time.monotonic()
+        for wid, (due, node, pending) in list(self._respawn_due.items()):
+            if due > now:
+                continue
+            del self._respawn_due[wid]
+            new_slot = self.spawn_worker(wid=wid, node=node)
+            if new_slot is None:
+                self.n_unrecovered += 1
+                continue
+            self.n_respawns += 1
+            new_slot.trap_ack_pending = pending
 
     def check_trap_timeouts(self):
         """Raise RuntimeError for any expired trap-ACK grace."""
@@ -1141,6 +1185,8 @@ def reactor_loop(state, drain_gen=None, poll_timeout=0.1, service=None,
         # 1. Catastrophic check first (a dead grace aborts even when
         #    fresh work is arriving).
         state.check_trap_timeouts()
+        # 1b. Deferred SIGKILL respawns whose backoff has elapsed.
+        state.check_respawn_dues()
         # W-REL6-3.1: startup deadline (a hung child shows neither
         # readiness nor death -- SIGKILL it so the reap/respawn path
         # bounds the hang instead of select() waiting forever).
@@ -1309,7 +1355,7 @@ def reactor_loop(state, drain_gen=None, poll_timeout=0.1, service=None,
         #    if the grace is truly orphaned, so reaching here with no
         #    live worker and an exhausted drain means done.
         live = [s for s in state.workers.values() if s.alive]
-        if not live and (drain_gen is None):
+        if not live and (drain_gen is None) and not state._respawn_due:
             if state.trap_ack_deadlines:
                 # Graces still running with no live workers left: an
                 # ACK may still be buffered in the trap pipe (the

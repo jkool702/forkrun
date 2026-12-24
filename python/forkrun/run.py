@@ -9416,6 +9416,17 @@ def _suppliers_finished(helpers, num_nodes):
     return len(scan) >= num_nodes
 
 
+def _any_live(state):
+    """Single liveness definition: any live worker OR any deferred
+    SIGKILL respawn pending (kill-tax fix). Deferred slots are
+    alive=False husks whose replacement is owed; treating the run
+    as workerless while dues are pending ends drains early and
+    silently drops the respawned generation's replayed batches."""
+    if getattr(state, "_respawn_due", None):
+        return True
+    return any(s.alive for s in state.workers.values())
+
+
 def _spawn_quiescent(state, scanner_done):
     """W-STREAMDRAIN: C1 at the parent boundary -- no further worker can
     appear, so a signal-pipe EOF would be truthful.
@@ -9444,7 +9455,7 @@ def _spawn_quiescent(state, scanner_done):
     """
     if not scanner_done:
         return False
-    if any(s.alive for s in state.workers.values()):
+    if _any_live(state):
         return False
     sr = getattr(state, "spawn_r", -1)
     if sr is not None and sr >= 0:
@@ -10044,7 +10055,7 @@ def _execute_streaming_reactor(payload, source, *, lines, bytes_,
                         drain_st["alive"] = False
                         drain_st["status"] = _dst
             return results_pump(
-                any(s.alive for s in state.workers.values())
+                _any_live(state)
                 or drain_st["alive"])
 
         # Drain state: per-worker (order=none/splice) or single
@@ -10134,7 +10145,7 @@ def _execute_streaming_reactor(payload, source, *, lines, bytes_,
                                 _pending.extend(blob for _, blob in recs)
                     if len(_pending) >= 128 or sig_eof:
                         break
-                    if not any(s.alive for s in state.workers.values()):
+                    if not _any_live(state):
                         break
                     _remaining = _coalesce_deadline - _time.monotonic()
                     if _remaining <= 0:
@@ -10203,7 +10214,7 @@ def _execute_streaming_reactor(payload, source, *, lines, bytes_,
             # signal (1-15 bytes, nobody left to complete it) is
             # discarded loudly instead of polling forever (W-REL5-C7).
             # Otherwise None (not EOF — keep polling).
-            if (not any(s.alive for s in state.workers.values())
+            if (not _any_live(state)
                     and sig_eof):
                 if sig_buf:
                     try:
@@ -11271,7 +11282,7 @@ def _execute_ingest_stream_reactor(payload, source, *, lines, bytes_,
                         cdrain["status"] = _dst
             try:
                 blob = cdrain["pump"](
-                    bool(any(s.alive for s in state.workers.values()))
+                    bool(_any_live(state))
                     or cdrain["alive"])
             except StopIteration:
                 if pump_done:
@@ -11323,8 +11334,7 @@ def _execute_ingest_stream_reactor(payload, source, *, lines, bytes_,
             if drain["pending"]:
                 return drain["pending"].popleft()
             if (fstate["pump_done"]
-                    and not any(s.alive
-                                for s in state.workers.values())
+                    and not _any_live(state)
                     and drain["sig_eof"] and not drain["sig_buf"]):
                 if drain["reassembly"] is not None:
                     for _, ordered in drain["reassembly"].final_drain():
@@ -13029,7 +13039,7 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
                         cdrain_n["status"] = _dst
             try:
                 return cdrain_n["pump"](
-                    bool(any(s.alive for s in state.workers.values()))
+                    bool(_any_live(state))
                     or cdrain_n["alive"])
             except StopIteration:
                 if pump_state["done"]:
@@ -13165,8 +13175,7 @@ def _execute_numa_stream(payload, source, *, lines, bytes_, workers, dpl_cfg=Non
             if drain["pending"]:
                 return drain["pending"].popleft()
             if (pump_state["done"]
-                    and not any(s.alive
-                                for s in state.workers.values())
+                    and not _any_live(state)
                     and drain["sig_eof"] and not drain["sig_buf"]):
                 _sweep_memfds()
                 if drain["pending"]:
