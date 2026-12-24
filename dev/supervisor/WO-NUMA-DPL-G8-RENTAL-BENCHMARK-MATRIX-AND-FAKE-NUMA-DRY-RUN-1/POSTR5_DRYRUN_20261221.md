@@ -328,3 +328,30 @@ consumer thread, or shrink death-classification quanta on the
 stream path. At realistic MTBF (minutes+) the tax is negligible
 either way; at MTBF=0.1s stream-mode recovery throughput caps
 at ~0.5 kills/s serialized.
+
+## Addendum 2026-12-23 — Ray recovery arm (same shapes, 10 GiB)
+
+`python/benchmarks/ml/ray_mtbf.py`: Ray core tasks (max_retries=5),
+segment-gated os._exit(9) kills identical in structure to the
+forkrun MTBF arms, per-chunk CRC verification, exact at every count.
+
+| Failures | Ray CRC-return MB/s | Ray full-return MB/s | Forkrun map MB/s |
+|---:|---:|---:|---:|
+| 0 | 5924 | 1347 | 1513 |
+| 1 | 7580 (warmup variance) | 1401 | 1460 |
+| 10 | 5594 | 1390 | 1341 |
+| 100 | 2155 | 940 | 816 |
+
+Readings: (1) CRC-return shape (output stays in workers) is
+compute-only and not comparable to materializing pipelines;
+(2) full-return is the honest peer: forkrun wins clean
+(1513 vs 1347), parity at 1-10 kills, Ray ahead at 100 kills
+(940 vs 816) because task retries overlap across workers and
+Ray worker restart is fast -- per-kill amortized tax ~35ms at
+100 kills vs forkrun map ~60ms. (3) Granularity differs: Ray
+retries whole 64MiB tasks (at-least-once; side-effecting tasks
+must be idempotent), forkrun replays single escrowed batches.
+At realistic MTBF (minutes+) all three are within noise of
+their clean rates; the differentiators at scale are exactly-once
+replay scope and output materialization cost, both measured
+above. Rental Phase 4 competitors tier remains the arbiter.
