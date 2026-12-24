@@ -577,6 +577,30 @@ def bench_forkrun_plugin(ctx, path, n_records, input_bytes, variant,
     return n_records / t
 
 
+def bench_forkrun_plugin_dpl(ctx, path, n_records, input_bytes, variant,
+                             workers, trials, payload_spec,
+                             zero_copy=False, label="dpl"):
+    """forkrun mode="plugin" through DPL ingest (+/- zero-copy ladder):
+    the C-callback fast path on the distributed ingest. Same payload
+    as bench_forkrun_plugin; only the ingest substrate differs."""
+    import forkrun
+
+    def run():
+        return forkrun.map(payload_spec, path, mode="plugin",
+                           workers=workers, nodes="@4", order="index",
+                           dpl=True, dpl_q="2097152",
+                           dpl_zero_copy=zero_copy)
+
+    t, _ = time_it(run, trials=trials, warmup=1)
+    n_out = count_results(run())
+    ctx.record("forkrun-plugin-%s-%s-%dw" % (label, variant, workers),
+               "plugin", "c-callback-dplzc" if zero_copy else "c-callback-dpl",
+               n_records / t, rss_mb(),
+               "out=%d/%d records, frozen ABI, DPL%s"
+               % (n_out, n_records, "+ZC" if zero_copy else ""))
+    return n_records / t
+
+
 def build_mlchunk(workdir):
     """Compile the Ray-fast C chunk processor (mlchunk.c + yyjson.c)."""
     import shutil as _shutil
@@ -1364,7 +1388,8 @@ def main(argv=None):
                 # emitted no rows at all and the merged table silently
                 # lost the most important row.
                 if found["forkrun"] and (_want("forkrun")
-                                         or _want("forkrun-plugin")):
+                                         or _want("forkrun-plugin")
+                                         or _want("forkrun-dpl")):
                     try:
                         plugin_so = build_ml_plugin(variant, tmpdir)
                     except Exception as exc:  # noqa: BLE001
@@ -1447,6 +1472,35 @@ def main(argv=None):
                                       % (variant, workers,
                                          str(exc)[:150]),
                                       flush=True)
+                    if plugin_so is not None and _want("forkrun-dpl"):
+                        for _zc in (False, True):
+                            try:
+                                r = bench_forkrun_plugin_dpl(
+                                    ctx, path, args.records, input_bytes,
+                                    variant, workers, args.trials,
+                                    "%s:ml_process_%s" % (plugin_so, variant),
+                                    zero_copy=_zc,
+                                    label="dplzc" if _zc else "dpl")
+                                note_best("forkrun-plugin-dplzc"
+                                          if _zc else "forkrun-plugin-dpl",
+                                          variant, r)
+                            except Exception as exc:  # noqa: BLE001
+                                print("forkrun-plugin-dpl failed (%s, w=%d): %s"
+                                      % (variant, workers,
+                                         str(exc)[:150]), flush=True)
+                        if yyjson_so is not None:
+                            try:
+                                r = bench_forkrun_plugin_dpl(
+                                    ctx, path, args.records, input_bytes,
+                                    variant, workers, args.trials,
+                                    "%s:ml_process_medium_yyjson" % yyjson_so,
+                                    zero_copy=True, label="yyjson-dplzc")
+                                note_best("forkrun-plugin-yyjson-dplzc",
+                                          variant, r)
+                            except Exception as exc:  # noqa: BLE001
+                                print("forkrun-yyjson-dplzc failed (%s, w=%d): %s"
+                                      % (variant, workers,
+                                         str(exc)[:150]), flush=True)
                     if found["forkrun"] and _want("forkrun-dpl"):
                         for _zc, _sfx in ((False, "dpl"), (True, "dplzc")):
                             try:
