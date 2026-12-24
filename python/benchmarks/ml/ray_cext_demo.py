@@ -7,7 +7,7 @@ _lib=None
 def _libload():
     global _lib
     if _lib is None:
-        _lib=ctypes.CDLL('os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jsonscan.so')')
+        _lib=ctypes.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'jsonscan.so'))
         _lib.process_chunk.restype=ctypes.c_long
         _lib.process_chunk.argtypes=[ctypes.c_char_p, ctypes.c_long, ctypes.POINTER(ctypes.c_long)]
     return _lib
