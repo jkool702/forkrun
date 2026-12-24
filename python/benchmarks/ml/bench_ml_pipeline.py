@@ -577,6 +577,138 @@ def bench_forkrun_plugin(ctx, path, n_records, input_bytes, variant,
     return n_records / t
 
 
+def build_mlchunk(workdir):
+    """Compile the Ray-fast C chunk processor (mlchunk.c + yyjson.c)."""
+    import shutil as _shutil
+    if _shutil.which("gcc") is None:
+        raise RuntimeError("need gcc to build mlchunk")
+    src = os.path.join(HERE, "mlchunk.c")
+    yjsrc = os.path.join(HERE, "plugins", "yyjson.c")
+    if not os.path.exists(src) or not os.path.exists(yjsrc):
+        raise RuntimeError("missing mlchunk sources")
+    so_path = os.path.join(workdir, "mlchunk.so")
+    cmd = ["gcc", "-O3", "-shared", "-fPIC", "-march=native",
+           "-I", os.path.join(HERE, "plugins"),
+           "-o", so_path, src, yjsrc, "-lm"]
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=300)
+    if proc.returncode != 0:
+        raise RuntimeError("mlchunk build failed:\n%s" % proc.stderr[-2000:])
+    return so_path
+
+
+_mlchunk_libs = {}
+
+
+def _rayfast_chunk(task):
+    """Ray task: read one aligned byte range, run the C chunk processor
+    (ctypes, one call per chunk -- the exact shape of forkrun's plugin
+    entry), return (kept, out_bytes). Top-level for task pickling."""
+    import ctypes as _ct
+    path, off, length, variant, so_path = task
+    lib = _mlchunk_libs.get(so_path)
+    if lib is None:
+        lib = _ct.CDLL(so_path)
+        for _fn in ("light_chunk", "medium_chunk"):
+            _f = getattr(lib, _fn)
+            _f.restype = _ct.c_long
+            _f.argtypes = [_ct.c_char_p, _ct.c_long, _ct.c_char_p,
+                           _ct.c_long, _ct.POINTER(_ct.c_long)]
+        _mlchunk_libs[so_path] = lib
+    fn = lib.light_chunk if variant == "light" else lib.medium_chunk
+    with open(path, "rb") as fh:
+        fh.seek(off)
+        data = fh.read(length)
+    if off:
+        nl = data.find(b"\n")
+        data = data[nl + 1:] if nl >= 0 else b""
+    if data and not data.endswith(b"\n"):
+        nl = data.rfind(b"\n")
+        data = data[:nl + 1] if nl >= 0 else b""
+    if not data:
+        return 0, b""
+    outbuf = _ct.create_string_buffer(len(data) * 2 + 65536)
+    outlen = _ct.c_long(0)
+    kept = fn(data, len(data), outbuf, len(outbuf), _ct.byref(outlen))
+    return kept, outbuf.raw[:outlen.value]
+
+
+class FastRayBench:
+    """Ray core tasks + compiled chunk processor (the "fast Ray" arm).
+
+    Fairness note: the classic Ray row (RayBench) runs per-record
+    Python UDFs through Ray Data/pandas. This arm gives Ray the same
+    concession forkrun's plugin rows get -- compiled code doing
+    per-record work inside the worker, called once per chunk --
+    so the comparison measures scheduling/transport/recovery, not
+    "who remembered to write C"."""
+
+    def __init__(self, cpus, so_path):
+        import ray
+        py_path = HERE + os.pathsep + os.environ.get("PYTHONPATH", "")
+        ray.init(ignore_reinit_error=True, num_cpus=cpus,
+                 log_to_driver=False,
+                 runtime_env={"env_vars": {"PYTHONPATH": py_path}})
+        self.ray = ray
+        self.so_path = so_path
+        self._task = ray.remote(_rayfast_chunk)
+
+    def shutdown(self):
+        self.ray.shutdown()
+
+
+def bench_ray_fast(ctx, path, n_records, input_bytes, variant, workers,
+                   trials, fb, expected_kept):
+    """Ray core tasks + C chunk processor (light/medium only)."""
+    CHUNK = 1 << 24  # 16 MiB tasks: scheduling amortized, load balanced
+
+    def run():
+        tasks = []
+        off = 0
+        while off < input_bytes:
+            ln = min(CHUNK, input_bytes - off)
+            tasks.append(fb._task.remote((path, off, ln, variant,
+                                          fb.so_path)))
+            off += ln
+        results = fb.ray.get(tasks)
+        return sum(k for k, _ in results)
+
+    t, _ = time_it(run, trials=trials, warmup=1)
+    n_out = run()
+    if n_out != expected_kept:
+        raise AssertionError(
+            "rayfast/%s/%dw kept %d != expected %d -- refusing to "
+            "report a throughput for a wrong answer"
+            % (variant, workers, n_out, expected_kept))
+    ctx.record("rayfast-%s-%dw" % (variant, workers), "rayfast", "c-ext",
+               n_records / t, rss_mb(),
+               "out=%d kept records (C chunk proc via ctypes), "
+               "trials=%d" % (n_out, trials))
+    return n_records / t
+
+
+def bench_forkrun_dpl(ctx, path, n_records, input_bytes, variant, workers,
+                      trials, zero_copy=False):
+    """forkrun DPL (and DZC) rows: same Python UDF payloads as the
+    forkrun row, distributed-pwrite-lazy ingest on forced @4 logical
+    nodes. The DZC sibling adds dpl_zero_copy (file ladder: CFR ->
+    double-splice -> pread; EXDEV latches CFR off on tmpfs)."""
+    import forkrun
+    payload = FORKRUN_PAYLOADS[variant]
+
+    def run():
+        return forkrun.map(payload, path, workers=workers, nodes="@4",
+                           order="index", dpl=True, dpl_q="2097152",
+                           dpl_zero_copy=zero_copy)
+
+    t, _ = time_it(run, trials=trials, warmup=1)
+    n_out = count_results(run())
+    sfx = "dplzc" if zero_copy else "dpl"
+    ctx.record("forkrun-%s-%s-%dw" % (sfx, variant, workers), "forkrun",
+               "dpl-zc" if zero_copy else "dpl", n_records / t, rss_mb(),
+               "out=%d/%d records, order=index, @4" % (n_out, n_records))
+    return n_records / t
+
+
 def bench_hf_datasets(ctx, path, n_records, input_bytes, variant,
                       workers, trials):
     from datasets import Dataset
@@ -994,7 +1126,7 @@ def parse_args(argv=None):
 
 
 SYSTEM_ORDER = ["serial", "pool", "executor", "hf_datasets", "ray",
-                "forkrun", "forkrun-plugin"]
+                "rayfast", "forkrun", "forkrun-plugin", "forkrun-dpl"]
 
 
 def run_isolated(argv):
@@ -1315,6 +1447,18 @@ def main(argv=None):
                                       % (variant, workers,
                                          str(exc)[:150]),
                                       flush=True)
+                    if found["forkrun"] and _want("forkrun-dpl"):
+                        for _zc, _sfx in ((False, "dpl"), (True, "dplzc")):
+                            try:
+                                r = bench_forkrun_dpl(
+                                    ctx, path, args.records, input_bytes,
+                                    variant, workers, args.trials,
+                                    zero_copy=_zc)
+                                note_best("forkrun-" + _sfx, variant, r)
+                            except Exception as exc:  # noqa: BLE001
+                                print("forkrun-%s failed (%s, w=%d): %s"
+                                      % (_sfx, variant, workers,
+                                         str(exc)[:150]), flush=True)
                 if found["ray"] and _want("ray"):
                     try:
                         rb = RayBench(cpus=max(sweep))
@@ -1326,6 +1470,44 @@ def main(argv=None):
                         rb.shutdown()
                     except Exception as exc:  # noqa: BLE001
                         print("ray failed: %s" % str(exc)[:200],
+                              flush=True)
+                if found["ray"] and _want("rayfast"):
+                    if variant in ("light", "medium"):
+                        try:
+                            _mlchunk_so = build_mlchunk(tmpdir)
+                            # Expected kept count via the Python reference
+                            # payloads (outside the timer, like pool's
+                            # _load_lines prep).
+                            from ml_payload import (process_event_light,
+                                                    process_event_medium)
+                            _ref = {"light": process_event_light,
+                                    "medium": process_event_medium}[variant]
+                            _exp_kept = 0
+                            with open(path, "rb") as _fh:
+                                for _line in _fh:
+                                    if not _line.strip():
+                                        continue
+                                    try:
+                                        if _ref(_line) is not None:
+                                            _exp_kept += 1
+                                    except Exception:
+                                        pass
+                            _fb = FastRayBench(cpus=max(sweep),
+                                               so_path=_mlchunk_so)
+                            for workers in sweep:
+                                r = bench_ray_fast(
+                                    ctx, path, args.records, input_bytes,
+                                    variant, workers, args.trials, _fb,
+                                    _exp_kept)
+                                note_best("rayfast", variant, r)
+                            _fb.shutdown()
+                        except Exception as exc:  # noqa: BLE001
+                            print("rayfast failed (%s): %s"
+                                  % (variant, str(exc)[:200]), flush=True)
+                    else:
+                        print("rayfast: heavy skipped (C burn-loop "
+                              "calibration is meaningless; Python-loop "
+                              "heavy work is not the C-callback shape)",
                               flush=True)
                 if _want("polars") or _want("duckdb"):
                     bench_native(ctx, path, args.records, input_bytes,
