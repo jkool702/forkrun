@@ -109,6 +109,16 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         return v, time.monotonic() - t0
 
     @staticmethod
+    def _median3(fn):
+        """Median wall of 3 runs: single-rep stream/map baselines vary
+        855-1597 MB/s on this box (thermal + quantum bimodality);
+        kill-tax ratios computed off a lucky/unlucky single rep are
+        meaningless. Kill scenarios stay single-rep (their episode
+        costs dominate variance)."""
+        import statistics as _st
+        return _st.median([fn() for _ in range(3)])
+
+    @staticmethod
     def _crc_upper(path):
         import zlib as _zlib
         v = 0
@@ -138,6 +148,8 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         try:
             spec0 = _write_payload(plugin_dir, 0, 0, "mtbf_clean")
             got, t_clean = self._stream_hash(spec0, path)
+            t_clean = self._median3(
+                lambda: self._stream_hash(spec0, path)[1])
             self.assertEqual(got, want_hash, "clean run not exact")
             clean_mbps = size / t_clean / 1e6
             print("\nMTBF-COUNT baseline size=%.2fGiB wall=%.2fs "
@@ -235,6 +247,7 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         try:
             spec0 = _write_payload(plugin_dir, 0, 0, "mtbfm_clean")
             got, t_clean = run_map(spec0)
+            t_clean = self._median3(lambda: run_map(spec0)[1])
             self.assertEqual(got, want_hash, "map clean run not exact")
             print("\nMTBF-MAP baseline wall=%.2fs throughput=%.0fMB/s"
                   % (t_clean, size / t_clean / 1e6), flush=True)
@@ -294,6 +307,7 @@ class TestResilienceMTBF(ChildLifecycleMixin, unittest.TestCase):
         try:
             spec0 = _write_payload(plugin_dir, 0, 0, "mtbfs_clean")
             got, t_clean = run_stream(spec0)
+            t_clean = self._median3(lambda: run_stream(spec0)[1])
             self.assertEqual(got, want_hash, "stream clean not exact")
             print("\nMTBF-STREAM10G baseline wall=%.2fs throughput=%.0fMB/s"
                   % (t_clean, size / t_clean / 1e6), flush=True)
