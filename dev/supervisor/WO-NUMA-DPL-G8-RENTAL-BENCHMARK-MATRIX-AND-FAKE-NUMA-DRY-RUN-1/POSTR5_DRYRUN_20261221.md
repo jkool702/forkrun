@@ -266,10 +266,10 @@ behaviour is covered by reactor unit tests):
 
 | Failures | Stream MTBF | Stream MB/s | Stream tax | Map MTBF | Map MB/s | Map tax |
 |---:|---:|---:|---:|---:|---:|---:|
-| 0 (clean) | — | 872 | — | — | 1526 | — |
-| 1 | one kill | 836 | +0.54s | — | 1480 | +0.07s |
-| 10 | 2.00s | 486 | +9.80s | 0.42s | 1355 | +0.89s |
-| 100 | 0.42s | 181 | +47.1s | 0.09s | 864 | +5.39s |
+| 0 (clean) | — | 919 | — | — | 1513 | — |
+| 1 | one kill | 853 | +0.91s | — | 1460 | +0.26s |
+| 10 | 1.62s | 541 | +8.17s | 0.45s | 1341 | +0.91s |
+| 100 | 0.39s | 196 | +43.2s | 0.09s | 816 | +6.07s |
 | ProcessPool clean (same input) | — | 285 | — | — | — | — |
 
 (Full 10 GiB fixture both modes, coalescing pump, CRC32 consumers,
