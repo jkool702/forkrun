@@ -1,0 +1,5 @@
+name,mode,path,lines_per_s,rss_mb,cpu_pct,notes,hardware
+forkrun-plugin-light-28w,plugin,c-callback,11626835.1434166,369.77734375,-1.0,"out=5000000/5000000 records, frozen ABI",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-medium-28w,plugin,c-callback,3054012.3087212713,1084.15625,-1.0,"out=4997892/5000000 records, frozen ABI",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-yyjson-medium-28w,plugin,c-callback-yyjson,5487279.513690656,1084.68359375,-1.0,"out=4997892/5000000 records, frozen ABI",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-heavy-28w,plugin,c-callback,1081777.5437184589,1491.73828125,-1.0,"out=4997982/5000000 records, frozen ABI",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64

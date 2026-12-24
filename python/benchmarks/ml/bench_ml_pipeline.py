@@ -642,12 +642,10 @@ def _rayfast_chunk(task):
     with open(path, "rb") as fh:
         fh.seek(off)
         data = fh.read(length)
-    if off:
-        nl = data.find(b"\n")
-        data = data[nl + 1:] if nl >= 0 else b""
-    if data and not data.endswith(b"\n"):
-        nl = data.rfind(b"\n")
-        data = data[:nl + 1] if nl >= 0 else b""
+    # No head/tail trimming here: the driver guarantees line-aligned
+    # ranges (see _aligned_bounds). Trimming an aligned range would
+    # eat its first line -- measured exactly that loss (31-139
+    # records at 5M scale) in the first rayfast run.
     if not data:
         return 0, b""
     outbuf = _ct.create_string_buffer(len(data) * 2 + 65536)
@@ -685,14 +683,32 @@ def bench_ray_fast(ctx, path, n_records, input_bytes, variant, workers,
     """Ray core tasks + C chunk processor (light/medium only)."""
     CHUNK = 1 << 24  # 16 MiB tasks: scheduling amortized, load balanced
 
+    def _aligned_bounds():
+        # Line-aligned chunk boundaries: seek to each nominal boundary
+        # and scan forward to just past the next newline. Task-side
+        # head/tail trimming alone loses ~1 line per chunk boundary
+        # (measured: 31-139 records short at 5M scale) -- exactness
+        # first, alignment cost is 31 seeks outside any task.
+        bounds = [0]
+        off = CHUNK
+        with open(path, "rb") as fh:
+            while off < input_bytes:
+                fh.seek(off)
+                nl = fh.read(1 << 20).find(b"\n")
+                if nl < 0:
+                    break
+                bounds.append(off + nl + 1)
+                off = bounds[-1] + CHUNK
+        bounds.append(input_bytes)
+        return bounds
+
     def run():
+        bounds = _aligned_bounds()
         tasks = []
-        off = 0
-        while off < input_bytes:
-            ln = min(CHUNK, input_bytes - off)
-            tasks.append(fb._task.remote((path, off, ln, variant,
-                                          fb.so_path)))
-            off += ln
+        for i in range(len(bounds) - 1):
+            tasks.append(fb._task.remote(
+                (path, bounds[i], bounds[i + 1] - bounds[i], variant,
+                 fb.so_path)))
         results = fb.ray.get(tasks)
         return sum(k for k, _ in results)
 

@@ -1,0 +1,14 @@
+name,mode,path,lines_per_s,rss_mb,cpu_pct,notes,hardware
+forkrun-plugin-dpl-light-28w,plugin,c-callback-dpl,11766680.442253113,369.65234375,-1.0,"out=5000000/5000000 records, frozen ABI, DPL",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-dplzc-light-28w,plugin,c-callback-dplzc,12203105.039877968,370.22265625,-1.0,"out=5000000/5000000 records, frozen ABI, DPL+ZC",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-dpl-light-28w,forkrun,dpl,1927475.8091031346,370.34765625,-1.0,"out=5000000/5000000 records, order=index, @4",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-dplzc-light-28w,forkrun,dpl-zc,1922291.7865834348,370.34765625,-1.0,"out=5000000/5000000 records, order=index, @4",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-dpl-medium-28w,plugin,c-callback-dpl,3048193.353830389,1084.015625,-1.0,"out=4997892/5000000 records, frozen ABI, DPL",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-dplzc-medium-28w,plugin,c-callback-dplzc,3054908.419945144,1084.4453125,-1.0,"out=4997892/5000000 records, frozen ABI, DPL+ZC",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-yyjson-dplzc-medium-28w,plugin,c-callback-dplzc,5620243.982472138,1084.55078125,-1.0,"out=4997892/5000000 records, frozen ABI, DPL+ZC",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-dpl-medium-28w,forkrun,dpl,879901.5704706106,1091.80078125,-1.0,"out=4997892/5000000 records, order=index, @4",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-dplzc-medium-28w,forkrun,dpl-zc,878502.4765671244,1091.80078125,-1.0,"out=4997892/5000000 records, order=index, @4",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-dpl-heavy-28w,plugin,c-callback-dpl,1075021.8444475199,1491.3828125,-1.0,"out=4997982/5000000 records, frozen ABI, DPL",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-plugin-dplzc-heavy-28w,plugin,c-callback-dplzc,1074992.3275836778,1491.3828125,-1.0,"out=4997982/5000000 records, frozen ABI, DPL+ZC",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-dpl-heavy-28w,forkrun,dpl,98716.31704851656,1498.640625,-1.0,"out=4997982/5000000 records, order=index, @4",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+forkrun-dplzc-heavy-28w,forkrun,dpl-zc,97512.90801526076,1498.640625,-1.0,"out=4997982/5000000 records, order=index, @4",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64

@@ -1,0 +1,4 @@
+name,mode,path,lines_per_s,rss_mb,cpu_pct,notes,hardware
+ray-light-28w,ray,udf,207978.1890668866,224.25,-1.0,"out=5000000/5000000 records, pandas batches, startup=4s",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+ray-medium-28w,ray,udf,170357.974827126,225.34375,-1.0,"out=5000000/5000000 records, pandas batches, startup=4s",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+ray-heavy-28w,ray,udf,55548.199146553,225.640625,-1.0,"out=5000000/5000000 records, pandas batches, startup=4s",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64

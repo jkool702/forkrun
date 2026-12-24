@@ -63,7 +63,7 @@ long light_chunk(const char *data, long len, char *out, long outcap,
                  long *outlen) {
     long kept = 0, olen = 0;
     const char *p = data, *end = data + len;
-    char linebuf[16384];
+    char linebuf[262144];
     while (p < end) {
         const char *nl = memchr(p, '\n', (size_t)(end - p));
         const char *lend = nl ? nl : end;
@@ -119,7 +119,7 @@ long medium_chunk(const char *data, long len, char *out, long outcap,
                   long *outlen) {
     long kept = 0, olen = 0;
     const char *p = data, *end = data + len;
-    char linebuf[16384];
+    char linebuf[262144];
     while (p < end) {
         const char *nl = memchr(p, '\n', (size_t)(end - p));
         const char *lend = nl ? nl : end;

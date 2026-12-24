@@ -1,0 +1,3 @@
+name,mode,path,lines_per_s,rss_mb,cpu_pct,notes,hardware
+rayfast-light-28w,rayfast,c-ext,7038763.861174071,1130.14453125,-1.0,"out=5000000 kept records (C chunk proc via ctypes), trials=3",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
+rayfast-medium-28w,rayfast,c-ext,3768169.775077739,2562.4296875,-1.0,"out=4997892 kept records (C chunk proc via ctypes), trials=3",28c/Intel(R) Core(TM) i9-7940X CPU @ Linux 7.1.10-200.numa_emu.fc44.x86_64
