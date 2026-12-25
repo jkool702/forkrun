@@ -1367,6 +1367,32 @@ fr_py_txn_out_fd = -1;
     return 0;
 }
 
+/* Parent-side active_workers decrement: the balance for the inc in
+ * fr_py_worker_init above (mirrors bash `ring_worker dec`, which the
+ * bash worker subshell runs on exit). A Python worker CANNOT dec for
+ * itself on a signal death (SIGSEGV/SIGKILL run no cleanup), so the
+ * reactor parent calls this exactly once per classified incarnation
+ * (ready-gated: inc precedes the READY_BYTE handshake). Without it
+ * the gauge only ever rises on the Python path and the scanner's
+ * active_workers==0 flush escape (UNIFIED_SCANNER_FLUSH) never
+ * fires -- with all workers dead the scanner wedges at the chunk
+ * shield forever (WO-NUMA-STREAM-POISON-HANG). Saturating: a dec at
+ * zero is a no-op, never an underflow to a huge gauge. */
+int fr_py_worker_dec(int node_id) {
+    if (!state || node_id < 0 || node_id >= (int)global_num_nodes)
+        return 1;
+    uint64_t cur = __atomic_load_n(&state[node_id].active_workers,
+                                   __ATOMIC_SEQ_CST);
+    while (cur > 0) {
+        if (__atomic_compare_exchange_n(&state[node_id].active_workers,
+                                        &cur, cur - 1, false,
+                                        __ATOMIC_SEQ_CST,
+                                        __ATOMIC_SEQ_CST))
+            return 0;
+    }
+    return 0;
+}
+
 /* Claim one batch (blocking). Publishes TLS (worker_last_*, tls_batch_*)
  * exactly like ring_claim_main, decides poisoned from g_fr_config.retry_limit
  * (incl. the once-only poisoned_count increment and halt checks), fills

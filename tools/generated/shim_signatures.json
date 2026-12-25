@@ -394,6 +394,11 @@
     "linkage": "extern",
     "return": "void"
   },
+  "fr_py_worker_dec": {
+    "args": "int node_id",
+    "linkage": "extern",
+    "return": "int"
+  },
   "fr_py_worker_init": {
     "args": "int wid, int node_id, int wincarn, int retry_limit, int debug",
     "linkage": "extern",

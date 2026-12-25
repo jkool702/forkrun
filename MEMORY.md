@@ -1202,10 +1202,24 @@ pinned across Python/Bash/cleanroom; the rule was already correct).
 
 **Pre-existing failures recorded during WO-C1/C2 validation (not
 caused by those changes; reproduced on pristine HEAD):**
-- `TestTheMaterializedPathsAgree` in `test_helper_death_excuse.py`
-  hangs in the plain NUMA-stream drive with segfaulting workers
-  (parent idle in reactor poll, orderer blocked on pipe, scanner in
-  nanosleep loop; >50 min). Needs its own investigation.
+- `TestTheMaterializedPathsAgree` hang — **ROOT-CAUSED AND FIXED**
+  (WO-NUMA-STREAM-POISON-HANG-1). Python workers inc `active_workers`
+  at `fr_py_worker_init` but nothing ever dec'd (bash decs via its
+  worker-exit trap; a segfaulted Python child runs no trap), so the
+  scanner's `active_workers==0` flush escape was dead code on the
+  Python path: with all workers segfaulted and read_idx frozen at
+  the NUMA chunk shield, the scanner wedged in `usleep(100)`
+  (`UNIFIED_SCANNER_FLUSH`, gdb-confirmed), suppliers never
+  finished, `sig_eof` never arrived, and the pump never exhausted
+  to reach the respawn-cap failure check. Fix: parent-side
+  `fr_py_worker_dec` (saturating CAS; ABI 71->72) called once per
+  classified incarnation in `ReactorState._classify`, ready-gated
+  (inc precedes READY_BYTE). Validated: 40/40 hunt iterations (was
+  wedging by iter 3-4), full helper-death file 17/17, reactor 31/31,
+  streaming recovery+ingest, dpl_q_parity, shim_abi all OK.
+  EOF-evfd audit alongside it: no waiter reads `evfd_ingest_eof`/
+  `evfd_eof_arr` during a run (only the init-boundary sole-owner
+  reset at `forkrun_ring.c:2545,2554`); not a contributor.
 - `test_ingest_death_contract`: 2 stale C-substring assertions
   (`if (_wrc == ETIMEDOUT) continue;` now block form at
   `distributed_pwrite_lazy.c:1911`; `t_state->chunk_queue_head` store

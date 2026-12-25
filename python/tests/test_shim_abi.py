@@ -366,7 +366,14 @@ class TestShimBindings(unittest.TestCase):
         # (16 words: frozen 14 + zero_copy + src_base). The frozen
         # fr_py_dpl_launch 14-word layout is unchanged.
         # Extern 70 -> 71; static stays 17.
-        self.assertEqual((n_ext, n_st), (71, 17),
+        # WO-NUMA-STREAM-POISON-HANG: ONE new extern, fr_py_worker_dec
+        # -- parent-side active_workers balance for the inc in
+        # fr_py_worker_init (bash ring_worker dec parity). Without it
+        # the scanner flush escape (active_workers==0) never fires on
+        # the Python path and all-workers-dead runs wedge forever.
+        # No existing signature/layout changes.
+        # Extern 71 -> 72; static stays 17.
+        self.assertEqual((n_ext, n_st), (72, 17),
                          "ABI surface changed (extern=%d static=%d) — "
                          "if intentional, regenerate + justify in the "
                          "behavior-delta audit" % (n_ext, n_st))
