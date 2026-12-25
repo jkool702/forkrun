@@ -6165,6 +6165,39 @@ def _scanner_watch(scan_pid, scan_rc, lib):
     return None, scan_st, scan_st
 
 
+def _watch_scanner_once(lib, scan_pid, scan_rc):
+    """One materialized-scanner watch step (WO-C1, audit F-02).
+
+    W-PY39: the forked materialized scanner runs concurrently with
+    supervision. A clean exit is the normal case (scan finished;
+    workers still draining) and is only recorded. A failed scan
+    aborts the run: without the scanner no EOF can arrive, so
+    waiting workers would hang — fail loud instead.
+
+    D-PORT2/D6 order is load-bearing (§4.1): query the abort reason
+    BEFORE our own abort — an abort already in flight makes this an
+    expected emergency exit. Retire it as observed (the code stays
+    honest in scan_rc; the abort's own outcome governs the run)
+    instead of raising a spurious fatal over it.
+
+    Returns the updated (scan_pid, scan_rc); raises RuntimeError on
+    an unexcused scanner failure. Single implementation — the two
+    executor closures that carried copies of this body now delegate.
+    """
+    scan_pid, scan_rc, failed = _scanner_watch(scan_pid, scan_rc, lib)
+    if failed is None:
+        return scan_pid, scan_rc
+    if _helper_death_excused("error", False, lib):
+        return scan_pid, scan_rc
+    try:
+        lib.fr_py_abort()
+    except Exception:
+        pass
+    raise RuntimeError(
+            "forkrun: materialized scanner failed (status %r)"
+            % (failed,))
+
+
 def _drain_worker_memfd(fd, state, terminal=False) -> list:
     """Incrementally pread new bytes from one worker memfd.
 
@@ -9197,32 +9230,9 @@ def _execute_reactor_locked(payload, source, *, sink, lines, bytes_,
             signal_r = None
 
         def _watch_scanner():
-            # W-PY39: the forked materialized scanner runs
-            # concurrently with supervision. A clean exit is the
-            # normal case (scan finished; workers still draining)
-            # and is only recorded. A failed scan aborts the run:
-            # without the scanner no EOF can arrive, so waiting
-            # workers would hang — fail loud instead.
             nonlocal scan_pid, scan_rc
-            scan_pid, scan_rc, failed = _scanner_watch(
-                scan_pid, scan_rc, lib)
-            if failed is None:
-                return
-            # D-PORT2/D6: query the abort reason BEFORE our own
-            # abort — an abort already in flight makes this an
-            # expected emergency exit. Retire it as observed (the
-            # code stays honest in scan_rc; the abort's own outcome
-            # governs the run) instead of raising a spurious fatal
-            # over it.
-            if _helper_death_excused("error", False, lib):
-                return
-            try:
-                lib.fr_py_abort()
-            except Exception:
-                pass
-            raise RuntimeError(
-                    "forkrun: materialized scanner failed (status %r)"
-                    % (failed,))
+            scan_pid, scan_rc = _watch_scanner_once(
+                lib, scan_pid, scan_rc)
 
         try:
             reactor_run(state, service=_watch_scanner)
@@ -10293,32 +10303,9 @@ def _execute_streaming_reactor(payload, source, *, lines, bytes_,
         _stream_ok = False
 
         def _watch_scanner():
-            # W-PY39: the forked materialized scanner runs
-            # concurrently with supervision. A clean exit is the
-            # normal case (scan finished; workers still draining)
-            # and is only recorded. A failed scan aborts the run:
-            # without the scanner no EOF can arrive, so waiting
-            # workers would hang — fail loud instead.
             nonlocal scan_pid, scan_rc
-            scan_pid, scan_rc, failed = _scanner_watch(
-                scan_pid, scan_rc, lib)
-            if failed is None:
-                return
-            # D-PORT2/D6: query the abort reason BEFORE our own
-            # abort — an abort already in flight makes this an
-            # expected emergency exit. Retire it as observed (the
-            # code stays honest in scan_rc; the abort's own outcome
-            # governs the run) instead of raising a spurious fatal
-            # over it.
-            if _helper_death_excused("error", False, lib):
-                return
-            try:
-                lib.fr_py_abort()
-            except Exception:
-                pass
-            raise RuntimeError(
-                    "forkrun: materialized scanner failed (status %r)"
-                    % (failed,))
+            scan_pid, scan_rc = _watch_scanner_once(
+                lib, scan_pid, scan_rc)
 
         try:
             try:
