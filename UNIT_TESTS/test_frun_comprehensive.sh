@@ -2093,6 +2093,48 @@ FUNCEOF
 fi
 
 # ----------
+# LB7-LB10: DPL success paths via the real frun entry + flags. The
+# death/frontier/crash tests drive DPL through wrapper injection; these
+# drive FORKRUN_NUMA_INGEST=distributed-pwrite-lazy directly (fresh,
+# --dpl-zero-copy file+pipe, --dpl-numa-blind) and assert byte-exact
+# ordered output plus the report attestation fields.
+# ----------
+if in_section L; then
+    _MD="$TEST_DIR/dpl_flags"; mkdir -p "$_MD"
+    seq 1 5000 > "$_MD/input.txt"
+    for _lbcase in fresh zcfile zcpipe blind; do
+        ((TOTAL_TESTS++))
+        rm -f "$_MD/out.txt" "$_MD/err.txt" "$_MD/report.json"
+        _args=""; _pipe=0
+        case "$_lbcase" in
+            fresh)  _name="LB7: DPL fresh file exact (env entry)"; _want='"zero_copy":false' ;;
+            zcfile) _name="LB8: DPL zero-copy file exact + report"; _args="--dpl-zero-copy"; _want='"zero_copy":true' ;;
+            zcpipe) _name="LB9: DPL zero-copy pipe exact + report"; _args="--dpl-zero-copy"; _pipe=1; _want='"zero_copy":true' ;;
+            blind)  _name="LB10: DPL numa-blind file exact + report"; _args="--dpl-numa-blind"; _want='"placement_mode":"numa-blind"' ;;
+        esac
+        if (( _pipe )); then
+            _cmd="source '$FRUN_SOURCE'; export FORKRUN_NUMA_INGEST=distributed-pwrite-lazy FORKRUN_NUMA_INGEST_CLAIM=4096 FORKRUN_NUMA_INGEST_REPORT='$_MD/report.json'; cat '$_MD/input.txt' | frun --nodes=@2 -k $_args printf '%s\n'"
+        else
+            _cmd="source '$FRUN_SOURCE'; export FORKRUN_NUMA_INGEST=distributed-pwrite-lazy FORKRUN_NUMA_INGEST_CLAIM=4096 FORKRUN_NUMA_INGEST_REPORT='$_MD/report.json'; frun --nodes=@2 -k $_args printf '%s\n' < '$_MD/input.txt'"
+        fi
+        timeout -s KILL 60 bash -c "$_cmd" > "$_MD/out.txt" 2> "$_MD/err.txt"
+        _lb_fail=""
+        diff -q "$_MD/input.txt" "$_MD/out.txt" &>/dev/null || _lb_fail+=" output-mismatch;"
+        [[ -s "$_MD/report.json" ]] || _lb_fail+=" no-report;"
+        grep -q "$_want" "$_MD/report.json" 2>/dev/null || _lb_fail+=" report-missing-$_want;"
+        if [[ -z "$_lb_fail" ]]; then
+            TEST_RESULTS["$_name"]="PASS"
+            _print_result PASS "$_name"
+            ((PASSED_TESTS++))
+        else
+            TEST_RESULTS["$_name"]="FAIL"
+            TEST_ERRORS["$_name"]="$_lb_fail err=$(tail -c 300 "$_MD/err.txt" 2>/dev/null)"
+            ((FAILED_TESTS++)); _print_result FAIL "$_name" "$_lb_fail"
+        fi
+    done
+fi
+
+# ----------
 # LB6 (G1): frontier capture after abrupt DPL ingest SIGKILL (LB2 shape +
 # FORKRUN_TEST_DPL_FRONTIER_OUTFILE): parent reads the surviving shared
 # prefix at reap — sentinel absent, lag in {0,1}, frontier == queue_items.
