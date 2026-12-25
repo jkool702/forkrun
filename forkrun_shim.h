@@ -8,7 +8,7 @@
  *
  * Scope: declarations, argument types, return types only.
  * No semantic contracts (see test_invariant_gate.py §3/§6/§9).
- * Extern entries are the dlsym-visible ABI surface (71);
+ * Extern entries are the dlsym-visible ABI surface (72);
  * static entries are internal (17, listed with linkage in
  * shim_signatures.json, omitted here).
  *
@@ -93,6 +93,7 @@ int fr_py_udf_bind(fr_udf_call_fn call_fn, fr_udf_free_fn free_fn);
 void fr_py_unmap(uint64_t addr, uint64_t length);
 const char * fr_py_version(void);
 void fr_py_worker_bind_node(int node_id);
+int fr_py_worker_dec(int node_id);
 int fr_py_worker_init(int wid, int node_id, int wincarn, int retry_limit, int debug);
 int fr_py_worker_plugin_loop(int wid, const char *path, const char *func_name, int ingress_fd, int out_fd, int signal_fd, int fallow_fd, int order_fd, int trap_ack_fd, int wincarn, int retry_limit, int on_error);
 int fr_py_worker_plugin_loop_numa(int wid, const char *path, const char *func_name, int ingress_fd, int out_fd, int signal_fd, int fallow_fd, int order_fd, int trap_ack_fd, int wincarn, int retry_limit, int on_error, int node_id);

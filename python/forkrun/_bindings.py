@@ -93,6 +93,13 @@ def _setup_signatures(lib) -> None:
                                       ctypes.c_int, ctypes.c_int,
                                       ctypes.c_int]
     lib.fr_py_worker_init.restype = ctypes.c_int
+    # Parent-side active_workers balance (WO-NUMA-STREAM-POISON-HANG);
+    # optional-prototype block below covers pre-fix substrates.
+    try:
+        lib.fr_py_worker_dec.argtypes = [ctypes.c_int]
+        lib.fr_py_worker_dec.restype = ctypes.c_int
+    except AttributeError:
+        pass
     lib.fr_py_claim.argtypes = [ctypes.POINTER(FrPyBatch)]
     lib.fr_py_claim.restype = ctypes.c_int
     lib.fr_py_ack.argtypes = [ctypes.c_int, ctypes.c_int]

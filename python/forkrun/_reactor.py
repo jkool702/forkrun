@@ -546,6 +546,23 @@ class ReactorState:
         # for non-zero; mixed-version safety).
         from ._bindings import get as _get
         _recover = getattr(_get(), "fr_py_recover_worker", None)
+        # active_workers balance (WO-NUMA-STREAM-POISON-HANG): the
+        # child inc'd at fr_py_worker_init and cannot dec on a signal
+        # death -- a segfaulted Python child runs no exit trap (bash
+        # decs in its subshell trap). The parent is the authoritative
+        # reaper, so dec exactly once per classified incarnation.
+        # Ready-gated: inc precedes the READY_BYTE handshake, so
+        # ready==True proves this incarnation inc'd; clearing ready
+        # makes a hypothetical second classify a no-op. Missing
+        # symbol = pre-fix substrate: skip (legacy leak, no crash).
+        if slot.ready:
+            slot.ready = False
+            try:
+                _dec = getattr(_get(), "fr_py_worker_dec", None)
+                if _dec is not None:
+                    _dec(slot.node)
+            except Exception:
+                pass
         if _recover is not None:
             _out_fds = (self.ctx.get("out_fds") or [])
             _out_fd = (_out_fds[wid]
