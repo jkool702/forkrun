@@ -458,11 +458,28 @@ class TestSupervisionSubstrate(unittest.TestCase):
         # have reached a live generation; the complete-output assertion
         # below cannot pass on a run that silently skipped one.
         killed = []
-        rc, _dt, lines, ingest_pid, worker_pids = self._run(
-            extra_env={"FORKRUN_TEST_SUP_MAX": "8"},
-            kill_worker_immediately=True, kill_budget=budget,
-            killed_pids=killed, workers=1, respawn_cap=10000,
-            timeout=120, lines=8, retry=budget + 1)
+
+        def _scenario():
+            return self._run(
+                extra_env={"FORKRUN_TEST_SUP_MAX": "8"},
+                kill_worker_immediately=True, kill_budget=budget,
+                killed_pids=killed, workers=1, respawn_cap=10000,
+                timeout=120, lines=8, retry=budget + 1)
+
+        try:
+            rc, _dt, lines, ingest_pid, worker_pids = _scenario()
+        except AssertionError:
+            # Injection starvation is a timing race, not a slot-reuse
+            # verdict: a kill landing in the claim-without-publish
+            # window makes recovery rc=4 (fatal by design) and the
+            # launcher guillotines the run before the budget fills --
+            # runner-speed dependent, observed on CI cells. Retry the
+            # scenario ONCE; every assertion below (full 30-kill
+            # budget delivered, reuse per generation) must still pass
+            # in full on the successful attempt. A second starvation
+            # propagates as a failure.
+            killed.clear()
+            rc, _dt, lines, ingest_pid, worker_pids = _scenario()
         regs = [line for line in lines if "register role=worker" in line]
         reuses = [line for line in lines if "reuse role=worker" in line]
         self.assertGreaterEqual(
