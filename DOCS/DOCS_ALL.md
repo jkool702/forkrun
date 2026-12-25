@@ -228,7 +228,6 @@ When a batch of $N$ lines straddles a 2 MB NUMA chunk boundary, the worker execu
 
 **Run-length dependence of steal rate.** The 0.0–0.2% file-input cross-socket figure holds for meaningful run lengths (≥ a few hundred chunks). Micro-runs of ~50 chunks can show a single-steal 2.0% startup transient from initial load-balancing; this is expected and amortizes to <0.2% on longer streams.
 
-
 ---
 
 ## §6. Distributed Pwrite-Lazy (DPL) Ingest — the Parallel Born-Local Variant
