@@ -6140,6 +6140,29 @@ def _fork_timing(workers_present, gate_issued, t_start, lib):
     return _FORK_WAIT, False
 
 
+def _fork_workers_gate(lib, workers_present, gate_issued, t_start, fork_fn):
+    """The fork-timing decision plus its fork action (WO-C2, audit F-01).
+
+    Consults `_fork_timing`: already-forked → (True, False); wait →
+    (False, False); fork now → call `fork_fn()` and return
+    (True, stalled), where `stalled` is True only when the stall
+    timeout (pre-gate, slow-source pipelining) caused the fork.
+
+    The helper never mutates caller state: each executor records
+    `stalled` in its own shape (a state-dict key or a nonlocal).
+    Single implementation — the four `_maybe_fork_workers` closures
+    delegate here and keep only that state write.
+    """
+    action, stalled = _fork_timing(
+        workers_present, gate_issued, t_start, lib)
+    if action == _FORK_HAVE:
+        return True, False
+    if action == _FORK_WAIT:
+        return False, False
+    fork_fn()
+    return True, stalled
+
+
 def _scanner_watch(scan_pid, scan_rc, lib):
     """Poll the forked materialized scanner once.
 
@@ -7398,16 +7421,12 @@ def _execute_ingest_stream(payload, source, *, lines, bytes_, workers,
             # Fork-timing rule (see module constants): first DATA
             # publish, or stall timeout pre-gate (slow-source
             # pipelining). Post-gate waits for publish (CASE A).
-            action, stalled = _fork_timing(
-                state["workers"], gate["issued"], state["t_start"], lib)
-            if action == _FORK_HAVE:
-                return True
-            if action == _FORK_WAIT:
-                return False
+            ready, stalled = _fork_workers_gate(
+                lib, state["workers"], gate["issued"], state["t_start"],
+                _fork_workers)
             if stalled:
                 state["stall"] = True
-            _fork_workers()
-            return True
+            return ready
 
         # Nonblocking source for the interleave (dup user fds — never
         # mutate flags on a descriptor we don't own).
@@ -7893,16 +7912,11 @@ def _execute_ingest_locked(payload, source, *, sink, lines, bytes_,
             # source → CASE-B pipelining). Returns True when workers
             # exist (or the empty-input skip was taken by the caller).
             nonlocal stall_forked
-            action, stalled = _fork_timing(
-                workers_forked, gate_issued, t_start, lib)
-            if action == _FORK_HAVE:
-                return True
-            if action == _FORK_WAIT:
-                return False
+            ready, stalled = _fork_workers_gate(
+                lib, workers_forked, gate_issued, t_start, _fork_workers)
             if stalled:
                 stall_forked = True
-            _fork_workers()
-            return True
+            return ready
 
         try:
             while True:
@@ -10615,16 +10629,12 @@ def _execute_ingest_reactor_locked(payload, source, *, sink, lines,
 
         def _maybe_fork_workers():
             nonlocal stall_forked
-            action, stalled = _fork_timing(
-                workers_forked, gate_issued, t_start, lib)
-            if action == _FORK_HAVE:
-                return True
-            if action == _FORK_WAIT:
-                return False
+            ready, stalled = _fork_workers_gate(
+                lib, workers_forked, gate_issued, t_start,
+                _fork_workers_now)
             if stalled:
                 stall_forked = True
-            _fork_workers_now()
-            return True
+            return ready
 
         # W-PYINGESTCHILD: the spill runs in a FORKED CHILD, so the
         # parent does nothing but run the reactor.
@@ -11152,16 +11162,12 @@ def _execute_ingest_stream_reactor(payload, source, *, lines, bytes_,
                 gate_issued=gate["issued"])
 
         def _maybe_fork_workers():
-            action, stalled = _fork_timing(
-                fstate["workers"], gate["issued"], fstate["t_start"], lib)
-            if action == _FORK_HAVE:
-                return True
-            if action == _FORK_WAIT:
-                return False
+            ready, stalled = _fork_workers_gate(
+                lib, fstate["workers"], gate["issued"], fstate["t_start"],
+                _fork_workers_now)
             if stalled:
                 fstate["stall"] = True
-            _fork_workers_now()
-            return True
+            return ready
 
         src_fd, must_close = _prepare_ingest_source(src_fd, must_close)
         try:
