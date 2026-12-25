@@ -1167,3 +1167,46 @@ And the `order="index"` rows are a CORRECTNESS arm, not a performance
 one: the C drain is not used with the orderer at all
 (`use_drain = ... and not use_orderer`), so both arms measure the same
 path there.
+
+## Cleanup audit 2026-12-24 (WO-REPO-CLEANUP-SCAN-1) — do not re-refactor
+
+Full report: `docs/audits/repo-cleanup-scan-2026-12-24.md` (branch
+`WO-REPO-CLEANUP-SCAN-1`, commit `9e938fab`). The Python frontend is
+already consolidated where it matters (`ssot_scan.py`: 1906 blocks, 8
+groups >=250 chars). Landed: WO-C1 `_watch_scanner_once`, WO-C2
+`_fork_workers_gate`, WO-C3 `test_dpl_q_parity.py` (exact effective-Q
+pinned across Python/Bash/cleanroom; the rule was already correct).
+
+**Explicit non-findings — intentional duplication, keep:**
+- Python worker loop (`_worker._run`) for in-process UDFs; C UDF loop
+  serves module/attr helper payloads. Different semantics by design.
+- C orderer primary + Python `ReassemblyBuffer` fallback; C drain vs
+  legacy drain (results pipe as bounded transport / budget).
+- `_spill_to_memfd` ladder (CFR -> C sequential -> Python loop):
+  layered fallback, Python rung is last resort only.
+- `_shim.c` including `forkrun_ring.c` is the single-source mechanism.
+- Cleanroom executor plumbing (separate process/failure semantics).
+- Helper-death excuse, dispatch `base` bundles, `_validate_c_flag`,
+  `_executor_core` collect/fork/poison: already single-sourced and
+  architecture-tested. The NUMA-local `_fork_timing` in
+  `_execute_numa_stream` is a genuinely different per-node rule.
+
+**Deferred with reasons (reassess individually, not as a campaign):**
+- F-03 Python ingest spill -> `ring_copy_main`: needs truthful drained
+  signal first (prior attempt silently lost 9,839 records; see trap
+  above). No shortcut.
+- F-04 C worker-loop skeleton: hot path; `_shim.c:5447` argues loops
+  stay separate. Needs concrete design + benchmarks to revisit.
+- F-07 `_bindings.py` table: low value, explicit blocks document ABI.
+- F-08/F-09 executor/cleanroom-collect extraction: incremental only.
+
+**Pre-existing failures recorded during WO-C1/C2 validation (not
+caused by those changes; reproduced on pristine HEAD):**
+- `TestTheMaterializedPathsAgree` in `test_helper_death_excuse.py`
+  hangs in the plain NUMA-stream drive with segfaulting workers
+  (parent idle in reactor poll, orderer blocked on pipe, scanner in
+  nanosleep loop; >50 min). Needs its own investigation.
+- `test_ingest_death_contract`: 2 stale C-substring assertions
+  (`if (_wrc == ETIMEDOUT) continue;` now block form at
+  `distributed_pwrite_lazy.c:1911`; `t_state->chunk_queue_head` store
+  form changed). Test rot, C untouched.
