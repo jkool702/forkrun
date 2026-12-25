@@ -73,7 +73,10 @@ class TestIngestDeathContract(unittest.TestCase):
 
     def test_dpl_external_abort_wake_present(self):
         self.assertIn("pthread_cond_timedwait(&c->cv_input", DPL)
-        self.assertIn("if (_wrc == ETIMEDOUT) continue;", DPL)
+        # Block form: the slice-expired branch re-evaluates (R5-02
+        # cutoff check) before continuing the wait loop.
+        self.assertIn("if (_wrc == ETIMEDOUT) {", DPL)
+        self.assertIn("/* slice expired: re-evaluate */", DPL)
         # Input poll co-watches the alarm eventfd.
         read_region = DPL[DPL.index("fr_dist_read_claim"):DPL.index("fr_dist_pwrite_full")]
         self.assertIn("evfd_ingest_eof", read_region)
@@ -84,10 +87,14 @@ class TestFrontierAccessorContract(unittest.TestCase):
     """G1: publication commit ordering + read-only accessor guards."""
 
     def test_head_store_precedes_publish_idx_store(self):
-        pub = DPL[DPL.index("fr_dist_publish_locked"):DPL.index("fr_dist_publish_eof")]
+        # Anchor on the DEFINITIONS: earlier comment mentions of these
+        # names occur before the bodies (slicing from a mention yields
+        # an empty/wrong region -- the stale-test failure this fixes).
+        pub = DPL[DPL.index("static void fr_dist_publish_locked("):
+                  DPL.index("static void fr_dist_publish_eof(")]
         self.assertLess(pub.index("__atomic_store_n(&t_state->chunk_queue_head"),
                         pub.index("__atomic_store_n(&g_state->ingest_publish_idx"))
-        eof = DPL[DPL.index("fr_dist_publish_eof"):]
+        eof = DPL[DPL.index("static void fr_dist_publish_eof("):]
         self.assertLess(eof.index("__atomic_store_n(&t_state_eof->chunk_queue_head"),
                         eof.index("__atomic_store_n(&g_state->ingest_eof_idx"))
 
