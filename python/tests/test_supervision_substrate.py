@@ -98,7 +98,7 @@ class TestSupervisionSubstrate(unittest.TestCase):
     def _run(self, extra_env=None, kill_ingest_delay=None,
              kill_worker_after=None, kill_worker_immediately=False,
              kill_budget=0, killed_pids=None, workers=2, respawn_cap=None,
-             timeout=30, lines=None, retry=3):
+             timeout=30, lines=None, retry=3, kill_settle_s=0.0):
         """Run the launcher, optionally killing families mid-run.
 
         `kill_worker_after` is `(wid, delay_s)`. `kill_worker_immediately`
@@ -204,6 +204,15 @@ class TestSupervisionSubstrate(unittest.TestCase):
                         killed_worker = True
                     if (kill_worker_immediately and kills < kill_budget):
                         pid = int(m.group(4))
+                        if kill_settle_s:
+                            # Let the generation pass init+claim into
+                            # batch execution before the kill lands:
+                            # a kill inside the claim-without-publish
+                            # window is recovery rc=4 (fatal by design,
+                            # a different contract than slot reuse) and
+                            # how often it wins the race against the
+                            # register line is scheduler-dependent.
+                            time.sleep(kill_settle_s)
                         if self._kill(pid):
                             killed_pids.append(pid)
                             kills += 1
@@ -464,7 +473,8 @@ class TestSupervisionSubstrate(unittest.TestCase):
                 extra_env={"FORKRUN_TEST_SUP_MAX": "8"},
                 kill_worker_immediately=True, kill_budget=budget,
                 killed_pids=killed, workers=1, respawn_cap=10000,
-                timeout=120, lines=8, retry=budget + 1)
+                timeout=120, lines=8, retry=budget + 1,
+                kill_settle_s=0.025)
 
         try:
             rc, _dt, lines, ingest_pid, worker_pids = _scenario()
