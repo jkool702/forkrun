@@ -4160,15 +4160,23 @@ def _watch_numa_pipeline(lib, pipe, helpers, num_nodes):
     # returns EXECUTION_SUCCESS only after ingest_eof_idx is posted),
     # so a re-read is the faithful observation point.
     #
-    # SCANNERS ARE DELIBERATELY EXEMPT. A clean scanner exit does NOT
-    # carry that invariant: unified_scanner_eof() is also reachable
-    # from emergency_abort and the limit_reached paths, so "EOF is
-    # visible now" does not prove the scanner consumed its node's
-    # chunks. Refreshing the scanner's sample after a blocking death
-    # observation would turn a premature clean exit into an accepted
-    # completion exactly when EOF landed during the wait -- the
-    # tail-loss case the check exists to catch. Scanners therefore
-    # keep the pre-observation sample, preserving existing policy.
+    # SCANNERS: re-read after observation too (revised; was exempt).
+    # The exemption's stated concern -- unified_scanner_eof() is also
+    # reachable from emergency_abort and limit_reached -- does not
+    # need the pre-observation sample: an emergency-abort exit is
+    # excused by the abort-reason disposition regardless of eof_ok,
+    # and the limit path posts ingest EOF legitimately before the
+    # scanner finishes (either way eof_ok at re-read is faithful).
+    # The pre-sample instead misclassified REAL completions as tail
+    # loss whenever EOF posted between the sample and the death
+    # observation (the pump thread can be descheduled across that
+    # gap arbitrarily long under load; observed as
+    # "NUMA scan 0 failed (status 0)" on a CI leg). Residual risk is
+    # confined to a hypothetical engine bug exiting a scanner clean
+    # with no abort/limit/EOF, AND EOF landing inside the sub-ms
+    # observation window -- versus the demonstrated false-fatal.
+    # The post-loop per-node drain audit remains the backstop for
+    # published-but-unclaimed tails.
     #
     # Imported here, not at module scope, for the same reason every
     # executor imports it locally: _reactor resolves run.py-owned
@@ -4193,9 +4201,6 @@ def _watch_numa_pipeline(lib, pipe, helpers, num_nodes):
                     "forkrun: NUMA reaper failed (status %r)"
                     % (st,))
     _poll_ingest_once(lib, helpers, pipe)
-    # Scanner policy keeps the sample taken BEFORE the death
-    # observation (see the W-NUMA-STALE-EOF note above).
-    scan_eof_posted = _numa_ingest_eof_posted(lib)
     for pids, deaths, key in (
             (pipe["indexer_pids"], pipe["indexer_deaths"],
              "index"),
@@ -4208,11 +4213,10 @@ def _watch_numa_pipeline(lib, pipe, helpers, num_nodes):
                 pids[node], deaths[node])
             if kind == "running":
                 continue
-            # Indexer: re-read AFTER the definitive observation (the
-            # observation may have blocked past the publication).
-            # Scanner: classify on the pre-observation sample.
-            eof_posted = (_numa_ingest_eof_posted(lib)
-                          if key == "index" else scan_eof_posted)
+            # Both kinds: re-read AFTER the definitive observation
+            # (the observation/descheduling may span the publication;
+            # see W-NUMA-STALE-EOF note above).
+            eof_posted = _numa_ingest_eof_posted(lib)
             # D-PORT2/D6: query the abort reason BEFORE our
             # own abort — an abort already in flight makes
             # this death an expected emergency exit, not a
