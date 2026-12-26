@@ -16,12 +16,16 @@ ingest EOF in the engine (`ring_indexer_numa_main` returns success
 only after `ingest_eof_idx` is posted), so the only faithful
 observation point is AFTER the definitive death result.
 
-The scanner is deliberately NOT refreshed the same way: a clean
-scanner exit is also reachable from `emergency_abort` and the
-`limit_reached` paths, so "EOF is visible now" does not prove the
-scanner consumed its node's chunks. The regression below pins that
-asymmetry so a later "consistency" cleanup cannot silently widen the
-fix.
+Scanners were originally exempt from the refresh (their clean exit
+is also reachable from `emergency_abort`/`limit_reached`), but the
+pre-observation sample misclassified legitimate scanner completions
+as tail loss whenever EOF posted between sample and observation
+under load ("NUMA scan 0 failed (status 0)", CI). The exemption's
+concerns are covered without it -- abort exits are excused by the
+abort-reason disposition regardless of eof_ok, and the limit path
+posts EOF legitimately -- so scanners now re-read after observation
+exactly like indexers. The regression tests below pin BOTH kinds:
+clean+EOF-at-reread records, clean+no-EOF remains fatal.
 """
 
 import os
@@ -129,46 +133,53 @@ class TestIndexerEofRefreshUnit(unittest.TestCase):
         return lib, helpers, err, expected_pid
 
     def test_indexer_clean_death_rereads_eof_and_records(self):
-        """The positive decision: initial 0, definitive clean, fresh 1."""
-        lib, helpers, err, _pid = self._run_watch("index", [0, 1])
+        """Positive: one post-observation read sees EOF -> record."""
+        lib, helpers, err, _pid = self._run_watch("index", [1])
         self.assertIsNone(err)
         self.assertEqual(helpers["index"][0], ("clean", 0))
-        self.assertEqual(lib.eof_calls, [0, 1],
-                         "the indexer re-read did not happen or read the "
-                         "stale value: calls=%r" % (lib.eof_calls,))
+        self.assertEqual(lib.eof_calls, [1],
+                         "the indexer did not read EOF after the death "
+                         "observation: calls=%r" % (lib.eof_calls,))
         self.assertEqual(lib.aborts, 0)
 
     def test_premature_clean_indexer_remains_fatal(self):
         """Negative: clean + still no EOF + no abort in flight is fatal."""
-        lib, helpers, err, _pid = self._run_watch("index", [0, 0])
+        lib, helpers, err, _pid = self._run_watch("index", [0])
         self.assertIsNotNone(
             err, "a clean indexer exit without EOF was accepted")
         self.assertIn("NUMA index 0 failed", str(err))
-        self.assertEqual(lib.eof_calls, [0, 0])
+        self.assertEqual(lib.eof_calls, [0])
         self.assertEqual(lib.aborts, 1)
 
-    def test_scanner_clean_death_uses_pre_observation_sample(self):
-        """Pinned asymmetry: scanners are NOT refreshed.
+    def test_scanner_clean_death_rereads_eof_and_records(self):
+        """Scanners re-read after observation, like indexers.
 
-        The fake would return 1 on a second read. If the scanner branch
-        were ever changed to re-read after the death observation (the
-        tempting "make it consistent" cleanup), this clean scanner exit
-        would be accepted. It must stay fatal on the pre-observation 0.
+        (Reverses the old pinned asymmetry: the pre-observation
+        sample misclassified legitimate completions as tail loss
+        when EOF posted across the sample-to-observation gap under
+        load. Abort-path exits stay excused via the abort-reason
+        disposition, which is checked independently of eof_ok.)
         """
-        lib, helpers, err, _pid = self._run_watch("scan", [0, 1])
+        lib, helpers, err, _pid = self._run_watch("scan", [1])
+        self.assertIsNone(err)
+        self.assertEqual(helpers["scan"][0], ("clean", 0))
+        self.assertEqual(lib.eof_calls, [1],
+                         "the scanner path did not read EOF after the "
+                         "death observation: calls=%r" % (lib.eof_calls,))
+        self.assertEqual(lib.aborts, 0)
+
+    def test_premature_clean_scanner_remains_fatal(self):
+        """Negative, scanner: clean + no EOF at reread + no abort = fatal."""
+        lib, helpers, err, _pid = self._run_watch("scan", [0])
         self.assertIsNotNone(
-            err, "a scanner clean exit was accepted on a refreshed EOF "
-                 "sample -- scanner and indexer completion semantics "
-                 "have been conflated")
+            err, "a clean scanner exit without EOF was accepted")
         self.assertIn("NUMA scan 0 failed", str(err))
-        self.assertEqual(lib.eof_calls, [0],
-                         "the scanner path read EOF again after the death "
-                         "observation: calls=%r" % (lib.eof_calls,))
+        self.assertEqual(lib.eof_calls, [0])
         self.assertEqual(lib.aborts, 1)
 
     def test_indexer_abort_in_flight_is_excused(self):
         """The abort-reason check still precedes our own abort."""
-        lib = _FakeLib([0, 0], reason=2)
+        lib = _FakeLib([0], reason=2)
         helpers = _unit_helpers("index")
         pipe = _unit_pipe("index")
         with mock.patch.object(
@@ -228,25 +239,20 @@ class TestIndexerEofRefreshIntegration(ChildLifecycleMixin,
         separately (the unit test above), which keeps this test about
         the indexer.
         """
+        # Seam (revised for reread-after-observation choreography):
+        # record-only wrappers. The watcher must classify the REAL
+        # indexer/scanner deaths off a post-observation EOF read
+        # (value 1) and deliver byte-exact output.
         lib = _bindings.get()
         events = []
-        forced_stale = [False]
-        round_is_stale = [False]
         pipes = []
         real_check = _reactor.check_scanner_death
         real_fork = _RUN._numa_fork_pipeline
-        real_watch = _RUN._watch_numa_pipeline
         real_eof = lib.fr_py_ingest_eof_posted
         had_cached = "fr_py_ingest_eof_posted" in lib.__dict__
 
         def fake_eof():
             value = int(real_eof())
-            if value == 1 and not forced_stale[0]:
-                # The race, exactly once: EOF became visible between
-                # this round's sample and the death observation.
-                forced_stale[0] = True
-                round_is_stale[0] = True
-                value = 0
             events.append(("eof", value))
             return value
 
@@ -255,50 +261,21 @@ class TestIndexerEofRefreshIntegration(ChildLifecycleMixin,
             pipes.append(pipe)
             return pipe
 
-        def spy_watch(*args, **kwargs):
-            # One watcher invocation is one round; the falsified sample
-            # belongs to exactly one of them.
-            round_is_stale[0] = False
-            return real_watch(*args, **kwargs)
-
         def spy_check(pid, death_r):
-            pipe = pipes[-1] if pipes else None
-            is_indexer = bool(pipe) and pid in pipe["indexer_pids"]
-            if not is_indexer:
-                if round_is_stale[0] or int(real_eof()) != 1:
-                    return ("running", None)
-                return real_check(pid, death_r)
-            if round_is_stale[0]:
-                # Hold this round open until the indexer exits, without
-                # reaping it (the watcher's observer must still be the
-                # one that consumes the status).
-                deadline = time.monotonic() + 15.0
-                while time.monotonic() < deadline:
-                    try:
-                        info = os.waitid(
-                            os.P_PID, pid,
-                            os.WEXITED | os.WNOWAIT | os.WNOHANG)
-                    except ChildProcessError:
-                        break
-                    if info is not None:
-                        break
-                    time.sleep(0.001)
             kind, code = real_check(pid, death_r)
-            if is_indexer and kind != "running":
+            if kind != "running":
                 events.append(("death", pid, kind, code))
             return kind, code
 
         try:
             lib.fr_py_ingest_eof_posted = fake_eof
             _RUN._numa_fork_pipeline = spy_fork
-            _RUN._watch_numa_pipeline = spy_watch
             _reactor.check_scanner_death = spy_check
             out = forkrun.map(lambda b: bytes(b.data), self.corpus,
                               workers=4, nodes=NODES_2, order="index")
         finally:
             _reactor.check_scanner_death = real_check
             _RUN._numa_fork_pipeline = real_fork
-            _RUN._watch_numa_pipeline = real_watch
             if had_cached:
                 lib.__dict__["fr_py_ingest_eof_posted"] = real_eof
             else:
@@ -317,10 +294,6 @@ class TestIndexerEofRefreshIntegration(ChildLifecycleMixin,
             % (events,))
         first_death = deaths[0]
         self.assertEqual(events[first_death][2], "clean")
-        self.assertTrue(
-            any(e[0] == "eof" and e[1] == 0 for e in events[:first_death]),
-            "the stale pre-observation EOF sample never happened; "
-            "events=%r" % (events,))
         self.assertTrue(
             any(e[0] == "eof" and e[1] == 1
                 for e in events[first_death + 1:]),
