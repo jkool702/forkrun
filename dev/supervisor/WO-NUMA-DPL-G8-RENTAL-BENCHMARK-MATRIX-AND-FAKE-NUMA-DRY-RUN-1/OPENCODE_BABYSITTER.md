@@ -107,13 +107,12 @@ EOF
 
 ## 2. System preparation (~30 min)
 
-```sh
-sudo apt-get update
-sudo apt-get install -y gcc make git python3 python3-dev python3-pip \
-    numactl elfutils tmux util-linux
-```
-
-### 2.1 THP (needs sudo)
+**Step 0 — THP first, before anything else.** Enable THP and
+shmem-THP *before* apt, preflight/diag probes, or any measurement:
+the memfd PMD backing (`shmem_enabled=always`) is a first-order
+throughput term for every forkrun cell, and diag numbers taken
+under the wrong THP state poison every downstream sizing/rung
+decision. Record both values at this moment in STATUS.md:
 
 ```sh
 echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled
@@ -121,9 +120,24 @@ echo always | sudo tee /sys/kernel/mm/transparent_hugepage/shmem_enabled
 cat /sys/kernel/mm/transparent_hugepage/enabled
 cat /sys/kernel/mm/transparent_hugepage/shmem_enabled
 ```
-Both must read `[always]`. Record in STATUS.md. If sudo is
-unavailable, record actual values and proceed — env.json captures
-THP state per outdir either way, but note it as a qualification.
+Both must read `[always]`. If sudo is unavailable or a write is
+denied, record actual values as a qualification and proceed —
+env.json captures THP state per outdir either way — but never
+skip attempting it, and never flip THP later except per §4
+Phase 5 (between outdirs, trap-guarded restore).
+
+```sh
+sudo apt-get update
+sudo apt-get install -y gcc make git python3 python3-dev python3-pip \
+    numactl elfutils tmux util-linux
+```
+
+### 2.1 THP verification (after installs, before preflight)
+
+Re-print both values from §2 Step 0; they must still read
+`[always]` (nothing in the install step should have touched them).
+If either differs, re-apply Step 0 now — this is the last cheap
+moment to do it.
 
 ### 2.2 Substrate build decision tree
 
@@ -307,6 +321,45 @@ that cell has reps=1/timeout=7200 by design; do not kill it early
 (but do not start it after T+6.5h — it eats the resilience window).
 Checkpoint push **after every batch** (§6).
 
+**Minimum-work rule (owner direction):** no toy inputs. Every
+decision-grade cell must have ≥3 s of real work per measured rep
+(target ~5 s) at the rate diag measured on *this* box — startup
+etc. is not the measurement. The committed manifest's `large` is
+10 GiB; before Phase 2, project rep time from the Tier-0 STREAM
+ceiling (`ceil_Bps` in diag.json): if `10 GiB / ceil < 3 s`, bump
+`large` in `gen_manifest.py` SIZES on-box (record the change +
+new sha256 in STATUS.md; fixtures regenerate untimed) following
+runbook §5's sizing rule, capped at 25% of RAM. `p2g` (2 GiB)
+cells that measure <2 s/rep are labelled startup-dominated
+canaries in the report — recorded, never headlined. The §5
+integrity audit flags any measured rep under 2 s for exactly
+this labelling.
+
+**Phase 2b — Pipe-input matrix (inside the Phase 2 window).**
+File input alone does not cover the transfer paths. After the
+file comparative batches, re-run the discard/plugin `large`
+subset through a real pipe (`--pipe-input`, cat producer) so all
+four modes — **UMA, legacy NUMA, DPL, DZC** — are measured on
+*both* file and pipe input:
+```sh
+PIPE_IDS=$(python3 -c "
+import json
+m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json'))
+def keep(c):
+    return (c['mode']!='stage0' and c['size_class']=='large'
+            and c.get('payload_kind') in ('discard','plugin')
+            and not c['benchmark_id'].startswith(('wscale-','qsweep2-','histml-comp-')))
+print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
+# ~24 cells on the shipped manifest (dpl incl. zc/blind twins,
+# legacy, uma). Own outdir, same seed family as Phase 2 file runs:
+python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-pipe --section production --seed 20261210 \
+  --pipe-input --cells "$PIPE_IDS"
+```
+Pipe-vs-file deltas are headline evidence (§10 input-placement
+criterion); if the clock forces a choice inside Phase 2, cut
+file-mode `p2g` cells before cutting any pipe cell.
+
 ### Phase 3 — Resilience testing (~1.5 h) [PRIORITY 3]
 Production recovery on this hardware — headline resilience
 evidence for the AI/ML audience: deliberate mid-stream worker
@@ -402,6 +455,12 @@ for path in paths:
     tot += len(meas); fail += len(bad); miss += len(miss_b); place += len(place_b)
     print(path.parent, "measured:", len(meas), "integrity:", len(bad),
           "blind-attestation:", len(miss_b), "aware-placement:", len(place_b))
+    # Minimum-work audit: measured reps under 2 s are startup-dominated
+    # canaries (labelled in the report, never headline conclusions).
+    _short = [r for r in meas if (r.get("elapsed_ns") or 10**18) < 2_000_000_000]
+    if _short:
+        print("  SHORT (<2s):", len(_short),
+              sorted({r.get("benchmark_id") for r in _short})[:6])
     for r in (bad + miss_b + place_b)[:10]:
         print("  ISSUE", r.get("benchmark_id"), "rep", r.get("repetition"),
               "exit", r.get("exit_status"))
