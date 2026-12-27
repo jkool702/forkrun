@@ -1,12 +1,18 @@
 # Rental babysitter instructions for the on-rental opencode instance
 
 **Read this whole file first.** You are an opencode agent running on a
-rented dual-socket AMD EPYC machine (expected: 2× EPYC 7543, 64 cores /
-128 threads, 256 GB RAM, Ubuntu 24.04, NPS1 = 2 NUMA nodes). Your job
-is to execute the G8 rental benchmark campaign end-to-end, babysit it
-for up to 24 hours, and **push results to GitHub continuously** — the
-rental disk is ephemeral and results that exist only on this box are
-lost when it expires.
+rented AMD EPYC 9575F machine (**single socket, 64 Zen 5 cores /
+128 threads**, Ubuntu 24.04; NUMA presentation depends on the BIOS
+NPS setting — NPS1 = 1 node, NPS2 = 2, NPS4 = 4, all within the one
+socket). The rental is **~10–12 hours** (plan against 10: measurement
+stops at **T+8h**, wrap-up complete by **T+10h**; a 12h rental buys
+slack, never new scope). Your job is to execute the campaign in the
+owner's priority order — **(1) Stage0 tests, (2) comparative
+benchmarks (forkrun high-throughput modes vs competitors),
+(3) resilience testing, (4) parameter sweeps for default tuning** —
+and **push results to GitHub continuously** — the rental disk is
+ephemeral and results that exist only on this box are lost when it
+expires.
 
 The manifest includes a **zero-copy (ZC) DPL variant** (opt-in
 transfer ladder: `copy_file_range` → serialized double-splice →
@@ -37,9 +43,13 @@ Companion documents in this repo (read them):
 3. **Clock:** T0 = when the rental machine first became available
    to the operator (not when your session starts). Record T0,
    setup-complete, and measurement-start timestamps (ISO-8601)
-   in STATUS.md. Measurement hard-stop **T0+20 h**, wrap-up by
-   **T0+24 h**, no exceptions. Do not start a batch unlikely to
-   finish inside the remaining measurement window.
+   in STATUS.md. Measurement hard-stop **T0+8 h**, wrap-up complete
+   by **T0+10 h**, no exceptions (if the rental is 12 h, the extra
+   2 h is buffer for overruns/wrap-up — never scope for new cells
+   started after T+8h). Do not start a batch unlikely to finish
+   inside the remaining measurement window. Priority order is
+   law when time presses: Stage0 → comparative benchmarks →
+   resilience → sweeps (sweeps are cut first, §4).
 4. **Never flip THP mid-outdir.** THP changes only between outdirs.
 5. **Never run benchmark sections concurrently.** Sequential only.
 6. **Never broad-kill processes** (`pkill`, `killall`). The runner
@@ -151,10 +161,10 @@ bash ring_loadables/verify_x86_blobs.bash    # must print VERIFY-OK x3
 python3 -c "import sys; sys.path.insert(0,'python'); import forkrun; print(forkrun.__version__)"
 ```
 
-### 2.3 Competitor dependencies (only needed for Phase 4)
+### 2.3 Competitor dependencies (needed for Phase 2)
 
 Use an isolated venv (never `sudo pip` into system Python). The
-runner must be launched **with the venv python** for Phase 4 so
+runner must be launched **with the venv python** for Phase 2 so
 bench subprocesses inherit it (`sys.executable` propagates):
 
 ```sh
@@ -167,7 +177,7 @@ python -c "import datasets, ray, polars, duckdb; print('competitor imports ok')"
 Note: `datasets` here is the HF *processing library*, not a
 downloaded dataset — the bench corpora are generated locally by
 its pregen step, so offline mode needs no dataset cache. Set
-`HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1` for Phase 4 anyway (no
+`HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1` for Phase 2 anyway (no
 network checks during measurement). If installs fail, do not burn
 more than ~20 min: record affected cells **SKIPPED — DEPENDENCY
 UNAVAILABLE** in STATUS.md and run the remaining competitor cells
@@ -181,9 +191,15 @@ bash dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN
   2>&1 | tee results-preflight.log
 ```
 mkdir `results-preflight/` first if needed; commit+push the log.
-Check the topology section: confirm NPS1 (2 nodes) vs NPS4 (8).
-If 8: STOP and re-read runbook §1b — generate the manifest with
-`--phys-nodes 8` instead and note the change in STATUS.md.
+Check the topology section: the 9575F is single-socket; diag reports
+the node count its NPS setting exposes (NPS1=1, NPS2=2, NPS4=4).
+**Regenerate the rental manifest on-box from the diag result
+before Phase 1** (`--cores 128 --phys-nodes <diag count>`, record
+the diff + sha256 in STATUS.md; runbook §1b/§2). If NPS1 (1 node):
+proceed — `@2`/`@4` cells run as logical-sharding cells on the one
+physical node and blind-vs-aware placement deltas are expected
+~0 (label them as such; §10 criterion 1 is scored as written
+against the actual topology). Do not change BIOS/NPS mid-rental.
 
 Immediately after preflight, run the Tier-0 diag pack in full
 (preflight runs only its `--quick` delegation): rung probes decide
@@ -239,94 +255,104 @@ Conventions for all phases:
   python3 -c "import json; m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json')); print(','.join(c['benchmark_id'] for c in m['cells'] if c['benchmark_id'].startswith('wscale-')))"
   ```
 
-### Phase 1 — Core matrix (T+1h → ~T+8h)
-**Cell selection must be explicit.** An unfiltered
-`--section production` run would also sweep in the separately
-scheduled groups (`wscale-*`, `qsweep2-*`, `histml-comp-*`).
-Select core IDs (everything else), verify them against the
-manifest, split into ~30–60 min batches, one outdir per batch:
+### Phase 1 — Stage0 tests (T+~1h → ~T+1.75h) [PRIORITY 1]
+Fast, bounded, prerequisite evidence — done first, in full
+(23 cells). Build the stage0 binaries first (runbook §3):
+```sh
+python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-stage0 --section stage0 --seed 20261210
+```
+Checkpoint push after the batch (§6). If the stage0 tree/build is
+broken on this box, record the exact error, push diagnostics, and
+move on — do not burn comparative-benchmark time debugging it
+(operator decision between phases).
 
+### Phase 2 — Comparative benchmarks, high-throughput focus (~3.5 h) [PRIORITY 2]
+The full comparative set at sustained sizes only: production cells
+whose ids carry `-large-` or `-p2g-` (≥2 GiB — discard ceilings,
+plugin/yyjson high-throughput modes, legacy/DPL/ZC/blind twins)
+**plus** all `histml-comp-*` competitor cells. `medium` (256 MiB,
+startup-dominated) cells are **excluded here** (fill only, below) —
+on a 10 h clock they measure startup, not throughput.
+**Cell selection must be explicit** (unfiltered `--section
+production` would sweep in `wscale-*`/`qsweep2-*`):
 ```sh
 CORE_IDS=$(python3 -c "
 import json
 m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json'))
-excl=('wscale-','qsweep2-','histml-comp-')
-print(','.join(c['benchmark_id'] for c in m['cells']
-      if c['mode']!='stage0' and not c['benchmark_id'].startswith(excl)))")
-# split $CORE_IDS into batches of ~15 cells; per batch:
-python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental-core-01 --section production --seed 20261210 \
-  --cells "$BATCH01"
-python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental-stage0 --section stage0 --seed 20261210
-```
-Checkpoint push **after every batch** (§6). **Cell-size policy
-(owner direction):** if the clock presses, cut `medium` (256 MiB,
-startup-dominated) cells first — protect `large`/`p2g` (≥2 GiB)
-sustained cells and Phase 6 failure injection. Note: `histml-*`
-cells live in their batch's outdir, so the bench corpus pregen
-(~7 min) is paid once per outdir containing them — keep histml
-cells together in one batch to pay it once.
-(Inject per-cpuset: the manifest generated with `--cores 64
---phys-nodes 2` — verify `BENCHMARK_MANIFEST_RENTAL.json` meta
-matches the box; regenerate if the box differs, record why.)
-
-### Phase 2 — Worker scaling (~1 h)
-```sh
-python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental-wscale --section production --seed 20261211 \
-  --cooldown-s 10 --cells <wscale-* ids>
-```
-
-### Phase 3 — Q sweep (~45 min)
-Same pattern, `--cells <qsweep2-* ids>`, outdir `results-rental-qsweep`.
-
-### Phase 4 — Competitors (~1.5–2 h)
-Launch the runner **with the venv python** (§2.3) so bench
-subprocesses inherit the competitor deps via `sys.executable`:
-```sh
+def keep(c):
+    i=c['benchmark_id']
+    if c['mode']=='stage0': return False
+    if i.startswith(('wscale-','qsweep2-')): return False
+    return i.startswith('histml-comp-') or '-large-' in i or '-p2g-' in i
+print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
+# split $CORE_IDS into ~30-45 min batches (keep histml-comp cells in
+# ONE batch: bench corpus pregen ~7 min is paid per outdir);
+# competitor cells MUST launch with the venv python (§2.3):
 source .venv-rental-competitors/bin/activate
 export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
 python $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental-comp --section production --seed 20261212 \
-  --cells <histml-comp-* ids except ray>
-# ray last, only if the import probe in §2.3 passed:
+  --outdir results-rental-core-01 --section production --seed 20261210 \
+  --cells "$BATCH01"
+deactivate
+# ray last, only if the §2.3 import probe passed (own batch/outdir):
+source .venv-rental-competitors/bin/activate
 python $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-comp-ray --section production --seed 20261212 \
   --cells histml-comp-ray-w28
 deactivate
 ```
 Serial-heavy legitimately takes ~1 h for its single invocation —
-that cell has reps=1/timeout=7200 by design; do not kill it early.
+that cell has reps=1/timeout=7200 by design; do not kill it early
+(but do not start it after T+6.5h — it eats the resilience window).
+Checkpoint push **after every batch** (§6).
 
-### Phase 5 — Headline repeats (second seed, ~30–45 min)
-Pick from `results-rental/summary.json`: best worker level per mode
-from Phase 2 and best Q from Phase 3; re-run the aware/blind/legacy
-headline cells (discard ceilings + yyjson) at those optima with
-`--seed 20261213` into `results-rental-repeat`. If Phase 2/3 were
-skipped for time, repeat the Phase 1 headline pairs (discard +
-yyjson aware/blind at both `@2` and `@4`) instead.
+### Phase 3 — Resilience testing (~1.5 h) [PRIORITY 3]
+Production recovery on this hardware — headline resilience
+evidence for the AI/ML audience: deliberate mid-stream worker
+kills at sustained throughput, byte-exact output, ms-scale
+recovery. This is a scheduled phase now, not fill:
+```sh
+mkdir -p /dev/shm/g8-bench-inputs
+test -s /dev/shm/g8-bench-inputs/W1-large.bin || \
+  yes "line-0000001 abcdefghijklmnop" | head -c 3800000000 > /dev/shm/g8-bench-inputs/W1-large.bin
+cd python && python3 -m unittest discover -s tests -p "test_resilience_headline.py"
+cd python && python3 -m unittest discover -s tests -p "test_resilience_mtbf.py"
+cd python && python3 -m unittest discover -s tests -p "test_dpl_frontend_parity.py"
+cd python && python3 -m unittest discover -s tests -p "test_numa_recovery.py"
+cd python && python3 -m unittest discover -s tests -p "test_dpl_zero_copy.py"
+cd python && python3 -m unittest discover -s tests -p "test_dpl_numa_blind.py"
+python3 diag/soak_exactness.py --iterations 300 --seed 7 --log results-rental-soak.log
+```
+`test_resilience_headline` prints its numbers
+(`forkrun_clean`/`forkrun_killed`/`processpool_clean` MB/s +
+max recovery gap) — capture that line into the report verbatim.
+Record outputs (tee to `results-rental-failures.log`), commit+push.
 
-### Phase 6 — Fill remaining time, in this priority order
-1. **Failure injection suite FIRST among fill items** (production
-   recovery on this hardware — headline resilience evidence for the
-   AI/ML audience: deliberate mid-stream worker kills at sustained
-   throughput, byte-exact output, ms-scale recovery):
-   ```sh
-   cd python && python3 -m unittest discover -s tests -p "test_resilience_headline.py"
-   cd python && python3 -m unittest discover -s tests -p "test_dpl_frontend_parity.py"
-   cd python && python3 -m unittest discover -s tests -p "test_numa_recovery.py"
-   cd python && python3 -m unittest discover -s tests -p "test_dpl_zero_copy.py"
-   cd python && python3 -m unittest discover -s tests -p "test_dpl_numa_blind.py"
-   python3 diag/soak_exactness.py --iterations 300 --seed 7 --log results-rental-soak.log
-   ```
-   `test_resilience_headline` prints its numbers
-   (`forkrun_clean`/`forkrun_killed`/`processpool_clean` MB/s +
-   max recovery gap) — capture that line into the report verbatim.
-   With time remaining, extend the headline shape to a W1-large
-   stream (10 GiB fixture, same kill payload pattern) as a manual
-   demo run into `results-rental-failures/`.
-   Record outputs (tee to `results-rental-failures.log`), commit+push.
+### Phase 4 — Parameter sweeps for default tuning (~1 h, cut first) [PRIORITY 4]
+Worker scaling, then Q sweep, then headline repeats at the
+discovered optima — in that order; truncate from the end under
+clock pressure (a partial sweep with honest gaps beats a rushed
+full one):
+```sh
+python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-wscale --section production --seed 20261211 \
+  --cooldown-s 10 --cells <wscale-* ids>
+python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-qsweep --section production --seed 20261211 \
+  --cooldown-s 10 --cells <qsweep2-* ids>
+# repeats: best worker level per mode + best Q from the sweeps;
+# aware/blind/legacy headline cells (discard ceilings + yyjson)
+# at those optima, second seed — or Phase 2 headline pairs if the
+# sweeps were cut:
+python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-repeat --section production --seed 20261213 \
+  --cells <headline ids>
+```
+
+### Phase 5 — Fill remaining measurement time (only inside T+8h)
+1. **Medium cells** (the Phase 2 exclusions) — regression canaries;
+   cut in any order, protect nothing here over wrap-up.
 2. **No-THP spots:** flip THP to `madvise`/`never` (between outdirs
    only), run discard + yyjson aware/blind headline cells into
    `results-rental-nothp`, flip back to `always` immediately after.
@@ -343,7 +369,7 @@ yyjson aware/blind at both `@2` and `@4`) instead.
 3. **Thermal soak:** loop the discard ceiling cell 4–6× with
    `--cooldown-s 10` into `results-rental-soak`; per-run freq/thermal
    evidence is already in the records.
-4. **Expanded repeatability:** re-run any Phase 1 subset with gaps.
+4. **Expanded repeatability:** re-run any Phase 2 subset with gaps.
 
 ## 5. Integrity check (after every batch)
 
@@ -416,7 +442,7 @@ T0 (rental available): <ISO+tz>  T_setup_complete: <ISO+tz>  T_measurement_start
 Start commit: <full sha>  Current: <full sha>  Remote: <full sha>
 Branch: WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
 Host: <hostname>  CPU: <model>  Sockets/cores/threads: <..>  RAM: <..>
-Physical NUMA nodes: <n> (NPS: <1|4|unknown>)  Distances: <summary>
+Physical NUMA nodes: <n> (NPS: <1|2|4|unknown>)  Distances: <summary>
 THP primary: enabled=<..> shmem=<..>  Substrate: <native|apt|prebuilt|container> (<verify result>)
 Manifest: <path> sha256=<..> phys_nodes=<..> cores=<..>
 
@@ -457,7 +483,7 @@ replacement session must read this file + STATUS.md before acting.
    to record them; ambiguous completion → preserve outputs and
    ask the operator.
 
-## 9. Wrap-up (by T+24 h, measurement stops T+20 h)
+## 9. Wrap-up (complete by T+10 h, measurement stops T+8 h)
 
 1. Generate `dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/RENTAL_RESULTS.md`:
    medians table per (mode × placement × nodes) for discard ceilings

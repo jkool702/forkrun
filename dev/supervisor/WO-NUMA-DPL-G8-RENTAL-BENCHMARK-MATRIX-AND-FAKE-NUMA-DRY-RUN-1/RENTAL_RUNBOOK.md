@@ -8,8 +8,12 @@ future separately-authorized rental.**
 
 ## 0. Preconditions
 
-- Rental host with ≥2 NUMA nodes, sudo for package install only
-  (no tuning changes: no governor, THP, boot-param, or cache changes).
+- Rental host: EPYC 9575F, single socket, 64 Zen 5 cores / 128
+  threads (owner plan, Dec 2026: ~10–12 h rental — this runbook's
+  clock is written against 10 h). NUMA node count follows the BIOS
+  NPS setting (NPS1=1, NPS2=2, NPS4=4 within the socket; §1b
+  branches). sudo for package install only (no tuning changes: no
+  governor, THP, boot-param, or cache changes).
 - Repo checked out at the dry-run commit (record `git rev-parse HEAD`
   in ARTIFACT_MANIFEST; any newer commit requires re-dry-running
   affected cells and recording the delta).
@@ -32,9 +36,11 @@ git rev-parse HEAD; sha256sum frun.bash python/forkrun/libforkrun_python.so
 bash ring_loadables/verify_x86_blobs.bash   # embedded==libs (x86 host)
 ```
 
-Stop if: <2 online nodes; available memory < 8× the largest fixture;
+Stop if: 0 online nodes; available memory < 8× the largest fixture;
 swap pressure sustained; load from unrelated tenants that cannot be
-excluded (record it, proceed only if load < 2).
+excluded (record it, proceed only if load < 2). A single online
+node (NPS1) is **not** a stop condition on the 9575F — proceed per
+§1b and label topology-dependent cells accordingly.
 
 Rental prep (WO-NUMA-DPL-RENTAL-PREP-1): run the scripted preflight
 first — it records identity/topology/THP/toolchain/strategy in one
@@ -70,25 +76,32 @@ filesystem or the splice fallback (both honestly attested in-cell);
 VM/steal evidence → vCPU placement caveat on every physical-NUMA
 statement in the report.
 
-## 1b. Topology branches (NPS1 expected; NPS4 fallback)
+## 1b. Topology branches (9575F single socket; NPS per diag)
 
-Expected rental shape (last rental of this machine type): dual-socket
-EPYC, **NPS1 = 2 physical NUMA nodes**. Plan and manifest supplement
-assume that. Two node-count axes are first-class:
+Rental shape (owner plan, Dec 2026): **single-socket EPYC 9575F**,
+64 Zen 5 cores / 128 threads. The BIOS NPS setting decides the
+presented topology — diag (§1) reports it; the manifest is
+regenerated on-box to match (`--cores 128 --phys-nodes <diag>`,
+§3) before any measurement. Branches:
 
-- **Physical `@2`** (`nodes="0,1"`): one logical node per socket.
-- **Logical `@4`** (`nodes="@4"`): round-robin physical mapping
-  (`logical 0,2 → phys 0; 1,3 → phys 1` per `_numa.build_numa_map`) —
-  two shards per socket. This measures sharding granularity
-  independently of placement (blind `@2` vs blind `@4`), and under
-  placement (aware pairs). It is also the closest analog to the
-  fake-`@4` dry-run cells.
+- **NPS1 (1 node):** one physical node. `@2`/`@4` cells become
+  logical-sharding cells mapped round-robin onto the single
+  physical node (`_numa.build_numa_map`): they measure sharding
+  granularity with no inter-node locality in play. Blind-vs-aware
+  placement deltas are expected ~0 — that is a legitimate
+  measurement (score §10.1 as written against the actual
+  topology), not a failed rental. Label every topology-dependent
+  cell with the NPS setting in the report.
+- **NPS2 (2 nodes):** physical = `@2` (`nodes="0,1"`, one node per
+  half-socket/CCD group); logical `@4` = two shards per physical
+  node. Closest analog to the original NPS1-dual-socket plan.
+- **NPS4 (4 nodes):** physical = `@4`; `@2` becomes a subset
+  configuration (first 2 of 4 nodes). Label distinctly; do not
+  treat subset cells as the same experiment as full-topology ones.
 
-If the box instead exposes **NPS4 (8 nodes)**: physical = `@8`,
-`@4` becomes a subset configuration (first 4 of 8 nodes). Label
-such cells distinctly in reports; do not silently treat `@4` as
-the same experiment as on NPS1. Regenerate the supplement with
-`--phys-nodes 8` and re-derive worker levels from `--cores`.
+In all branches: never change BIOS/NPS mid-rental; record the
+setting, distances, and per-node cpulists in env.json/preflight
+and state it on every physical-NUMA claim in the report.
 
 ## 2. Topology adaptation (deterministic)
 
@@ -137,11 +150,15 @@ recommended branch):**
 4. Else build inside a Fedora container (docker/podman +
    `bash-devel`), mirroring CI's python-check job.
 
-Rental manifest supplement (generated on the dev host, committed):
+Rental manifest supplement: the committed
+`BENCHMARK_MANIFEST_RENTAL.json` was generated for the previous
+dual-socket plan (`--cores 64 --phys-nodes 2`, 239 cells).
+**Regenerate on the rental box from the diag topology before
+Phase 1** and record the diff + sha256:
 
 ```sh
 python3 dev/supervisor/WO-…-G8-…/gen_manifest.py \
-  --rental --cores 128 --phys-nodes 2   # -> BENCHMARK_MANIFEST_RENTAL.json (211 cells)
+  --rental --cores 128 --phys-nodes <diag node count>   # 9575F: NPS1=1, NPS2=2, NPS4=4
 python3 dev/supervisor/WO-…-G8-…/gen_manifest.py   # default: 148-cell base, byte-identical
 ```
 
@@ -174,32 +191,34 @@ mid-batch: env.json is per-outdir, so a mid-batch flip would
 silently mix tiers in one results file. Flip only between outdirs.
 
 Run sections sequentially (runner shuffles cells within a section by
-seed; never concurrent). **24 h clock budget (hard cap; babysitting
-limit):** measurement stops at T+20 h, wrap-up by T+24 h. The runner
-is resumable per outdir (done-set skipping), so sleep breaks between
-phases cost nothing. Suggested phase order against the clock —
-commit + push results after *every* phase (see §9):
+seed; never concurrent). **10 h clock budget (hard caps; planning
+against a 10 h rental — a 12 h rental's extra time is buffer, never
+scope):** measurement stops at **T+8 h**, wrap-up complete by
+**T+10 h**. The runner is resumable per outdir (done-set skipping),
+so breaks between phases cost nothing. Owner priority order
+(Dec 2026) — **stage0 → comparative benchmarks → resilience →
+parameter sweeps** — with commit + push after *every batch* (§9):
 
-| Clock | Phase |
+| Clock | Phase (priority) |
 |---|---|
-| 0:00–1:00 | Preflight (§1/§1b/§3), fixtures, smoke cells |
-| 1:00–8:00 | Core rental manifest, production + stage0 sections |
-| 8:00–9:30 | Worker scaling (`wscale-*`, reps=3) |
-| 9:30–10:15 | Q sweep (`qsweep2-*`, reps=3) |
-| 10:15–11:30 | Competitor tier (`histml-comp-*`; ray last, time-boxed) |
-| 11:30–13:00 | Headline repeats at discovered optima, second seed |
-| 13:00–20:00 | Fill by value: **failure injection on large streams first** (see below), expanded repeatability, no-THP spots, pipe-fed streaming, thermal soak |
-| 20:00–24:00 | Buffer + wrap-up; no new long cells after T+20 |
+| 0:00–1:00 | Preflight (§1/§1b/§3), Tier-0 diag, manifest regeneration, fixtures (first-use), smoke cells |
+| 1:00–1:45 | **1. Stage0 tests** — full `stage0` section (23 cells) |
+| 1:45–5:30 | **2. Comparative benchmarks** — production `large`/`p2g` high-throughput modes (discard ceilings, plugin/yyjson, legacy/DPL/ZC/blind) + `histml-comp-*` competitors (ray last, time-boxed); `medium` excluded (fill only) |
+| 5:30–7:15 | **3. Resilience testing** — headline/MTBF kill suites, DPL frontend parity + NUMA recovery + ZC/blind suites, soak exactness (babysitter Phase 3 commands) |
+| 7:15–8:00 | **4. Parameter sweeps** — `wscale-*`, then `qsweep2-*`, then headline repeats at optima; truncate from the end, cut first under pressure |
+| 8:00–10:00 | Wrap-up: analysis (§7), report, final push. No new measurement after T+8 |
+
+Exact per-phase commands (cell selection, batches, seeds, venv
+handling) are in `OPENCODE_BABYSITTER.md` §4. Shape per phase:
 
 ```sh
 G8=dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1
+# Phase 1 stage0, Phase 2 comparative (large/p2g + competitors),
+# Phase 4 sweeps -- each its own outdir(s), --cells explicit,
+# checkpoint commit+push after every batch (§9).
 python3 $G8/run_g8_benchmarks.py \
   --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental --section production --seed 20261210
-python3 $G8/run_g8_benchmarks.py \
-  --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
-  --outdir results-rental --section stage0 --seed 20261210
-# then --cells <phase cells> per sweep phase, own outdirs, --cooldown-s 10
+  --outdir results-rental-stage0 --section stage0 --seed 20261210
 ```
 
 **Cell-size policy (owner direction, Dec 2026):** forkrun targets
@@ -208,9 +227,10 @@ case: sustained throughput + resilience over hours-long streams,
 not startup latency). The 256 MiB `medium` cells are
 startup-dominated (sub-second runs; the 5–10 s inter-rep cooldown
 exceeds the measured work) — treat them as smoke/regression
-canaries. If the clock presses, cut medium cells first and protect
-≥2 GiB cells (`p2g`, `large`) plus the failure-injection dilation
-below; decision-grade conclusions come from sustained large cells.
+canaries. On this 10 h rental they are excluded from the
+comparative phase by design (fill only, after sweeps); protect
+≥2 GiB cells (`p2g`, `large`) and the resilience phase;
+decision-grade conclusions come from sustained large cells.
 
 Per cell: 2 warmup + 5 measured (production), 1 + 5 (Stage0);
 integrity (sha256) checked on every run; failures recorded in
@@ -310,7 +330,7 @@ check reads git log):
 5. Sleep breaks: safe anywhere between cells (resume = same
    outdir + same seed; completed reps are skipped).
 6. Hard rules: no THP flips mid-outdir; no concurrent sections;
-   measurement stops at T+20 h regardless of remaining cells —
+   measurement stops at T+8 h regardless of remaining cells —
    unfinished cells are recorded as not-run, never rushed.
 
 ## 10. Pre-registered decision criteria (written before rental)
@@ -349,10 +369,10 @@ report must say so if it happens.
    memcpy does not, oversubscription advice differs per payload
    class; say which class each headline payload is in.
 6. **Discard vs DPL on real hardware.** If mature discard/legacy
-   paths match or beat DPL at equal workers on NPS1, DPL's claim
-   narrows to whatever axis it actually wins (workers >cores,
-   Q behaviour, NPS4 readiness) — report the narrowing, don't
-   bury it.
+   paths match or beat DPL at equal workers on this topology, DPL's
+   claim narrows to whatever axis it actually wins (workers
+   >cores, Q behaviour, higher-node-count readiness) — report the
+   narrowing, don't bury it.
 7. **Placement ground truth.** Where an audit ran, throughput
    locality claims must agree with audited page node counts. If
    they disagree, the audit wins and the discrepancy is a finding
