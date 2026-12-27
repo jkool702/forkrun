@@ -50,6 +50,11 @@ pass:
 bash dev/supervisor/WO-…-G8-…/rental_preflight.sh 2>&1 | tee preflight.log
 ```
 
+**THP first:** enable `enabled=always` and `shmem_enabled=always`
+before preflight/diag (babysitter §2 Step 0) — the STREAM ceiling
+and every memfd-backed cell are measured under the final THP
+state, never re-measured after a flip.
+
 Tier-0 diagnostic pack (`diag/rental_diag.py`, WO-NUMA-DPL-RENTAL-PREP-2)
 runs immediately after preflight and is the single authoritative
 implementation of the first-hour probes: topology/SMT/DMI/VM
@@ -117,8 +122,10 @@ From preflight `online` parse node list `NODES` (never assume 0..k):
   lists), diff against the frozen manifest, record the diff in
   ARTIFACT_MANIFEST.json. Workload definitions, sizes (subject to
   §31 memory rule), reps, and validation do not change.
-- Large size rule: `SIZE_large = clamp(10s × dry-run median rate,
-  4 GiB, 25% of RAM)`; record the chosen value + rule inputs.
+- Large size rule: §5 minimum-work rule (`clamp(5 s × diag STREAM
+  ceiling, 10 GiB, 25% of RAM)`, floor raised from the original
+  4 GiB after dry runs showed startup dominance); record the
+  chosen value + rule inputs.
 
 ## 3. Build & artifact verification
 
@@ -203,7 +210,7 @@ parameter sweeps** — with commit + push after *every batch* (§9):
 |---|---|
 | 0:00–1:00 | Preflight (§1/§1b/§3), Tier-0 diag, manifest regeneration, fixtures (first-use), smoke cells |
 | 1:00–1:45 | **1. Stage0 tests** — full `stage0` section (23 cells) |
-| 1:45–5:30 | **2. Comparative benchmarks** — production `large`/`p2g` high-throughput modes (discard ceilings, plugin/yyjson, legacy/DPL/ZC/blind) + `histml-comp-*` competitors (ray last, time-boxed); `medium` excluded (fill only) |
+| 1:45–5:30 | **2. Comparative benchmarks** — production `large`/`p2g` high-throughput modes (discard ceilings, plugin/yyjson, legacy/DPL/ZC/blind) + `histml-comp-*` competitors (ray last, time-boxed); `medium` excluded (fill only). Includes the **pipe-input matrix**: discard/plugin `large` subset re-run with `--pipe-input` so UMA, legacy NUMA, DPL, and DZC are each measured on file *and* pipe input |
 | 5:30–7:15 | **3. Resilience testing** — headline/MTBF kill suites, DPL frontend parity + NUMA recovery + ZC/blind suites, soak exactness (babysitter Phase 3 commands) |
 | 7:15–8:00 | **4. Parameter sweeps** — `wscale-*`, then `qsweep2-*`, then headline repeats at optima; truncate from the end, cut first under pressure |
 | 8:00–10:00 | Wrap-up: analysis (§7), report, final push. No new measurement after T+8 |
@@ -231,6 +238,23 @@ canaries. On this 10 h rental they are excluded from the
 comparative phase by design (fill only, after sweeps); protect
 ≥2 GiB cells (`p2g`, `large`) and the resilience phase;
 decision-grade conclusions come from sustained large cells.
+
+**Minimum-work sizing rule (owner direction):** no toy inputs —
+every decision-grade cell needs ≥3 s of real work per measured
+rep (target ~5 s) at the rate diag measured on the rental box.
+Before Phase 2, project from the Tier-0 STREAM ceiling:
+`large_bytes = clamp(5 s × ceil_Bps, 10 GiB, 25% of RAM)` —
+if the committed 10 GiB projects under 3 s/rep on Zen 5, bump
+`SIZES["large"]` in `gen_manifest.py` on-box during manifest
+regeneration (§3) and record the change; fixtures regenerate
+untimed. `p2g` (2 GiB) cells measuring <2 s/rep are labelled
+startup-dominated canaries in the report (the babysitter §5
+audit flags them from `elapsed_ns`); they are never headline
+conclusions. Input coverage is four modes × two input kinds:
+UMA, legacy NUMA, DPL, and DZC each measured on regular-file
+input and on real pipe input (`--pipe-input` subset, babysitter
+Phase 2b) — file-only results do not generalize across the
+transfer-ladder boundary.
 
 Per cell: 2 warmup + 5 measured (production), 1 + 5 (Stage0);
 integrity (sha256) checked on every run; failures recorded in
