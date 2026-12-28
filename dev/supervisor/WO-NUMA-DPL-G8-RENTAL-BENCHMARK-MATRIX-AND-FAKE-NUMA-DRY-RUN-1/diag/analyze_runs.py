@@ -107,7 +107,27 @@ def _find(cells, base, **want):
 def score_criteria(table, cells, diag, rows):
     out = []
     by_id = {c["benchmark_id"]: c for c in cells} if cells else {}
-    med = {cid: v.get("median_Bps") for cid, v in table.items()}
+
+    # Completeness gate (round-8 review fix): a cell is decision-grade
+    # only when its valid measured count equals the manifest's reps.
+    # Incomplete cells (missing reps, integrity/condition failures
+    # reducing n) are EXCLUDED from every S10 comparison and listed
+    # explicitly — never silently scored on a partial sample.
+    def _complete(cid):
+        c = by_id.get(cid)
+        if c is None:
+            return table.get(cid, {}).get("n", 0) > 0
+        return table.get(cid, {}).get("n", 0) == c.get("reps", 0)
+
+    _incomplete = sorted(cid for cid in table if not _complete(cid))
+    med = {cid: v.get("median_Bps") for cid, v in table.items()
+           if _complete(cid)}
+    if _incomplete:
+        out.append("## Completeness\n- INCOMPLETE (excluded from all "
+                   "S10 scoring): " + ", ".join(
+                       f"{cid} (n={table[cid].get('n', 0)}/"
+                       f"{by_id.get(cid, {}).get('reps', '?')})"
+                       for cid in _incomplete) + "\n")
 
     def delta(a, b):
         if a and b:
@@ -280,13 +300,17 @@ def main(argv=None):
              f"\nruns: {len(rows)} rows, {len(table)} cells with measured reps\n",
              "| cell | n | median MB/s | min | max | MAD | integrity_fail |",
              "|---|---|---|---|---|---|---|"]
+    _exp = {c["benchmark_id"]: c.get("reps", 0) for c in cells}
     for cid, v in sorted(table.items()):
+        _tag = ""
+        if cid in _exp and v["n"] != _exp[cid]:
+            _tag = f" (INCOMPLETE n={v['n']}/{_exp[cid]})"
         if v["n"]:
-            lines.append(f"| {cid} | {v['n']} | {v['median_Bps']/1e6:.0f} | "
+            lines.append(f"| {cid}{_tag} | {v['n']} | {v['median_Bps']/1e6:.0f} | "
                          f"{v['min_Bps']/1e6:.0f} | {v['max_Bps']/1e6:.0f} | "
                          f"{v['mad_Bps']/1e6:.0f} | {v['integrity_failures']} |")
         else:
-            lines.append(f"| {cid} | 0 | - | - | - | - | "
+            lines.append(f"| {cid}{_tag} | 0 | - | - | - | - | "
                          f"{v['integrity_failures']} |")
     lines.append("\n" + score_criteria(table, cells, diag, rows))
     if args.audit:

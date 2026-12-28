@@ -1013,6 +1013,83 @@ def build_plugins(cells, outdir):
     return out
 
 
+def _load_runs_summary(runs_path):
+    """Load done-set summary from runs.jsonl, recovering from crash-
+    truncated appends (FULLDRY gapclose catch, round-8 correction).
+
+    Recovery contract: the returned summary and the on-disk file
+    must agree exactly — a record counted done must persist.
+    - Tracks ACTUAL byte offsets (tell-before-line), never summed
+      lengths: summing valid lengths and truncating there destroys
+      valid trailing records after a mid-file corrupt line while
+      the in-memory done-set still believes them (round-8 review
+      P1, demonstrated by diag/test_runs_recovery.py).
+    - Corruption confined to an EOF suffix: truncate at the first
+      bad line's offset.
+    - Valid records after a bad line: atomically rewrite the file
+      with exactly the valid records (tmp + fsync + os.replace).
+    - A valid final line without terminating newline gets one
+      appended so future appends don't merge into it.
+    """
+    summary = {}
+    valid_lines = []
+    bad = 0
+    first_bad_off = None
+    valid_after_bad = False
+    pos = 0
+    with open(runs_path, "rb") as f:
+        for line in f:
+            off = pos
+            pos += len(line)
+            if not line.strip():
+                continue
+            try:
+                r = json.loads(line)
+            except Exception:
+                bad += 1
+                if first_bad_off is None:
+                    first_bad_off = off
+                continue
+            if first_bad_off is not None:
+                valid_after_bad = True
+            summary.setdefault(r["benchmark_id"], []).append(r)
+            valid_lines.append(line if line.endswith(b"\n") else line + b"\n")
+    if bad:
+        print(f"WARNING: {runs_path}: {bad} malformed line(s)",
+              flush=True)
+        if valid_after_bad:
+            tmp = runs_path + ".recover.tmp"
+            with open(tmp, "wb") as f:
+                f.writelines(valid_lines)
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, runs_path)
+            print(f"WARNING: rewrote {runs_path} with "
+                  f"{len(valid_lines)} valid record(s) (corruption was "
+                  f"mid-file; valid trailing records preserved)",
+                  flush=True)
+        else:
+            with open(runs_path, "r+b") as f:
+                f.truncate(first_bad_off)
+            print(f"WARNING: truncated corrupt tail at offset "
+                  f"{first_bad_off}", flush=True)
+    # Ensure newline separation before future appends.
+    try:
+        size = os.path.getsize(runs_path)
+    except OSError:
+        size = 0
+    if size > 0:
+        with open(runs_path, "rb") as f:
+            f.seek(-1, os.SEEK_END)
+            tail = f.read(1)
+        if tail != b"\n":
+            with open(runs_path, "ab") as f:
+                f.write(b"\n")
+            print(f"WARNING: appended missing newline terminator to "
+                  f"{runs_path}", flush=True)
+    return summary
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", required=True)
@@ -1112,29 +1189,7 @@ def main():
         EPERM_SHIM = build_eperm_shim(args.outdir)
     random.Random(args.seed).shuffle(cells)
     runs_path = os.path.join(args.outdir, "runs.jsonl")
-    summary = {}
-    if os.path.exists(runs_path):
-        # Tolerant resume (FULLDRY gapclose catch): a crash/quota-kill
-        # mid-append leaves a truncated last line; previously the
-        # done-set loader died on it, making the outdir unresumable.
-        # Skip malformed lines, truncate the corrupt tail, warn.
-        _good_end = 0
-        _bad = 0
-        with open(runs_path, "rb") as _f:
-            for _line in _f:
-                try:
-                    r = json.loads(_line)
-                except Exception:
-                    _bad += 1
-                    continue
-                summary.setdefault(r["benchmark_id"], []).append(r)
-                _good_end += len(_line)
-        if _bad:
-            print(f"WARNING: {runs_path}: {_bad} malformed line(s) "
-                  f"skipped; truncating corrupt tail at {_good_end} bytes",
-                  flush=True)
-            with open(runs_path, "r+b") as _f:
-                _f.truncate(_good_end)
+    summary = _load_runs_summary(runs_path) if os.path.exists(runs_path) else {}
     done = {(r["benchmark_id"], r["warmup_or_measured"], r["repetition"])
             for rs in summary.values() for r in rs}
     with open(runs_path, "a") as jf:

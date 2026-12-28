@@ -82,6 +82,12 @@ if [ "${STOP_AT_EPOCH+x}" = "x" ]; then
     _deadline=$STOP_AT_EPOCH
   fi
   echo "soak hard stop: STOP_AT_EPOCH=$_deadline ($(date -d "@$_deadline" -Is 2>/dev/null || date -Is))"
+  # An absolute stop that cannot be enforced is worse than none:
+  # fail closed at preflight if timeout(1) is unavailable.
+  if ! command -v timeout >/dev/null 2>&1; then
+    echo "FATAL: STOP_AT_EPOCH set but timeout(1) unavailable; cannot enforce an execution deadline" >&2
+    exit 2
+  fi
 fi
 _i=$START_INDEX
 _fails=0
@@ -106,6 +112,8 @@ while :; do
       --seed $((SEED_BASE + _i)) --cooldown-s 2 --cells "$CELLS" \
       > "${_out}.log" 2>&1
   else
+    # Unreachable when STOP_AT_EPOCH is set (preflight below exits);
+    # duration-only runs degrade to scheduling-only with a warning.
     echo "WARNING: timeout(1) unavailable; deadline degrades to scheduling-only" >&2
     "$PY" "$G8_DIR/run_g8_benchmarks.py" \
       --manifest "$MANIFEST" --outdir "$_out" --section production \
@@ -127,16 +135,21 @@ try:
     rows = [json.loads(l) for l in open(sys.argv[1])]
     man = json.load(open(sys.argv[2]))
     want = {w for w in sys.argv[3].split(",") if w}
-    expected = sum(c.get("reps", 0) for c in man["cells"]
-                   if c["benchmark_id"] in want)
-    if expected <= 0:
+    by_id = {c["benchmark_id"]: c for c in man["cells"]}
+    if not want or not want <= set(by_id):
+        print(-1); sys.exit(0)  # unknown/misspelled requested IDs fail closed
+    expected = {(cid, rep) for cid in want
+                for rep in range(1, by_id[cid].get("reps", 0) + 1)}
+    if not expected:
         print(-1); sys.exit(0)
 except Exception:
     print(-1); sys.exit(0)
 meas = [r for r in rows if r.get("warmup_or_measured") == "measured"]
 bad = sum(1 for r in meas if r.get("integrity_status") is not True)
-missing = max(0, expected - len(meas))
-print(bad + missing)
+actual = [(r.get("benchmark_id"), r.get("repetition")) for r in meas]
+missing = len(expected - set(actual))
+dup = len(actual) - len(set(actual))
+print(bad + missing + dup)
 ' "$_out/runs.jsonl" "$MANIFEST" "$CELLS" 2>/dev/null || echo -1)
   case "$_integ_fails" in
     ''|*[!0-9-]*) _integ_fails=-1 ;;

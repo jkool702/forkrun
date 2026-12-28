@@ -455,3 +455,33 @@ Campaign totals after gap closure: 1,307 measured reps, 0
 integrity failures. Remaining unexercised-by-design items are
 unchanged: no-THP tier (sudo-denied locally), multi-hour soak
 duration itself, skew/hugetlb cells (not in manifest).
+
+## 13. Addendum — code-review round 8 fixes (2026-12-28, review of 23a7f567)
+
+1. **P1 JSONL recovery could destroy valid records (CONFIRMED,
+   fixed + regression-tested):** the round-7 loader summed valid
+   line lengths and truncated there; with mid-file corruption the
+   truncate cut into a valid trailing record while the in-memory
+   done-set still counted it complete. Rewritten as
+   _load_runs_summary(): tracks actual byte offsets, truncates at
+   the first bad offset only for EOF-suffix corruption, atomically
+   rewrites (tmp+fsync+replace) with exactly the valid records for
+   mid-file corruption, and newline-separates a valid unterminated
+   final line before appends. diag/test_runs_recovery.py pins all
+   four cases (tail, mid-file, no-newline, clean). Analyzer loader
+   likewise tolerant (warn-and-skip).
+2. **P2 soak coverage was aggregate-only (CONFIRMED, fixed):**
+   inspection now validates the requested ID set against the
+   manifest (unknown/misspelled IDs fail closed with -1) and
+   compares actual vs expected (benchmark_id, repetition)
+   identities — missing and duplicate reps count as failures.
+   Exercised: bogus ID in CELLS → per-iteration failure, exit 1;
+   exact clean coverage → exit 0. Also: with an absolute
+   STOP_AT_EPOCH requested, missing timeout(1) now fails closed at
+   preflight (previously degraded to scheduling-only).
+3. **Analyzer completeness (fixed):** cells whose valid measured
+   count n != manifest reps are marked INCOMPLETE in the table,
+   listed in a Completeness section, and excluded from ALL S10
+   scoring (medians map is complete-only). Verified on synthetic
+   incomplete pairs. Full-campaign re-analysis is unaffected
+   (all dry-run cells complete).
