@@ -50,17 +50,36 @@ with tempfile.TemporaryDirectory() as td:
     targeted = gen(["--rental", "--cores", "128", "--phys-nodes", "2",
                     "--runtime-target", "--rates", RATES],
                    os.path.join(td, "targeted.json"))
+    # Exact-count pins (round-5 review fix: the previous >= floors let
+    # substantial selector drift pass). When the manifest intentionally
+    # gains cells, update these numbers in the same commit.
+    EXPECTED = {"core": 119, "pipe": 50, "medium": 54}
+    phase_sets = {}
     for name, m in (("fixed", fixed), ("targeted", targeted)):
         core, pipe, med, orphans = counts(m)
-        assert len(core) >= 100, (name, len(core))
-        assert len(pipe) >= 30, (name, len(pipe))
-        assert len(med) >= 40, (name, len(med))
+        assert len(core) == EXPECTED["core"], (name, len(core))
+        assert len(pipe) == EXPECTED["pipe"], (name, len(pipe))
+        assert len(med) == EXPECTED["medium"], (name, len(med))
         assert not orphans, (name, orphans[:5])
         # pipe must contain application-plugin cells, not only synth
         assert any("ml-light" in c["benchmark_id"] or "yyjson" in c["benchmark_id"]
                    for c in pipe), name
+        # pipe matrix is a Phase-2 subset re-run on pipe input
+        assert {c["benchmark_id"] for c in pipe} <= \
+            {c["benchmark_id"] for c in core}, name
+        phase_sets[name] = {
+            "core": {c["benchmark_id"] for c in core},
+            "pipe": {c["benchmark_id"] for c in pipe},
+            "medium": {c["benchmark_id"] for c in med},
+        }
         print(f"{name}: cells={len(m['cells'])} core={len(core)} "
               f"pipe={len(pipe)} medium={len(med)} orphans=0")
+    # The guarantee in the docstring: identical phase membership
+    # between fixed-size and runtime-targeted manifests (size_class
+    # bucketing must not change selection).
+    for phase in ("core", "pipe", "medium"):
+        assert phase_sets["fixed"][phase] == phase_sets["targeted"][phase], \
+            (phase, phase_sets["fixed"][phase] ^ phase_sets["targeted"][phase])
 
     # Runner must fail closed on an unmatched explicit selection,
     # before generating fixtures / running anything.

@@ -103,7 +103,12 @@ EOF
 3. Create `dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/STATUS.md`
    (template in §7), commit and push once cloned. This is your
    continuity file if your session dies and restarts.
-4. Record T0 (wall-clock start) in STATUS.md.
+4. Record T0 (wall-clock start) in STATUS.md, AND its epoch in the
+   shell: `export T0_EPOCH=$(date +%s)` (re-derive in every new
+   shell/tmux session from STATUS.md's ISO timestamp:
+   `T0_EPOCH=$(date -d "$T0_ISO" +%s)`). All absolute deadlines
+   (T+8h hard stop, soak stop) are computed FROM T0_EPOCH — never
+   from launch time of an individual phase.
 
 ## 2. System preparation (~30 min)
 
@@ -508,9 +513,14 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
    in the records. Budget it as fill: run until T+7.5h or
    `DURATION_MIN` elapses, checkpoint-committing every ~6 iterations:
    ```sh
-   # Absolute hard stop wins over DURATION_MIN; the loop exits nonzero
-   # if ANY iteration failed (failures counted, loop continues).
-   STOP_AT_EPOCH=$(date -d 'T+7.5h' +%s) DURATION_MIN=9999 \
+   # Absolute hard stop = T0+7.5h computed from the RECORDED rental
+   # start epoch (never launch time; `date -d 'T+7.5h'` is invalid
+   # GNU syntax and its empty output silently disables the stop).
+   # The loop exits nonzero if ANY iteration failed — by runner rc
+   # OR by integrity-failed measured reps in its runs.jsonl (the
+   # runner exits 0 on integrity failures; the loop inspects records).
+   test -n "${T0_EPOCH:-}" || { echo "FATAL: T0_EPOCH unset (see §1 step 4)"; exit 1; }
+   STOP_AT_EPOCH=$((T0_EPOCH + 7*3600 + 30*60)) DURATION_MIN=9999 \
    CELLS=<discard-aware,discard-blind,yyjson-aware ids> \
      bash $G8/diag/soak_loop.sh; echo "soak exit=$?"
    ```

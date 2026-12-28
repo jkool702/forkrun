@@ -355,3 +355,31 @@ exercised locally:
 7. **Stale counts:** runbook 244 → 247 cells (247 after pin-only
    additions); babysitter pipe count 47 → 50 (tag-based count on
    the committed manifest).
+
+## 10. Addendum — code-review round 5 fixes (2026-12-28, review of a3ebd031)
+
+1. **P1 soak hard-stop command (CONFIRMED, fixed fail-closed):**
+   babysitter prescribed `date -d 'T+7.5h'` (invalid GNU date →
+   empty STOP_AT_EPOCH → silently degraded to DURATION_MIN=9999).
+   Babysitter now computes STOP_AT_EPOCH=$((T0_EPOCH + 7*3600 +
+   30*60)) from the recorded rental-start epoch (T0_EPOCH export
+   added at §1 step 4, re-derivable from STATUS.md ISO T0), with a
+   guard that aborts if unset. soak_loop.sh validates a SET
+   STOP_AT_EPOCH fail-closed: empty/non-numeric/past values exit 2
+   with instructions (exercised: all three cases). DURATION_MIN
+   numeric-validated too.
+2. **P2 soak integrity propagation (CONFIRMED, fixed + exercised):**
+   runner exits 0 on integrity-failed reps; soak counted only
+   runner rc. Loop now inspects each iteration's runs.jsonl and
+   counts measured reps with integrity_status != true (missing/
+   unreadable records count as failure; non-numeric inspection
+   output normalized to failure). Exercised against a fake runner
+   exiting 0 while writing an integrity-failed measured rep:
+   integrity_fails=1 detected per iteration, loop exits 1.
+   Valid STOP_AT_EPOCH=+8s with DURATION_MIN=9999 honored exactly.
+3. **P2 selector test underassertion (CONFIRMED, fixed):**
+   diag/test_selectors.py now asserts EXACT counts (core 119,
+   pipe 50, medium 54 on the 128c/2-node generation) and ID-set
+   equality between fixed-size and runtime-targeted manifests per
+   phase, plus pipe ⊆ core. Passes on the committed generator.
+4. Stale count: runbook rental manifest 244 → 247 cells.
