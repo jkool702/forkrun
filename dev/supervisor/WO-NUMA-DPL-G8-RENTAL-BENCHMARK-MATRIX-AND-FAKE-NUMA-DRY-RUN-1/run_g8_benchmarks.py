@@ -3,7 +3,7 @@
 
 Commands are generated from the manifest only. Per run: warmup reps
 (discarded, still integrity-checked) + measured reps, wall-clock +
-direct-child rusage deltas, sha256 output validation, path evidence
+direct-child rusage deltas, content-hash (xxh3_128) output validation, path evidence
 (DPL report / pidfile), one JSONL record per run (WO §41 schema).
 Section batches run sequentially; order shuffled by --seed.
 Stage0 binaries are invoked directly from the in-repo stage0/ tree
@@ -86,12 +86,144 @@ FIXDIRS = {
 SIZES = {}
 
 
-def sha256_file(path):
-    h = hashlib.sha256()
+# --- content hashing (FULLDRY change, 2026-12-26) -------------------------
+# Purpose is accidental-corruption CHANGE DETECTION on locally generated
+# fixtures/outputs, not adversarial resistance. XXH3-128 (py-xxhash, else
+# `xxhsum -H3`, else sha256 fallback) measures 5.8 GB/s here vs 0.5 GB/s
+# for the old Python-loop sha256 — the old code re-hashed ~54 GiB of
+# fixtures on EVERY runner invocation (~116 s of pure overhead per batch,
+# measured in the FULLDRY smoke cells). Fixture hashes are now cached in
+# a sidecar keyed by (dev, ino, size, mtime_ns): stat-verified reuse is
+# free, and entries are recomputed only on stat mismatch, when older
+# than G8_HASH_SPOTCHECK_S (default 3600 s — the periodic spot-check),
+# or when G8_FIXTURE_REHASH=1 forces it. The active algorithm is recorded
+# in env.json ("hash_alg") so mixed-algorithm campaigns are detectable;
+# recorded hex values are NOT comparable across algorithms.
+try:
+    import xxhash as _xxhash
+except Exception:
+    _xxhash = None
+import shutil as _shutil
+
+if _xxhash is not None:
+    HASH_ALG = "xxh3_128"
+
+    def _new_hasher():
+        return _xxhash.xxh3_128()
+elif _shutil.which("xxhsum"):
+    HASH_ALG = "xxh3_64"  # `xxhsum -H3` = XXH3-64 (16 hex, "XXH3_" prefix stripped)
+
+    def _new_hasher():
+        return None  # CLI path in hash_file
+else:
+    HASH_ALG = "sha256"
+
+    def _new_hasher():
+        return hashlib.sha256()
+
+HASH_SPOTCHECK_S = float(os.environ.get("G8_HASH_SPOTCHECK_S", "3600"))
+FIXTURE_REHASH = os.environ.get("G8_FIXTURE_REHASH", "") == "1"
+
+
+def hash_file(path):
+    """Streaming content hash of a file (fresh computation, no cache)."""
+    h = _new_hasher()
+    if h is None:  # xxhsum CLI fallback (XXH3-64, "XXH3_" prefix stripped)
+        out = subprocess.run(["xxhsum", "-H3", path], capture_output=True,
+                             text=True, check=True).stdout
+        return out.split()[0].removeprefix("XXH3_")
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def hash_file_cached(path):
+    """Fixture hash with stat-keyed sidecar cache (see header comment)."""
+    st = os.stat(path)
+    sidecar = path + ".hashcache.json"
+    now = time.time()
+    cached = None
+    try:
+        cached = json.load(open(sidecar))
+    except Exception:
+        cached = None
+    if (cached and not FIXTURE_REHASH
+            and cached.get("alg") == HASH_ALG
+            and cached.get("dev") == st.st_dev
+            and cached.get("ino") == st.st_ino
+            and cached.get("size") == st.st_size
+            and cached.get("mtime_ns") == st.st_mtime_ns
+            and now - float(cached.get("computed_at", 0)) < HASH_SPOTCHECK_S):
+        return cached["hex"]
+    hexv = hash_file(path)
+    if cached and cached.get("alg") == HASH_ALG and cached.get("hex") != hexv:
+        print(f"WARNING: hash spot-check MISMATCH for {path}: "
+              f"cached={cached.get('hex')} recomputed={hexv}", flush=True)
+    try:
+        tmp = sidecar + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"alg": HASH_ALG, "hex": hexv, "dev": st.st_dev,
+                       "ino": st.st_ino, "size": st.st_size,
+                       "mtime_ns": st.st_mtime_ns, "computed_at": now}, f)
+        os.replace(tmp, sidecar)
+    except OSError:
+        pass
+    return hexv
+
+
+def _analytic_hash_cache():
+    try:
+        return json.load(open(os.path.join(FIXDIR, ".analytic-hashcache.json")))
+    except Exception:
+        return {}
+
+
+def hash_analytic_blocks(block, nblocks):
+    """(input_hash, upper_hash) of block*nblocks, sidecar-cached.
+
+    Cache key includes an xxh3/sha fingerprint of the 1 MiB generator
+    block itself, so a gen_block() change invalidates entries."""
+    fp_h = _new_hasher()
+    if fp_h is None:
+        fp = subprocess.run(["xxhsum", "-H3"], input=block,
+                            capture_output=True, check=True).stdout
+        fp = fp.split()[0].removeprefix("XXH3_")
+    else:
+        fp_h.update(block)
+        fp = fp_h.hexdigest()
+    key = f"{fp}:{nblocks}"
+    cache = _analytic_hash_cache()
+    ent = cache.get(key)
+    now = time.time()
+    if (ent and not FIXTURE_REHASH and ent.get("alg") == HASH_ALG
+            and now - float(ent.get("computed_at", 0)) < HASH_SPOTCHECK_S):
+        return ent["in"], ent["upper"]
+    up = block.upper()
+    hi, hu = _new_hasher(), _new_hasher()
+    if hi is None:  # xxhsum CLI fallback: stream the repetition via stdin
+        def _cli_blocks(b):
+            p = subprocess.Popen(["xxhsum", "-H3"], stdin=subprocess.PIPE,
+                                 stdout=subprocess.PIPE)
+            for _ in range(nblocks):
+                p.stdin.write(b)
+            p.stdin.close()
+            return p.stdout.read().decode().split()[0].removeprefix("XXH3_")
+        ih, uh = _cli_blocks(block), _cli_blocks(up)
+    else:
+        for _ in range(nblocks):
+            hi.update(block)
+            hu.update(up)
+        ih, uh = hi.hexdigest(), hu.hexdigest()
+    cache[key] = {"alg": HASH_ALG, "in": ih, "upper": uh, "computed_at": now}
+    try:
+        tmp = os.path.join(FIXDIR, ".analytic-hashcache.json.tmp")
+        with open(tmp, "w") as f:
+            json.dump(cache, f)
+        os.replace(tmp, os.path.join(FIXDIR, ".analytic-hashcache.json"))
+    except OSError:
+        pass
+    return ih, uh
 
 
 def gen_block(workload):
@@ -155,11 +287,9 @@ def fixture_path(workload, size_class, fixdir=None):
     assert want % len(block) == 0
     if os.path.exists(path) and os.path.getsize(path) == want:
         return path
-    h = hashlib.sha256()
     with open(path, "wb") as f:
         for _ in range(want // len(block)):
             f.write(block)
-            h.update(block)
     got = os.path.getsize(path)
     assert got == want, f"fixture {path}: wrote {got} bytes, want {want}"
     return path
@@ -170,18 +300,12 @@ def fixture_hashes(workload, size_class, fixdir=None):
     (block-aligned, so blockwise transforms are exact)."""
     if workload.startswith("ML-"):
         p = fixture_path(workload, size_class, fixdir)
-        h = sha256_file(p)
+        h = hash_file_cached(p)
         return h, h
     eff = "W2" if workload == "W4" else workload
     block = gen_block(eff)
     n = SIZES[size_class] // len(block)
-    hi = hashlib.sha256()
-    hu = hashlib.sha256()
-    up = block.upper()
-    for _ in range(n):
-        hi.update(block)
-        hu.update(up)
-    return hi.hexdigest(), hu.hexdigest()
+    return hash_analytic_blocks(block, n)
 
 
 def env_snapshot():
@@ -191,6 +315,7 @@ def env_snapshot():
         except OSError:
             return None
     snap = {
+        "hash_alg": HASH_ALG,
         "fixture_dir": FIXDIR,
         "fixture_fs_tmpfs": _is_tmpfs(FIXDIR),
         "uname": " ".join(os.uname()),
@@ -306,24 +431,24 @@ if _plugin:
     _out = forkrun.map(_plugin, _src, mode="plugin", nodes=%(nodes)r,
                        workers=%(workers)d, dpl=%(dpl)r,
                        dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
-                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index")
+                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, dpl_pread_only=%(pread)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 elif %(discard)r:
     _out = forkrun.map(_discard_fn, _src, nodes=%(nodes)r,
                        workers=%(workers)d, dpl=%(dpl)r,
                        dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
-                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index")
+                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, dpl_pread_only=%(pread)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 elif _mode == "python-locked":
     _out = forkrun.map(_payload, _src, nodes=%(nodes)r, workers=%(workers)d,
                        dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r,
-                       dpl_q=%(q)r, dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index")
+                       dpl_q=%(q)r, dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, dpl_pread_only=%(pread)r, order="index")
     _data = b"".join(bytes(_x) for _x in _out)
 else:
     _data = b"".join(bytes(_x) for _x in forkrun.stream(
         _payload, _src, nodes=%(nodes)r, workers=%(workers)d,
         dpl=%(dpl)r, dpl_nodes=%(dpl_nodes)r, dpl_q=%(q)r,
-                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, order="index"))
+                       dpl_numa_blind=%(blind)r, dpl_zero_copy=%(zc)r, dpl_pread_only=%(pread)r, order="index"))
 if _cat is not None:
     _cat.wait()
     _os.close(_src)
@@ -359,6 +484,8 @@ def bash_command(cell, inp, out_path, report_path, pidf, plugins=None, pipe_inpu
         args.append("--dpl-numa-blind")
     if cell.get("zero_copy"):
         args.append("--dpl-zero-copy")
+    if cell.get("pread_only"):
+        args.append("--dpl-pread")
     if cell.get("payload_kind") == "plugin":
         # C plugin: dlopen'ed in workers, zero argv/fork-per-batch tax.
         # -l 1000 mirrors the ML bench batch-lines class.
@@ -416,6 +543,7 @@ def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None,
             "dpl": cell["mode"] == "dpl", "dpl_nodes": dpl_nodes,
             "blind": cell.get("placement") == "blind",
             "zc": bool(cell.get("zero_copy")),
+            "pread": bool(cell.get("pread_only")),
             "q": str(cell["q_bytes"]) if cell["q_bytes"] else "",
             "plugin": plugin_spec,
             "discard": cell.get("payload_kind") == "discard",
@@ -601,6 +729,19 @@ def run_one(cell, rep_kind, rep_idx, ctx):
             ("elapsed", "throughput", "bps", "byte", "fault", "ctx",
              "cpu", "claim", "integrity", "rc", "failed", "mode", "layout"))
         } if isinstance(raw, dict) else {}
+        # Cap the per-claim log (FULLDRY: uncapped embedding made one
+        # stage0 runs.jsonl 255 MB — over GitHub's 100 MB file limit,
+        # push rejected). Counters (claims_total/duplicates/missing)
+        # are separate keys and stay exact; the log keeps first/last
+        # 32 entries plus a digest of the full serialized log.
+        _clog = evidence["stage0_raw_subset"].get("claims_log")
+        if isinstance(_clog, list) and len(_clog) > 64:
+            _full = json.dumps(_clog, sort_keys=True).encode()
+            evidence["stage0_raw_subset"]["claims_log_sha256"] = \
+                hashlib.sha256(_full).hexdigest()
+            evidence["stage0_raw_subset"]["claims_log_total"] = len(_clog)
+            evidence["stage0_raw_subset"]["claims_log"] = \
+                _clog[:32] + _clog[-32:]
         integrity = rc == 0 and raw.get("failed") in (False, None, 0)
         out_sha = None
         out_bytes = None
@@ -654,7 +795,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
             (4 if _mlsystem == "forkrun-plugin" else 3)
         integrity = (rc == 0 and len(_rows) >= _min_rows
                      and all(_out_ok(r) for r in _rows))
-        out_sha = sha256_file(_mlcsv) if os.path.exists(_mlcsv) else None
+        out_sha = hash_file(_mlcsv) if os.path.exists(_mlcsv) else None
         out_bytes = os.path.getsize(_mlcsv) if os.path.exists(_mlcsv) else 0
     elif cell["frontend"] == "bash":
         argv, env = bash_command(cell, inp, out_path, report_path, pidf,
@@ -671,7 +812,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
             except Exception:
                 pass
         evidence["pidfile_present"] = os.path.exists(pidf)
-        out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
+        out_sha = hash_file(out_path) if os.path.exists(out_path) else None
         out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
         if str(cell.get("validation", "")).startswith("self-consistent"):
             integrity = rc == 0
@@ -700,7 +841,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
                 evidence["dpl_report"] = json.load(open(report_path))
             except Exception:
                 pass
-        out_sha = sha256_file(out_path) if os.path.exists(out_path) else None
+        out_sha = hash_file(out_path) if os.path.exists(out_path) else None
         out_bytes = os.path.getsize(out_path) if os.path.exists(out_path) else 0
         if str(cell.get("validation", "")).startswith("self-consistent"):
             integrity = rc == 0
@@ -762,7 +903,7 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         so = ctx["plugins"].get(cell["plugin_fn"])
         if so:
             try:
-                rec["evidence"]["plugin_so_sha256"] = sha256_file(so)[:16]
+                rec["evidence"]["plugin_so_sha256"] = hash_file(so)[:16]
             except Exception:
                 pass
     return rec
@@ -819,7 +960,7 @@ def build_plugins(cells, outdir):
             if proc.returncode != 0:
                 raise RuntimeError(f"plugin build failed {fn}:\n{proc.stderr[-2000:]}")
         out[fn] = so_path
-        print(f"plugin {fn} -> {so_path} sha256={sha256_file(so_path)[:16]}…",
+        print(f"plugin {fn} -> {so_path} {HASH_ALG}={hash_file(so_path)[:16]}…",
               flush=True)
     return out
 
@@ -831,7 +972,7 @@ def main():
     ap.add_argument("--section", choices=["production", "stage0", "all"],
                     default="all")
     ap.add_argument("--seed", type=int, default=20261210)
-    ap.add_argument("--cooldown-s", type=float, default=5.0,
+    ap.add_argument("--cooldown-s", type=float, default=2.0,  # FULLDRY: 5s measured sleep-dominated (65-82% of wall in discard/sweep batches); 2s validated direction, hour-1 decay probe on rental confirms
                     help="untimed sleep between runs (thermal recovery; 0=off)")
     ap.add_argument("--pipe-input", action="store_true",
                     help="feed fixtures via a real pipe (cat producer) instead of a regular file")
@@ -857,7 +998,7 @@ def main():
         expected[(w, sz, "bash")] = ih
         expected[(w, sz, "python-locked")] = uh if w == "W1" else ih
         expected[(w, sz, "python-stream")] = uh if w == "W1" else ih
-        print(f"fixture {w}-{sz} sha256={ih[:16]}…", flush=True)
+        print(f"fixture {w}-{sz} {HASH_ALG}={ih[:16]}…", flush=True)
     # Input-placement fixtures: identical bytes, different directory.
     # Content identity vs the tmpfs fixture is asserted (ML fixtures
     # are file-hashed; W-pattern fixtures are analytic).
@@ -871,7 +1012,7 @@ def main():
             p = fixture_path(w, sz, fixdir)
             fixtures[(w, sz, placement)] = p
             if w.startswith("ML-"):
-                assert sha256_file(p) == hashes[(w, sz)][0], \
+                assert hash_file_cached(p) == hashes[(w, sz)][0], \
                     f"block fixture {w}-{sz} content drift vs tmpfs"
             print(f"fixture[{placement}] {w}-{sz} -> {p}", flush=True)
     # stage0 fixture: W1 medium bytes
@@ -880,7 +1021,7 @@ def main():
     env_snap = env_snapshot()
     with open(os.path.join(args.outdir, "env.json"), "w") as f:
         json.dump(env_snap, f, indent=1)
-    artifact_hash = sha256_file(FRUN)[:16]
+    artifact_hash = hash_file(FRUN)[:16]
     ctx = {"tmp": tmp, "drivers": drivers, "fixtures": fixtures,
            "pipe_input": args.pipe_input,
            "hashes": hashes, "expected": expected,

@@ -1,0 +1,72 @@
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+histml-comp-executor-w28 warmup#1 rc=-9 Bps=1112602.0 ok=False
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+histml-aware-w28 warmup#1 rc=0 Bps=1326314729.315123 ok=True
+histml-aware-w28 warmup#2 rc=0 Bps=1305469986.560382 ok=True
+histml-aware-w28 measured#1 rc=0 Bps=1330846550.1083517 ok=True
+histml-aware-w28 measured#2 rc=0 Bps=1313822287.3948152 ok=True
+histml-aware-w28 measured#3 rc=0 Bps=1334578751.381929 ok=True
+histml-comp-forkrun-udf-w28 warmup#1 rc=0 Bps=208167751.42493826 ok=True
+histml-comp-forkrun-udf-w28 warmup#2 rc=0 Bps=208179306.4989808 ok=True
+histml-comp-forkrun-udf-w28 measured#1 rc=0 Bps=207214239.11407378 ok=True
+histml-comp-forkrun-udf-w28 measured#2 rc=0 Bps=208503527.6261167 ok=True
+histml-comp-serial-w28 warmup#1 rc=0 Bps=17410416.343861267 ok=True
+histml-comp-serial-w28 warmup#2 rc=0 Bps=14818932.549495807 ok=True
+histml-comp-serial-w28 measured#1 rc=0 Bps=15646040.992087428 ok=True
+histml-dpl2-w28 warmup#1 rc=0 Bps=1340856753.28683 ok=True
+histml-dpl2-w28 warmup#2 rc=0 Bps=1218572115.0393658 ok=True
+histml-dpl2-w28 measured#1 rc=0 Bps=1306686894.9010081 ok=True
+histml-dpl2-w28 measured#2 rc=0 Bps=1344028013.815633 ok=True
+histml-dpl2-w28 measured#3 rc=0 Bps=1279698357.3772626 ok=True
+histml-comp-executor-w28 warmup#2 rc=0 Bps=112101803.26219386 ok=True
+histml-comp-executor-w28 measured#1 rc=0 Bps=110131588.85828856 ok=True
+histml-comp-executor-w28 measured#2 rc=0 Bps=110095890.93894033 ok=True
+histml-dpl-w28 warmup#1 rc=0 Bps=1242848762.9860883 ok=True
+histml-dpl-w28 warmup#2 rc=0 Bps=1272779410.396335 ok=True
+histml-dpl-w28 measured#1 rc=0 Bps=1252905533.3287375 ok=True
+histml-dpl-w28 measured#2 rc=0 Bps=1266541442.1289196 ok=True
+histml-dpl-w28 measured#3 rc=0 Bps=1224878673.7223997 ok=True
+histml-comp-hf-w28 warmup#1 rc=0 Bps=13119624.53451084 ok=True
+histml-comp-hf-w28 warmup#2 rc=0 Bps=13345460.976870587 ok=True
+histml-comp-hf-w28 measured#1 rc=0 Bps=13011540.317386646 ok=True
+histml-comp-hf-w28 measured#2 rc=0 Bps=12327697.420088183 ok=True
+histml-comp-pool-w28 warmup#1 rc=0 Bps=104115299.95015891 ok=True
+histml-comp-pool-w28 warmup#2 rc=0 Bps=105731417.52538966 ok=True
+histml-comp-pool-w28 measured#1 rc=0 Bps=108420968.6879508 ok=True
+histml-comp-pool-w28 measured#2 rc=0 Bps=104934791.8784677 ok=True
+SUMMARY cells=8 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-comp/summary.json
+WALL_S=13431.43

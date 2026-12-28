@@ -1,0 +1,195 @@
+# FULLDRY timing report — rental dry run (2026-12-26/27)
+
+Complete dry run of the rental sequence (`RENTAL_RUNBOOK.md` +
+`OPENCODE_BABYSITTER.md`) on the dev host: i9-7940X, 28 threads,
+single socket, **fake NUMA 4 nodes**, 125 GiB RAM. Start commit
+`148a494275aa90ff7edcccac4636047d9ca50f98`. Local manifest regenerated
+for this topology (`--rental --cores 28 --phys-nodes 4`, 225 cells,
+sha256 `3c05f11c…`; timeout-patched mid-campaign to `4fd46c44…`, see
+Finding 3). All results are fake-NUMA evidence — **no physical-NUMA
+conclusions may be drawn from this run** (runbook §0). Per-cell
+numbers: `results-fulldry-logs/ANALYZE_FULLDRY.md` (analyze_runs.py).
+Final audit: **1127 measured reps, 0 integrity failures, 0 blind
+attestation misses, 0 aware-placement degradations**.
+
+## 1. Time per stage: observed vs estimated at 2 s cooldown
+
+Observed = what this run actually took (protocol as committed when
+the batch started: 5 s cooldown, sweeps at 10 s; medium resumed at
+2 s per owner decision). Estimated-at-2s = observed − rows×(cd−2).
+
+| Phase | Batch | Rows | Observed | Est. at 2 s | Work (elapsed sum) |
+|---|---|---|---|---|---|
+| 1 | stage0 | 138 | 24.9 min | 18.0 min | 11.4 min |
+| 2 | core01 | 329 | 42.1 min | 25.7 min | 12.7 min |
+| 2 | core02 | 306 | 121.2 min | 105.9 min | 81.9 min |
+| 2 | comp (5+3 cells) | 34 | 223.9 min | 222.2 min | bench-internal* |
+| 2 | comp-ray | 4 | 42.6 min | 42.4 min | bench-internal* |
+| 2b | pipe | 172 | 37.0 min | 28.4 min | 18.5 min |
+| 3 | resilience (7 items) | — | 5.4 min (+1.2 rerun) | same | — |
+| 4 | wscale | 105 | 21.7 min | 7.7 min | 3.4 min |
+| 4 | qsweep | 90 | 18.2 min | 6.2 min | 2.7 min |
+| 4 | repeat | 42 | 5.3 min | 3.2 min | 1.7 min |
+| 5 | medium | 378 | 53.0 min | 43.7 min | 30.3 min |
+| **Total batches** | | **1598** | **589.9 min (9.83 h)** | **503.4 min (8.39 h)** | |
+
+\* mlbench `elapsed_ns` is reconstructed from the bench's own
+light-row timing and understates invocation wall by ~6×; batch wall
+is the truth for comp/ray. Sunk costs not in the table: first comp
+attempt killed at timeout after 37.8 min; diagnostic bench re-run
+17.8 min; Phase 0 smokes 437.9 s (incl. one-time fixture generation).
+
+Phase 0 (setup, each measured): preflight 0.64 s; full diag 1.69 s
+(STREAM parallel payload 47.2 GB/s); clean substrate rebuild 0.94 s
+(byte-identical); stage0 builds 0.68 s; competitor venv 26.6 s;
+manifest regen ~2 s; smoke cells 273.2 s + 164.7 s (pre-hash-fix;
+~240 s of the first was one-time fixture generation).
+
+Phase 3 detail: headline 22 s (forkrun_clean=749, forkrun_killed=481,
+processpool_clean=447 MB/s, max recovery gap 0.130 s); mtbf 206 s +
+74 s rerun (see Finding 5); dpl_frontend_parity 1 s (8 tests);
+numa_recovery 1 s (8); dpl_zero_copy 1 s (6); dpl_numa_blind 59 s (5);
+soak300 32 s (300/300 exact).
+
+## 2. Rental projection (10 h clock, measurement stops T+8h)
+
+Assumes rental rep counts ≈ committed-manifest plan (core 666, pipe
+172, stage0 138, wscale 145, qsweep 110, medium 378, comp ~38 rows)
+and per-rep elapsed ≈ dev-host (Zen 5 per-core speedups would help
+CPU-bound cells; discard cells scale with memory bandwidth — diag on
+the rental box replaces these assumptions in hour 1).
+
+| Scenario | Projected wall | Verdict |
+|---|---|---|
+| A. Protocol as committed (5/10 s cooldown, fixed sizes, 1800 s mlbench timeouts) | ~10.5–12 h | **Over budget.** Measurement truncates at T+8h mid-Phase-4; first-invocation mlbench timeouts burn ~30 min/outdir. |
+| B. A + 2 s cooldown + mlbench timeouts 3600/7200 | ~8.5–9 h | Fits only if comp has no timeouts; Phase 4 at risk. |
+| C. B + runtime-targeted sizing (§4) | ~7–7.5 h | Fits with buffer; Phase 5 fill usable as slack. |
+
+## 3. Findings (each cost or risked rental time)
+
+1. **Fixture re-hashing dominated runner startup.** Every invocation
+   re-hashed ~54 GiB at sha256 0.5 GB/s (~116 s/batch). Fixed during
+   this run (owner-directed): xxh3_128 (5.8 GB/s measured) +
+   stat-keyed sidecar cache with 1 h spot-check expiry
+   (`G8_HASH_SPOTCHECK_S`, `G8_FIXTURE_REHASH=1`). Startup now
+   ~6 s. Same switch applied to `run_ml_bench_tier.py` corpus hashes
+   (field renamed `input_hash`, alg recorded). Provenance hashes
+   (embedded blob verification, preflight substrate digest, source
+   `bench_sha256`) deliberately stay sha256. Babysitter/runbook
+   updated (xxhash deps, §4 note).
+2. **Cooldown sleeps were 39–82% of wall** in discard-class batches
+   (wscale 81%, qsweep 82%, core01 65%, stage0 46%). Owner decision:
+   **2 s everywhere** — runner default changed 5→2, babysitter sweep
+   and soak commands 10→2 (done). Saves ~86 min in this campaign,
+   ~102 min projected on the rental. Validate with an hour-1 decay
+   probe (one discard cell × 5 reps at 0/1/2/5 s) before trusting
+   2 s under sustained load.
+3. **mlbench competitor cells cannot finish a first invocation
+   inside the committed 1800 s timeout.** Corpus pregen alone took
+   ~20 min (babysitter estimates ~7), plus ~18 min of trials
+   (executor, warm corpora) = ~38 min > 1920 s budget → SIGKILL,
+   integrity=False row, and the pregen cost is paid again per
+   outdir. Prior dry runs contain zero histml rows — this path was
+   never actually exercised. FULLDRY mitigation: timeouts 1800→3600
+   (serial 3600→7200, matching babysitter text). Rental must do the
+   same AND budget comp as hours: measured comp batch 223.9 min +
+   ray 42.6 min vs babysitter's ~45 min batch guidance. Consider
+   time-boxing hf/serial first under pressure (ray-last rule exists;
+   add serial/hf to it). Warm-corpus invocation times measured:
+   executor ~18 min, hf ~9 min, forkrun systems ~2–9 min.
+4. **Three cells were orphaned by babysitter selection.**
+   `histml-aware-w28`, `histml-dpl-w28`, `histml-dpl2-w28`
+   (forkrun's own ML rows) matched no phase selector (ids lack
+   `-p2g-` despite size_class=p2g). Babysitter `keep()` fixed to
+   `histml-` prefix; cells ran here in the comp batch (all green).
+5. **Phase-3 mtbf fixture prep copies ~3.8 GiB into a tempdir** and
+   failed here with EDQUOT (dev-host quota); passed on rerun with
+   TMPDIR=/dev/shm (73.6 s). Rental box: confirm temp space/quota
+   in preflight, or point TMPDIR at the fixture tmpfs.
+6. **Runbook minimum-work rule references `ceil_Bps` in diag.json;
+   the field is `stream_ceiling.parallel.payload_GBps_sum`.**
+   Applied literally with this host's 47.2 GB/s it demands a 31 GiB
+   `large` fixture (25%-of-RAM cap on the rental ≈ 64 GiB) — the
+   STREAM ceiling overstates achievable cell rates ~10×, so the
+   rule as written would balloon fixtures. Fix the field name and
+   reconsider the multiplier (see Finding 7 for the alternative).
+7. **Fixed input sizes × wildly different rates = unpredictable
+   phase budgets.** Rep times spanned 0.3–82.7 s (p50 2.7 s, p90
+   16.4 s). Runtime-targeted sizing (per-cell bytes = rate × ~5 s,
+   bucket-quantized, floored; anchors kept at 10 GiB) would have
+   cut non-mlbench elapsed 154.8 → 103.1 min (−33%) on this campaign
+   while satisfying ≥3 s/rep everywhere. Proposal ready to implement
+   in gen_manifest + runner fixture keying (see babysitter §2/§4
+   amendment notes); not yet implemented.
+8. **No placement audit was exercised.** analyze_runs scored S10-7
+   NOT SCORED (no --audit files). The babysitter mentions
+   `placement_audit.py` only via the diag self-test; rental should
+   run a real audit on headline DPL cells (criterion 7 + §10.1
+   ground truth), budgeted ~10 min.
+9. Minor: preflight "tree dirty" WARN fires on dry-run outdirs
+   themselves (untracked results dirs). Rental babysitter commits
+   per batch, so this is cosmetic there; here it marked Phase 0
+   exit rc=0 with warnings only.
+
+## 4. Changes made during this dry run (all in the G8 dir)
+
+- `run_g8_benchmarks.py`: xxh3_128 hashing + sidecar fixture-hash
+  cache + spot-check env knobs; `--cooldown-s` default 5→2;
+  `hash_alg` recorded in env.json.
+- `run_ml_bench_tier.py`: corpus hash sha256→xxh3_128 (`input_hash`).
+- `gen_manifest.py`: validation label `sha256-exact-…` →
+  `content-hash-exact-…` (future regens).
+- `OPENCODE_BABYSITTER.md`: xxhash apt/pip deps; `histml-` selector
+  fix; cooldown 10→2 (sweeps + soak) + decay-probe note.
+- `RENTAL_RUNBOOK.md`: §4 hash/cache note; §5 cooldown wording.
+- New artifacts: `BENCHMARK_MANIFEST_FULLDRY.json`, this report,
+  `FULLDRY_STATUS.md`, `results-fulldry-{preflight,smoke,stage0,
+  core01,core02,comp,comp-ray,pipe,wscale,qsweep,repeat,medium,
+  logs}/` (runs.jsonl + summary.json + env.json per outdir, logs).
+
+## 5. Sample completeness check
+
+Every babysitter phase produced its rental artifacts: preflight.log +
+diag.json; per-batch runs.jsonl/summary.json/env.json; Phase-3 logs
+incl. headline numbers line; soak log; analyze_runs report scoring
+§10.1–§10.6 (S10-7 NOT SCORED as designed). On fake-NUMA the §10
+scores are the expected nulls (blind≈aware |Δ|<2% on most pairs;
+transfer=splice on all 104 deduplicated ZC runs since CFR returns
+EXDEV file→memfd here; best cell 17.6% of the STREAM payload
+ceiling) — the rental re-scores the same criteria on hardware.
+
+## 6. Addendum — external review adjudication (2026-12-27)
+
+Four independent reviews of the results tables. Each claim checked
+against the committed rental manifest, frun.bash, and raw rows.
+Verdicts: **CONFIRMED** (fixed), **PARTIAL**, **REJECTED** (evidence
+contradicts), **OPEN** (rental must answer).
+
+| # | Claim | Verdict | Evidence / action |
+|---|---|---|---|
+| 1 | No application-plugin cells on pipe input (pipe filter requires size_class=large; ml-plugin/yyjson are p2g) | CONFIRMED (substantive) | Committed-manifest pipe selection had 8 "plugin" larges — all synth-*; zero ml-light/yyjson. Babysitter pipe selector rewritten: p2g ml-light/yyjson subset included (pipe 28→47 cells on rental manifest). |
+| 2 | yyjson ZC twins + inputplace cells orphaned by id-substring selectors | CONFIRMED | Exactly 3 orphans on committed manifest (2 yyjson-zc + inputplace-yyjson); inputplace discard (large) ran only under --pipe-input where its block source is overridden (vacuous arm). Core selector now size_class-based; 0 orphans on both manifests (verified programmatically). inputplace excluded from pipe selector. |
+| 3 | histml-aware/dpl/dpl2 orphaned | CONFIRMED (found in dry run) | Fixed earlier (`histml-` prefix); superseded by size_class selector. |
+| 4 | No placement audit ran (S10-7 unscored) | CONFIRMED | placement_audit.py self-test now exercised locally (rc=0, JSON out). Rental must run a live-PID audit on headline DPL cells (move_pages ground truth) — budgeted Phase 0/2 item, still to add to babysitter commands explicitly. |
+| 5 | DPL −14–25% on medium bash @n4 = extra 50 ms poll tick | PARTIAL (mechanism plausible, impact bounded) | Rep-level: DPL medians sit exactly one ~50 ms quantum above legacy on sub-second cells (w2: 365 vs 313 ms; w3 bimodal 363/417 vs 310/363). Quantization is real (elapsed values cluster at 50 ms steps in bash cells). At ≥3 s reps (runtime-targeted sizing) this is <2% — no pre-rental code fix (frozen campaign); watch on rental. |
+| 6 | w1 NUMA "scaling" cells really run 4 workers | CONFIRMED | frun.bash:1471-1479 raises workers to node count when nodes>explicit. Data agrees: dpl-n4-w1 483 ≈ uma-w4 470; uma-w1 (true 1 worker) 130. Documented here; rental w-scaling curves must annotate effective workers. |
+| 7 | Blind ~7% faster on file ZC; aware ~15% faster synth-compute | PARTIAL | Blind-ZC file +6.8% confirmed in twins. Synth-compute aware +16% did NOT reproduce in isolated rerun (aware 651 vs blind 655 MB/s) — campaign-context artifact, treat as parity. |
+| 8 | "12–100×" competitor headline mixes workload types | CONFIRMED (framing) | Like-for-like: forkrun-udf 208 vs pool/executor ~110 MB/s ≈ 1.9×. C-plugin rows (1.25–1.33 GB/s) vs Python competitors conflate payload+framework. Lead with 1.9× forecourt; keep C-plugin gap as separate axis. |
+| 9 | No pread_only cells | CONFIRMED → FIXED | Zero pread cells in committed manifest. Runner pread support added (bash --dpl-pread / python dpl_pread_only); 2 cells added to rental supplement; smoke-verified end-to-end here: 6,253 MB/s (plain DPL 6,613; splice-ZC 5,146), integrity OK, attested. |
+| 10 | No rayfast / polars / duckdb competitor cells | CONFIRMED → FIXED | Bench supports all three systems; manifest had none. Cells added (rayfast w28; polars/duckdb w28 medium-only via ml_variants). Caveat: bench_native paths have NO test coverage — babysitter smoke gate now includes histml-comp-polars-w28 (pays pregen in hour 1). |
+| 11 | No skew/asymmetric-consumer or hugetlb cells | CONFIRMED (absent by design?) | Zero such cells in committed manifest. Not added here (needs design work, not just manifest rows). Open decision for owner: skew cells are the publish-frontier stress; hugetlb remains deprioritized follow-up. |
+| 12 | inputplace cold≈warm because drop failed / tmpfs? | CONFIRMED (failed) | Every cold rep recorded cache_drop="failed: Permission denied" (no sudo here) — arm vacuous in this dry run, honestly recorded. Rental: sudo drop_caches or cold cells must be labelled failed-drop in §5 audit (add cache_drop check to babysitter §5). |
+| 13 | Quantized bash discard medians = artifact sharing? | REJECTED (sharing) / CONFIRMED (quantization) | Raw elapsed_ns are distinct per cell but cluster at ~50 ms steps (reactor poll quantum at teardown on ~2 s runs); n2≈n4 medians expected on fake-NUMA (same physical topology). Runtime-targeted ≥3 s reps shrink the quantum to <2%. |
+| 14 | UMA w1 anomaly = NUMA pipeline overlap magic | REJECTED | Fully explained by #6 (effective workers 4 vs 1; uma-w4 470 ≈ dpl-w1 483). |
+| 15 | ceil_Bps field missing | CONFIRMED → FIXED (text) | diag.json field is stream_ceiling.parallel.payload_GBps_sum. Runbook/babysitter now name it + warn literal clamp ⇒ 31–64 GiB fixtures. |
+| 16 | Competitors should run last (truncate sacrifices them, not thesis) | PARTIAL | Owner priority order puts comparative Phase 2 second; within Phase 2, order comp cells ascending by expected duration (udf → polars/duckdb → pool/executor → hf → serial, ray last per existing rule) so truncation cuts the whale cells. Pregen is paid by the first mlbench invocation regardless of order (smoke gate now pays it in hour 1). Babysitter ordering note added via smoke cell (#10). |
+| 17 | Add pin-only arm (affinity on, MPOL_BIND off) via EPERM shim to decompose locality vs scheduling | OPEN (feasible, recommended) | Shim exists in-tree (python/tests/test_dpl_numa_blind.py:296, LD_PRELOAD EPERM on set_mempolicy). With g_numa_blind=0 the shim yields exactly affinity-only executors + unpinned-policy consumers... consumer pinning still attempted (affinity applies, mempolicy EPERMs) — that IS the pin-only arm. Cost: 4 cells (discard + synth-compute aware/blind/pin-only). Synth-compute is the discriminating payload per #7. Recommend adding if Phase-2 budget allows after runtime-targeted sizing. |
+| 18 | Stage accounting differs by ~5.5 min | EXPLAINED | Reviewer's sum included Phase 3 (5.4 min) which the batch table excludes. 589.9 + 5.4 ≈ 595.3 min ≈ their 9.92 h. No discrepancy in source data. |
+| 19 | Phase-3 results missing from tables; soak depth | CONFIRMED (presentation) | Phase-3 summary appended to FULLDRY_RESULTS_TABLES.md. Rental soak: Phase 3 soak300 (32 s here) + Phase 5 thermal soak loop remain the budgeted items; a multi-hour soak is NOT in the babysitter plan — owner decision if wanted. |
+| 20 | Logical sharding pairs / W scaling for rental cores | PARTIAL | gen_manifest rental already scales worker levels from --cores (128 → 28/64/128/256). @4-logical-on-NPS2 cells exist in supplement via phys_nodes=2 + n4 twins. Explicit {0,1} vs {0,0,1,1} shard-pair cells: not present as such; add only if ring-contention at high node counts becomes a rental question. |
+
+Budget effect of fixes: pipe 28→47 cells (+~10 min), pread/rayfast/
+polars/duckdb +5 cells (native cells are minutes; rayfast ~10 min),
+core gains the 7 previously-orphaned cells (already counted in §2
+projections where noted). Net rental projection unchanged in shape:
+Scenario B ~8.5–9 h, Scenario C (runtime-targeted sizing) ~7–7.5 h.

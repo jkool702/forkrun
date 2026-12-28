@@ -1,0 +1,4 @@
+fulldry start: 2026-12-26T23:24:43-05:00
+THP enabled: [always] madvise never
+THP shmem: [always] within_size advise never deny force
+148a494275aa90ff7edcccac4636047d9ca50f98

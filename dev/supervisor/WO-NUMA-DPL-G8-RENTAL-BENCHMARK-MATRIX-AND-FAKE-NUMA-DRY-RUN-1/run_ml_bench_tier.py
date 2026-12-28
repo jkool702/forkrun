@@ -21,8 +21,8 @@ The wrapper's own wall time is reported separately (wrapper_wall_s)
 and never replaces the bench's in-process timing.  Bench stdout is
 forwarded to stderr; stdout carries one MLTIER_JSON line for the
 G8 runner: per-variant rows (records/s verbatim from CSV plus
-derived MB/s input), corpus identities, and sha256 of every
-historical source file executed.
+derived MB/s input), corpus identities (xxh3_128), and sha256 of every
+historical source file executed (source provenance stays sha256).
 """
 import argparse
 import csv
@@ -57,6 +57,24 @@ def _sha256(path):
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def _input_hash(path):
+    """Corpus identity: xxh3_128 (change detection on locally generated
+    corpora; FULLDRY 2026-12-26 — sha256 here cost ~0.5 GB/s over
+    GiB-scale corpora per row). Falls back to sha256 if py-xxhash is
+    absent; the alg is recorded in the payload."""
+    try:
+        import xxhash
+        h = xxhash.xxh3_128()
+        alg = "xxh3_128"
+    except Exception:
+        h = hashlib.sha256()
+        alg = "sha256"
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest(), alg
 
 
 def _variant_of(name):
@@ -177,12 +195,14 @@ def main():
             ibytes = os.path.getsize(cpath) if cpath and \
                 os.path.exists(cpath) else None
             rec_s = float(r["lines_per_s"])
+            _ih, _ih_alg = _input_hash(cpath) if ibytes else (None, None)
             rows.append({
                 "name": r["name"], "variant": variant,
                 "kind": "yyjson" if "yyjson" in r["name"] else r["mode"],
                 "lines_per_s": rec_s,
                 "input_bytes": ibytes,
-                "input_sha256": _sha256(cpath) if ibytes else None,
+                "input_hash": _ih,
+                "input_hash_alg": _ih_alg,
                 "mb_per_s": (rec_s * ibytes / args.records / 1e6
                              if ibytes else None),
                 "rss_mb": float(r["rss_mb"]),

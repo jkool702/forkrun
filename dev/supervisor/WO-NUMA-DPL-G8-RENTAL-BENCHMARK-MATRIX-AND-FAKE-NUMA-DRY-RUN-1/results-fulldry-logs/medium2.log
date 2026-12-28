@@ -1,0 +1,213 @@
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+prod-bash-w1-medium-dpl-n2-w14-q2M measured#2 rc=0 Bps=643632767.0 ok=True
+prod-bash-w1-medium-dpl-n2-w14-q2M measured#3 rc=0 Bps=650095817.0 ok=True
+prod-bash-w1-medium-dpl-n2-w14-q2M measured#4 rc=0 Bps=648570032.0 ok=True
+prod-bash-w1-medium-dpl-n2-w14-q2M measured#5 rc=0 Bps=649457135.0 ok=True
+prod-pylocked-w4-medium-uma-w14 warmup#1 rc=0 Bps=135542560.0 ok=True
+prod-pylocked-w4-medium-uma-w14 warmup#2 rc=0 Bps=136146577.0 ok=True
+prod-pylocked-w4-medium-uma-w14 measured#1 rc=0 Bps=136280452.0 ok=True
+prod-pylocked-w4-medium-uma-w14 measured#2 rc=0 Bps=135296298.0 ok=True
+prod-pylocked-w4-medium-uma-w14 measured#3 rc=0 Bps=135852457.0 ok=True
+prod-pylocked-w4-medium-uma-w14 measured#4 rc=0 Bps=137079594.0 ok=True
+prod-pylocked-w4-medium-uma-w14 measured#5 rc=0 Bps=137037806.0 ok=True
+prod-bash-w3-medium-dpl-n4-w14-q2M warmup#1 rc=0 Bps=743732091.0 ok=True
+prod-bash-w3-medium-dpl-n4-w14-q2M warmup#2 rc=0 Bps=732127570.0 ok=True
+prod-bash-w3-medium-dpl-n4-w14-q2M measured#1 rc=0 Bps=739817033.0 ok=True
+prod-bash-w3-medium-dpl-n4-w14-q2M measured#2 rc=0 Bps=737054331.0 ok=True
+prod-bash-w3-medium-dpl-n4-w14-q2M measured#3 rc=0 Bps=640963551.0 ok=True
+prod-bash-w3-medium-dpl-n4-w14-q2M measured#4 rc=0 Bps=645049561.0 ok=True
+prod-bash-w3-medium-dpl-n4-w14-q2M measured#5 rc=0 Bps=643563057.0 ok=True
+prod-pystream-w2-medium-legacy-n4-w14 warmup#1 rc=0 Bps=275131748.0 ok=True
+prod-pystream-w2-medium-legacy-n4-w14 warmup#2 rc=0 Bps=301611610.0 ok=True
+prod-pystream-w2-medium-legacy-n4-w14 measured#1 rc=0 Bps=307978137.0 ok=True
+prod-pystream-w2-medium-legacy-n4-w14 measured#2 rc=0 Bps=311624448.0 ok=True
+prod-pystream-w2-medium-legacy-n4-w14 measured#3 rc=0 Bps=316657523.0 ok=True
+prod-pystream-w2-medium-legacy-n4-w14 measured#4 rc=0 Bps=281819398.0 ok=True
+prod-pystream-w2-medium-legacy-n4-w14 measured#5 rc=0 Bps=327729901.0 ok=True
+scale-bash-w4-medium-uma-w28 warmup#1 rc=0 Bps=42749044.0 ok=True
+scale-bash-w4-medium-uma-w28 warmup#2 rc=0 Bps=42045429.0 ok=True
+scale-bash-w4-medium-uma-w28 measured#1 rc=0 Bps=50867656.0 ok=True
+scale-bash-w4-medium-uma-w28 measured#2 rc=0 Bps=50353843.0 ok=True
+scale-bash-w4-medium-uma-w28 measured#3 rc=0 Bps=42730115.0 ok=True
+scale-bash-w4-medium-uma-w28 measured#4 rc=0 Bps=50858146.0 ok=True
+scale-bash-w4-medium-uma-w28 measured#5 rc=0 Bps=42074310.0 ok=True
+prod-pylocked-w2-medium-legacy-n2-w14 warmup#1 rc=0 Bps=288671060.0 ok=True
+prod-pylocked-w2-medium-legacy-n2-w14 warmup#2 rc=0 Bps=300273740.0 ok=True
+prod-pylocked-w2-medium-legacy-n2-w14 measured#1 rc=0 Bps=286362942.0 ok=True
+prod-pylocked-w2-medium-legacy-n2-w14 measured#2 rc=0 Bps=283746126.0 ok=True
+prod-pylocked-w2-medium-legacy-n2-w14 measured#3 rc=0 Bps=286173268.0 ok=True
+prod-pylocked-w2-medium-legacy-n2-w14 measured#4 rc=0 Bps=296832976.0 ok=True
+prod-pylocked-w2-medium-legacy-n2-w14 measured#5 rc=0 Bps=278416285.0 ok=True
+scale-bash-w4-medium-legacy-n4-w1 warmup#1 rc=0 Bps=15336613.0 ok=True
+scale-bash-w4-medium-legacy-n4-w1 warmup#2 rc=0 Bps=15424544.0 ok=True
+scale-bash-w4-medium-legacy-n4-w1 measured#1 rc=0 Bps=15337736.0 ok=True
+scale-bash-w4-medium-legacy-n4-w1 measured#2 rc=0 Bps=15118056.0 ok=True
+scale-bash-w4-medium-legacy-n4-w1 measured#3 rc=0 Bps=15338128.0 ok=True
+scale-bash-w4-medium-legacy-n4-w1 measured#4 rc=0 Bps=15558420.0 ok=True
+scale-bash-w4-medium-legacy-n4-w1 measured#5 rc=0 Bps=15516495.0 ok=True
+prod-bash-w1-medium-uma-w14 warmup#1 rc=0 Bps=638396829.0 ok=True
+prod-bash-w1-medium-uma-w14 warmup#2 rc=0 Bps=644471422.0 ok=True
+prod-bash-w1-medium-uma-w14 measured#1 rc=0 Bps=640089978.0 ok=True
+prod-bash-w1-medium-uma-w14 measured#2 rc=0 Bps=647883553.0 ok=True
+prod-bash-w1-medium-uma-w14 measured#3 rc=0 Bps=641606400.0 ok=True
+prod-bash-w1-medium-uma-w14 measured#4 rc=0 Bps=646131933.0 ok=True
+prod-bash-w1-medium-uma-w14 measured#5 rc=0 Bps=639121946.0 ok=True
+prod-pylocked-w4-medium-dpl-n2-w14-q2M warmup#1 rc=0 Bps=137908012.0 ok=True
+prod-pylocked-w4-medium-dpl-n2-w14-q2M warmup#2 rc=0 Bps=135920666.0 ok=True
+prod-pylocked-w4-medium-dpl-n2-w14-q2M measured#1 rc=0 Bps=133415178.0 ok=True
+prod-pylocked-w4-medium-dpl-n2-w14-q2M measured#2 rc=0 Bps=137189628.0 ok=True
+prod-pylocked-w4-medium-dpl-n2-w14-q2M measured#3 rc=0 Bps=136196006.0 ok=True
+prod-pylocked-w4-medium-dpl-n2-w14-q2M measured#4 rc=0 Bps=136681001.0 ok=True
+prod-pylocked-w4-medium-dpl-n2-w14-q2M measured#5 rc=0 Bps=136821754.0 ok=True
+prod-bash-w1-medium-legacy-n4-w14 warmup#1 rc=0 Bps=644536471.0 ok=True
+prod-bash-w1-medium-legacy-n4-w14 warmup#2 rc=0 Bps=644239433.0 ok=True
+prod-bash-w1-medium-legacy-n4-w14 measured#1 rc=0 Bps=642745345.0 ok=True
+prod-bash-w1-medium-legacy-n4-w14 measured#2 rc=0 Bps=562825116.0 ok=True
+prod-bash-w1-medium-legacy-n4-w14 measured#3 rc=0 Bps=643196450.0 ok=True
+prod-bash-w1-medium-legacy-n4-w14 measured#4 rc=0 Bps=640764269.0 ok=True
+prod-bash-w1-medium-legacy-n4-w14 measured#5 rc=0 Bps=642706963.0 ok=True
+qsweep-bash-w4-medium-dpl-n2-w14-q256K warmup#1 rc=0 Bps=46850018.0 ok=True
+qsweep-bash-w4-medium-dpl-n2-w14-q256K warmup#2 rc=0 Bps=46898131.0 ok=True
+qsweep-bash-w4-medium-dpl-n2-w14-q256K measured#1 rc=0 Bps=46869890.0 ok=True
+qsweep-bash-w4-medium-dpl-n2-w14-q256K measured#2 rc=0 Bps=47310975.0 ok=True
+qsweep-bash-w4-medium-dpl-n2-w14-q256K measured#3 rc=0 Bps=46878714.0 ok=True
+qsweep-bash-w4-medium-dpl-n2-w14-q256K measured#4 rc=0 Bps=46880283.0 ok=True
+qsweep-bash-w4-medium-dpl-n2-w14-q256K measured#5 rc=0 Bps=46889312.0 ok=True
+prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M warmup#1 rc=0 Bps=280369382.0 ok=True
+prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M warmup#2 rc=0 Bps=274866360.0 ok=True
+prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M measured#1 rc=0 Bps=277523051.0 ok=True
+prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M measured#2 rc=0 Bps=286174292.0 ok=True
+prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M measured#3 rc=0 Bps=290114162.0 ok=True
+prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M measured#4 rc=0 Bps=274486250.0 ok=True
+prod-pylocked-w2-medium-dpl-noncontig13-w14-q2M measured#5 rc=0 Bps=279579195.0 ok=True
+prod-bash-w2-medium-uma-w14 warmup#1 rc=0 Bps=851968056.0 ok=True
+prod-bash-w2-medium-uma-w14 warmup#2 rc=0 Bps=854628998.0 ok=True
+prod-bash-w2-medium-uma-w14 measured#1 rc=0 Bps=845904669.0 ok=True
+prod-bash-w2-medium-uma-w14 measured#2 rc=0 Bps=842034705.0 ok=True
+prod-bash-w2-medium-uma-w14 measured#3 rc=0 Bps=845127901.0 ok=True
+prod-bash-w2-medium-uma-w14 measured#4 rc=0 Bps=850438968.0 ok=True
+prod-bash-w2-medium-uma-w14 measured#5 rc=0 Bps=743316219.0 ok=True
+prod-bash-w2-medium-legacy-n2-w14 warmup#1 rc=0 Bps=861539441.0 ok=True
+prod-bash-w2-medium-legacy-n2-w14 warmup#2 rc=0 Bps=855656355.0 ok=True
+prod-bash-w2-medium-legacy-n2-w14 measured#1 rc=0 Bps=847381533.0 ok=True
+prod-bash-w2-medium-legacy-n2-w14 measured#2 rc=0 Bps=853806528.0 ok=True
+prod-bash-w2-medium-legacy-n2-w14 measured#3 rc=0 Bps=854725175.0 ok=True
+prod-bash-w2-medium-legacy-n2-w14 measured#4 rc=0 Bps=840610154.0 ok=True
+prod-bash-w2-medium-legacy-n2-w14 measured#5 rc=0 Bps=851336138.0 ok=True
+prod-pylocked-w4-medium-legacy-n2-w14 warmup#1 rc=0 Bps=137657119.0 ok=True
+prod-pylocked-w4-medium-legacy-n2-w14 warmup#2 rc=0 Bps=137030681.0 ok=True
+prod-pylocked-w4-medium-legacy-n2-w14 measured#1 rc=0 Bps=137466184.0 ok=True
+prod-pylocked-w4-medium-legacy-n2-w14 measured#2 rc=0 Bps=136667750.0 ok=True
+prod-pylocked-w4-medium-legacy-n2-w14 measured#3 rc=0 Bps=137457456.0 ok=True
+prod-pylocked-w4-medium-legacy-n2-w14 measured#4 rc=0 Bps=138728403.0 ok=True
+prod-pylocked-w4-medium-legacy-n2-w14 measured#5 rc=0 Bps=138445887.0 ok=True
+prod-pylocked-w1-medium-legacy-n2-w14 warmup#1 rc=0 Bps=728340789.0 ok=True
+prod-pylocked-w1-medium-legacy-n2-w14 warmup#2 rc=0 Bps=718481633.0 ok=True
+prod-pylocked-w1-medium-legacy-n2-w14 measured#1 rc=0 Bps=742683187.0 ok=True
+prod-pylocked-w1-medium-legacy-n2-w14 measured#2 rc=0 Bps=787352952.0 ok=True
+prod-pylocked-w1-medium-legacy-n2-w14 measured#3 rc=0 Bps=752490527.0 ok=True
+prod-pylocked-w1-medium-legacy-n2-w14 measured#4 rc=0 Bps=772952215.0 ok=True
+prod-pylocked-w1-medium-legacy-n2-w14 measured#5 rc=0 Bps=751614329.0 ok=True
+prod-bash-w2-medium-dpl-n4-w14-q2M warmup#1 rc=0 Bps=865298001.0 ok=True
+prod-bash-w2-medium-dpl-n4-w14-q2M warmup#2 rc=0 Bps=731618883.0 ok=True
+prod-bash-w2-medium-dpl-n4-w14-q2M measured#1 rc=0 Bps=730820008.0 ok=True
+prod-bash-w2-medium-dpl-n4-w14-q2M measured#2 rc=0 Bps=739724925.0 ok=True
+prod-bash-w2-medium-dpl-n4-w14-q2M measured#3 rc=0 Bps=738405795.0 ok=True
+prod-bash-w2-medium-dpl-n4-w14-q2M measured#4 rc=0 Bps=732208238.0 ok=True
+prod-bash-w2-medium-dpl-n4-w14-q2M measured#5 rc=0 Bps=735315109.0 ok=True
+prod-bash-w4-medium-legacy-n2-w14 warmup#1 rc=0 Bps=50870170.0 ok=True
+prod-bash-w4-medium-legacy-n2-w14 warmup#2 rc=0 Bps=50893541.0 ok=True
+prod-bash-w4-medium-legacy-n2-w14 measured#1 rc=0 Bps=50897056.0 ok=True
+prod-bash-w4-medium-legacy-n2-w14 measured#2 rc=0 Bps=51388652.0 ok=True
+prod-bash-w4-medium-legacy-n2-w14 measured#3 rc=0 Bps=51422801.0 ok=True
+prod-bash-w4-medium-legacy-n2-w14 measured#4 rc=0 Bps=50910133.0 ok=True
+prod-bash-w4-medium-legacy-n2-w14 measured#5 rc=0 Bps=50895347.0 ok=True
+scale-bash-w4-medium-uma-w1 warmup#1 rc=0 Bps=3923520.0 ok=True
+scale-bash-w4-medium-uma-w1 warmup#2 rc=0 Bps=4063483.0 ok=True
+scale-bash-w4-medium-uma-w1 measured#1 rc=0 Bps=4104050.0 ok=True
+scale-bash-w4-medium-uma-w1 measured#2 rc=0 Bps=3952400.0 ok=True
+scale-bash-w4-medium-uma-w1 measured#3 rc=0 Bps=4049114.0 ok=True
+scale-bash-w4-medium-uma-w1 measured#4 rc=0 Bps=3950419.0 ok=True
+scale-bash-w4-medium-uma-w1 measured#5 rc=0 Bps=4101134.0 ok=True
+prod-pylocked-w2-medium-dpl-n2-w14-q2M warmup#1 rc=0 Bps=298571735.0 ok=True
+prod-pylocked-w2-medium-dpl-n2-w14-q2M warmup#2 rc=0 Bps=302638893.0 ok=True
+prod-pylocked-w2-medium-dpl-n2-w14-q2M measured#1 rc=0 Bps=295494957.0 ok=True
+prod-pylocked-w2-medium-dpl-n2-w14-q2M measured#2 rc=0 Bps=289571956.0 ok=True
+prod-pylocked-w2-medium-dpl-n2-w14-q2M measured#3 rc=0 Bps=300793548.0 ok=True
+prod-pylocked-w2-medium-dpl-n2-w14-q2M measured#4 rc=0 Bps=297720774.0 ok=True
+prod-pylocked-w2-medium-dpl-n2-w14-q2M measured#5 rc=0 Bps=305952876.0 ok=True
+prod-bash-w2-medium-legacy-n4-w14 warmup#1 rc=0 Bps=858324551.0 ok=True
+prod-bash-w2-medium-legacy-n4-w14 warmup#2 rc=0 Bps=728785628.0 ok=True
+prod-bash-w2-medium-legacy-n4-w14 measured#1 rc=0 Bps=856329274.0 ok=True
+prod-bash-w2-medium-legacy-n4-w14 measured#2 rc=0 Bps=851807618.0 ok=True
+prod-bash-w2-medium-legacy-n4-w14 measured#3 rc=0 Bps=859010416.0 ok=True
+prod-bash-w2-medium-legacy-n4-w14 measured#4 rc=0 Bps=731263501.0 ok=True
+prod-bash-w2-medium-legacy-n4-w14 measured#5 rc=0 Bps=739309066.0 ok=True
+qsweep-bash-w4-medium-dpl-n4-w14-q256K warmup#1 rc=0 Bps=41126173.0 ok=True
+qsweep-bash-w4-medium-dpl-n4-w14-q256K warmup#2 rc=0 Bps=41116578.0 ok=True
+qsweep-bash-w4-medium-dpl-n4-w14-q256K measured#1 rc=0 Bps=41117104.0 ok=True
+qsweep-bash-w4-medium-dpl-n4-w14-q256K measured#2 rc=0 Bps=41132349.0 ok=True
+qsweep-bash-w4-medium-dpl-n4-w14-q256K measured#3 rc=0 Bps=41449644.0 ok=True
+qsweep-bash-w4-medium-dpl-n4-w14-q256K measured#4 rc=0 Bps=41125173.0 ok=True
+qsweep-bash-w4-medium-dpl-n4-w14-q256K measured#5 rc=0 Bps=41447404.0 ok=True
+prod-bash-w3-medium-uma-w14 warmup#1 rc=0 Bps=739519659.0 ok=True
+prod-bash-w3-medium-uma-w14 warmup#2 rc=0 Bps=861244399.0 ok=True
+prod-bash-w3-medium-uma-w14 measured#1 rc=0 Bps=848026385.0 ok=True
+prod-bash-w3-medium-uma-w14 measured#2 rc=0 Bps=857260933.0 ok=True
+prod-bash-w3-medium-uma-w14 measured#3 rc=0 Bps=849472401.0 ok=True
+prod-bash-w3-medium-uma-w14 measured#4 rc=0 Bps=739847425.0 ok=True
+prod-bash-w3-medium-uma-w14 measured#5 rc=0 Bps=860050355.0 ok=True
+scale-bash-w4-medium-legacy-n4-w4 warmup#1 rc=0 Bps=15337015.0 ok=True
+scale-bash-w4-medium-legacy-n4-w4 warmup#2 rc=0 Bps=15382043.0 ok=True
+scale-bash-w4-medium-legacy-n4-w4 measured#1 rc=0 Bps=15603754.0 ok=True
+scale-bash-w4-medium-legacy-n4-w4 measured#2 rc=0 Bps=15599811.0 ok=True
+scale-bash-w4-medium-legacy-n4-w4 measured#3 rc=0 Bps=15202492.0 ok=True
+scale-bash-w4-medium-legacy-n4-w4 measured#4 rc=0 Bps=15204854.0 ok=True
+scale-bash-w4-medium-legacy-n4-w4 measured#5 rc=0 Bps=15078563.0 ok=True
+prod-pylocked-w2-medium-legacy-n4-w14 warmup#1 rc=0 Bps=285119631.0 ok=True
+prod-pylocked-w2-medium-legacy-n4-w14 warmup#2 rc=0 Bps=289466604.0 ok=True
+prod-pylocked-w2-medium-legacy-n4-w14 measured#1 rc=0 Bps=282658466.0 ok=True
+prod-pylocked-w2-medium-legacy-n4-w14 measured#2 rc=0 Bps=288754071.0 ok=True
+prod-pylocked-w2-medium-legacy-n4-w14 measured#3 rc=0 Bps=284176177.0 ok=True
+prod-pylocked-w2-medium-legacy-n4-w14 measured#4 rc=0 Bps=292956490.0 ok=True
+prod-pylocked-w2-medium-legacy-n4-w14 measured#5 rc=0 Bps=294533119.0 ok=True
+prod-bash-w4-medium-legacy-n4-w14 warmup#1 rc=0 Bps=43827815.0 ok=True
+prod-bash-w4-medium-legacy-n4-w14 warmup#2 rc=0 Bps=44941390.0 ok=True
+prod-bash-w4-medium-legacy-n4-w14 measured#1 rc=0 Bps=44919369.0 ok=True
+prod-bash-w4-medium-legacy-n4-w14 measured#2 rc=0 Bps=44559614.0 ok=True
+prod-bash-w4-medium-legacy-n4-w14 measured#3 rc=0 Bps=44924034.0 ok=True
+prod-bash-w4-medium-legacy-n4-w14 measured#4 rc=0 Bps=44918111.0 ok=True
+prod-bash-w4-medium-legacy-n4-w14 measured#5 rc=0 Bps=44181713.0 ok=True
+prod-pylocked-w4-medium-legacy-n4-w14 warmup#1 rc=0 Bps=132506921.0 ok=True
+prod-pylocked-w4-medium-legacy-n4-w14 warmup#2 rc=0 Bps=129173125.0 ok=True
+prod-pylocked-w4-medium-legacy-n4-w14 measured#1 rc=0 Bps=131149190.0 ok=True
+prod-pylocked-w4-medium-legacy-n4-w14 measured#2 rc=0 Bps=131807081.0 ok=True
+prod-pylocked-w4-medium-legacy-n4-w14 measured#3 rc=0 Bps=127350953.0 ok=True
+prod-pylocked-w4-medium-legacy-n4-w14 measured#4 rc=0 Bps=129064886.0 ok=True
+prod-pylocked-w4-medium-legacy-n4-w14 measured#5 rc=0 Bps=130036785.0 ok=True
+scale-bash-w4-medium-uma-w4 warmup#1 rc=0 Bps=15781214.0 ok=True
+scale-bash-w4-medium-uma-w4 warmup#2 rc=0 Bps=15831025.0 ok=True
+scale-bash-w4-medium-uma-w4 measured#1 rc=0 Bps=15733875.0 ok=True
+scale-bash-w4-medium-uma-w4 measured#2 rc=0 Bps=15644675.0 ok=True
+scale-bash-w4-medium-uma-w4 measured#3 rc=0 Bps=15737463.0 ok=True
+scale-bash-w4-medium-uma-w4 measured#4 rc=0 Bps=15781505.0 ok=True
+scale-bash-w4-medium-uma-w4 measured#5 rc=0 Bps=15784391.0 ok=True
+SUMMARY cells=54 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-medium/summary.json
+WALL_S=1561.98

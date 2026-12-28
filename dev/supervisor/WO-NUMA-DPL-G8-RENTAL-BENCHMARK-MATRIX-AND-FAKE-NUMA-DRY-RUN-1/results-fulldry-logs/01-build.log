@@ -1,0 +1,14 @@
+python substrate artifact: python/forkrun/libforkrun_python.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, not stripped
+python-substrate OK: python/forkrun/libforkrun_python.so
+BUILD_WALL=0.02
+cc -shared -o python/forkrun/libforkrun_python.so forkrun_python_shim.o substratestubs.o \
+	-Wl,--no-undefined -ldl -lrt -pthread -Wl,--build-id=none
+cc -O2 -D_GNU_SOURCE -o python/forkrun/_forkrun_cleanroom forkrun_cleanroom.c -ldl -lrt
+forkrun_cleanroom.c:25:9: warning: ‘_GNU_SOURCE’ redefined
+   25 | #define _GNU_SOURCE
+      |         ^~~~~~~~~~~
+<command-line>: note: this is the location of the previous definition
+cleanroom launcher OK: python/forkrun/_forkrun_cleanroom
+python substrate artifact: python/forkrun/libforkrun_python.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, not stripped
+python-substrate OK: python/forkrun/libforkrun_python.so
+CLEAN_BUILD_WALL=0.94

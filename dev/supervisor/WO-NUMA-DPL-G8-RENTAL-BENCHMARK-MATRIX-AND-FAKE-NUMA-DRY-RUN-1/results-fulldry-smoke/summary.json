@@ -1,0 +1,24 @@
+{
+ "discard-pylocked-w1-large-dpl-blind-n4-w14-q2M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 6555911951.0,
+   "min_Bps": 6473374674.0,
+   "max_Bps": 6629343973.0,
+   "mad_Bps": 34762018.0
+  }
+ },
+ "stage0-base-lazy-n2": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 3424696825.0,
+   "min_Bps": 2906710557.0,
+   "max_Bps": 3579438364.0,
+   "mad_Bps": 140264098.0
+  }
+ }
+}

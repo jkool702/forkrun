@@ -1,0 +1,194 @@
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+plugin synth_compute -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+plugin synth_memcpy -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+synth-memcpy-pylocked-w1-large-legacy-n4-w28 warmup#1 rc=0 Bps=581759171.0 ok=True
+synth-memcpy-pylocked-w1-large-legacy-n4-w28 warmup#2 rc=0 Bps=677648143.0 ok=True
+synth-memcpy-pylocked-w1-large-legacy-n4-w28 measured#1 rc=0 Bps=663544977.0 ok=True
+synth-memcpy-pylocked-w1-large-legacy-n4-w28 measured#2 rc=0 Bps=667671215.0 ok=True
+synth-memcpy-pylocked-w1-large-legacy-n4-w28 measured#3 rc=0 Bps=644897062.0 ok=True
+discard-bash-w1-large-uma-w14 warmup#1 rc=0 Bps=2595787809.0 ok=True
+discard-bash-w1-large-uma-w14 warmup#2 rc=0 Bps=3554167561.0 ok=True
+discard-bash-w1-large-uma-w14 measured#1 rc=0 Bps=3496498638.0 ok=True
+discard-bash-w1-large-uma-w14 measured#2 rc=0 Bps=3496019221.0 ok=True
+discard-bash-w1-large-uma-w14 measured#3 rc=0 Bps=3385666317.0 ok=True
+discard-bash-w1-large-uma-w14 measured#4 rc=0 Bps=3439881499.0 ok=True
+discard-bash-w1-large-uma-w14 measured#5 rc=0 Bps=3333356536.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-cold-n4-w28-q2M warmup#1 rc=0 Bps=1734689371.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-cold-n4-w28-q2M warmup#2 rc=0 Bps=2304777363.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-cold-n4-w28-q2M measured#1 rc=0 Bps=2224054277.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-cold-n4-w28-q2M measured#2 rc=0 Bps=2334005332.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-cold-n4-w28-q2M measured#3 rc=0 Bps=2348467238.0 ok=True
+discard-bash-w1-large-dpl-blind-n4-w14-q2M warmup#1 rc=0 Bps=3281299796.0 ok=True
+discard-bash-w1-large-dpl-blind-n4-w14-q2M warmup#2 rc=0 Bps=3231828857.0 ok=True
+discard-bash-w1-large-dpl-blind-n4-w14-q2M measured#1 rc=0 Bps=3232336300.0 ok=True
+discard-bash-w1-large-dpl-blind-n4-w14-q2M measured#2 rc=0 Bps=3232473614.0 ok=True
+discard-bash-w1-large-dpl-blind-n4-w14-q2M measured#3 rc=0 Bps=3231915843.0 ok=True
+discard-bash-w1-large-dpl-blind-n4-w14-q2M measured#4 rc=0 Bps=3282032105.0 ok=True
+discard-bash-w1-large-dpl-blind-n4-w14-q2M measured#5 rc=0 Bps=3232359857.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w28-q2M warmup#1 rc=0 Bps=3780485425.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w28-q2M warmup#2 rc=0 Bps=3794976072.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w28-q2M measured#1 rc=0 Bps=3845706155.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w28-q2M measured#2 rc=0 Bps=3641873252.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w28-q2M measured#3 rc=0 Bps=3718537321.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w28-q2M measured#4 rc=0 Bps=3844988582.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w28-q2M measured#5 rc=0 Bps=3849546745.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n2-w14-q2M warmup#1 rc=0 Bps=3655650718.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n2-w14-q2M warmup#2 rc=0 Bps=3522558410.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n2-w14-q2M measured#1 rc=0 Bps=3460014675.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n2-w14-q2M measured#2 rc=0 Bps=3505044624.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n2-w14-q2M measured#3 rc=0 Bps=3728833839.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n2-w14-q2M measured#4 rc=0 Bps=3547545917.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n2-w14-q2M measured#5 rc=0 Bps=3695705252.0 ok=True
+synth-compute-pylocked-w1-large-dpl-blind-n4-w28-q2M warmup#1 rc=0 Bps=645199979.0 ok=True
+synth-compute-pylocked-w1-large-dpl-blind-n4-w28-q2M warmup#2 rc=0 Bps=651735165.0 ok=True
+synth-compute-pylocked-w1-large-dpl-blind-n4-w28-q2M measured#1 rc=0 Bps=569592957.0 ok=True
+synth-compute-pylocked-w1-large-dpl-blind-n4-w28-q2M measured#2 rc=0 Bps=528120905.0 ok=True
+synth-compute-pylocked-w1-large-dpl-blind-n4-w28-q2M measured#3 rc=0 Bps=652497098.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M warmup#1 rc=0 Bps=3219436128.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M warmup#2 rc=0 Bps=3184378749.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#1 rc=0 Bps=3184439974.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#2 rc=0 Bps=3184623501.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#3 rc=0 Bps=3232496069.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#4 rc=0 Bps=3282066918.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#5 rc=0 Bps=3232508313.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w56-q2M warmup#1 rc=0 Bps=613009553.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w56-q2M warmup#2 rc=0 Bps=660212264.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w56-q2M measured#1 rc=0 Bps=656859549.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w56-q2M measured#2 rc=0 Bps=609284968.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w56-q2M measured#3 rc=0 Bps=634785554.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n2-w14-q2M warmup#1 rc=0 Bps=3944194698.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n2-w14-q2M warmup#2 rc=0 Bps=3919384656.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n2-w14-q2M measured#1 rc=0 Bps=3923241938.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n2-w14-q2M measured#2 rc=0 Bps=3822376846.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n2-w14-q2M measured#3 rc=0 Bps=4047585292.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n2-w14-q2M measured#4 rc=0 Bps=3890406598.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n2-w14-q2M measured#5 rc=0 Bps=3923628431.0 ok=True
+inputplace-pylocked-discard-dpl-block-warm-n4-w28-q2M warmup#1 rc=0 Bps=2078754322.0 ok=True
+inputplace-pylocked-discard-dpl-block-warm-n4-w28-q2M warmup#2 rc=0 Bps=2234136237.0 ok=True
+inputplace-pylocked-discard-dpl-block-warm-n4-w28-q2M measured#1 rc=0 Bps=2300112300.0 ok=True
+inputplace-pylocked-discard-dpl-block-warm-n4-w28-q2M measured#2 rc=0 Bps=2241107908.0 ok=True
+inputplace-pylocked-discard-dpl-block-warm-n4-w28-q2M measured#3 rc=0 Bps=2297871588.0 ok=True
+discard-pylocked-w1-large-dpl-n2-w14-q2M warmup#1 rc=0 Bps=3460641939.0 ok=True
+discard-pylocked-w1-large-dpl-n2-w14-q2M warmup#2 rc=0 Bps=3604546756.0 ok=True
+discard-pylocked-w1-large-dpl-n2-w14-q2M measured#1 rc=0 Bps=3653701273.0 ok=True
+discard-pylocked-w1-large-dpl-n2-w14-q2M measured#2 rc=0 Bps=3659575933.0 ok=True
+discard-pylocked-w1-large-dpl-n2-w14-q2M measured#3 rc=0 Bps=3382725115.0 ok=True
+discard-pylocked-w1-large-dpl-n2-w14-q2M measured#4 rc=0 Bps=3601822449.0 ok=True
+discard-pylocked-w1-large-dpl-n2-w14-q2M measured#5 rc=0 Bps=3614773230.0 ok=True
+discard-bash-w1-large-dpl-n2-w14-q2M warmup#1 rc=0 Bps=3183411946.0 ok=True
+discard-bash-w1-large-dpl-n2-w14-q2M warmup#2 rc=0 Bps=3281808034.0 ok=True
+discard-bash-w1-large-dpl-n2-w14-q2M measured#1 rc=0 Bps=3281850396.0 ok=True
+discard-bash-w1-large-dpl-n2-w14-q2M measured#2 rc=0 Bps=3332893502.0 ok=True
+discard-bash-w1-large-dpl-n2-w14-q2M measured#3 rc=0 Bps=3281868780.0 ok=True
+discard-bash-w1-large-dpl-n2-w14-q2M measured#4 rc=0 Bps=3184736681.0 ok=True
+discard-bash-w1-large-dpl-n2-w14-q2M measured#5 rc=0 Bps=3332952579.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w28 warmup#1 rc=0 Bps=616967119.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w28 warmup#2 rc=0 Bps=689074313.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w28 measured#1 rc=0 Bps=650462868.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w28 measured#2 rc=0 Bps=666867819.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w28 measured#3 rc=0 Bps=649345330.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M warmup#1 rc=0 Bps=3466928086.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M warmup#2 rc=0 Bps=3793585876.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M measured#1 rc=0 Bps=3776995300.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M measured#2 rc=0 Bps=3921545959.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M measured#3 rc=0 Bps=3904733675.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M measured#4 rc=0 Bps=3933230550.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n2-w14-q2M measured#5 rc=0 Bps=3898193362.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M warmup#1 rc=0 Bps=3511805680.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M warmup#2 rc=0 Bps=3553968460.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#1 rc=0 Bps=3592732475.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#2 rc=0 Bps=3637282454.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#3 rc=0 Bps=3487172739.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#4 rc=0 Bps=3520565264.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#5 rc=0 Bps=3499970364.0 ok=True
+discard-bash-w1-large-dpl-n4-w14-q2M warmup#1 rc=0 Bps=3183451880.0 ok=True
+discard-bash-w1-large-dpl-n4-w14-q2M warmup#2 rc=0 Bps=3233449117.0 ok=True
+discard-bash-w1-large-dpl-n4-w14-q2M measured#1 rc=0 Bps=3281643036.0 ok=True
+discard-bash-w1-large-dpl-n4-w14-q2M measured#2 rc=0 Bps=3137719813.0 ok=True
+discard-bash-w1-large-dpl-n4-w14-q2M measured#3 rc=0 Bps=3232637132.0 ok=True
+discard-bash-w1-large-dpl-n4-w14-q2M measured#4 rc=0 Bps=3281619708.0 ok=True
+discard-bash-w1-large-dpl-n4-w14-q2M measured#5 rc=0 Bps=3281787607.0 ok=True
+inputplace-pylocked-discard-dpl-block-cold-n4-w28-q2M warmup#1 rc=0 Bps=2047226626.0 ok=True
+inputplace-pylocked-discard-dpl-block-cold-n4-w28-q2M warmup#2 rc=0 Bps=2250074782.0 ok=True
+inputplace-pylocked-discard-dpl-block-cold-n4-w28-q2M measured#1 rc=0 Bps=2232978797.0 ok=True
+inputplace-pylocked-discard-dpl-block-cold-n4-w28-q2M measured#2 rc=0 Bps=2284927935.0 ok=True
+inputplace-pylocked-discard-dpl-block-cold-n4-w28-q2M measured#3 rc=0 Bps=2306180930.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w28-q2M warmup#1 rc=0 Bps=638068525.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w28-q2M warmup#2 rc=0 Bps=647989707.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w28-q2M measured#1 rc=0 Bps=663088564.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w28-q2M measured#2 rc=0 Bps=680165478.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w28-q2M measured#3 rc=0 Bps=647404822.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w14-q2M warmup#1 rc=0 Bps=3964491127.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w14-q2M warmup#2 rc=0 Bps=3947280686.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w14-q2M measured#1 rc=0 Bps=3711989999.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w14-q2M measured#2 rc=0 Bps=3932815500.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w14-q2M measured#3 rc=0 Bps=3797622366.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w14-q2M measured#4 rc=0 Bps=3863972994.0 ok=True
+discard-pylocked-w1-large-dpl-zc-n4-w14-q2M measured#5 rc=0 Bps=3834924511.0 ok=True
+discard-bash-w1-large-legacy-n4-w14 warmup#1 rc=0 Bps=3004735999.0 ok=True
+discard-bash-w1-large-legacy-n4-w14 warmup#2 rc=0 Bps=3093063617.0 ok=True
+discard-bash-w1-large-legacy-n4-w14 measured#1 rc=0 Bps=3139032078.0 ok=True
+discard-bash-w1-large-legacy-n4-w14 measured#2 rc=0 Bps=3048770597.0 ok=True
+discard-bash-w1-large-legacy-n4-w14 measured#3 rc=0 Bps=3048752903.0 ok=True
+discard-bash-w1-large-legacy-n4-w14 measured#4 rc=0 Bps=3184759614.0 ok=True
+discard-bash-w1-large-legacy-n4-w14 measured#5 rc=0 Bps=3049494339.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w28-q2M warmup#1 rc=0 Bps=662370139.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w28-q2M warmup#2 rc=0 Bps=683177879.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w28-q2M measured#1 rc=0 Bps=658174532.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w28-q2M measured#2 rc=0 Bps=656020449.0 ok=True
+synth-compute-pylocked-w1-large-dpl-n4-w28-q2M measured#3 rc=0 Bps=663815628.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n4-w14-q2M warmup#1 rc=0 Bps=3737399691.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n4-w14-q2M warmup#2 rc=0 Bps=3855410783.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n4-w14-q2M measured#1 rc=0 Bps=3576503200.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n4-w14-q2M measured#2 rc=0 Bps=3784838648.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n4-w14-q2M measured#3 rc=0 Bps=3724842485.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n4-w14-q2M measured#4 rc=0 Bps=3768898610.0 ok=True
+discard-pylocked-w1-large-dpl-blind-n4-w14-q2M measured#5 rc=0 Bps=3747607129.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-blind-n4-w28-q2M warmup#1 rc=0 Bps=685397327.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-blind-n4-w28-q2M warmup#2 rc=0 Bps=710613568.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-blind-n4-w28-q2M measured#1 rc=0 Bps=664824152.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-blind-n4-w28-q2M measured#2 rc=0 Bps=669354748.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-blind-n4-w28-q2M measured#3 rc=0 Bps=691871212.0 ok=True
+discard-pylocked-w1-large-uma-w14 warmup#1 rc=0 Bps=2345920007.0 ok=True
+discard-pylocked-w1-large-uma-w14 warmup#2 rc=0 Bps=2433614926.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#1 rc=0 Bps=2436148445.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#2 rc=0 Bps=2489651829.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#3 rc=0 Bps=2510611915.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#4 rc=0 Bps=2498863643.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#5 rc=0 Bps=2457989500.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M warmup#1 rc=0 Bps=4071598760.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M warmup#2 rc=0 Bps=3802102240.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M measured#1 rc=0 Bps=3920747352.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M measured#2 rc=0 Bps=3830071521.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M measured#3 rc=0 Bps=4049134769.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M measured#4 rc=0 Bps=4028413458.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n4-w14-q2M measured#5 rc=0 Bps=4060697123.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-warm-n4-w28-q2M warmup#1 rc=0 Bps=2170180379.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-warm-n4-w28-q2M warmup#2 rc=0 Bps=2236313124.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-warm-n4-w28-q2M measured#1 rc=0 Bps=2251020041.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-warm-n4-w28-q2M measured#2 rc=0 Bps=2285623410.0 ok=True
+inputplace-pylocked-discard-dpl-blind-block-warm-n4-w28-q2M measured#3 rc=0 Bps=2282958720.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w56-q2M warmup#1 rc=0 Bps=611785503.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w56-q2M warmup#2 rc=0 Bps=637346905.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w56-q2M measured#1 rc=0 Bps=662524250.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w56-q2M measured#2 rc=0 Bps=671381234.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-n4-w56-q2M measured#3 rc=0 Bps=636492379.0 ok=True
+SUMMARY cells=28 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe/summary.json
+WALL_S=2222.88

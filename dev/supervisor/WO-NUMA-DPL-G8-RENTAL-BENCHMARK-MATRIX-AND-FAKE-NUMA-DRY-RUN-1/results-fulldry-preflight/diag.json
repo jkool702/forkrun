@@ -1,0 +1,420 @@
+{
+ "kernel_confounders": {
+  "cpu_steal_jiffies": 0,
+  "governor_cpu0": "powersave",
+  "kernel": "Linux localhost.localdomain 7.1.10-200.numa_emu.fc44.x86_64 #1 SMP PREEMPT_DYNAMIC Sun Aug 23 13:30:46 EDT 2026 x86_64",
+  "loadavg": "0.03 0.08 0.05 1/1940 1646315",
+  "numa_balancing": "1",
+  "shmem_huge_kb": "552960",
+  "thp_enabled": "[always] madvise never",
+  "thp_shmem": "[always] within_size advise never deny force"
+ },
+ "placement_self_test": {
+  "ok": true,
+  "online_nodes": [
+   0,
+   1,
+   2,
+   3
+  ],
+  "per_node": {
+   "0": {
+    "expected": 0,
+    "method": "affinity+first-touch (mbind denied)",
+    "ok": true,
+    "queried": [
+     0,
+     0,
+     0
+    ]
+   },
+   "1": {
+    "expected": 0,
+    "method": "affinity+first-touch (mbind denied)",
+    "ok": true,
+    "queried": [
+     0,
+     0,
+     0
+    ]
+   },
+   "2": {
+    "expected": 0,
+    "method": "affinity+first-touch (mbind denied)",
+    "ok": true,
+    "queried": [
+     0,
+     0,
+     0
+    ]
+   },
+   "3": {
+    "expected": 0,
+    "method": "affinity+first-touch (mbind denied)",
+    "ok": true,
+    "queried": [
+     0,
+     0,
+     0
+    ]
+   }
+  }
+ },
+ "rung_probes": [
+  {
+   "cfr_file_to_memfd": {
+    "errno": 18,
+    "error": "Invalid cross-device link",
+    "ok": false
+   },
+   "dir": "/dev/shm",
+   "fs": "tmpfs",
+   "read_pwrite_file_to_memfd": {
+    "MBps": 3306,
+    "ok": true
+   },
+   "sendfile_file_to_memfd": {
+    "MBps": 4055,
+    "bytes": 33554432,
+    "ok": true
+   }
+  },
+  {
+   "cfr_file_to_memfd": {
+    "errno": 18,
+    "error": "Invalid cross-device link",
+    "ok": false
+   },
+   "dir": "/tmp",
+   "fs": "tmpfs",
+   "read_pwrite_file_to_memfd": {
+    "MBps": 3693,
+    "ok": true
+   },
+   "sendfile_file_to_memfd": {
+    "MBps": 4191,
+    "bytes": 33554432,
+    "ok": true
+   }
+  },
+  {
+   "cfr_file_to_memfd": {
+    "errno": 18,
+    "error": "Invalid cross-device link",
+    "ok": false
+   },
+   "dir": "/home/anthony",
+   "fs": "zfs",
+   "read_pwrite_file_to_memfd": {
+    "MBps": 4266,
+    "ok": true
+   },
+   "sendfile_file_to_memfd": {
+    "MBps": 3463,
+    "bytes": 33554432,
+    "ok": true
+   }
+  }
+ ],
+ "stream_ceiling": {
+  "node_cpus": {
+   "0": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "1": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "2": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "3": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+   ]
+  },
+  "parallel": {
+   "cpus_ok": 28,
+   "cpus_total": 28,
+   "payload_GBps_median_per_cpu": 1.6406344386581635,
+   "payload_GBps_sum": 47.226678496601686
+  },
+  "payload_GBps_definition": "bytes copied/s; traffic = 2x",
+  "reps": 3,
+  "single_thread_GBps": 13.31414193262866,
+  "size_bytes": 268435456
+ },
+ "topology": {
+  "cpu_model": "Intel(R) Core(TM) i9-7940X CPU @ 3.10GHz",
+  "distance": null,
+  "dmi_product": "To Be Filled By O.E.M.",
+  "dmi_sys_vendor": "To Be Filled By O.E.M.",
+  "hypervisor": false,
+  "nodes": {
+   "node0": {
+    "cpulist": "0-27",
+    "meminfo": "Node 0 MemTotal:       32867916 kB\nNode 0 MemFree:        10072944 kB\nNode 0 MemUsed:        22794972 kB\nNode 0 SwapCached:       562880 kB\nNode 0 Active:          5351352 kB\nNode 0 Inactive:        3269564 kB\nNode 0 Active(anon):    4626188 kB\nNode 0 Inactive(anon):  2833772 kB\nNode 0 Active(file):     725164 kB\nNode 0 Inactive(file):   435792 kB\nNode 0 Unevictable:          48 kB\nNode 0 Mlocked:              48 kB\nNode 0 Dirty:                92 kB\nNode 0 Writeback:             0 kB\nNode 0 FilePages:       5123028 kB\nNode 0 Mapped:          1008652 kB\nNode 0 AnonPages:       3451732 kB\nNode 0 Shmem:           3399460 kB\nNode 0 KernelStack:       31360 kB\nNode 0 PageTables:       102480 kB\nNode 0 SecPageTables:      4112 kB\nNode 0 NFS_Unstable:          0 kB\nNode 0 Bounce:                0 kB\nNode 0 WritebackTmp:          0 kB\nNode 0 KReclaimable:    1578728 kB\nNode 0 Slab:            6038004 kB\nNode 0 SReclaimable:    1578728 kB\nNode 0 SUnreclaim:      4459276 kB\nNode 0 AnonHugePages:    620544 kB\nNode 0 ShmemHugePages:   552960 kB\nNode 0 ShmemPmdMapped:   165888 kB\nNode 0 FileHugePages:     59392 kB\nNode 0 FilePmdMapped:      8192 kB\nNode 0 Unaccepted:            0 kB\nNode 0 GPUActive:             0 kB\nNode 0 GPUReclaim:            0 kB\nNode 0 HugePages_Total:     0\nNode 0 HugePages_Free:      0\nNode 0 HugePages_Surp:      0"
+   },
+   "node1": {
+    "cpulist": "0-27",
+    "meminfo": "Node 1 MemTotal:       32964400 kB\nNode 1 MemFree:        23220096 kB\nNode 1 MemUsed:         9744304 kB\nNode 1 SwapCached:      2477024 kB\nNode 1 Active:          1907172 kB\nNode 1 Inactive:        2144484 kB\nNode 1 Active(anon):    1885860 kB\nNode 1 Inactive(anon):  1997708 kB\nNode 1 Active(file):      21312 kB\nNode 1 Inactive(file):   146776 kB\nNode 1 Unevictable:           0 kB\nNode 1 Mlocked:               0 kB\nNode 1 Dirty:                 0 kB\nNode 1 Writeback:             0 kB\nNode 1 FilePages:       4038940 kB\nNode 1 Mapped:            12308 kB\nNode 1 AnonPages:         15344 kB\nNode 1 Shmem:           1393828 kB\nNode 1 KernelStack:          16 kB\nNode 1 PageTables:          496 kB\nNode 1 SecPageTables:         0 kB\nNode 1 NFS_Unstable:          0 kB\nNode 1 Bounce:                0 kB\nNode 1 WritebackTmp:          0 kB\nNode 1 KReclaimable:      15908 kB\nNode 1 Slab:             142004 kB\nNode 1 SReclaimable:      15908 kB\nNode 1 SUnreclaim:       126096 kB\nNode 1 AnonHugePages:      4096 kB\nNode 1 ShmemHugePages:        0 kB\nNode 1 ShmemPmdMapped:        0 kB\nNode 1 FileHugePages:      4096 kB\nNode 1 FilePmdMapped:         0 kB\nNode 1 Unaccepted:            0 kB\nNode 1 GPUActive:             0 kB\nNode 1 GPUReclaim:            0 kB\nNode 1 HugePages_Total:     0\nNode 1 HugePages_Free:      0\nNode 1 HugePages_Surp:      0"
+   },
+   "node2": {
+    "cpulist": "0-27",
+    "meminfo": "Node 2 MemTotal:       32884752 kB\nNode 2 MemFree:        27975568 kB\nNode 2 MemUsed:         4909184 kB\nNode 2 SwapCached:      3803984 kB\nNode 2 Active:          2562544 kB\nNode 2 Inactive:        1365940 kB\nNode 2 Active(anon):    2535080 kB\nNode 2 Inactive(anon):  1364736 kB\nNode 2 Active(file):      27464 kB\nNode 2 Inactive(file):     1204 kB\nNode 2 Unevictable:           0 kB\nNode 2 Mlocked:               0 kB\nNode 2 Dirty:                 0 kB\nNode 2 Writeback:             0 kB\nNode 2 FilePages:       3924660 kB\nNode 2 Mapped:             5560 kB\nNode 2 AnonPages:          3880 kB\nNode 2 Shmem:             92008 kB\nNode 2 KernelStack:          16 kB\nNode 2 PageTables:           68 kB\nNode 2 SecPageTables:         0 kB\nNode 2 NFS_Unstable:          0 kB\nNode 2 Bounce:                0 kB\nNode 2 WritebackTmp:          0 kB\nNode 2 KReclaimable:       1488 kB\nNode 2 Slab:              31988 kB\nNode 2 SReclaimable:       1488 kB\nNode 2 SUnreclaim:        30500 kB\nNode 2 AnonHugePages:         0 kB\nNode 2 ShmemHugePages:        0 kB\nNode 2 ShmemPmdMapped:        0 kB\nNode 2 FileHugePages:         0 kB\nNode 2 FilePmdMapped:         0 kB\nNode 2 Unaccepted:            0 kB\nNode 2 GPUActive:             0 kB\nNode 2 GPUReclaim:            0 kB\nNode 2 HugePages_Total:     0\nNode 2 HugePages_Free:      0\nNode 2 HugePages_Surp:      0"
+   },
+   "node3": {
+    "cpulist": "0-27",
+    "meminfo": "Node 3 MemTotal:       32963036 kB\nNode 3 MemFree:        32768196 kB\nNode 3 MemUsed:          194840 kB\nNode 3 SwapCached:        32480 kB\nNode 3 Active:            14032 kB\nNode 3 Inactive:          78916 kB\nNode 3 Active(anon):       6032 kB\nNode 3 Inactive(anon):    60960 kB\nNode 3 Active(file):       8000 kB\nNode 3 Inactive(file):    17956 kB\nNode 3 Unevictable:           0 kB\nNode 3 Mlocked:               0 kB\nNode 3 Dirty:                 0 kB\nNode 3 Writeback:             0 kB\nNode 3 FilePages:         92812 kB\nNode 3 Mapped:            21852 kB\nNode 3 AnonPages:           136 kB\nNode 3 Shmem:             34376 kB\nNode 3 KernelStack:          16 kB\nNode 3 PageTables:          108 kB\nNode 3 SecPageTables:         0 kB\nNode 3 NFS_Unstable:          0 kB\nNode 3 Bounce:                0 kB\nNode 3 WritebackTmp:          0 kB\nNode 3 KReclaimable:        224 kB\nNode 3 Slab:              12812 kB\nNode 3 SReclaimable:        224 kB\nNode 3 SUnreclaim:        12588 kB\nNode 3 AnonHugePages:         0 kB\nNode 3 ShmemHugePages:        0 kB\nNode 3 ShmemPmdMapped:        0 kB\nNode 3 FileHugePages:         0 kB\nNode 3 FilePmdMapped:         0 kB\nNode 3 Unaccepted:            0 kB\nNode 3 GPUActive:             0 kB\nNode 3 GPUReclaim:            0 kB\nNode 3 HugePages_Total:     0\nNode 3 HugePages_Free:      0\nNode 3 HugePages_Surp:      0"
+   }
+  },
+  "smt_pairs": {
+   "cpu0": {
+    "core": "0",
+    "package": "0",
+    "siblings": "0,14"
+   },
+   "cpu1": {
+    "core": "1",
+    "package": "0",
+    "siblings": "1,15"
+   },
+   "cpu10": {
+    "core": "11",
+    "package": "0",
+    "siblings": "10,24"
+   },
+   "cpu11": {
+    "core": "12",
+    "package": "0",
+    "siblings": "11,25"
+   },
+   "cpu12": {
+    "core": "13",
+    "package": "0",
+    "siblings": "12,26"
+   },
+   "cpu13": {
+    "core": "14",
+    "package": "0",
+    "siblings": "13,27"
+   },
+   "cpu14": {
+    "core": "0",
+    "package": "0",
+    "siblings": "0,14"
+   },
+   "cpu15": {
+    "core": "1",
+    "package": "0",
+    "siblings": "1,15"
+   },
+   "cpu16": {
+    "core": "2",
+    "package": "0",
+    "siblings": "2,16"
+   },
+   "cpu17": {
+    "core": "3",
+    "package": "0",
+    "siblings": "3,17"
+   },
+   "cpu18": {
+    "core": "4",
+    "package": "0",
+    "siblings": "4,18"
+   },
+   "cpu19": {
+    "core": "5",
+    "package": "0",
+    "siblings": "5,19"
+   },
+   "cpu2": {
+    "core": "2",
+    "package": "0",
+    "siblings": "2,16"
+   },
+   "cpu20": {
+    "core": "6",
+    "package": "0",
+    "siblings": "6,20"
+   },
+   "cpu21": {
+    "core": "8",
+    "package": "0",
+    "siblings": "7,21"
+   },
+   "cpu22": {
+    "core": "9",
+    "package": "0",
+    "siblings": "8,22"
+   },
+   "cpu23": {
+    "core": "10",
+    "package": "0",
+    "siblings": "9,23"
+   },
+   "cpu24": {
+    "core": "11",
+    "package": "0",
+    "siblings": "10,24"
+   },
+   "cpu25": {
+    "core": "12",
+    "package": "0",
+    "siblings": "11,25"
+   },
+   "cpu26": {
+    "core": "13",
+    "package": "0",
+    "siblings": "12,26"
+   },
+   "cpu27": {
+    "core": "14",
+    "package": "0",
+    "siblings": "13,27"
+   },
+   "cpu3": {
+    "core": "3",
+    "package": "0",
+    "siblings": "3,17"
+   },
+   "cpu4": {
+    "core": "4",
+    "package": "0",
+    "siblings": "4,18"
+   },
+   "cpu5": {
+    "core": "5",
+    "package": "0",
+    "siblings": "5,19"
+   },
+   "cpu6": {
+    "core": "6",
+    "package": "0",
+    "siblings": "6,20"
+   },
+   "cpu7": {
+    "core": "8",
+    "package": "0",
+    "siblings": "7,21"
+   },
+   "cpu8": {
+    "core": "9",
+    "package": "0",
+    "siblings": "8,22"
+   },
+   "cpu9": {
+    "core": "10",
+    "package": "0",
+    "siblings": "9,23"
+   }
+  }
+ }
+}

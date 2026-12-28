@@ -129,7 +129,11 @@ Phase 5 (between outdirs, trap-guarded restore).
 ```sh
 sudo apt-get update
 sudo apt-get install -y gcc make git python3 python3-dev python3-pip \
-    numactl elfutils tmux util-linux
+    numactl elfutils tmux util-linux xxhash python3-xxhash
+# xxhash: runner content hashes (xxh3_128 via python3-xxhash, else the
+# xxhsum CLI, else sha256 fallback — graceful but ~12x slower per
+# invocation; see runbook §4). If python3-xxhash is unavailable in the
+# release's repos, the venv pip install below covers venv launches.
 ```
 
 ### 2.1 THP verification (after installs, before preflight)
@@ -185,7 +189,7 @@ bench subprocesses inherit it (`sys.executable` propagates):
 python3 -m venv .venv-rental-competitors
 source .venv-rental-competitors/bin/activate
 python -m pip install --upgrade pip
-python -m pip install datasets ray polars duckdb
+python -m pip install datasets ray polars duckdb xxhash
 python -c "import datasets, ray, polars, duckdb; print('competitor imports ok')"
 ```
 Note: `datasets` here is the HF *processing library*, not a
@@ -244,6 +248,13 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-smoke --section stage0 \
   --cells stage0-base-lazy-n2
+# FULLDRY addition: one mlbench native cell — pays the ~20 min corpus
+# pregen in hour 1 (not mid-Phase-2) and first-exercises the
+# polars/duckdb bench paths, which have no test coverage (FULLDRY
+# adjudication, 2026-12-27):
+python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-smoke --section production \
+  --cells histml-comp-polars-w28
 ```
 Both must rc=0 with integrity ok in `runs.jsonl`. If a smoke fails,
 diagnose the environment (substrate? THP? memory?) before proceeding.
@@ -298,10 +309,22 @@ def keep(c):
     i=c['benchmark_id']
     if c['mode']=='stage0': return False
     if i.startswith(('wscale-','qsweep2-')): return False
-    return i.startswith('histml-comp-') or '-large-' in i or '-p2g-' in i
+    if i.startswith('histml-'): return True
+    return c.get('size_class') in ('large','p2g')
+# NOTE (FULLDRY catches, 2026-12-26): selection is by size_class, NOT
+# id substrings. The old '-large-'/'-p2g-'-in-id rule silently
+# orphaned: histml-aware/dpl/dpl2 (ids lack -p2g-), the 4 file-mode
+# inputplace discard cells, the yyjson block-warm cell, and the two
+# yyjson ZC twins (ids contain neither substring). Keep histml-comp
+# cells in ONE batch as below; aware/dpl/dpl2 may ride along.
 print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
 # split $CORE_IDS into ~30-45 min batches (keep histml-comp cells in
-# ONE batch: bench corpus pregen ~7 min is paid per outdir);
+# ONE batch: bench corpus pregen ~20 min measured (FULLDRY) is paid
+# per outdir — the smoke gate's polars cell pre-pays it in hour 1).
+# NOTE: the runner shuffles cells by seed within a batch, so duration
+# ordering needs separate batches: fast first (forkrun-udf, polars,
+# duckdb, rayfast), slow last (pool, executor, hf, serial — serial
+# alone measured ~1 h class). Ray stays its own last batch below.
 # competitor cells MUST launch with the venv python (§2.3):
 source .venv-rental-competitors/bin/activate
 export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
@@ -326,7 +349,10 @@ decision-grade cell must have ≥3 s of real work per measured rep
 (target ~5 s) at the rate diag measured on *this* box — startup
 etc. is not the measurement. The committed manifest's `large` is
 10 GiB; before Phase 2, project rep time from the Tier-0 STREAM
-ceiling (`ceil_Bps` in diag.json): if `10 GiB / ceil < 3 s`, bump
+ceiling (`stream_ceiling.parallel.payload_GBps_sum` in diag.json,
+GB/s — FULLDRY: no `ceil_Bps` field exists; applying the clamp
+literally demanded 31–64 GiB fixtures, see TIMING_REPORT Finding 6.
+Treat the projection as a sanity bound, not a sizing mandate): if `10 GiB / ceil < 3 s`, bump
 `large` in `gen_manifest.py` SIZES on-box (record the change +
 new sha256 in STATUS.md; fixtures regenerate untimed) following
 runbook §5's sizing rule, capped at 25% of RAM. `p2g` (2 GiB)
@@ -346,9 +372,15 @@ PIPE_IDS=$(python3 -c "
 import json
 m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json'))
 def keep(c):
-    return (c['mode']!='stage0' and c['size_class']=='large'
-            and c.get('payload_kind') in ('discard','plugin')
-            and not c['benchmark_id'].startswith(('wscale-','qsweep2-','histml-comp-')))
+    i=c['benchmark_id']
+    if c['mode']=='stage0' or i.startswith(('wscale-','qsweep2-','histml-')): return False
+    if 'inputplace' in i: return False  # block-placement cells run as FILE cells in Phase 2; --pipe-input overrides their source and makes the arm vacuous
+    if c.get('payload_kind') not in ('discard','plugin'): return False
+    if c['size_class']=='large': return True
+    # p2g application-plugin subset (FULLDRY catch: ml-light/yyjson
+    # cells are all p2g, so the old large-only filter ran NO
+    # application-plugin pipe cells — synth-* only)
+    return c['size_class']=='p2g' and ('ml-light' in i or 'yyjson' in i)
 print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
 # ~24 cells on the shipped manifest (dpl incl. zc/blind twins,
 # legacy, uma). Own outdir, same seed family as Phase 2 file runs:
@@ -383,6 +415,10 @@ max recovery gap) — capture that line into the report verbatim.
 Record outputs (tee to `results-rental-failures.log`), commit+push.
 
 ### Phase 4 — Parameter sweeps for default tuning (~1 h, cut first) [PRIORITY 4]
+Cooldown is 2 s everywhere (FULLDRY measurement: 5 s/10 s sleeps were
+65–82% of wall in discard/sweep batches). In hour 1, validate with a
+decay probe (one discard cell × 5 reps at cooldown 0/1/2/5 s; keep the
+smallest cooldown with no monotonic rep decay) and record the choice.
 Worker scaling, then Q sweep, then headline repeats at the
 discovered optima — in that order; truncate from the end under
 clock pressure (a partial sweep with honest gaps beats a rushed
@@ -390,10 +426,10 @@ full one):
 ```sh
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-wscale --section production --seed 20261211 \
-  --cooldown-s 10 --cells <wscale-* ids>
+  --cooldown-s 2 --cells <wscale-* ids>
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-qsweep --section production --seed 20261211 \
-  --cooldown-s 10 --cells <qsweep2-* ids>
+  --cooldown-s 2 --cells <qsweep2-* ids>
 # repeats: best worker level per mode + best Q from the sweeps;
 # aware/blind/legacy headline cells (discard ceilings + yyjson)
 # at those optima, second seed — or Phase 2 headline pairs if the
@@ -420,7 +456,7 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
    # … flip, run, verify … then: trap - EXIT INT TERM; restore_primary_thp
    ```
 3. **Thermal soak:** loop the discard ceiling cell 4–6× with
-   `--cooldown-s 10` into `results-rental-soak`; per-run freq/thermal
+   `--cooldown-s 2` into `results-rental-soak`; per-run freq/thermal
    evidence is already in the records.
 4. **Expanded repeatability:** re-run any Phase 2 subset with gaps.
 

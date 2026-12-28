@@ -1,0 +1,29 @@
+test_kills_mid_stream_exact_and_fast_recovery (test_resilience_headline.TestResilienceHeadline.test_kills_mid_stream_exact_and_fast_recovery) ... forkrun: warning: this process holds 0.5 GiB resident before forking 1 worker (7.2 ms of fork, 7.2 ms per worker). fork() copies page tables, so its cost scales with OUR memory, not with what the workers read -- the workers will not use these pages. Call forkrun before the memory-heavy phase, or from a fresh process, if fan-out latency matters. Suppress with FORKRUN_RSS_WARN_KB=0.
+forkrun [WARN]: 6 worker death(s) recovered via respawn (wid(s) 0,1,2,3,4,5).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_headline.py:182: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/headline_4sy3wsxu/k-483762' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_headline.py:182: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/headline_4sy3wsxu/k-483763' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_headline.py:182: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/headline_4sy3wsxu/k-483764' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_headline.py:182: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/headline_4sy3wsxu/k-483765' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_headline.py:182: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/headline_4sy3wsxu/k-483766' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_headline.py:182: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/headline_4sy3wsxu/k-483767' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 1 test in 21.360s
+
+OK
+
+HEADLINE-RESILIENCE size=548888890B kills=6 max_recovery_gap=0.130s forkrun_clean=749MB/s forkrun_killed=481MB/s processpool_clean=447MB/s
+WALL_S=21.47

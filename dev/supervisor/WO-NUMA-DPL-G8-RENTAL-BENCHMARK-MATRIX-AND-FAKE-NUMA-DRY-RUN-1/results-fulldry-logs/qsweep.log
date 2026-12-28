@@ -1,0 +1,111 @@
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+plugin ml_process_medium_yyjson -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-qsweep/plugins/ml_plugin_yyjson.so xxh3_128=2ebe19c7d5e7a21a…
+qsweep2-pylocked-discard-dpl-n4-w28-q2048K warmup#1 rc=0 Bps=6377517493.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q2048K warmup#2 rc=0 Bps=6048982848.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q2048K measured#1 rc=0 Bps=6326958931.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q2048K measured#2 rc=0 Bps=6396305665.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q2048K measured#3 rc=0 Bps=6342355269.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q8192K warmup#1 rc=0 Bps=6030623803.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q8192K warmup#2 rc=0 Bps=6046729698.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q8192K measured#1 rc=0 Bps=6049470312.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q8192K measured#2 rc=0 Bps=5993310636.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q8192K measured#3 rc=0 Bps=5963174821.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q1024K warmup#1 rc=0 Bps=6538745020.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q1024K warmup#2 rc=0 Bps=6522424760.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q1024K measured#1 rc=0 Bps=6534033691.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q1024K measured#2 rc=0 Bps=6547128452.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q1024K measured#3 rc=0 Bps=6562074127.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q256K warmup#1 rc=0 Bps=4704460591.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q256K warmup#2 rc=0 Bps=4696173764.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q256K measured#1 rc=0 Bps=4702125742.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q256K measured#2 rc=0 Bps=4703886100.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q256K measured#3 rc=0 Bps=4696132763.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q16384K warmup#1 rc=0 Bps=6021580418.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q16384K warmup#2 rc=0 Bps=5939296122.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q16384K measured#1 rc=0 Bps=6007454003.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q16384K measured#2 rc=0 Bps=6012100291.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q16384K measured#3 rc=0 Bps=5980362190.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q2048K warmup#1 rc=0 Bps=1263415550.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q2048K warmup#2 rc=0 Bps=1280710862.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q2048K measured#1 rc=0 Bps=1307990158.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q2048K measured#2 rc=0 Bps=1314892630.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q2048K measured#3 rc=0 Bps=1283654689.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q16384K warmup#1 rc=0 Bps=5963618338.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q16384K warmup#2 rc=0 Bps=6033173755.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q16384K measured#1 rc=0 Bps=5788101128.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q16384K measured#2 rc=0 Bps=6042241073.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q16384K measured#3 rc=0 Bps=5951839245.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q256K warmup#1 rc=0 Bps=1150731083.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q256K warmup#2 rc=0 Bps=1190214548.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q256K measured#1 rc=0 Bps=1215735749.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q256K measured#2 rc=0 Bps=1171278396.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q256K measured#3 rc=0 Bps=1200615563.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q2048K warmup#1 rc=0 Bps=6272849229.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q2048K warmup#2 rc=0 Bps=6344257673.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q2048K measured#1 rc=0 Bps=6284073031.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q2048K measured#2 rc=0 Bps=6013732830.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q2048K measured#3 rc=0 Bps=6262847123.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q16384K warmup#1 rc=0 Bps=1292242359.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q16384K warmup#2 rc=0 Bps=1279346544.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q16384K measured#1 rc=0 Bps=1292125049.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q16384K measured#2 rc=0 Bps=1285711191.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q16384K measured#3 rc=0 Bps=1264924610.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q4096K warmup#1 rc=0 Bps=6007787796.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q4096K warmup#2 rc=0 Bps=5901825318.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q4096K measured#1 rc=0 Bps=6033004290.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q4096K measured#2 rc=0 Bps=6047047963.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q4096K measured#3 rc=0 Bps=5968982521.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q1024K warmup#1 rc=0 Bps=5879892149.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q1024K warmup#2 rc=0 Bps=5826995337.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q1024K measured#1 rc=0 Bps=5877847870.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q1024K measured#2 rc=0 Bps=5887988679.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q1024K measured#3 rc=0 Bps=5880018941.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q8192K warmup#1 rc=0 Bps=5932471153.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q8192K warmup#2 rc=0 Bps=6080653251.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q8192K measured#1 rc=0 Bps=6096849060.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q8192K measured#2 rc=0 Bps=6144017021.0 ok=True
+qsweep2-pylocked-discard-dpl-n4-w28-q8192K measured#3 rc=0 Bps=6062821654.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q256K warmup#1 rc=0 Bps=1172333893.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q256K warmup#2 rc=0 Bps=1218831213.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q256K measured#1 rc=0 Bps=1214748242.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q256K measured#2 rc=0 Bps=1182791860.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q256K measured#3 rc=0 Bps=1226986650.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q2048K warmup#1 rc=0 Bps=1295945511.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q2048K warmup#2 rc=0 Bps=1311746940.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q2048K measured#1 rc=0 Bps=1248367191.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q2048K measured#2 rc=0 Bps=1321918717.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q2048K measured#3 rc=0 Bps=1319441126.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q256K warmup#1 rc=0 Bps=4732827762.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q256K warmup#2 rc=0 Bps=4696850118.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q256K measured#1 rc=0 Bps=4680461676.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q256K measured#2 rc=0 Bps=4712765107.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q256K measured#3 rc=0 Bps=4708898904.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q4096K warmup#1 rc=0 Bps=6016756940.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q4096K warmup#2 rc=0 Bps=5930530338.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q4096K measured#1 rc=0 Bps=5915335729.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q4096K measured#2 rc=0 Bps=5904329209.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n4-w28-q4096K measured#3 rc=0 Bps=5991768242.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q16384K warmup#1 rc=0 Bps=1288103256.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q16384K warmup#2 rc=0 Bps=1323937609.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q16384K measured#1 rc=0 Bps=1327621115.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q16384K measured#2 rc=0 Bps=1283305821.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n4-w28-q16384K measured#3 rc=0 Bps=1336253051.0 ok=True
+SUMMARY cells=18 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-qsweep/summary.json
+WALL_S=1094.98

@@ -182,8 +182,15 @@ G8_FIXTURE_DIR=$PWD/g8-fixtures python3 \
 ```
 
 (fixture generation happens on first use per workload/size; verify
-printed sha256 prefixes against ARTIFACT_MANIFEST.json from the dry
-run before measuring).
+printed hash prefixes against ARTIFACT_MANIFEST.json from the dry
+run before measuring). Content hashes are xxh3_128 (py-xxhash or
+`xxhsum -H3`; sha256 fallback) — recorded values are only comparable
+within one algorithm (`hash_alg` in env.json). Fixture hashes are
+sidecar-cached by stat identity and spot-recomputed after
+`G8_HASH_SPOTCHECK_S` (default 3600 s) or on stat mismatch;
+`G8_FIXTURE_REHASH=1` forces full recomputation. Do NOT revert to
+re-hashing all fixtures per invocation (~2 min/batch at sha256
+speeds; measured in the FULLDRY dry run, 2026-12-26).
 
 ## 5. Execution (exact order)
 
@@ -232,7 +239,7 @@ python3 $G8/run_g8_benchmarks.py \
 massive streams (AI/ML training-data pipelines are the headline use
 case: sustained throughput + resilience over hours-long streams,
 not startup latency). The 256 MiB `medium` cells are
-startup-dominated (sub-second runs; the 5–10 s inter-rep cooldown
+startup-dominated (sub-second runs; the 2 s inter-rep cooldown
 exceeds the measured work) — treat them as smoke/regression
 canaries. On this 10 h rental they are excluded from the
 comparative phase by design (fill only, after sweeps); protect
@@ -243,7 +250,11 @@ decision-grade conclusions come from sustained large cells.
 every decision-grade cell needs ≥3 s of real work per measured
 rep (target ~5 s) at the rate diag measured on the rental box.
 Before Phase 2, project from the Tier-0 STREAM ceiling:
-`large_bytes = clamp(5 s × ceil_Bps, 10 GiB, 25% of RAM)` —
+`large_bytes = clamp(5 s × ceil_Bps, 10 GiB, 25% of RAM)` (`ceil_Bps`
+= `stream_ceiling.parallel.payload_GBps_sum` × 1e9 from diag.json;
+FULLDRY caution: literal application demanded 31–64 GiB fixtures
+since cell rates run ~10× below the STREAM ceiling — treat as a
+sanity bound, see TIMING_REPORT Finding 6) —
 if the committed 10 GiB projects under 3 s/rep on Zen 5, bump
 `SIZES["large"]` in `gen_manifest.py` on-box during manifest
 regeneration (§3) and record the change; fixtures regenerate

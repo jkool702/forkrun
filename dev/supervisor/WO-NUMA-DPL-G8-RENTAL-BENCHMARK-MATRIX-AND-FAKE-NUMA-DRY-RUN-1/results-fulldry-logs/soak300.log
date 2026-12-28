@@ -1,0 +1,13 @@
+soak 25/300 fails=0 elapsed=2s
+soak 50/300 fails=0 elapsed=5s
+soak 75/300 fails=0 elapsed=7s
+soak 100/300 fails=0 elapsed=11s
+soak 125/300 fails=0 elapsed=13s
+soak 150/300 fails=0 elapsed=15s
+soak 175/300 fails=0 elapsed=19s
+soak 200/300 fails=0 elapsed=22s
+soak 225/300 fails=0 elapsed=24s
+soak 250/300 fails=0 elapsed=26s
+soak 275/300 fails=0 elapsed=29s
+soak 300/300 fails=0 elapsed=33s
+SOAK DONE iterations=300 fails=0 elapsed=33s seed=7

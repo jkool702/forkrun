@@ -1,0 +1,90 @@
+{
+ "histml-comp-executor-w28": {
+  "measured_valid": 2,
+  "measured_total": 2,
+  "stats": {
+   "n": 2,
+   "median_Bps": 110113739.89861444,
+   "min_Bps": 110095890.93894033,
+   "max_Bps": 110131588.85828856,
+   "mad_Bps": 17848.9596741125
+  }
+ },
+ "histml-aware-w28": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1330846550.1083517,
+   "min_Bps": 1313822287.3948152,
+   "max_Bps": 1334578751.381929,
+   "mad_Bps": 3732201.2735772133
+  }
+ },
+ "histml-comp-forkrun-udf-w28": {
+  "measured_valid": 2,
+  "measured_total": 2,
+  "stats": {
+   "n": 2,
+   "median_Bps": 207858883.37009525,
+   "min_Bps": 207214239.11407378,
+   "max_Bps": 208503527.6261167,
+   "mad_Bps": 644644.2560214549
+  }
+ },
+ "histml-comp-serial-w28": {
+  "measured_valid": 1,
+  "measured_total": 1,
+  "stats": {
+   "n": 1,
+   "median_Bps": 15646040.992087428,
+   "min_Bps": 15646040.992087428,
+   "max_Bps": 15646040.992087428,
+   "mad_Bps": 0.0
+  }
+ },
+ "histml-dpl2-w28": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1306686894.9010081,
+   "min_Bps": 1279698357.3772626,
+   "max_Bps": 1344028013.815633,
+   "mad_Bps": 26988537.523745537
+  }
+ },
+ "histml-dpl-w28": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1252905533.3287375,
+   "min_Bps": 1224878673.7223997,
+   "max_Bps": 1266541442.1289196,
+   "mad_Bps": 13635908.800182104
+  }
+ },
+ "histml-comp-hf-w28": {
+  "measured_valid": 2,
+  "measured_total": 2,
+  "stats": {
+   "n": 2,
+   "median_Bps": 12669618.868737414,
+   "min_Bps": 12327697.420088183,
+   "max_Bps": 13011540.317386646,
+   "mad_Bps": 341921.44864923134
+  }
+ },
+ "histml-comp-pool-w28": {
+  "measured_valid": 2,
+  "measured_total": 2,
+  "stats": {
+   "n": 2,
+   "median_Bps": 106677880.28320925,
+   "min_Bps": 104934791.8784677,
+   "max_Bps": 108420968.6879508,
+   "mad_Bps": 1743088.4047415555
+  }
+ }
+}

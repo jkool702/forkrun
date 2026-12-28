@@ -1,0 +1,25 @@
+...../tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/forkrun/run.py:5416: RuntimeWarning: forkrun: running in a multi-threaded Python process (2 threads). forkrun forks 21 times and its children run Python before exec/_exit, so a lock held by another thread at fork time can deadlock the child. This is a known hazard, not a bug in your code. If this run hangs, that is the likely cause. Set FORKRUN_REQUIRE_SINGLE_THREADED=1 to refuse instead.
+  with _RUN_LOCK:
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/forkrun/_childreg.py:85: DeprecationWarning: This process (pid=485531) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  pid = os.fork()
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_dpl_frontend_parity.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpq8q89d8e.pid3' mode='r' encoding='UTF-8'>
+  ls = open(path).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_dpl_frontend_parity.py:259: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpq8q89d8e.pid3' mode='r' encoding='UTF-8'>
+  final = [int(x) for x in open(pidf).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_dpl_frontend_parity.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp544fq6pd.pid' mode='r' encoding='UTF-8'>
+  ls = open(path).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+./tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_dpl_frontend_parity.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpep18dga5.pid2' mode='r' encoding='UTF-8'>
+  ls = open(path).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_dpl_frontend_parity.py:210: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpep18dga5.pid2' mode='r' encoding='UTF-8'>
+  final = [int(x) for x in open(pidf).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+.
+----------------------------------------------------------------------
+Ran 8 tests in 1.197s
+
+OK
+WALL_S=1.29

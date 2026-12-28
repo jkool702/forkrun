@@ -1,0 +1,200 @@
+{
+ "qsweep2-pylocked-discard-dpl-n4-w28-q2048K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6342355269.0,
+   "min_Bps": 6326958931.0,
+   "max_Bps": 6396305665.0,
+   "mad_Bps": 15396338.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-blind-n4-w28-q8192K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 5993310636.0,
+   "min_Bps": 5963174821.0,
+   "max_Bps": 6049470312.0,
+   "mad_Bps": 30135815.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-blind-n4-w28-q1024K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6547128452.0,
+   "min_Bps": 6534033691.0,
+   "max_Bps": 6562074127.0,
+   "mad_Bps": 13094761.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-n4-w28-q256K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 4702125742.0,
+   "min_Bps": 4696132763.0,
+   "max_Bps": 4703886100.0,
+   "mad_Bps": 1760358.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-blind-n4-w28-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6007454003.0,
+   "min_Bps": 5980362190.0,
+   "max_Bps": 6012100291.0,
+   "mad_Bps": 4646288.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q2048K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1307990158.0,
+   "min_Bps": 1283654689.0,
+   "max_Bps": 1314892630.0,
+   "mad_Bps": 6902472.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-n4-w28-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 5951839245.0,
+   "min_Bps": 5788101128.0,
+   "max_Bps": 6042241073.0,
+   "mad_Bps": 90401828.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-n4-w28-q256K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1200615563.0,
+   "min_Bps": 1171278396.0,
+   "max_Bps": 1215735749.0,
+   "mad_Bps": 15120186.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-blind-n4-w28-q2048K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6262847123.0,
+   "min_Bps": 6013732830.0,
+   "max_Bps": 6284073031.0,
+   "mad_Bps": 21225908.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1285711191.0,
+   "min_Bps": 1264924610.0,
+   "max_Bps": 1292125049.0,
+   "mad_Bps": 6413858.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-n4-w28-q4096K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6033004290.0,
+   "min_Bps": 5968982521.0,
+   "max_Bps": 6047047963.0,
+   "mad_Bps": 14043673.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-n4-w28-q1024K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 5880018941.0,
+   "min_Bps": 5877847870.0,
+   "max_Bps": 5887988679.0,
+   "mad_Bps": 2171071.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-n4-w28-q8192K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6096849060.0,
+   "min_Bps": 6062821654.0,
+   "max_Bps": 6144017021.0,
+   "mad_Bps": 34027406.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-blind-n4-w28-q256K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1214748242.0,
+   "min_Bps": 1182791860.0,
+   "max_Bps": 1226986650.0,
+   "mad_Bps": 12238408.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-n4-w28-q2048K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1319441126.0,
+   "min_Bps": 1248367191.0,
+   "max_Bps": 1321918717.0,
+   "mad_Bps": 2477591.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-blind-n4-w28-q256K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 4708898904.0,
+   "min_Bps": 4680461676.0,
+   "max_Bps": 4712765107.0,
+   "mad_Bps": 3866203.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-blind-n4-w28-q4096K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 5915335729.0,
+   "min_Bps": 5904329209.0,
+   "max_Bps": 5991768242.0,
+   "mad_Bps": 11006520.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-n4-w28-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1327621115.0,
+   "min_Bps": 1283305821.0,
+   "max_Bps": 1336253051.0,
+   "mad_Bps": 8631936.0
+  }
+ }
+}

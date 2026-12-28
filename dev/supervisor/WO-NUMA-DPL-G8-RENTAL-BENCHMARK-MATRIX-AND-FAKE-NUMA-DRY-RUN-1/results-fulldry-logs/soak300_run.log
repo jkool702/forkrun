@@ -1,0 +1,37 @@
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:109: UserWarning: forkrun: workers=2 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(lambda b: bytes(b.data), src,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:109: UserWarning: forkrun: workers=1 raised to 2 to cover 2 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(lambda b: bytes(b.data), src,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:92: UserWarning: forkrun: workers=2 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  got = b"".join(bytes(x) for x in forkrun.stream(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:104: UserWarning: forkrun: workers=1 raised to 2 to cover 2 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  got = b"".join(bytes(x) for x in forkrun.stream(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:92: UserWarning: forkrun: workers=1 raised to 2 to cover 2 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  got = b"".join(bytes(x) for x in forkrun.stream(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:97: UserWarning: forkrun: workers=2 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(UPPER, src, workers=workers,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:104: UserWarning: forkrun: workers=2 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  got = b"".join(bytes(x) for x in forkrun.stream(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:97: UserWarning: forkrun: workers=1 raised to 2 to cover 2 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(UPPER, src, workers=workers,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:82: UserWarning: forkrun: workers=1 raised to 2 to cover 2 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:92: UserWarning: forkrun: workers=1 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  got = b"".join(bytes(x) for x in forkrun.stream(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:109: UserWarning: dpl transfer options have no effect on a single-node topology (num_nodes=1); DPL requires nodes>1
+  out = forkrun.map(lambda b: bytes(b.data), src,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:97: UserWarning: forkrun: workers=1 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(UPPER, src, workers=workers,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:97: UserWarning: dpl transfer options have no effect on a single-node topology (num_nodes=1); DPL requires nodes>1
+  out = forkrun.map(UPPER, src, workers=workers,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:82: UserWarning: dpl transfer options have no effect on a single-node topology (num_nodes=1); DPL requires nodes>1
+  out = forkrun.map(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:109: UserWarning: forkrun: workers=1 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(lambda b: bytes(b.data), src,
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:82: UserWarning: forkrun: workers=2 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:104: UserWarning: forkrun: workers=1 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  got = b"".join(bytes(x) for x in forkrun.stream(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/soak_exactness.py:82: UserWarning: forkrun: workers=1 raised to 4 to cover 4 NUMA nodes (an uncovered node's born-local ring is never claimed — pass workers>=nodes or nodes=1 for single-node work)
+  out = forkrun.map(
+WALL_S=32.62

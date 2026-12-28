@@ -1,0 +1,176 @@
+fixture ML-HEAVY-p2g sha256=a249f5da97affc64…
+fixture ML-LIGHT-p2g sha256=c42170acdadd67fe…
+fixture ML-MEDIUM-p2g sha256=50c68a9573351ecf…
+fixture W1-large sha256=083420ae7ddbe730…
+fixture W1-medium sha256=2666c443ef1dbefb…
+fixture W2-large sha256=a4d03ea9d9a9a369…
+fixture W2-medium sha256=46482bb91ec621e1…
+fixture W3-medium sha256=a136bde705512061…
+fixture W4-medium sha256=46482bb91ec621e1…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+stage0-dist-mmap-pipeline_madvise-n2-q1M warmup#1 rc=0 Bps=5382793333.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#1 rc=0 Bps=5276558733.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#2 rc=0 Bps=5262954339.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#3 rc=0 Bps=5230823108.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#4 rc=0 Bps=4829947827.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#5 rc=0 Bps=5061217991.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg warmup#1 rc=0 Bps=498553204.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#1 rc=0 Bps=490050747.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#2 rc=0 Bps=489978438.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#3 rc=0 Bps=490227628.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#4 rc=0 Bps=522831625.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#5 rc=0 Bps=523450069.0 ok=True
+stage0-base-serial_madvise-n2 warmup#1 rc=0 Bps=3483011677.0 ok=True
+stage0-base-serial_madvise-n2 measured#1 rc=0 Bps=3561153554.0 ok=True
+stage0-base-serial_madvise-n2 measured#2 rc=0 Bps=3526474811.0 ok=True
+stage0-base-serial_madvise-n2 measured#3 rc=0 Bps=3250836606.0 ok=True
+stage0-base-serial_madvise-n2 measured#4 rc=0 Bps=3580680663.0 ok=True
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+stage0-base-serial_madvise-n2 measured#5 rc=0 Bps=3489974027.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n4-q1M warmup#1 rc=0 Bps=5796186176.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n4-q1M measured#1 rc=0 Bps=5756814550.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n4-q1M measured#2 rc=0 Bps=5814934124.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n4-q1M measured#3 rc=0 Bps=5823399443.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n4-q1M measured#4 rc=0 Bps=5845406780.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n4-q1M measured#5 rc=0 Bps=5797487166.0 ok=True
+stage0-base-lazy-n2 warmup#1 rc=0 Bps=2918280374.0 ok=True
+stage0-base-lazy-n2 measured#1 rc=0 Bps=2856069491.0 ok=True
+stage0-base-lazy-n2 measured#2 rc=0 Bps=3202258054.0 ok=True
+stage0-base-lazy-n2 measured#3 rc=0 Bps=2431697377.0 ok=True
+stage0-base-lazy-n2 measured#4 rc=0 Bps=2433535028.0 ok=True
+stage0-base-lazy-n2 measured#5 rc=0 Bps=2969893974.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M warmup#1 rc=0 Bps=6315109013.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M measured#1 rc=0 Bps=7241313584.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M measured#2 rc=0 Bps=7172889696.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M measured#3 rc=0 Bps=7045605267.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M measured#4 rc=0 Bps=7140042354.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M measured#5 rc=0 Bps=6588090547.0 ok=True
+stage0-dist-pwrite-lazy-n2-q1M warmup#1 rc=0 Bps=7445827057.0 ok=True
+stage0-dist-pwrite-lazy-n2-q1M measured#1 rc=0 Bps=7388715291.0 ok=True
+stage0-dist-pwrite-lazy-n2-q1M measured#2 rc=0 Bps=7694997201.0 ok=True
+stage0-dist-pwrite-lazy-n2-q1M measured#3 rc=0 Bps=7498038316.0 ok=True
+stage0-dist-pwrite-lazy-n2-q1M measured#4 rc=0 Bps=7431990751.0 ok=True
+stage0-dist-pwrite-lazy-n2-q1M measured#5 rc=0 Bps=7500224952.0 ok=True
+stage0-dist-pwrite-lazy-n4-q4096K warmup#1 rc=0 Bps=8235378381.0 ok=True
+stage0-dist-pwrite-lazy-n4-q4096K measured#1 rc=0 Bps=8394487354.0 ok=True
+stage0-dist-pwrite-lazy-n4-q4096K measured#2 rc=0 Bps=8324414401.0 ok=True
+stage0-dist-pwrite-lazy-n4-q4096K measured#3 rc=0 Bps=8231331864.0 ok=True
+stage0-dist-pwrite-lazy-n4-q4096K measured#4 rc=0 Bps=8323529793.0 ok=True
+stage0-dist-pwrite-lazy-n4-q4096K measured#5 rc=0 Bps=8291774500.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n2-q1M warmup#1 rc=0 Bps=3892640421.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n2-q1M measured#1 rc=0 Bps=3984912826.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n2-q1M measured#2 rc=0 Bps=3907643378.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n2-q1M measured#3 rc=0 Bps=4165837772.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n2-q1M measured#4 rc=0 Bps=3873500394.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n2-q1M measured#5 rc=0 Bps=3698680193.0 ok=True
+stage0-base-pipeline_madvise-n2 warmup#1 rc=0 Bps=5389556912.0 ok=True
+stage0-base-pipeline_madvise-n2 measured#1 rc=0 Bps=5500185704.0 ok=True
+stage0-base-pipeline_madvise-n2 measured#2 rc=0 Bps=5475842360.0 ok=True
+stage0-base-pipeline_madvise-n2 measured#3 rc=0 Bps=5326346914.0 ok=True
+stage0-base-pipeline_madvise-n2 measured#4 rc=0 Bps=5508816802.0 ok=True
+stage0-base-pipeline_madvise-n2 measured#5 rc=0 Bps=5374911561.0 ok=True
+stage0-dist-mmap-lazy-n4-q256K warmup#1 rc=0 Bps=4012280816.0 ok=True
+stage0-dist-mmap-lazy-n4-q256K measured#1 rc=0 Bps=4037031273.0 ok=True
+stage0-dist-mmap-lazy-n4-q256K measured#2 rc=0 Bps=4064449679.0 ok=True
+stage0-dist-mmap-lazy-n4-q256K measured#3 rc=0 Bps=4006189938.0 ok=True
+stage0-dist-mmap-lazy-n4-q256K measured#4 rc=0 Bps=3869961625.0 ok=True
+stage0-dist-mmap-lazy-n4-q256K measured#5 rc=0 Bps=3981331726.0 ok=True
+stage0-dist-mmap-lazy-n2-q1M warmup#1 rc=0 Bps=4182982126.0 ok=True
+stage0-dist-mmap-lazy-n2-q1M measured#1 rc=0 Bps=3844799175.0 ok=True
+stage0-dist-mmap-lazy-n2-q1M measured#2 rc=0 Bps=4074769998.0 ok=True
+stage0-dist-mmap-lazy-n2-q1M measured#3 rc=0 Bps=3885719938.0 ok=True
+stage0-dist-mmap-lazy-n2-q1M measured#4 rc=0 Bps=4230672335.0 ok=True
+stage0-dist-mmap-lazy-n2-q1M measured#5 rc=0 Bps=3983258910.0 ok=True
+stage0-dist-mmap-serial_madvise-n2-q1M warmup#1 rc=0 Bps=3226558289.0 ok=True
+stage0-dist-mmap-serial_madvise-n2-q1M measured#1 rc=0 Bps=3209261120.0 ok=True
+stage0-dist-mmap-serial_madvise-n2-q1M measured#2 rc=0 Bps=3199566668.0 ok=True
+stage0-dist-mmap-serial_madvise-n2-q1M measured#3 rc=0 Bps=3201436435.0 ok=True
+stage0-dist-mmap-serial_madvise-n2-q1M measured#4 rc=0 Bps=3166504442.0 ok=True
+stage0-dist-mmap-serial_madvise-n2-q1M measured#5 rc=0 Bps=3203176956.0 ok=True
+stage0-base-lazy-n2-fullinteg warmup#1 rc=0 Bps=483124531.0 ok=True
+stage0-base-lazy-n2-fullinteg measured#1 rc=0 Bps=523298198.0 ok=True
+stage0-base-lazy-n2-fullinteg measured#2 rc=0 Bps=469573521.0 ok=True
+stage0-base-lazy-n2-fullinteg measured#3 rc=0 Bps=469866188.0 ok=True
+stage0-base-lazy-n2-fullinteg measured#4 rc=0 Bps=469823910.0 ok=True
+stage0-base-lazy-n2-fullinteg measured#5 rc=0 Bps=519568740.0 ok=True
+stage0-dist-pwrite-serial_madvise-n4-q1M warmup#1 rc=0 Bps=3839196558.0 ok=True
+stage0-dist-pwrite-serial_madvise-n4-q1M measured#1 rc=0 Bps=3967147742.0 ok=True
+stage0-dist-pwrite-serial_madvise-n4-q1M measured#2 rc=0 Bps=3955368954.0 ok=True
+stage0-dist-pwrite-serial_madvise-n4-q1M measured#3 rc=0 Bps=3729881295.0 ok=True
+stage0-dist-pwrite-serial_madvise-n4-q1M measured#4 rc=0 Bps=3969649312.0 ok=True
+stage0-dist-pwrite-serial_madvise-n4-q1M measured#5 rc=0 Bps=3985494709.0 ok=True
+stage0-dist-pwrite-serial_madvise-n2-q1M warmup#1 rc=0 Bps=3108878621.0 ok=True
+stage0-dist-pwrite-serial_madvise-n2-q1M measured#1 rc=0 Bps=3081638348.0 ok=True
+stage0-dist-pwrite-serial_madvise-n2-q1M measured#2 rc=0 Bps=3160022214.0 ok=True
+stage0-dist-pwrite-serial_madvise-n2-q1M measured#3 rc=0 Bps=3167091972.0 ok=True
+stage0-dist-pwrite-serial_madvise-n2-q1M measured#4 rc=0 Bps=3121448819.0 ok=True
+stage0-dist-pwrite-serial_madvise-n2-q1M measured#5 rc=0 Bps=3045092803.0 ok=True
+stage0-dist-mmap-serial_madvise-n4-q1M warmup#1 rc=0 Bps=4941905781.0 ok=True
+stage0-dist-mmap-serial_madvise-n4-q1M measured#1 rc=0 Bps=4762076833.0 ok=True
+stage0-dist-mmap-serial_madvise-n4-q1M measured#2 rc=0 Bps=4919824389.0 ok=True
+stage0-dist-mmap-serial_madvise-n4-q1M measured#3 rc=0 Bps=4931441270.0 ok=True
+stage0-dist-mmap-serial_madvise-n4-q1M measured#4 rc=0 Bps=4752216740.0 ok=True
+stage0-dist-mmap-serial_madvise-n4-q1M measured#5 rc=0 Bps=4742643615.0 ok=True
+stage0-base-uma_direct-n2 warmup#1 rc=0 Bps=2509572633.0 ok=True
+stage0-base-uma_direct-n2 measured#1 rc=0 Bps=2561712692.0 ok=True
+stage0-base-uma_direct-n2 measured#2 rc=0 Bps=2574772914.0 ok=True
+stage0-base-uma_direct-n2 measured#3 rc=0 Bps=2572248880.0 ok=True
+stage0-base-uma_direct-n2 measured#4 rc=0 Bps=2545702166.0 ok=True
+stage0-base-uma_direct-n2 measured#5 rc=0 Bps=2620743420.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M-fullinteg warmup#1 rc=0 Bps=469548250.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M-fullinteg measured#1 rc=0 Bps=469641967.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M-fullinteg measured#2 rc=0 Bps=498327646.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M-fullinteg measured#3 rc=0 Bps=497537702.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M-fullinteg measured#4 rc=0 Bps=498202638.0 ok=True
+stage0-dist-mmap-lazy-n4-q1M-fullinteg measured#5 rc=0 Bps=469613827.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n4-q1M warmup#1 rc=0 Bps=4197670241.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n4-q1M measured#1 rc=0 Bps=4178901533.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n4-q1M measured#2 rc=0 Bps=3565708722.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n4-q1M measured#3 rc=0 Bps=4402319577.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n4-q1M measured#4 rc=0 Bps=3637174595.0 ok=True
+stage0-dist-pwrite-pipeline_madvise-n4-q1M measured#5 rc=0 Bps=4012705462.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M warmup#1 rc=0 Bps=8403199098.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M measured#1 rc=0 Bps=8375736233.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M measured#2 rc=0 Bps=8324500423.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M measured#3 rc=0 Bps=8284714738.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M measured#4 rc=0 Bps=7823485618.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M measured#5 rc=0 Bps=8349535143.0 ok=True
+stage0-dist-mmap-lazy-n4-q4096K warmup#1 rc=0 Bps=5286626628.0 ok=True
+stage0-dist-mmap-lazy-n4-q4096K measured#1 rc=0 Bps=5206313689.0 ok=True
+stage0-dist-mmap-lazy-n4-q4096K measured#2 rc=0 Bps=5355631481.0 ok=True
+stage0-dist-mmap-lazy-n4-q4096K measured#3 rc=0 Bps=5215556509.0 ok=True
+stage0-dist-mmap-lazy-n4-q4096K measured#4 rc=0 Bps=5393938666.0 ok=True
+stage0-dist-mmap-lazy-n4-q4096K measured#5 rc=0 Bps=5343305958.0 ok=True
+stage0-dist-pwrite-lazy-n4-q256K warmup#1 rc=0 Bps=7595975547.0 ok=True
+stage0-dist-pwrite-lazy-n4-q256K measured#1 rc=0 Bps=7314317861.0 ok=True
+stage0-dist-pwrite-lazy-n4-q256K measured#2 rc=0 Bps=7636836241.0 ok=True
+stage0-dist-pwrite-lazy-n4-q256K measured#3 rc=0 Bps=7544755793.0 ok=True
+stage0-dist-pwrite-lazy-n4-q256K measured#4 rc=0 Bps=7668701992.0 ok=True
+stage0-dist-pwrite-lazy-n4-q256K measured#5 rc=0 Bps=7450570524.0 ok=True
+SUMMARY cells=23 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-stage0/summary.json
+WALL_S=1136.72

@@ -1,0 +1,43 @@
+=== BATCH stage0 start 2026-12-26T23:32:32-05:00
+stage0 killed 2026-12-26T23:38:30-05:00
+driver1 restarted after xxh3-cache change 2026-12-26T23:39:30-05:00 (stage0 resumes from banked rows)
+=== BATCH stage0 start 2026-12-26T23:39:30-05:00
+=== BATCH stage0 rc=0 wall_s=1137 end 2026-12-26T23:58:27-05:00
+=== BATCH core01 start 2026-12-26T23:58:27-05:00 cells=47
+=== BATCH core01 rc=0 wall_s=2527 end 2026-12-27T00:40:34-05:00
+=== BATCH core02 start 2026-12-27T00:40:34-05:00 cells=46
+=== BATCH core02 rc=0 wall_s=7272 end 2026-12-27T02:41:46-05:00
+=== BATCH comp start 2026-12-27T02:41:46-05:00 cells=5
+comp stopped+diagnosed 2026-12-27T03:38:02-05:00: executor warmup rep SIGKILL at 1920s timeout (pregen ~20min + trials ~18min > timeout). FULLDRY manifest timeouts bumped histml 1800->3600, serial 3600->7200 (babysitter text). histml-aware/dpl/dpl2 orphaned by babysitter keep() - babysitter fixed to histml- prefix, cells added to comp batch.
+=== BATCH comp start 2026-12-27T03:38:02-05:00 (driver1b)
+=== BATCH comp rc=0 wall_s=13432 end 2026-12-27T07:21:54-05:00
+=== BATCH ray start 2026-12-27T07:21:54-05:00 (driver1b)
+=== BATCH ray rc=0 wall_s=2557 end 2026-12-27T08:04:31-05:00
+=== BATCH pipe start 2026-12-27T08:04:31-05:00 (driver1b)
+=== BATCH pipe rc=0 wall_s=2223 end 2026-12-27T08:41:34-05:00
+=== DRIVER1B DONE 2026-12-27T08:41:34-05:00
+=== TEST resilience_headline start 2026-12-27T19:02:13-05:00
+=== TEST resilience_headline rc=0 wall_s=22 end 2026-12-27T19:02:35-05:00
+=== TEST resilience_mtbf start 2026-12-27T19:02:35-05:00
+=== TEST resilience_mtbf rc=1 wall_s=206 end 2026-12-27T19:06:01-05:00
+=== TEST dpl_frontend_parity start 2026-12-27T19:06:01-05:00
+=== TEST dpl_frontend_parity rc=0 wall_s=1 end 2026-12-27T19:06:02-05:00
+=== TEST numa_recovery start 2026-12-27T19:06:02-05:00
+=== TEST numa_recovery rc=0 wall_s=1 end 2026-12-27T19:06:03-05:00
+=== TEST dpl_zero_copy start 2026-12-27T19:06:03-05:00
+=== TEST dpl_zero_copy rc=0 wall_s=1 end 2026-12-27T19:06:04-05:00
+=== TEST dpl_numa_blind start 2026-12-27T19:06:04-05:00
+=== TEST dpl_numa_blind rc=0 wall_s=59 end 2026-12-27T19:07:03-05:00
+=== TEST soak300 start 2026-12-27T19:07:03-05:00
+=== TEST soak300 rc=0 wall_s=32 end 2026-12-27T19:07:35-05:00
+=== DRIVER3 DONE 2026-12-27T19:07:35-05:00
+rerun mtbf stream test TMPDIR=/dev/shm 2026-12-27T19:07:48-05:00
+=== BATCH wscale start 2026-12-27T19:09:04-05:00
+=== BATCH wscale rc=0 wall_s=1300 end 2026-12-27T19:30:44-05:00
+=== BATCH qsweep start 2026-12-27T19:30:45-05:00
+=== BATCH qsweep rc=0 wall_s=1095 end 2026-12-27T19:49:00-05:00
+=== BATCH repeat start 2026-12-27T19:49:00-05:00
+=== BATCH repeat rc=0 wall_s=317 end 2026-12-27T19:54:17-05:00
+=== BATCH medium start 2026-12-27T19:54:17-05:00
+medium stopped 2026-12-27T20:21:12-05:00 at 185 rows; restarting at cooldown 2s per owner decision
+=== BATCH medium-resume (cooldown 2s) start 2026-12-27T20:21:24-05:00

@@ -1,0 +1,14 @@
+.forkrun [WARN]: 2 worker death(s) recovered via respawn (wid(s) 3,2).
+.forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+.forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 2).
+..
+  [NUMA] 4 physical node(s) online
+forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+.forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+.forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+.
+----------------------------------------------------------------------
+Ran 8 tests in 0.967s
+
+OK
+WALL_S=1.04

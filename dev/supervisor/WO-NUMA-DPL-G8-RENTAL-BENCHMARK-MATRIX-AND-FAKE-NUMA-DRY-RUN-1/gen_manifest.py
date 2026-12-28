@@ -25,7 +25,7 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
          validation=None, placement="aware", reps=None, timeout_s=None,
-         ml_system=None, zero_copy=False, input_placement="tmpfs",
+         ml_system=None, zero_copy=False, pread_only=False, input_placement="tmpfs",
          cache_mode=None, ml_variants=None):
     c = {
         "benchmark_id": cid,
@@ -45,7 +45,7 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         "reps": reps if reps is not None else 5,
         "timeout_s": timeout_s if timeout_s is not None
         else (600 if workload == "W4" else 300),
-        "validation": validation or "sha256-exact-vs-expected-transform",
+        "validation": validation or "sha256-exact-vs-expected-transform",  # label historical: runner now hashes xxh3_128 (FULLDRY); renamed classes would break the byte-identical default-manifest gate
         "payload_kind": payload_kind,
         "plugin_fn": plugin_fn,
         "mandatory": mandatory,
@@ -59,6 +59,8 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         c["ml_system"] = ml_system
     if zero_copy:
         c["zero_copy"] = True
+    if pread_only:
+        c["pread_only"] = True
     if input_placement != "tmpfs":
         c["input_placement"] = input_placement
     if cache_mode is not None:
@@ -488,6 +490,21 @@ def build_rental(cores=128, phys_nodes=2):
              zero_copy=True, tags=("plugin", "yyjson", "zero-copy",
                                    "rental")))
 
+    # --- Pread-only twins (FULLDRY reviewer addition): parallel
+    # explicit-offset pread transfer, no CFR/splice rungs — the
+    # file-input challenger when CFR EXDEs into the memfd (attested
+    # zero_copy=2). Mutually exclusive with zero_copy. ---
+    add(cell(f"discard-pylocked-w1-large-dpl-pread-n{phys_nodes}-w{cores}-q2M",
+             "dpl", "python-locked", "W1", "large", cores, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             pread_only=True, tags=("discard", "pread", "rental")))
+    add(cell(f"plugin-pylocked-yyjson-dpl-pread-n{phys_nodes}-w{cores}-q2M",
+             "dpl", "python-locked", "ML-MEDIUM", "p2g", cores,
+             phys_nodes, P, q=Q_DEFAULT, payload_kind="plugin",
+             plugin_fn="ml_process_medium_yyjson", validation=_SC,
+             pread_only=True, tags=("plugin", "yyjson", "pread",
+                                    "rental")))
+
     # --- Zero-copy @4 twins + w28 matrix completion (dry-run driven:
     # enables the full {aware,blind} x {readwrite,zc} x {@2,@4} x
     # {w14,w28} discard matrix the rental core already implies) ---
@@ -605,28 +622,40 @@ def build_rental(cores=128, phys_nodes=2):
     # result is already known. Light is the manifest's headline row.
     add(cell("histml-comp-serial-w28", "mlbench", "python-locked",
              "ML-LIGHT", "p2g", 28, phys_nodes, P, validation=_SC,
-             reps=1, timeout_s=3600, ml_system="serial",
+             reps=1, timeout_s=7200, ml_system="serial",
              ml_variants="light",
              tags=("historical-ml", "mlbench", "competitor", "rental")))
+    # Timeouts 1800->3600 (FULLDRY: first invocation incl. corpus
+    # pregen measurably exceeded 1800 s and was SIGKILLed; warm
+    # invocations ~9-18 min). Serial 7200 per babysitter text.
     for sysname, label in (("pool", "pool"), ("executor", "executor"),
                            ("forkrun", "forkrun-udf"),
-                           ("hf_datasets", "hf")):
+                           ("hf_datasets", "hf"), ("rayfast", "rayfast")):
         add(cell(f"histml-comp-{label}-w28", "mlbench", "python-locked",
                  "ML-LIGHT", "p2g", 28, phys_nodes, P, validation=_SC,
-                 reps=2, timeout_s=1800, ml_system=sysname,
+                 reps=2, timeout_s=3600, ml_system=sysname,
                  tags=("historical-ml", "mlbench", "competitor",
                        "rental")))
     for sysname, label in (("pool", "pool"), ("executor", "executor")):
         add(cell(f"histml-comp-{label}-w{cores}", "mlbench",
                  "python-locked", "ML-LIGHT", "p2g", cores, phys_nodes, P,
-                 validation=_SC, reps=2, timeout_s=1800,
+                 validation=_SC, reps=2, timeout_s=3600,
                  ml_system=sysname,
                  tags=("historical-ml", "mlbench", "competitor",
                        "rental")))
     add(cell("histml-comp-ray-w28", "mlbench", "python-locked", "ML-LIGHT",
              "p2g", 28, phys_nodes, P, validation=_SC, reps=2,
-             timeout_s=1800, mandatory=False, ml_system="ray",
+             timeout_s=3600, mandatory=False, ml_system="ray",
              tags=("historical-ml", "mlbench", "competitor", "rental")))
+    # Native systems (FULLDRY reviewer addition): bench_native runs the
+    # medium variant only, hence ml_variants="medium" (_min_rows=1).
+    for sysname in ("polars", "duckdb"):
+        add(cell(f"histml-comp-{sysname}-w28", "mlbench", "python-locked",
+                 "ML-LIGHT", "p2g", 28, phys_nodes, P, validation=_SC,
+                 reps=2, timeout_s=3600, ml_system=sysname,
+                 ml_variants="medium",
+                 tags=("historical-ml", "mlbench", "competitor",
+                       "rental")))
 
     out = dict(base)
     out["cells"] = sorted(cells.values(),

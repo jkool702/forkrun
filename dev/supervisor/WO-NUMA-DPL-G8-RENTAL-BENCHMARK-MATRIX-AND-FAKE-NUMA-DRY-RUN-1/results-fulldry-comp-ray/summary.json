@@ -1,0 +1,13 @@
+{
+ "histml-comp-ray-w28": {
+  "measured_valid": 2,
+  "measured_total": 2,
+  "stats": {
+   "n": 2,
+   "median_Bps": 33978754.65729365,
+   "min_Bps": 33268057.420848407,
+   "max_Bps": 34689451.89373889,
+   "mad_Bps": 710697.2364452407
+  }
+ }
+}
