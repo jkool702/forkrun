@@ -477,6 +477,9 @@ def bash_command(cell, inp, out_path, report_path, pidf, plugins=None, pipe_inpu
         if cell.get("zero_copy"):
             env["FORKRUN_NUMA_INGEST_ZC"] = "1"
             extra += ["FORKRUN_NUMA_INGEST_ZC"]
+        if cell.get("pin_only") and EPERM_SHIM:
+            env["LD_PRELOAD"] = EPERM_SHIM + (
+                ":" + env["LD_PRELOAD"] if env.get("LD_PRELOAD") else "")
     args = [f"--nodes=@{cell['global_nodes']}"]  # explicit even for UMA=1:
     # bare `frun` would auto-detect the fake-NUMA topology (not UMA)
     args += ["-k", "-j", str(cell["workers"])]
@@ -562,6 +565,9 @@ def py_command(cell, inp, out_path, pidf, drivers_dir, plugins=None,
         # (~3MB RSS), not from this Python driver.
         env["FORKRUN_CLEANROOM"] = "1"
         env["FORKRUN_CLEANROOM_NUMA"] = "1"
+    if cell.get("pin_only") and EPERM_SHIM:
+        env["LD_PRELOAD"] = EPERM_SHIM + (
+            ":" + env["LD_PRELOAD"] if env.get("LD_PRELOAD") else "")
     return [sys.executable, driver], env
 
 
@@ -945,6 +951,26 @@ def stats(records):
     return out
 
 
+EPERM_SHIM = None  # built in main() when a pin_only cell is selected
+
+
+def build_eperm_shim(outdir):
+    """Compile diag/mempolicy_eperm_shim.c (pin-only arm). Fatal on
+    failure: a pin_only cell without the shim would silently run as
+    aware and corrupt the aware/pin-only/blind decomposition."""
+    src = os.path.join(HERE, "diag", "mempolicy_eperm_shim.c")
+    dst = os.path.join(outdir, "tmp", "mempolicy_eperm_shim.so")
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    r = subprocess.run(
+        [_shutil.which("gcc") or _shutil.which("cc"), "-shared", "-fPIC",
+         "-O2", "-o", dst, src, "-ldl"],
+        capture_output=True, text=True, timeout=120)
+    if r.returncode != 0:
+        raise SystemExit(f"FATAL: EPERM shim build failed: {r.stderr[-400:]}")
+    print(f"eperm shim -> {dst}", flush=True)
+    return dst
+
+
 def build_plugins(cells, outdir):
     """Compile ML C plugins (same flags as bench_ml_pipeline).
     Returns {fn: so_path} for every plugin_fn the selected cells need."""
@@ -1057,6 +1083,9 @@ def main():
         want = set(args.cells.split(","))
         cells = [c for c in cells if c["benchmark_id"] in want]
     ctx["plugins"] = build_plugins(cells, args.outdir)
+    if any(c.get("pin_only") for c in cells):
+        global EPERM_SHIM
+        EPERM_SHIM = build_eperm_shim(args.outdir)
     random.Random(args.seed).shuffle(cells)
     runs_path = os.path.join(args.outdir, "runs.jsonl")
     summary = {}

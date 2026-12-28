@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "e10ba840c4309e1ba5debc4d455cd585aa5c4f9c",
+ "source_commit": "f482cb917d28611e28f9031a81879152dee6c5cc",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -554,6 +554,40 @@
    "tags": [
     "discard"
    ]
+  },
+  {
+   "benchmark_id": "discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 5,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "discard",
+   "plugin_fn": null,
+   "mandatory": true,
+   "placement": "pinonly",
+   "tags": [
+    "discard",
+    "pin-only",
+    "rental"
+   ],
+   "pin_only": true
   },
   {
    "benchmark_id": "discard-pylocked-w1-large-dpl-pread-n4-w28-q2M",
@@ -6388,6 +6422,41 @@
    ]
   },
   {
+   "benchmark_id": "synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_compute",
+   "mandatory": true,
+   "placement": "pinonly",
+   "tags": [
+    "pin-only",
+    "plugin",
+    "rental",
+    "synthetic"
+   ],
+   "pin_only": true
+  },
+  {
    "benchmark_id": "synth-compute-pylocked-w1-large-legacy-n4-w28",
    "mode": "legacy",
    "frontend": "python-locked",
@@ -6520,6 +6589,41 @@
     "smt",
     "synthetic"
    ]
+  },
+  {
+   "benchmark_id": "synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M",
+   "mode": "dpl",
+   "frontend": "python-locked",
+   "workload": "W1",
+   "size_class": "large",
+   "input_bytes": 10737418240,
+   "workers": 28,
+   "global_nodes": 4,
+   "selected_nodes": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "q_bytes": 2097152,
+   "stage0_variant": null,
+   "prefault_mode": null,
+   "integrity_mode": null,
+   "warmup": 2,
+   "reps": 3,
+   "timeout_s": 300,
+   "validation": "self-consistent:rc0+cross-mode-sha-equality",
+   "payload_kind": "plugin",
+   "plugin_fn": "synth_memcpy",
+   "mandatory": true,
+   "placement": "pinonly",
+   "tags": [
+    "pin-only",
+    "plugin",
+    "rental",
+    "synthetic"
+   ],
+   "pin_only": true
   },
   {
    "benchmark_id": "synth-memcpy-pylocked-w1-large-legacy-n4-w28",

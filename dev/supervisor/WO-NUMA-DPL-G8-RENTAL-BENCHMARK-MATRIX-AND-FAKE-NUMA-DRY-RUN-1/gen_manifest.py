@@ -25,7 +25,7 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
          q=None, stage0_variant=None, prefault=None, mandatory=True,
          tags=(), integrity=None, payload_kind=None, plugin_fn=None,
          validation=None, placement="aware", reps=None, timeout_s=None,
-         ml_system=None, zero_copy=False, pread_only=False, input_placement="tmpfs",
+         ml_system=None, zero_copy=False, pread_only=False, pin_only=False, input_placement="tmpfs",
          cache_mode=None, ml_variants=None):
     c = {
         "benchmark_id": cid,
@@ -61,6 +61,8 @@ def cell(cid, mode, frontend, workload, size, workers, gnodes, selected,
         c["zero_copy"] = True
     if pread_only:
         c["pread_only"] = True
+    if pin_only:
+        c["pin_only"] = True
     if input_placement != "tmpfs":
         c["input_placement"] = input_placement
     if cache_mode is not None:
@@ -535,6 +537,11 @@ def build_rental(cores=128, phys_nodes=2, runtime_target=False,
              "dpl", "python-locked", "W1", "large", cores, phys_nodes, P,
              q=Q_DEFAULT, payload_kind="discard", validation=_SC,
              pread_only=True, tags=("discard", "pread", "rental")))
+    add(cell(f"discard-pylocked-w1-large-dpl-pinonly-n{phys_nodes}-w{cores}-q2M",
+             "dpl", "python-locked", "W1", "large", cores, phys_nodes, P,
+             q=Q_DEFAULT, payload_kind="discard", validation=_SC,
+             placement="pinonly", pin_only=True,
+             tags=("discard", "pin-only", "rental")))
     add(cell(f"plugin-pylocked-yyjson-dpl-pread-n{phys_nodes}-w{cores}-q2M",
              "dpl", "python-locked", "ML-MEDIUM", "p2g", cores,
              phys_nodes, P, q=Q_DEFAULT, payload_kind="plugin",
@@ -604,6 +611,14 @@ def build_rental(cores=128, phys_nodes=2, runtime_target=False,
                  P, q=Q_DEFAULT, payload_kind="plugin", plugin_fn=fn,
                  validation=_SC, placement="blind", reps=3,
                  tags=("plugin", "synthetic", "numa-blind", "rental")))
+        # Pin-only arm (FULLDRY review addition): affinity applies,
+        # set_mempolicy denied EPERM via LD_PRELOAD shim (runner-side).
+        # locality = aware - pinonly; scheduling = pinonly - blind.
+        add(cell(f"synth-{label}-pylocked-w1-large-dpl-pinonly-n{phys_nodes}-w{cores}-q2M",
+                 "dpl", "python-locked", "W1", "large", cores, phys_nodes,
+                 P, q=Q_DEFAULT, payload_kind="plugin", plugin_fn=fn,
+                 validation=_SC, placement="pinonly", pin_only=True, reps=3,
+                 tags=("plugin", "synthetic", "pin-only", "rental")))
         add(cell(f"synth-{label}-pylocked-w1-large-legacy-n{phys_nodes}-w{cores}",
                  "legacy", "python-locked", "W1", "large", cores,
                  phys_nodes, P, payload_kind="plugin", plugin_fn=fn,

@@ -461,22 +461,49 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
 ### Phase 5 — Fill remaining measurement time (only inside T+8h)
 1. **Medium cells** (the Phase 2 exclusions) — regression canaries;
    cut in any order, protect nothing here over wrap-up.
-2. **No-THP spots:** flip THP to `madvise`/`never` (between outdirs
-   only), run discard + yyjson aware/blind headline cells into
-   `results-rental-nothp`, flip back to `always` immediately after.
-   Guard the restore with a trap so an interrupted shell cannot
-   leave the box in the wrong treatment:
+2. **No-THP tier:** flip THP to `madvise`/`never` (between outdirs
+   only — never mid-outdir), run the headline aware/blind pairs
+   (discard pylocked large dpl aware+blind, yyjson dpl aware+blind at
+   phys nodes) into `results-rental-nothp`, flip back to `always`
+   immediately after. Guard the restore with a trap so an interrupted
+   shell cannot leave the box in the wrong treatment. Verify by
+   reading BOTH files before the batch (must show `[madvise]`/`[never]`)
+   and after restore (must show `[always]`), and confirm the outdir's
+   env.json captured the flipped state — a no-THP batch whose env.json
+   still says always is invalid evidence, discard it. If the flip is
+   permission-denied, record that and skip the tier (do not fake it):
    ```sh
    restore_primary_thp() {
        echo always | sudo tee /sys/kernel/mm/transparent_hugepage/enabled >/dev/null
        echo always | sudo tee /sys/kernel/mm/transparent_hugepage/shmem_enabled >/dev/null
    }
    trap restore_primary_thp EXIT INT TERM
-   # … flip, run, verify … then: trap - EXIT INT TERM; restore_primary_thp
+   cat /sys/kernel/mm/transparent_hugepage/enabled \
+       /sys/kernel/mm/transparent_hugepage/shmem_enabled  # record pre
+   echo madvise | sudo tee /sys/kernel/mm/transparent_hugepage/enabled >/dev/null
+   echo madvise | sudo tee /sys/kernel/mm/transparent_hugepage/shmem_enabled >/dev/null
+   cat /sys/kernel/mm/transparent_hugepage/enabled \
+       /sys/kernel/mm/transparent_hugepage/shmem_enabled  # must show [madvise]
+   # … run cells … then: trap - EXIT INT TERM; restore_primary_thp
+   cat /sys/kernel/mm/transparent_hugepage/enabled \
+       /sys/kernel/mm/transparent_hugepage/shmem_enabled  # must show [always]
    ```
-3. **Thermal soak:** loop the discard ceiling cell 4–6× with
-   `--cooldown-s 2` into `results-rental-soak`; per-run freq/thermal
-   evidence is already in the records.
+   FULLDRY note: the dev-host attempt was permission-denied (root-owned
+   sysfs, no sudo path exercised) — this tier is protocol-ready but
+   locally unexercised; its first real execution is on the rental.
+3. **Multi-hour soak:** loop the headline trio (discard aware,
+   discard blind, yyjson aware at phys nodes) with the parameterized
+   loop script — each iteration is a fresh outdir+seed so reps never
+   collapse via done-set skipping; per-rep freq/thermal evidence is
+   in the records. Budget it as fill: run until T+7.5h or
+   `DURATION_MIN` elapses, checkpoint-committing every ~6 iterations:
+   ```sh
+   DURATION_MIN=240 CELLS=<discard-aware,discard-blind,yyjson-aware ids> \
+     bash $G8/diag/soak_loop.sh
+   ```
+   FULLDRY exercised the loop mechanics locally (5 iterations,
+   integrity clean, freq evidence present); the multi-hour duration
+   itself is a rental-time fill activity by design.
 4. **Expanded repeatability:** re-run any Phase 2 subset with gaps.
 
 ## 5. Integrity check (after every batch)

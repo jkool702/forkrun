@@ -265,3 +265,33 @@ in code/data; fixes applied and smoke-verified locally:
     test_dpl_numa_blind.py:296; recommended 4-cell addition);
     multi-hour soak beyond Phase-3 soak300 + Phase-5 thermal loop;
     no-THP tier (Phase-5 conditional, still not exercised).
+
+## 8. Addendum — round-3 additions (owner-directed, 2026-12-28)
+
+1. **Pin-only arm implemented + smoke-verified.** LD_PRELOAD EPERM
+   shim (diag/mempolicy_eperm_shim.c, pattern from
+   test_dpl_numa_blind.py) denying set_mempolicy only; runner builds
+   it per outdir and injects LD_PRELOAD for pin_only cells (bash +
+   python paths). Cells: discard-pylocked-…-dpl-pinonly + synth
+   memcpy/compute pinonly twins (placement="pinonly", exempt from
+   aware/blind audit checks by construction). Smoke (discard pinonly
+   w28): integrity OK, 6,637 MB/s, affinity_ok=1 / mempolicy_ok=0 on
+   all 4 executors, placement_degraded=true — exactly the
+   affinity-only signature. Decomposition on rental:
+   locality = aware − pinonly, scheduling = pinonly − blind.
+2. **Multi-hour soak protocol implemented + exercised.**
+   diag/soak_loop.sh (parameterized duration/cells, per-iteration
+   outdir+seed, 2 s cooldown, 30 s inter-iteration gap); babysitter
+   Phase 5.3 rewritten around it (headline trio, checkpoint every
+   ~6 iterations, fill until T+7.5h). Local exercise: 5 iterations ×
+   discard cell, all integrity OK, cpu_freq_khz evidence present.
+   (Exercise caught+fixed a missing-parent-dir redirect bug.)
+3. **No-THP tier hardened; local flip denied (recorded).** Babysitter
+   Phase 5.2 now specifies exact headline pairs, pre/post sysfs
+   verification reads, env.json cross-check (a batch whose env.json
+   still says always is invalid), trap-guarded restore, and
+   skip-don't-fake on permission denial. Local attempt
+   2026-12-28T00:37-05:00: `sudo tee` → password required (sysfs
+   root-owned) — tier is protocol-ready, first real execution is on
+   the rental. env.json THP capture verified present in existing
+   outdirs ([always] both knobs here).
