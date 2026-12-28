@@ -516,9 +516,13 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
    # Absolute hard stop = T0+7.5h computed from the RECORDED rental
    # start epoch (never launch time; `date -d 'T+7.5h'` is invalid
    # GNU syntax and its empty output silently disables the stop).
-   # The loop exits nonzero if ANY iteration failed — by runner rc
-   # OR by integrity-failed measured reps in its runs.jsonl (the
-   # runner exits 0 on integrity failures; the loop inspects records).
+   # The deadline bounds EXECUTION: each runner invocation is wrapped
+   # in `timeout -k 15s <remaining>` (a killed iteration counts as
+   # failed; audit orphan frun PIDs after exit per §6 before new work).
+   # The loop exits nonzero if ANY iteration failed — by runner rc,
+   # by integrity-failed measured reps, or by MISSING expected reps
+   # vs the manifest (empty/warmup-only records fail; the loop
+   # inspects runs.jsonl coverage per iteration).
    test -n "${T0_EPOCH:-}" || { echo "FATAL: T0_EPOCH unset (see §1 step 4)"; exit 1; }
    STOP_AT_EPOCH=$((T0_EPOCH + 7*3600 + 30*60)) DURATION_MIN=9999 \
    CELLS=<discard-aware,discard-blind,yyjson-aware ids> \

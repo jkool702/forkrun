@@ -17,11 +17,18 @@
 # integrity_status != true in its runs.jsonl (the runner exits 0 on
 # integrity failures; records are the evidence, round-5 fix).
 #
-# Hard stop (round-4 fix): the effective deadline is
-# min(now+DURATION_MIN, STOP_AT_EPOCH if set). An iteration is only
-# started if the remaining time exceeds the previous iteration's
-# duration (or a first-iteration grace), and the inter-iteration
-# sleep is capped to the remaining time — no one-iteration overrun.
+# Hard stop (round-4/6 fixes): the effective deadline is
+# min(now+DURATION_MIN, STOP_AT_EPOCH if set) and it bounds EXECUTION,
+# not just scheduling: every runner invocation is wrapped in
+# `timeout -k 15s <remaining>s`, so an iteration is killed at the
+# deadline (+15s kill grace) even if it started with seconds to spare
+# or runs longer than its predecessor. A deadline-killed iteration
+# (rc=124/137) counts as failed. The scheduling gate (don't start
+# when remaining <= last iteration duration) remains as an efficiency
+# measure so the timeout rarely fires in steady state. NOTE: timeout
+# signals the runner; a cell subprocess it spawned may briefly
+# outlive it — the babysitter orphan audit (pgrep -f frun, exact
+# PIDs) runs after the soak exits, before any new phase.
 #
 # Usage:
 #   DURATION_MIN=180 CELLS=<ids> bash diag/soak_loop.sh
@@ -93,28 +100,44 @@ while :; do
   mkdir -p "$(dirname "$_out")"
   echo "=== soak iteration $_i $(date -Is) outdir=$_out seed=$((SEED_BASE + _i)) remaining=${_remain}s"
   _t0=$(date +%s)
-  "$PY" "$G8_DIR/run_g8_benchmarks.py" \
-    --manifest "$MANIFEST" --outdir "$_out" --section production \
-    --seed $((SEED_BASE + _i)) --cooldown-s 2 --cells "$CELLS" \
-    > "${_out}.log" 2>&1
+  if command -v timeout >/dev/null 2>&1; then
+    timeout -k 15s "${_remain}s" "$PY" "$G8_DIR/run_g8_benchmarks.py" \
+      --manifest "$MANIFEST" --outdir "$_out" --section production \
+      --seed $((SEED_BASE + _i)) --cooldown-s 2 --cells "$CELLS" \
+      > "${_out}.log" 2>&1
+  else
+    echo "WARNING: timeout(1) unavailable; deadline degrades to scheduling-only" >&2
+    "$PY" "$G8_DIR/run_g8_benchmarks.py" \
+      --manifest "$MANIFEST" --outdir "$_out" --section production \
+      --seed $((SEED_BASE + _i)) --cooldown-s 2 --cells "$CELLS" \
+      > "${_out}.log" 2>&1
+  fi
   _rc=$?
   _last_secs=$(( $(date +%s) - _t0 ))
-  # Integrity propagation (round-5 review fix): the runner exits 0
-  # even when measured reps fail integrity (failures are records,
-  # not process failures). Inspect this iteration's runs.jsonl and
-  # count decision-grade failures; missing/unreadable records also
-  # count as a failed iteration.
+  # Integrity + coverage propagation (round-5/6 review fixes):
+  # the runner exits 0 even when measured reps fail integrity
+  # (failures are records), and an empty/warmup-only runs.jsonl
+  # would vacuously pass a failures-only count. Inspect records
+  # AND coverage: failed reps = integrity failures + missing reps
+  # vs the manifest's expected measured count for CELLS. Missing/
+  # unreadable records or manifest count as failure (-1).
   _integ_fails=$("$PY" -c '
 import json, sys
 try:
     rows = [json.loads(l) for l in open(sys.argv[1])]
+    man = json.load(open(sys.argv[2]))
+    want = {w for w in sys.argv[3].split(",") if w}
+    expected = sum(c.get("reps", 0) for c in man["cells"]
+                   if c["benchmark_id"] in want)
+    if expected <= 0:
+        print(-1); sys.exit(0)
 except Exception:
     print(-1); sys.exit(0)
-n = sum(1 for r in rows
-        if r.get("warmup_or_measured") == "measured"
-        and r.get("integrity_status") is not True)
-print(n)
-' "$_out/runs.jsonl" 2>/dev/null || echo -1)
+meas = [r for r in rows if r.get("warmup_or_measured") == "measured"]
+bad = sum(1 for r in meas if r.get("integrity_status") is not True)
+missing = max(0, expected - len(meas))
+print(bad + missing)
+' "$_out/runs.jsonl" "$MANIFEST" "$CELLS" 2>/dev/null || echo -1)
   case "$_integ_fails" in
     ''|*[!0-9-]*) _integ_fails=-1 ;;
   esac

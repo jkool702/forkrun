@@ -384,3 +384,29 @@ exercised locally:
    phase, plus pipe ⊆ core. Passes on the committed generator.
 4. Stale count: runbook rental-manifest count verified at 247 cells
    (the 244 → 247 correction itself landed in round 4).
+
+## 11. Addendum — code-review round 6 fixes (2026-12-28, review of 588819cb)
+
+Both residual soak edge cases confirmed and fixed:
+
+1. **Strict execution deadline (CONFIRMED, fixed):** the loop gated
+   only iteration STARTS; the first iteration (no duration estimate)
+   and any iteration outliving its predecessor could overrun the
+   deadline unboundedly. Every runner invocation is now wrapped in
+   `timeout -k 15s <remaining>s` (TERM at deadline, KILL after 15s
+   grace — inside the 30-min margin before T+8h); a deadline-killed
+   iteration (rc=124) counts as failed; the scheduling gate remains
+   so the timeout rarely fires in steady state. Header/babysitter
+   text now states the residual caveat honestly: timeout signals
+   the runner, a spawned cell subprocess may briefly outlive it —
+   the existing orphan-PID audit runs after soak exit. Exercised:
+   STOP_AT_EPOCH=+8s, DURATION_MIN=9999, sleeping fake runner
+   killed at exactly 8s (rc=124), loop stopped, exit 1.
+2. **Coverage-validating inspection (CONFIRMED, fixed):** an empty
+   or warmup-only runs.jsonl previously yielded integrity_fails=0.
+   Inspection now computes expected measured reps from the manifest
+   for CELLS and fails on integrity failures PLUS missing reps
+   (expected==0 or unreadable manifest/records fail closed).
+   Exercised with a mode-controlled fake runner (real manifest):
+   empty records → integrity_fails=5 (all expected reps missing),
+   exit 1; full clean records → integrity_fails=0, exit 0.
