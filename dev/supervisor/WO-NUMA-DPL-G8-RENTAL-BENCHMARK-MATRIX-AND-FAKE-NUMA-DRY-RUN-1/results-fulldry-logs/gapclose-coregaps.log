@@ -1,0 +1,84 @@
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+plugin ml_process_medium_yyjson -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_yyjson.so xxh3_128=2ebe19c7d5e7a21a…
+plugin synth_compute -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+plugin synth_memcpy -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+eperm shim -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/tmp/mempolicy_eperm_shim.so
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#1 rc=0 Bps=6584628728.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#2 rc=0 Bps=6398492496.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#1 rc=0 Bps=6247159427.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#2 rc=0 Bps=6495930949.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#3 rc=0 Bps=6432711197.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#4 rc=0 Bps=6365948472.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#5 rc=0 Bps=6381726014.0 ok=True
+inputplace-pylocked-yyjson-dpl-block-warm-n4-w28-q2M warmup#1 rc=0 Bps=942399639.0 ok=True
+inputplace-pylocked-yyjson-dpl-block-warm-n4-w28-q2M warmup#2 rc=0 Bps=972966637.0 ok=True
+inputplace-pylocked-yyjson-dpl-block-warm-n4-w28-q2M measured#1 rc=0 Bps=967503242.0 ok=True
+inputplace-pylocked-yyjson-dpl-block-warm-n4-w28-q2M measured#2 rc=0 Bps=960009237.0 ok=True
+inputplace-pylocked-yyjson-dpl-block-warm-n4-w28-q2M measured#3 rc=0 Bps=955087218.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M warmup#1 rc=0 Bps=1297575713.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M warmup#2 rc=0 Bps=1258107419.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#1 rc=0 Bps=1252788511.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#2 rc=0 Bps=1272757042.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#3 rc=0 Bps=1263533345.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#4 rc=0 Bps=1276416681.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#5 rc=0 Bps=1232729883.0 ok=True
+Traceback (most recent call last):
+  File "/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/run_g8_benchmarks.py", line 1144, in main
+    jf.flush()
+  fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+plugin ml_process_medium_yyjson -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_yyjson.so xxh3_128=2ebe19c7d5e7a21a…
+plugin synth_compute -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+plugin synth_memcpy -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+eperm shim -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/tmp/mempolicy_eperm_shim.so
+Traceback (most recent call last):
+  File "/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/run_g8_benchmarks.py", line 1166, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/run_g8_benchmarks.py", line 1118, in main
+    r = json.loads(line)
+  File "/usr/lib64/python3.14/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib64/python3.14/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib64/python3.14/json/decoder.py", line 361, in raw_decode
+    obj, end = self.scan_once(s, idx)
+               ~~~~~~~~~~~~~~^^^^^^^^
+json.decoder.JSONDecodeError: Unterminated string starting at: line 1 column 2 (char 1)
+Command exited with non-zero status 1
+WALL_S=0.35

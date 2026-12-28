@@ -413,9 +413,10 @@ def keep(c):
     # inputplace excluded — those run as FILE cells in Phase 2).
     return 'phase-pipe' in c.get('tags', [])
 print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
-# 50 cells on the current manifest (discard/synth large + p2g
+# 48 cells on the current manifest (discard/synth large + p2g
 # ml-light/yyjson application-plugin subset; dpl incl. zc/blind
-# twins, legacy, uma). Own outdir, same seed family as Phase 2:
+# twins, legacy, uma; pread_only excluded — pread is rejected on
+# pipe input). Own outdir, same seed family as Phase 2:
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-pipe --section production --seed 20261210 \
   --pipe-input --cells "$PIPE_IDS"

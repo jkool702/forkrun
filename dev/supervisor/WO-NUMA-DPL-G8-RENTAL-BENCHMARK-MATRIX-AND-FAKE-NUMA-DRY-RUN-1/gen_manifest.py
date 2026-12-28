@@ -728,9 +728,13 @@ def build_rental(cores=128, phys_nodes=2, runtime_target=False,
                  and not _i.startswith(("wscale-", "qsweep2-"))
                  and (_i.startswith("histml-")
                       or _c.get("size_class") in ("large", "p2g")))
+        # pread_only excluded: DPL rejects pread-v1 on pipe input at
+        # entry (explicit-offset reads need a seekable source), so a
+        # pread pipe cell could only fail. ZC-on-pipe is valid+desired.
         _pipe = _c["mode"] not in ("stage0", "mlbench") \
             and not _i.startswith(("wscale-", "qsweep2-", "histml-")) \
             and "inputplace" not in _i \
+            and not _c.get("pread_only") \
             and _c.get("payload_kind") in ("discard", "plugin") \
             and (_c.get("size_class") == "large"
                  or (_c.get("size_class") == "p2g"

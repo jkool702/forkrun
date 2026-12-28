@@ -1,0 +1,55 @@
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+plugin ml_process_medium_yyjson -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_yyjson.so xxh3_128=2ebe19c7d5e7a21a…
+plugin synth_compute -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+plugin synth_memcpy -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+eperm shim -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/tmp/mempolicy_eperm_shim.so
+WARNING: /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/runs.jsonl: 1 malformed line(s) skipped; truncating corrupt tail at 65529 bytes
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#1 rc=0 Bps=656102538.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#2 rc=0 Bps=664731437.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#1 rc=0 Bps=670447995.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#2 rc=0 Bps=675547057.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#3 rc=0 Bps=666402699.0 ok=True
+discard-pylocked-w1-large-dpl-pread-n4-w28-q2M warmup#1 rc=0 Bps=6618387709.0 ok=True
+discard-pylocked-w1-large-dpl-pread-n4-w28-q2M warmup#2 rc=0 Bps=6643647106.0 ok=True
+discard-pylocked-w1-large-dpl-pread-n4-w28-q2M measured#1 rc=0 Bps=6609924496.0 ok=True
+discard-pylocked-w1-large-dpl-pread-n4-w28-q2M measured#2 rc=0 Bps=6658711826.0 ok=True
+discard-pylocked-w1-large-dpl-pread-n4-w28-q2M measured#3 rc=0 Bps=6580090232.0 ok=True
+discard-pylocked-w1-large-dpl-pread-n4-w28-q2M measured#4 rc=0 Bps=6590309293.0 ok=True
+discard-pylocked-w1-large-dpl-pread-n4-w28-q2M measured#5 rc=0 Bps=6693033285.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#1 rc=0 Bps=652650821.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#2 rc=0 Bps=657396927.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#1 rc=0 Bps=679519046.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#2 rc=0 Bps=669231270.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#3 rc=0 Bps=649956828.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M warmup#1 rc=0 Bps=608330529.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M warmup#2 rc=0 Bps=1302005748.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#1 rc=0 Bps=1274439802.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#2 rc=0 Bps=1230805551.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#3 rc=0 Bps=1269761537.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#4 rc=0 Bps=1299265444.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#5 rc=0 Bps=1271116441.0 ok=True
+plugin-pylocked-yyjson-dpl-pread-n4-w28-q2M warmup#1 rc=0 Bps=1275079500.0 ok=True
+plugin-pylocked-yyjson-dpl-pread-n4-w28-q2M warmup#2 rc=0 Bps=1260301724.0 ok=True
+plugin-pylocked-yyjson-dpl-pread-n4-w28-q2M measured#1 rc=0 Bps=1241339872.0 ok=True
+plugin-pylocked-yyjson-dpl-pread-n4-w28-q2M measured#2 rc=0 Bps=1294494056.0 ok=True
+plugin-pylocked-yyjson-dpl-pread-n4-w28-q2M measured#3 rc=0 Bps=1306316874.0 ok=True
+plugin-pylocked-yyjson-dpl-pread-n4-w28-q2M measured#4 rc=0 Bps=1260604939.0 ok=True
+plugin-pylocked-yyjson-dpl-pread-n4-w28-q2M measured#5 rc=0 Bps=1304490675.0 ok=True
+SUMMARY cells=8 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-gapclose/summary.json

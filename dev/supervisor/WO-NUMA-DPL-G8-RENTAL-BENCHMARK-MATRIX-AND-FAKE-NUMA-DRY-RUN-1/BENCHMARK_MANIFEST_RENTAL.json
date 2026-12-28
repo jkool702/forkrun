@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "a6d3800c8ffeb55c53abafd4ea06236fa4c43cfc",
+ "source_commit": "f80ea772bb9c95562ae488eaa7b5fae4150c50f6",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -643,7 +643,6 @@
    "tags": [
     "discard",
     "phase-core",
-    "phase-pipe",
     "pread",
     "rental"
    ],
@@ -2430,7 +2429,6 @@
    "placement": "aware",
    "tags": [
     "phase-core",
-    "phase-pipe",
     "plugin",
     "pread",
     "rental",

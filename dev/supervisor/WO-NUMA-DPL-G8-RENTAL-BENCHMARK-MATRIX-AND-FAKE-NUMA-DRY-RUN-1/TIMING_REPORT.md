@@ -410,3 +410,48 @@ Both residual soak edge cases confirmed and fixed:
    Exercised with a mode-controlled fake runner (real manifest):
    empty records → integrity_fails=5 (all expected reps missing),
    exit 1; full clean records → integrity_fails=0, exit 0.
+
+## 12. Addendum — gap-closure re-runs (2026-12-28, owner query)
+
+Coverage audit of the post-round-4 selections against dry-run
+records found 11 phase-core and 26 phase-pipe cells never exercised
+in the original campaign (pinonly/pread/yyjson-ZC/inputplace-yyjson
+core cells; the application-plugin pipe subset). Closed locally:
+
+1. **PREAD-on-pipe tagging bug (found by the audit, fixed):**
+   phase-pipe tagging included pread_only cells, but DPL rejects
+   pread-v1 on pipe input at entry — those two pipe cells could
+   only fail. gen_manifest now excludes pread_only from phase-pipe
+   (pipe 50 → 48; test_selectors exact pins updated, passing).
+2. **Core gaps run** (results-fulldry-gapclose, 34 measured, all
+   integrity OK): synth pinonly twins 669/670 MB/s (≈ aware 671;
+   blind campaign 571 was the round-4 artifact, isolated rerun
+   parity), discard pinonly 6,382 MB/s, discard pread 6,610 MB/s
+   (≈ plain DPL 6,613), yyjson zc 1,264 / blind-zc 1,271 / pread
+   1,294 MB/s, inputplace yyjson block-warm (file) 960 MB/s.
+3. **Pipe application-plugin subset run** (results-fulldry-pipe2,
+   24 cells, 116 measured, all OK): pipe now covers ml-light and
+   yyjson application payloads on all four modes (bash yyjson DPL
+   pipe 1,600 MB/s vs file 1,613 — pipe parity for parse-bound
+   work; discard pinonly pipe 3,614 MB/s).
+4. **Targeted-bucket subset run** (results-fulldry-targeted):
+   rep medians t256m 5.3s, t1g 3.8s, t2g 6.9s, t4g 5.5s, t10g 1.9s
+   (cap-bound discard) — bucket sizing lands in the 2–10 s band.
+5. **Cooldown A/B:** discard cell at 2 s cooldown median 6,493 MB/s
+   vs 6,613 @5s (core01), 6,296 @5s (repeat), 6,356 @10s (wscale) —
+   inside run-to-run spread; no decay signal on this cell/host.
+   (Rental hour-1 decay probe remains the Zen-5 check.)
+6. **Real-cell soak exercise** through the round-6 loop
+   (discard cell, 2 min): 2 iterations, coverage inspection clean,
+   exit 0; scheduling gate stopped before an overrun iteration.
+7. **Runner resume robustness (found by EDQUOT during gapclose):**
+   a quota-truncated runs.jsonl tail crashed done-set resume.
+   Loader now skips malformed lines, truncates the corrupt tail,
+   and warns (exercised on the actual truncated file); analyzer
+   loader likewise tolerant.
+8. Exact babysitter §2.3 pregen command validated (rc=0, no-op
+   against existing corpora).
+Campaign totals after gap closure: 1,307 measured reps, 0
+integrity failures. Remaining unexercised-by-design items are
+unchanged: no-THP tier (sudo-denied locally), multi-hour soak
+duration itself, skew/hugetlb cells (not in manifest).

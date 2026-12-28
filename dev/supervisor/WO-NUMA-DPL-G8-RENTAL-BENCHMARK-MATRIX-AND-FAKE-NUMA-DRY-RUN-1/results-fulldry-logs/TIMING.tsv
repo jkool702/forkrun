@@ -41,3 +41,15 @@ rerun mtbf stream test TMPDIR=/dev/shm 2026-12-27T19:07:48-05:00
 === BATCH medium start 2026-12-27T19:54:17-05:00
 medium stopped 2026-12-27T20:21:12-05:00 at 185 rows; restarting at cooldown 2s per owner decision
 === BATCH medium-resume (cooldown 2s) start 2026-12-27T20:21:24-05:00
+=== GAPCLOSE coregaps start 2026-12-28T17:42:59-05:00
+=== GAPCLOSE coregaps rc=1 wall_s=202 end 2026-12-28T17:46:21-05:00
+pipe subset cells: discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M,plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M,plugin-bash-ml-light-p2g-dpl-n4-w14-q2M,plugin-bash-ml-light-p2g-legacy-n4-w14,plugin-bash-ml-light-p2g-uma-w14,plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M,plugin-bash-ml-medium-yyjson-p2g-uma-w14,plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M,plugin-pylocked-ml-light-p2g-legacy-n2-w14,plugin-pylocked-ml-light-p2g-legacy-n4-w14,plugin-pylocked-ml-light-p2g-uma-w14,plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M,plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M,plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M,plugin-pylocked-ml-medium-yyjson-p2g-uma-w14,plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M,plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M,synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M,synth-m=== GAPCLOSE coregaps start 2026-12-28T17:52:55-05:00
+=== GAPCLOSE coregaps rc=1 wall_s=1 end 2026-12-28T17:52:56-05:00
+pipe subset cells: discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M,plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M,plugin-bash-ml-light-p2g-dpl-n4-w14-q2M,plugin-bash-ml-light-p2g-legacy-n4-w14,plugin-bash-ml-light-p2g-uma-w14,plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M,plugin-bash-ml-medium-yyjson-p2g-uma-w14,plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M,plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M,plugin-pylocked-ml-light-p2g-legacy-n2-w14,plugin-pylocked-ml-light-p2g-legacy-n4-w14,plugin-pylocked-ml-light-p2g-uma-w14,plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M,plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M,plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M,plugin-pylocked-ml-medium-yyjson-p2g-uma-w14,plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M,plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M,synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M,synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M
+=== GAPCLOSE pipeplugin start 2026-12-28T17:52:56-05:00
+=== GAPCLOSE pipeplugin rc=0 wall_s=1031 end 2026-12-28T18:10:07-05:00
+=== GAPCLOSE targeted start 2026-12-28T18:10:07-05:00
+=== GAPCLOSE targeted rc=0 wall_s=268 end 2026-12-28T18:14:35-05:00
+=== GAPCLOSE cd2 start 2026-12-28T18:14:35-05:00
+=== GAPCLOSE cd2 rc=0 wall_s=29 end 2026-12-28T18:15:04-05:00
+=== GAPCLOSE DONE 2026-12-28T18:15:04-05:00

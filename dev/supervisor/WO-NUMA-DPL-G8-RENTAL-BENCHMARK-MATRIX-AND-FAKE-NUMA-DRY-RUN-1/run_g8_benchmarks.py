@@ -1114,9 +1114,27 @@ def main():
     runs_path = os.path.join(args.outdir, "runs.jsonl")
     summary = {}
     if os.path.exists(runs_path):
-        for line in open(runs_path):
-            r = json.loads(line)
-            summary.setdefault(r["benchmark_id"], []).append(r)
+        # Tolerant resume (FULLDRY gapclose catch): a crash/quota-kill
+        # mid-append leaves a truncated last line; previously the
+        # done-set loader died on it, making the outdir unresumable.
+        # Skip malformed lines, truncate the corrupt tail, warn.
+        _good_end = 0
+        _bad = 0
+        with open(runs_path, "rb") as _f:
+            for _line in _f:
+                try:
+                    r = json.loads(_line)
+                except Exception:
+                    _bad += 1
+                    continue
+                summary.setdefault(r["benchmark_id"], []).append(r)
+                _good_end += len(_line)
+        if _bad:
+            print(f"WARNING: {runs_path}: {_bad} malformed line(s) "
+                  f"skipped; truncating corrupt tail at {_good_end} bytes",
+                  flush=True)
+            with open(runs_path, "r+b") as _f:
+                _f.truncate(_good_end)
     done = {(r["benchmark_id"], r["warmup_or_measured"], r["repetition"])
             for rs in summary.values() for r in rs}
     with open(runs_path, "a") as jf:

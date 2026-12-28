@@ -28,7 +28,13 @@ def load_runs(paths):
             for line in f:
                 line = line.strip()
                 if line:
-                    rows.append(json.loads(line))
+                    try:
+                        rows.append(json.loads(line))
+                    except Exception:
+                        # Crash-truncated tail line (quota/kill mid-
+                        # append): skip loudly, never die on it.
+                        print(f"WARNING: skipping malformed line in {p}",
+                              file=sys.stderr)
     return rows
 
 

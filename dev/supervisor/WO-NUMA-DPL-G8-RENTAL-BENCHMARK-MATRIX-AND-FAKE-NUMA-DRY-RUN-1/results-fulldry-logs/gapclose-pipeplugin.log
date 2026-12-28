@@ -1,0 +1,189 @@
+fixture ML-HEAVY-p2g xxh3_128=ac1d697df3b2ca0f…
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+fixture ML-MEDIUM-p2g xxh3_128=4aba4e814fb578bd…
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+fixture W1-medium xxh3_128=c3980f82bb23d1e2…
+fixture W2-large xxh3_128=2e0591b72732a047…
+fixture W2-medium xxh3_128=43117bc8f94f3272…
+fixture W3-medium xxh3_128=dadcb394e12c2296…
+fixture W4-medium xxh3_128=43117bc8f94f3272…
+fixture[block] ML-HEAVY-p2g -> /home/anthony/g8-bench-inputs-block/ML-HEAVY-p2g.bin
+fixture[block] ML-LIGHT-p2g -> /home/anthony/g8-bench-inputs-block/ML-LIGHT-p2g.bin
+fixture[block] ML-MEDIUM-p2g -> /home/anthony/g8-bench-inputs-block/ML-MEDIUM-p2g.bin
+fixture[block] W1-large -> /home/anthony/g8-bench-inputs-block/W1-large.bin
+fixture[block] W1-medium -> /home/anthony/g8-bench-inputs-block/W1-medium.bin
+fixture[block] W2-large -> /home/anthony/g8-bench-inputs-block/W2-large.bin
+fixture[block] W2-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+fixture[block] W3-medium -> /home/anthony/g8-bench-inputs-block/W3-medium.bin
+fixture[block] W4-medium -> /home/anthony/g8-bench-inputs-block/W2-medium.bin
+plugin ml_process_light -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe2/plugins/ml_plugin_light.so xxh3_128=2e583a8ae770e1ef…
+plugin ml_process_medium_yyjson -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe2/plugins/ml_plugin_yyjson.so xxh3_128=2ebe19c7d5e7a21a…
+plugin synth_compute -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe2/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+plugin synth_memcpy -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe2/plugins/ml_plugin_synth.so xxh3_128=11ecd224cdda06cb…
+eperm shim -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe2/tmp/mempolicy_eperm_shim.so
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M warmup#1 rc=0 Bps=1191549765.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M warmup#2 rc=0 Bps=1219014458.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#1 rc=0 Bps=1207862899.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#2 rc=0 Bps=1183853851.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#3 rc=0 Bps=1237054136.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#4 rc=0 Bps=1243828917.0 ok=True
+plugin-pylocked-yyjson-dpl-blind-zc-n4-w28-q2M measured#5 rc=0 Bps=1224936754.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#1 rc=0 Bps=643289730.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#2 rc=0 Bps=646837241.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#1 rc=0 Bps=663852402.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#2 rc=0 Bps=671192808.0 ok=True
+synth-memcpy-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#3 rc=0 Bps=695060664.0 ok=True
+plugin-bash-ml-light-p2g-legacy-n4-w14 warmup#1 rc=0 Bps=659114679.0 ok=True
+plugin-bash-ml-light-p2g-legacy-n4-w14 warmup#2 rc=0 Bps=914783277.0 ok=True
+plugin-bash-ml-light-p2g-legacy-n4-w14 measured#1 rc=0 Bps=901243227.0 ok=True
+plugin-bash-ml-light-p2g-legacy-n4-w14 measured#2 rc=0 Bps=860827350.0 ok=True
+plugin-bash-ml-light-p2g-legacy-n4-w14 measured#3 rc=0 Bps=895607475.0 ok=True
+plugin-bash-ml-light-p2g-legacy-n4-w14 measured#4 rc=0 Bps=915848033.0 ok=True
+plugin-bash-ml-light-p2g-legacy-n4-w14 measured#5 rc=0 Bps=918635558.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n4-w14 warmup#1 rc=0 Bps=711813456.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n4-w14 warmup#2 rc=0 Bps=711613632.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n4-w14 measured#1 rc=0 Bps=688383969.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n4-w14 measured#2 rc=0 Bps=722653127.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n4-w14 measured#3 rc=0 Bps=713718345.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n4-w14 measured#4 rc=0 Bps=696357921.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n4-w14 measured#5 rc=0 Bps=695277260.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M warmup#1 rc=0 Bps=729392220.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M warmup#2 rc=0 Bps=704353795.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M measured#1 rc=0 Bps=692995472.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M measured#2 rc=0 Bps=731877181.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M measured#3 rc=0 Bps=706012140.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M measured#4 rc=0 Bps=733392370.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M measured#5 rc=0 Bps=721803238.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-uma-w14 warmup#1 rc=0 Bps=738436856.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-uma-w14 warmup#2 rc=0 Bps=1708657453.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-uma-w14 measured#1 rc=0 Bps=1723357426.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-uma-w14 measured#2 rc=0 Bps=1660738118.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-uma-w14 measured#3 rc=0 Bps=1667841200.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-uma-w14 measured#4 rc=0 Bps=1720245691.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-uma-w14 measured#5 rc=0 Bps=1725017226.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M warmup#1 rc=0 Bps=1149022198.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M warmup#2 rc=0 Bps=1120403060.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#1 rc=0 Bps=1138546729.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#2 rc=0 Bps=1067314314.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#3 rc=0 Bps=1123060102.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#4 rc=0 Bps=1107308090.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#5 rc=0 Bps=1118535373.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#1 rc=0 Bps=3482594237.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#2 rc=0 Bps=3539326985.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#1 rc=0 Bps=3584957562.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#2 rc=0 Bps=3416957356.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#3 rc=0 Bps=3614103993.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#4 rc=0 Bps=3631797505.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#5 rc=0 Bps=3683845476.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 warmup#1 rc=0 Bps=1184867099.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 warmup#2 rc=0 Bps=1174875757.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#1 rc=0 Bps=1162529398.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#2 rc=0 Bps=1173402067.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#3 rc=0 Bps=1186056579.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#4 rc=0 Bps=1180612937.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#5 rc=0 Bps=1199560619.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M warmup#1 rc=0 Bps=680520064.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M warmup#2 rc=0 Bps=707346054.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M measured#1 rc=0 Bps=724166462.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M measured#2 rc=0 Bps=704518256.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M measured#3 rc=0 Bps=709090257.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M measured#4 rc=0 Bps=725808387.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-n2-w14-q2M measured#5 rc=0 Bps=721464991.0 ok=True
+plugin-bash-ml-light-p2g-dpl-n4-w14-q2M warmup#1 rc=0 Bps=921730231.0 ok=True
+plugin-bash-ml-light-p2g-dpl-n4-w14-q2M warmup#2 rc=0 Bps=924074995.0 ok=True
+plugin-bash-ml-light-p2g-dpl-n4-w14-q2M measured#1 rc=0 Bps=925047627.0 ok=True
+plugin-bash-ml-light-p2g-dpl-n4-w14-q2M measured#2 rc=0 Bps=927720546.0 ok=True
+plugin-bash-ml-light-p2g-dpl-n4-w14-q2M measured#3 rc=0 Bps=887187435.0 ok=True
+plugin-bash-ml-light-p2g-dpl-n4-w14-q2M measured#4 rc=0 Bps=910231218.0 ok=True
+plugin-bash-ml-light-p2g-dpl-n4-w14-q2M measured#5 rc=0 Bps=906844076.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M warmup#1 rc=0 Bps=688932944.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M warmup#2 rc=0 Bps=719250632.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M measured#1 rc=0 Bps=712974793.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M measured#2 rc=0 Bps=708409292.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M measured#3 rc=0 Bps=718339425.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M measured#4 rc=0 Bps=730739925.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n4-w14-q2M measured#5 rc=0 Bps=734125089.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M warmup#1 rc=0 Bps=1537680323.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M warmup#2 rc=0 Bps=1593076778.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#1 rc=0 Bps=1600841831.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#2 rc=0 Bps=1533998092.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#3 rc=0 Bps=1600389302.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#4 rc=0 Bps=1537655065.0 ok=True
+plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M measured#5 rc=0 Bps=1602270020.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M warmup#1 rc=0 Bps=711327535.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M warmup#2 rc=0 Bps=733753207.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M measured#1 rc=0 Bps=706315168.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M measured#2 rc=0 Bps=723558423.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M measured#3 rc=0 Bps=706698823.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M measured#4 rc=0 Bps=701103999.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M measured#5 rc=0 Bps=719858248.0 ok=True
+plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M warmup#1 rc=0 Bps=924483479.0 ok=True
+plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M warmup#2 rc=0 Bps=925258143.0 ok=True
+plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M measured#1 rc=0 Bps=929543815.0 ok=True
+plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M measured#2 rc=0 Bps=921759880.0 ok=True
+plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M measured#3 rc=0 Bps=928699429.0 ok=True
+plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M measured#4 rc=0 Bps=909084598.0 ok=True
+plugin-bash-ml-light-p2g-dpl-blind-n4-w14-q2M measured#5 rc=0 Bps=908587502.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M warmup#1 rc=0 Bps=1121235626.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M warmup#2 rc=0 Bps=1155220040.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M measured#1 rc=0 Bps=1159219456.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M measured#2 rc=0 Bps=1118700239.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M measured#3 rc=0 Bps=1104388125.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M measured#4 rc=0 Bps=1117036863.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-blind-n2-w14-q2M measured#5 rc=0 Bps=1077265907.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#1 rc=0 Bps=524801551.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M warmup#2 rc=0 Bps=654692916.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#1 rc=0 Bps=677797014.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#2 rc=0 Bps=652744816.0 ok=True
+synth-compute-pylocked-w1-large-dpl-pinonly-n4-w28-q2M measured#3 rc=0 Bps=630067019.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n2-w14 warmup#1 rc=0 Bps=651194749.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n2-w14 warmup#2 rc=0 Bps=717769183.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n2-w14 measured#1 rc=0 Bps=700733042.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n2-w14 measured#2 rc=0 Bps=726709465.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n2-w14 measured#3 rc=0 Bps=716896838.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n2-w14 measured#4 rc=0 Bps=704022122.0 ok=True
+plugin-pylocked-ml-light-p2g-legacy-n2-w14 measured#5 rc=0 Bps=719034504.0 ok=True
+plugin-bash-ml-light-p2g-uma-w14 warmup#1 rc=0 Bps=1012180896.0 ok=True
+plugin-bash-ml-light-p2g-uma-w14 warmup#2 rc=0 Bps=1019362113.0 ok=True
+plugin-bash-ml-light-p2g-uma-w14 measured#1 rc=0 Bps=986121029.0 ok=True
+plugin-bash-ml-light-p2g-uma-w14 measured#2 rc=0 Bps=960426335.0 ok=True
+plugin-bash-ml-light-p2g-uma-w14 measured#3 rc=0 Bps=1032393023.0 ok=True
+plugin-bash-ml-light-p2g-uma-w14 measured#4 rc=0 Bps=1012994062.0 ok=True
+plugin-bash-ml-light-p2g-uma-w14 measured#5 rc=0 Bps=1008956986.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M warmup#1 rc=0 Bps=699268260.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M warmup#2 rc=0 Bps=728259536.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M measured#1 rc=0 Bps=695102844.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M measured#2 rc=0 Bps=707595873.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M measured#3 rc=0 Bps=732557039.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M measured#4 rc=0 Bps=719598099.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-n2-w14-q2M measured#5 rc=0 Bps=711417396.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M warmup#1 rc=0 Bps=1081051164.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M warmup#2 rc=0 Bps=1242620494.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#1 rc=0 Bps=1231910268.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#2 rc=0 Bps=1186673101.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#3 rc=0 Bps=1180854327.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#4 rc=0 Bps=1236765716.0 ok=True
+plugin-pylocked-yyjson-dpl-zc-n4-w28-q2M measured#5 rc=0 Bps=1232674108.0 ok=True
+plugin-pylocked-ml-light-p2g-uma-w14 warmup#1 rc=0 Bps=729509085.0 ok=True
+plugin-pylocked-ml-light-p2g-uma-w14 warmup#2 rc=0 Bps=748351435.0 ok=True
+plugin-pylocked-ml-light-p2g-uma-w14 measured#1 rc=0 Bps=708958794.0 ok=True
+plugin-pylocked-ml-light-p2g-uma-w14 measured#2 rc=0 Bps=729120249.0 ok=True
+plugin-pylocked-ml-light-p2g-uma-w14 measured#3 rc=0 Bps=715958667.0 ok=True
+plugin-pylocked-ml-light-p2g-uma-w14 measured#4 rc=0 Bps=716759333.0 ok=True
+plugin-pylocked-ml-light-p2g-uma-w14 measured#5 rc=0 Bps=718014765.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M warmup#1 rc=0 Bps=715941845.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M warmup#2 rc=0 Bps=709520126.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M measured#1 rc=0 Bps=719409492.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M measured#2 rc=0 Bps=719869048.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M measured#3 rc=0 Bps=712856119.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M measured#4 rc=0 Bps=701348849.0 ok=True
+plugin-pylocked-ml-light-p2g-dpl-blind-zc-n4-w14-q2M measured#5 rc=0 Bps=732402148.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M warmup#1 rc=0 Bps=1158451435.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M warmup#2 rc=0 Bps=1169629833.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M measured#1 rc=0 Bps=1110266161.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M measured#2 rc=0 Bps=1143102349.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M measured#3 rc=0 Bps=1112688005.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M measured#4 rc=0 Bps=1151150134.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-dpl-n2-w14-q2M measured#5 rc=0 Bps=1182670798.0 ok=True
+SUMMARY cells=24 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-pipe2/summary.json
+WALL_S=1031.32

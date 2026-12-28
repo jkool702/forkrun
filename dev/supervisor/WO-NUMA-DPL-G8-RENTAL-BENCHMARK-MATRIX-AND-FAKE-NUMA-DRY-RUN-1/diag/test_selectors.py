@@ -53,7 +53,7 @@ with tempfile.TemporaryDirectory() as td:
     # Exact-count pins (round-5 review fix: the previous >= floors let
     # substantial selector drift pass). When the manifest intentionally
     # gains cells, update these numbers in the same commit.
-    EXPECTED = {"core": 119, "pipe": 50, "medium": 54}
+    EXPECTED = {"core": 119, "pipe": 48, "medium": 54}  # pipe excludes 2 pread_only cells (pread rejected on pipe input)
     phase_sets = {}
     for name, m in (("fixed", fixed), ("targeted", targeted)):
         core, pipe, med, orphans = counts(m)

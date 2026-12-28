@@ -1,0 +1,43 @@
+fixture ML-LIGHT-t4g xxh3_128=5c69c968165397d0…
+fixture W1-t10g xxh3_128=c8472ff045b0da8a…
+fixture W2-t1g xxh3_128=cc4a99c43ca9798a…
+fixture W2-t2g xxh3_128=ed8fcbe528eaf79f…
+fixture W4-t256m xxh3_128=43117bc8f94f3272…
+plugin ml_process_light -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-targeted/plugins/ml_plugin_light.so xxh3_128=2e583a8ae770e1ef…
+cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M warmup#1 rc=0 Bps=482646292.0 ok=True
+cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M warmup#2 rc=0 Bps=801770042.0 ok=True
+cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M measured#1 rc=0 Bps=785386809.0 ok=True
+cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M measured#2 rc=0 Bps=787460647.0 ok=True
+cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M measured#3 rc=0 Bps=773617857.0 ok=True
+cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M measured#4 rc=0 Bps=780799598.0 ok=True
+cleanroom-pylocked-ml-light-p2g-dpl-n4-w28-q2M measured#5 rc=0 Bps=796631918.0 ok=True
+prod-pylocked-w2-large-dpl-n2-w14-q2M warmup#1 rc=0 Bps=301194542.0 ok=True
+prod-pylocked-w2-large-dpl-n2-w14-q2M warmup#2 rc=0 Bps=303861999.0 ok=True
+prod-pylocked-w2-large-dpl-n2-w14-q2M measured#1 rc=0 Bps=303413417.0 ok=True
+prod-pylocked-w2-large-dpl-n2-w14-q2M measured#2 rc=0 Bps=311949956.0 ok=True
+prod-pylocked-w2-large-dpl-n2-w14-q2M measured#3 rc=0 Bps=307736351.0 ok=True
+prod-pylocked-w2-large-dpl-n2-w14-q2M measured#4 rc=0 Bps=313747794.0 ok=True
+prod-pylocked-w2-large-dpl-n2-w14-q2M measured#5 rc=0 Bps=314229622.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M warmup#1 rc=0 Bps=5454058486.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M warmup#2 rc=0 Bps=5452596360.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#1 rc=0 Bps=5591807184.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#2 rc=0 Bps=5315056460.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#3 rc=0 Bps=5593376183.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#4 rc=0 Bps=5595289171.0 ok=True
+discard-bash-w1-large-dpl-blind-n2-w14-q2M measured#5 rc=0 Bps=5593272986.0 ok=True
+prod-bash-w4-medium-dpl-n2-w14-q2M warmup#1 rc=0 Bps=50372496.0 ok=True
+prod-bash-w4-medium-dpl-n2-w14-q2M warmup#2 rc=0 Bps=50852401.0 ok=True
+prod-bash-w4-medium-dpl-n2-w14-q2M measured#1 rc=0 Bps=50384482.0 ok=True
+prod-bash-w4-medium-dpl-n2-w14-q2M measured#2 rc=0 Bps=47278551.0 ok=True
+prod-bash-w4-medium-dpl-n2-w14-q2M measured#3 rc=0 Bps=50371327.0 ok=True
+prod-bash-w4-medium-dpl-n2-w14-q2M measured#4 rc=0 Bps=47274484.0 ok=True
+prod-bash-w4-medium-dpl-n2-w14-q2M measured#5 rc=0 Bps=50363264.0 ok=True
+prod-pylocked-w2-large-uma-w14 warmup#1 rc=0 Bps=289824660.0 ok=True
+prod-pylocked-w2-large-uma-w14 warmup#2 rc=0 Bps=292887298.0 ok=True
+prod-pylocked-w2-large-uma-w14 measured#1 rc=0 Bps=273117169.0 ok=True
+prod-pylocked-w2-large-uma-w14 measured#2 rc=0 Bps=297660684.0 ok=True
+prod-pylocked-w2-large-uma-w14 measured#3 rc=0 Bps=289750678.0 ok=True
+prod-pylocked-w2-large-uma-w14 measured#4 rc=0 Bps=279931014.0 ok=True
+prod-pylocked-w2-large-uma-w14 measured#5 rc=0 Bps=280682313.0 ok=True
+SUMMARY cells=5 -> /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/results-fulldry-targeted/summary.json
+WALL_S=268.27
