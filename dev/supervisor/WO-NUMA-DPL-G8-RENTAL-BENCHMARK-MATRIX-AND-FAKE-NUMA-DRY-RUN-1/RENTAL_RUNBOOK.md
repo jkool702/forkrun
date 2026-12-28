@@ -17,10 +17,11 @@ future separately-authorized rental.**
 - Repo checked out at the dry-run commit (record `git rev-parse HEAD`
   in ARTIFACT_MANIFEST; any newer commit requires re-dry-running
   affected cells and recording the delta).
-- Stage0 tree landed at the rental commit (separate WO — absent at
-  G8 HEAD; see DESIGN.md). Stage0 legs otherwise record
-  `not-implemented-at-commit` and are skipped by the runner's
-  stage0 section only after that check.
+- Stage0 tree is present at this commit (`stage0/` subtree verified
+  byte-identical to `acdfa285` — FULLDRY review correction; earlier
+  text saying "absent, separate WO" was stale). Build it per §3. If a
+  future commit removes it, Stage0 legs record
+  `not-implemented-at-commit` instead of inventing variants.
 
 ## 1. Preflight (record all outputs into the run directory)
 
@@ -104,6 +105,15 @@ regenerated on-box to match (`--cores 128 --phys-nodes <diag>`,
   configuration (first 2 of 4 nodes). Label distinctly; do not
   treat subset cells as the same experiment as full-topology ones.
 
+**Scope limit (FULLDRY review correction):** NPS2/NPS4 on this
+single-socket part are *intra-socket* NUMA domains (CCD/L3-locality
+partitions). This rental cannot establish inter-socket scaling,
+cross-socket fabric locality, or dual-socket behavior. If the goal
+is specifically two-socket validation, the rental spec itself must
+change — record the owner's decision in STATUS.md before Phase 1.
+NPS1 (1 node) provides no inter-node locality comparison at all:
+blind-vs-aware deltas ~0 are the expected, legitimate result there.
+
 In all branches: never change BIOS/NPS mid-rental; record the
 setting, distances, and per-node cpulists in env.json/preflight
 and state it on every physical-NUMA claim in the report.
@@ -158,14 +168,18 @@ recommended branch):**
    `bash-devel`), mirroring CI's python-check job.
 
 Rental manifest supplement: the committed
-`BENCHMARK_MANIFEST_RENTAL.json` was generated for the previous
-dual-socket plan (`--cores 64 --phys-nodes 2`, 239 cells).
-**Regenerate on the rental box from the diag topology before
-Phase 1** and record the diff + sha256:
+`BENCHMARK_MANIFEST_RENTAL.json` (244 cells, runtime-targeted at
+dev-host rates, rate-scale 1.0 placeholder) targets the single-socket
+128-thread plan. **Regenerate on the rental box from the diag
+topology before Phase 1**, with runtime-targeted sizing scaled by
+the measured STREAM ratio (rental `payload_GBps_sum` / 47.23 dev),
+and record the diff + sha256:
 
 ```sh
 python3 dev/supervisor/WO-…-G8-…/gen_manifest.py \
-  --rental --cores 128 --phys-nodes <diag node count>   # 9575F: NPS1=1, NPS2=2, NPS4=4
+  --rental --cores 128 --phys-nodes <diag node count> \
+  --runtime-target --rates $G8/fulldry_cell_rates.json \
+  --rate-scale <rental_GBps/47.23> --target-s 5
 python3 dev/supervisor/WO-…-G8-…/gen_manifest.py   # default: 148-cell base, byte-identical
 ```
 

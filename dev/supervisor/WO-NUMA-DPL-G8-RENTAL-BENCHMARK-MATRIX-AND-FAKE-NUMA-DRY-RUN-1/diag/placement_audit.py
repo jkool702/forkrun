@@ -8,6 +8,7 @@ placement from throughput.
 
 Usage:
   placement_audit.py <pid> [--max-pages N] [--json-out FILE]
+  placement_audit.py <pid> --memfd-fd [FD] [--json-out FILE]
   placement_audit.py --self-test [--json-out FILE]
 
 Self-test binds anonymous buffers to each online node with mbind
@@ -28,8 +29,13 @@ MPOL_BIND = 2
 PAGE = os.sysconf("SC_PAGE_SIZE")
 
 # mbind/move_pages are syscalls (glibc wrappers not assumed present).
-_SYS = {"x86_64": {"mbind": 246, "move_pages": 279},
-        "i386": {"mbind": 274, "move_pages": 311},
+# Numbers verified against kernel headers (FULLDRY review fix: x86_64
+# mbind was 246=kexec_load, i386 move_pages was 311):
+#   x86_64: asm/unistd_64.h mbind=237 move_pages=279
+#   i386:   asm/unistd_32.h mbind=274 move_pages=317
+#   generic (aarch64/riscv64): asm-generic/unistd.h mbind=235 move_pages=239
+_SYS = {"x86_64": {"mbind": 237, "move_pages": 279},
+        "i386": {"mbind": 274, "move_pages": 317},
         "aarch64": {"mbind": 235, "move_pages": 239},
         "riscv64": {"mbind": 235, "move_pages": 239}}
 _MACHINE = os.uname().machine
@@ -100,38 +106,155 @@ def query_nodes(pid, addrs):
     return list(status)
 
 
+def _classify(path):
+    if not path:
+        return "anon"
+    if "memfd:" in path:
+        return "memfd"
+    return "file"
+
+
+def _summarize(statuses):
+    """Split move_pages statuses into valid node counts and errors.
+    Negative values are per-page errors (-errno), NEVER node ids
+    (FULLDRY review fix: they were counted as nodes with ok=true)."""
+    counts, errors = {}, {}
+    for nd in statuses:
+        if nd >= 0:
+            counts[str(nd)] = counts.get(str(nd), 0) + 1
+        else:
+            errors[str(-nd)] = errors.get(str(-nd), 0) + 1
+    return counts, errors
+
+
 def audit_pid(pid, max_pages=200000):
-    """Sample anonymous/private pages of pid from /proc/<pid>/maps."""
-    ranges = []
+    """Sample pages of pid from /proc/<pid>/maps, memfd mappings first.
+
+    The DPL destination is a shared memfd: pwrite faults its pages on
+    the writer's node, but only processes that MAP the memfd expose
+    those addresses in maps (workers/scanners do; the pwrite-only
+    ingest process may not). Audit a mapping pid this way, or use
+    --memfd-fd to audit the memfd file itself via /proc/<pid>/fd.
+    Per-class breakdown is always reported; page errors (e.g. holes
+    punched by fallow) are accounted separately, never as nodes."""
+    by_class = {"memfd": [], "anon": [], "file": []}
     with open(f"/proc/{pid}/maps") as f:
         for line in f:
             parts = line.split()
             rng, perms, path = parts[0], parts[1], parts[5] if len(parts) > 5 else ""
-            if perms.startswith("rw") and not path:
+            if perms.startswith("rw"):
                 lo, hi = (int(x, 16) for x in rng.split("-"))
-                ranges.append((lo, hi))
-    total_bytes = sum(hi - lo for lo, hi in ranges)
-    addrs = []
-    for lo, hi in ranges:
-        step = PAGE
-        span = hi - lo
-        # stride-sample so the query stays bounded on huge mappings
-        stride = max(PAGE, (span // max(1, max_pages - len(addrs))) // PAGE * PAGE) \
-            if max_pages > len(addrs) else PAGE
-        a = lo
-        while a < hi and len(addrs) < max_pages:
-            addrs.append(a)
-            a += stride
+                by_class[_classify(path)].append((lo, hi))
+    total_bytes = sum(hi - lo for rs in by_class.values() for lo, hi in rs)
+    sampled = {}   # class -> [addrs]
+    addrs, tags = [], []
+    for cls in ("memfd", "anon", "file"):
+        mine = []
+        for lo, hi in by_class[cls]:
+            span = hi - lo
+            budget = max_pages - len(addrs)
+            if budget <= 0:
+                break
+            stride = max(PAGE, (span // max(1, budget)) // PAGE * PAGE)
+            a = lo
+            while a < hi and len(addrs) < max_pages:
+                addrs.append(a)
+                tags.append(cls)
+                mine.append(a)
+                a += stride
+        sampled[cls] = mine
     if not addrs:
-        return {"pid": pid, "ok": False, "error": "no anonymous rw pages",
+        return {"pid": pid, "ok": False, "error": "no rw pages in any class",
                 "mapped_bytes": total_bytes}
     nodes = query_nodes(pid, addrs)
-    counts = {}
-    for nd in nodes:
-        counts[str(nd)] = counts.get(str(nd), 0) + 1
-    return {"pid": pid, "ok": True, "pages_sampled": len(addrs),
+    counts, errors = _summarize(nodes)
+    classes = {}
+    for cls in ("memfd", "anon", "file"):
+        idx = [i for i, t in enumerate(tags) if t == cls]
+        if idx:
+            c, e = _summarize([nodes[i] for i in idx])
+            classes[cls] = {"sampled": len(idx), "per_node_pages": c,
+                            "page_errors": e}
+    valid = sum(counts.values())
+    n_err = sum(errors.values())
+    return {"pid": pid,
+            "ok": valid > 0 and n_err <= valid,
+            "pages_sampled": len(addrs), "valid_pages": valid,
+            "page_errors": errors, "error_fraction": n_err / max(1, len(addrs)),
             "mapped_bytes": total_bytes, "per_node_pages": counts,
+            "memfd_pages_sampled": len(sampled["memfd"]),
+            "classes": classes,
             "online_nodes": _online_nodes()}
+
+
+def audit_memfd_fd(pid, fd_hint=-1, max_pages=200000):
+    """Audit the actual memfd file behind /proc/<pid>/fd[/<fd_hint>].
+
+    Opens the memfd (largest memfd:/fd if fd_hint<0), mmaps it in THIS
+    process and queries our own mapping — this measures the shared
+    DPL destination's physical pages regardless of whether the target
+    process maps it. Holes (fallow-punched ranges) report as page
+    errors and are accounted, not silently counted."""
+    fd_dir = f"/proc/{pid}/fd"
+    cands = []
+    for name in os.listdir(fd_dir):
+        try:
+            link = os.readlink(os.path.join(fd_dir, name))
+        except OSError:
+            continue
+        if "memfd:" in link:
+            cands.append(int(name))
+    if fd_hint >= 0:
+        cands = [fd_hint] if fd_hint in cands else []
+    if not cands:
+        return {"pid": pid, "ok": False,
+                "error": "no memfd fds found in /proc/<pid>/fd"}
+    best = None
+    for fd in cands:
+        try:
+            f = open(f"/proc/{pid}/fd/{fd}", "rb")
+            size = os.fstat(f.fileno()).st_size
+        except OSError:
+            continue
+        if best is None or size > best[1]:
+            best = (fd, size, f)
+        else:
+            f.close()
+    if best is None or best[1] == 0:
+        return {"pid": pid, "ok": False, "error": "memfd candidate empty"}
+    fd, size, f = best
+    # libc mmap directly: python mmap object + from_buffer requires a
+    # writable buffer, but the memfd is mapped PROT_READ here.
+    _libc.mmap.restype = ctypes.c_void_p
+    _libc.mmap.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_int,
+                           ctypes.c_int, ctypes.c_int, ctypes.c_long]
+    PROT_READ, MAP_SHARED = 1, 0x01
+    base = _libc.mmap(None, size, PROT_READ, MAP_SHARED, f.fileno(), 0)
+    if not base or base == ctypes.c_void_p(-1).value:
+        f.close()
+        return {"pid": pid, "ok": False, "error": "mmap of memfd failed"}
+    stride = max(PAGE, (size // max(1, max_pages)) // PAGE * PAGE)
+    addrs = [base + a for a in range(0, size, stride)][:max_pages]
+    # Fault sampled pages into our mapping first: move_pages query on
+    # a not-present page returns -ENOENT even when the file page is
+    # resident in page cache.
+    for a in addrs:
+        try:
+            _ = ctypes.c_char.from_address(a).value
+        except Exception:
+            pass
+    statuses = query_nodes(0, addrs) if addrs else []
+    counts, errors = _summarize(statuses)
+    _libc.munmap(ctypes.c_void_p(base), size)
+    f.close()
+    valid = sum(counts.values())
+    n_err = sum(errors.values())
+    return {"pid": pid, "fd": fd, "size_bytes": size, "mode": "memfd-fd",
+            "ok": valid > 0 and n_err <= valid,
+            "pages_sampled": len(addrs), "valid_pages": valid,
+            "page_errors": errors,
+            "error_fraction": n_err / max(1, len(addrs)),
+            "per_node_pages": counts, "online_nodes": _online_nodes()}
 
 
 def self_test():
@@ -189,18 +312,69 @@ def self_test():
     except OSError:
         pass
     return {"ok": all(v.get("ok") for v in results.values()),
+            # True only if the mbind path itself was exercised on every
+            # node (affinity+first-touch fallback reports method honestly
+            # but does not validate mbind; FULLDRY review fix).
+            "mbind_ok": all(v.get("method") == "mbind" and v.get("ok")
+                            for v in results.values()),
             "online_nodes": nodes, "per_node": results}
+
+
+def scan_memfd(max_pages=200000, min_size=1 * 2**30):
+    """Find the largest live memfd (>= min_size) across all processes
+    and audit it via fd mode. Babysitter entry point during a long
+    DPL cell: no PID hunting required."""
+    best = None
+    for name in os.listdir("/proc"):
+        if not name.isdigit():
+            continue
+        pid = int(name)
+        if pid == os.getpid():
+            continue
+        try:
+            fds = os.listdir(f"/proc/{pid}/fd")
+        except OSError:
+            continue
+        for fdname in fds:
+            try:
+                link = os.readlink(f"/proc/{pid}/fd/{fdname}")
+                if "memfd:" not in link:
+                    continue
+                size = os.stat(f"/proc/{pid}/fd/{fdname}").st_size
+            except OSError:
+                continue
+            if size >= min_size and (best is None or size > best[2]):
+                best = (pid, int(fdname), size, link)
+    if best is None:
+        return {"ok": False, "mode": "scan-memfd",
+                "error": f"no live memfd >= {min_size} bytes found"}
+    pid, fd, size, link = best
+    out = audit_memfd_fd(pid, fd, max_pages)
+    out["scan"] = {"pid": pid, "fd": fd, "size_bytes": size, "link": link}
+    return out
 
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("pid", nargs="?", type=int)
     ap.add_argument("--self-test", action="store_true")
+    ap.add_argument("--memfd-fd", nargs="?", const=-1, type=int, default=None,
+                    help="audit the memfd behind /proc/<pid>/fd[/<fd>] "
+                         "(largest memfd fd if omitted); requires pid")
+    ap.add_argument("--scan-memfd", action="store_true",
+                    help="find the largest live memfd across all "
+                         "processes and audit it (babysitter entry point)")
+    ap.add_argument("--min-memfd-mb", type=int, default=1024,
+                    help="scan-memfd minimum memfd size in MiB (default 1024)")
     ap.add_argument("--max-pages", type=int, default=200000)
     ap.add_argument("--json-out")
     args = ap.parse_args(argv)
     if args.self_test:
         out = self_test()
+    elif args.scan_memfd:
+        out = scan_memfd(args.max_pages, args.min_memfd_mb * 2**20)
+    elif args.pid is not None and args.memfd_fd is not None:
+        out = audit_memfd_fd(args.pid, args.memfd_fd, args.max_pages)
     elif args.pid is not None:
         out = audit_pid(args.pid, args.max_pages)
     else:

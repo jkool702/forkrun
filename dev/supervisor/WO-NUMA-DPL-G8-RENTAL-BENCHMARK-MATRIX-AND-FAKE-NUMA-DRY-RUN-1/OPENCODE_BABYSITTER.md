@@ -212,8 +212,12 @@ mkdir `results-preflight/` first if needed; commit+push the log.
 Check the topology section: the 9575F is single-socket; diag reports
 the node count its NPS setting exposes (NPS1=1, NPS2=2, NPS4=4).
 **Regenerate the rental manifest on-box from the diag result
-before Phase 1** (`--cores 128 --phys-nodes <diag count>`, record
-the diff + sha256 in STATUS.md; runbook §1b/§2). If NPS1 (1 node):
+before Phase 1** (`--cores 128 --phys-nodes <diag count>
+--runtime-target --rates $G8/fulldry_cell_rates.json
+--rate-scale <diag payload_GBps_sum / 47.23> --target-s 5`, record
+the diff + sha256 in STATUS.md; runbook §1b/§2/§3). Runtime-targeted
+sizing sizes each cell for a ~5 s rep from FULLDRY-measured rates;
+verify the printed fixture live-set fits G8_FIXTURE_DIR. If NPS1 (1 node):
 proceed — `@2`/`@4` cells run as logical-sharding cells on the one
 physical node and blind-vs-aware placement deltas are expected
 ~0 (label them as such; §10 criterion 1 is scored as written
@@ -344,20 +348,34 @@ that cell has reps=1/timeout=7200 by design; do not kill it early
 (but do not start it after T+6.5h — it eats the resilience window).
 Checkpoint push **after every batch** (§6).
 
+**Placement audit (mandatory evidence, FULLDRY review):** during the
+first long DPL cell of each Phase-2 batch (discard/yyjson at ≥1 GiB),
+run from a second shell — it audits the live DPL memfd's actual pages
+via /proc fd discovery, no PID hunting:
+```sh
+python3 $G8/diag/placement_audit.py --scan-memfd \
+  --json-out audit-$(date +%H%M).json
+```
+Commit the audit JSON with the batch. `ok=true` requires valid pages
+and page-error fraction ≤50% (fallow holes legitimately error);
+`per_node_pages` is the ground-truth distribution — aware cells
+should concentrate on their executor nodes, blind cells should not.
+Feed files to analyze_runs.py with `--audit` at wrap-up (S10-7).
+Before Phase 1, run `--self-test` once and record `mbind_ok`.
+
 **Minimum-work rule (owner direction):** no toy inputs. Every
 decision-grade cell must have ≥3 s of real work per measured rep
-(target ~5 s) at the rate diag measured on *this* box — startup
-etc. is not the measurement. The committed manifest's `large` is
-10 GiB; before Phase 2, project rep time from the Tier-0 STREAM
-ceiling (`stream_ceiling.parallel.payload_GBps_sum` in diag.json,
-GB/s — FULLDRY: no `ceil_Bps` field exists; applying the clamp
-literally demanded 31–64 GiB fixtures, see TIMING_REPORT Finding 6.
-Treat the projection as a sanity bound, not a sizing mandate): if `10 GiB / ceil < 3 s`, bump
-`large` in `gen_manifest.py` SIZES on-box (record the change +
-new sha256 in STATUS.md; fixtures regenerate untimed) following
-runbook §5's sizing rule, capped at 25% of RAM. `p2g` (2 GiB)
-cells that measure <2 s/rep are labelled startup-dominated
-canaries in the report — recorded, never headlined. The §5
+(target ~5 s) — implemented by the runtime-targeted regen in §2.4
+(per-cell bucketed sizes from FULLDRY rates × measured STREAM
+ratio), NOT by the old clamp on `large` (FULLDRY: literal clamp on
+the STREAM ceiling demanded 31–64 GiB fixtures; ceiling rates
+overstate cell rates ~10×). After regen, verify with the smoke
+cells' elapsed times: median rep should land in 2–10 s; if it is
+off by >2×, adjust `--rate-scale` once and regenerate (record both
+shas in STATUS.md; fixtures regenerate untimed). Cells that still
+measure <2 s/rep (e.g. discard at the 10 GiB cap on a fast box)
+are labelled startup-dominated canaries in the report — recorded,
+never headlined. The §5
 integrity audit flags any measured rep under 2 s for exactly
 this labelling.
 
@@ -382,8 +400,9 @@ def keep(c):
     # application-plugin pipe cells — synth-* only)
     return c['size_class']=='p2g' and ('ml-light' in i or 'yyjson' in i)
 print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
-# ~24 cells on the shipped manifest (dpl incl. zc/blind twins,
-# legacy, uma). Own outdir, same seed family as Phase 2 file runs:
+# 47 cells on the current manifest (discard/synth large + p2g
+# ml-light/yyjson application-plugin subset; dpl incl. zc/blind
+# twins, legacy, uma). Own outdir, same seed family as Phase 2:
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-rental-pipe --section production --seed 20261210 \
   --pipe-input --cells "$PIPE_IDS"
@@ -494,6 +513,13 @@ for path in paths:
     # Minimum-work audit: measured reps under 2 s are startup-dominated
     # canaries (labelled in the report, never headline conclusions).
     _short = [r for r in meas if (r.get("elapsed_ns") or 10**18) < 2_000_000_000]
+    # Condition validity (separate from integrity): cold-cache reps whose
+    # drop failed are NOT cold evidence (FULLDRY review fix).
+    _cold_bad = [r for r in meas if (r.get("evidence") or {}).get("cache_drop_ok") is False
+                 or str((r.get("evidence") or {}).get("cache_drop") or "").startswith("failed")]
+    if _cold_bad:
+        print("  COLD-DROP FAILED:", len(_cold_bad),
+              sorted({r.get("benchmark_id") for r in _cold_bad})[:6])
     if _short:
         print("  SHORT (<2s):", len(_short),
               sorted({r.get("benchmark_id") for r in _short})[:6])

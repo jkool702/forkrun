@@ -695,7 +695,13 @@ def run_one(cell, rep_kind, rep_idx, ctx):
                 "fixture_dir": os.path.dirname(inp),
                 "fixture_fs_tmpfs": _is_tmpfs(os.path.dirname(inp)),
                 "cache_mode": cell.get("cache_mode", "warm"),
-                "cache_drop": _cache_drop}
+                "cache_drop": _cache_drop,
+                # Condition validity, separate from output integrity
+                # (FULLDRY review fix): a cold cell whose cache drop
+                # FAILED is a failed experimental condition, not cold
+                # evidence — byte-exactness does not rescue it.
+                "cache_drop_ok": (_cache_drop == "ok")
+                if cell.get("cache_mode") == "cold" else None}
     try:
         evidence["cpu_freq_khz"] = int(open(
             "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq").read())
@@ -754,7 +760,13 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         # metadata only (evidence + wall_ns), never the headline.
         _mlmode = "dpl" if "dpl-adapted" in cell.get("tags", []) else "aware"
         _wrapper = os.path.join(HERE, "run_ml_bench_tier.py")
-        _mltmp = os.path.join(ctx["tmp"], "mlbench")
+        # Shared corpus dir across outdirs when G8_MLBENCH_TMPDIR is
+        # set: bench corpus pregen (~20 min measured) is paid once per
+        # tmpdir, not once per outdir (FULLDRY review fix — the smoke
+        # gate only prepays Phase 2 if both use the same tmpdir).
+        _mltmp = os.environ.get("G8_MLBENCH_TMPDIR") or \
+            os.path.join(ctx["tmp"], "mlbench")
+        os.makedirs(_mltmp, exist_ok=True)
         _mlcsv = os.path.join(ctx["tmp"], "mlbench.csv")
         _mlsystem = cell.get("ml_system", "forkrun-plugin")
         argv = [sys.executable, _wrapper, "--mode", _mlmode,
@@ -863,7 +875,17 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         "input_bytes": cell["input_bytes"],
         "input_hash": ctx["hashes"][(cell["workload"], cell["size_class"])][0],
         "output_bytes": out_bytes, "output_hash": out_sha,
-        "workers": cell["workers"], "global_nodes": cell["global_nodes"],
+        "workers": cell["workers"],
+        # Requested vs effective (FULLDRY review fix): frun.bash raises
+        # -j to the node count when explicit nodes outnumber workers
+        # (frun.bash worker reconciliation), so a bash w1@4 cell runs
+        # 4 workers. Recorded derivation, not runtime attestation.
+        "workers_requested": cell["workers"],
+        "workers_effective": (max(cell["workers"], cell["global_nodes"])
+                              if (cell["frontend"] == "bash"
+                                  and cell["global_nodes"] > 1)
+                              else cell["workers"]),
+        "global_nodes": cell["global_nodes"],
         "placement": cell.get("placement", "aware"),
         "selected_nodes": cell["selected_nodes"], "q_bytes": cell["q_bytes"],
         "warmup_or_measured": rep_kind, "repetition": rep_idx,

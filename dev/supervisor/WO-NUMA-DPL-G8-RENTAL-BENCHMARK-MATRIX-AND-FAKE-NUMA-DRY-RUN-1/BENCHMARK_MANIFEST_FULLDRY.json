@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "148a494275aa90ff7edcccac4636047d9ca50f98",
+ "source_commit": "e10ba840c4309e1ba5debc4d455cd585aa5c4f9c",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -1031,7 +1031,8 @@
     "mlbench",
     "rental"
    ],
-   "ml_system": "rayfast"
+   "ml_system": "rayfast",
+   "ml_variants": "light,medium"
   },
   {
    "benchmark_id": "histml-comp-serial-w28",

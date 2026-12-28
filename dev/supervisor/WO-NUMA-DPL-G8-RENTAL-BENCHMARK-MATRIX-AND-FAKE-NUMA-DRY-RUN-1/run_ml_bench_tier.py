@@ -98,7 +98,8 @@ def main():
     # forkrun-plugin (the other systems have no forkrun.map call).
     ap.add_argument("--system", default="forkrun-plugin",
                     choices=["serial", "pool", "executor", "hf_datasets",
-                             "ray", "forkrun", "forkrun-plugin"])
+                             "ray", "rayfast", "polars", "duckdb",
+                             "forkrun", "forkrun-plugin"])
     ap.add_argument("--dpl-zc", action="store_true",
                     help="DPL adaptation also injects dpl_zero_copy=True")
     ap.add_argument("--dpl-nodes", default="@4",

@@ -329,7 +329,44 @@ def build():
     return manifest
 
 
-def build_rental(cores=128, phys_nodes=2):
+_BUCKETS = [("t64m", 64 * 2**20), ("t128m", 128 * 2**20),
+            ("t256m", 256 * 2**20), ("t512m", 512 * 2**20),
+            ("t1g", 1 * 2**30), ("t2g", 2 * 2**30),
+            ("t4g", 4 * 2**30), ("t10g", 10 * 2**30)]
+
+
+def _apply_runtime_target(cells, rates, rate_scale, target_s):
+    """Bucket-sized inputs targeting ~target_s per rep (FULLDRY):
+    per-cell bytes = rate * scale * target_s, log-nearest bucket,
+    floor 256 MiB for multi-node cells (chunk-distribution stats),
+    64 MiB otherwise. Stage0/mlbench cells untouched (their fixture/
+    corpus sizing is not runner-fixture-driven). Returns used buckets."""
+    import math
+    cell_rates = rates.get("cells", {})
+    fallback = rates.get("fallback", {})
+    used = {}
+    for c in cells.values():
+        if c["mode"] in ("stage0", "mlbench"):
+            continue
+        rate = cell_rates.get(c["benchmark_id"])
+        if not rate:
+            key = f"{c.get('payload_kind') or c['mode']}|{c['workload']}"
+            rate = fallback.get(key)
+        if not rate:
+            continue
+        target = rate * rate_scale * target_s
+        floor = 256 * 2**20 if c.get("global_nodes", 1) > 1 else 64 * 2**20
+        eligible = [(n, b) for n, b in _BUCKETS if b >= floor]
+        name, nbytes = min(eligible,
+                           key=lambda nb: abs(math.log(nb[1] / target)))
+        c["size_class"] = name
+        c["input_bytes"] = nbytes
+        used[name] = nbytes
+    return used
+
+
+def build_rental(cores=128, phys_nodes=2, runtime_target=False,
+                 rates=None, rate_scale=1.0, target_s=5.0):
     """Rental supplement (WO-NUMA-DPL-RENTAL-PREP-1): the full G8
     manifest plus rental-only cells for a dual-socket-class box.
 
@@ -631,9 +668,15 @@ def build_rental(cores=128, phys_nodes=2):
     for sysname, label in (("pool", "pool"), ("executor", "executor"),
                            ("forkrun", "forkrun-udf"),
                            ("hf_datasets", "hf"), ("rayfast", "rayfast")):
+        # rayfast skips the heavy variant BY DESIGN in the bench (C
+        # burn-loop calibration meaningless there) -> scope it or the
+        # runner's _min_rows=3 integrity bar can never pass (FULLDRY
+        # smoke-verified: 2 exact rows, integrity False).
+        _mv = "light,medium" if sysname == "rayfast" else None
         add(cell(f"histml-comp-{label}-w28", "mlbench", "python-locked",
                  "ML-LIGHT", "p2g", 28, phys_nodes, P, validation=_SC,
                  reps=2, timeout_s=3600, ml_system=sysname,
+                 ml_variants=_mv,
                  tags=("historical-ml", "mlbench", "competitor",
                        "rental")))
     for sysname, label in (("pool", "pool"), ("executor", "executor")):
@@ -657,13 +700,32 @@ def build_rental(cores=128, phys_nodes=2):
                  tags=("historical-ml", "mlbench", "competitor",
                        "rental")))
 
+    sizes_used = {}
+    if runtime_target and rates:
+        sizes_used = _apply_runtime_target(cells, rates, rate_scale,
+                                           target_s)
+        _live = {}
+        for _c in cells.values():
+            if _c["mode"] not in ("stage0", "mlbench"):
+                _live[(_c["workload"], _c["size_class"])] = \
+                    _c["input_bytes"]
+        print(f"runtime-targeted fixture live set: {len(_live)} fixtures, "
+              f"~{sum(_live.values()) / 2**30:.1f} GiB — ensure "
+              f"G8_FIXTURE_DIR has room (tmpfs or disk)")
     out = dict(base)
+    if sizes_used:
+        out["sizes"] = dict(base["sizes"])
+        out["sizes"].update(sizes_used)
     out["cells"] = sorted(cells.values(),
                           key=lambda c: c["benchmark_id"])
     out["rental"] = {"cores": cores, "phys_nodes": phys_nodes,
                      "worker_levels": levels,
                      "note": "base G8 manifest plus rental supplement; "
                              "see WO-NUMA-DPL-RENTAL-PREP-1"}
+    if runtime_target and rates:
+        out["rental"]["runtime_targeted"] = {
+            "target_s": target_s, "rate_scale": rate_scale,
+            "rates_source": rates.get("source", "supplied")}
     try:
         import subprocess as _sp
         head = _sp.run(["git", "rev-parse", "HEAD"], capture_output=True,
@@ -684,9 +746,26 @@ def main(argv=None):
     ap.add_argument("--cores", type=int, default=128)
     ap.add_argument("--phys-nodes", type=int, default=2)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--runtime-target", action="store_true",
+                    help="rental only: size inputs per cell for a "
+                         "~target-s rep (bucketed) from --rates medians")
+    ap.add_argument("--rates", default=None,
+                    help="rates JSON (cells/fallback median Bps map)")
+    ap.add_argument("--rate-scale", type=float, default=1.0,
+                    help="scale rates to the target box (e.g. rental "
+                         "STREAM payload / dev STREAM payload)")
+    ap.add_argument("--target-s", type=float, default=5.0)
     args = ap.parse_args(argv)
     if args.rental:
-        m = build_rental(cores=args.cores, phys_nodes=args.phys_nodes)
+        _rates = None
+        if args.runtime_target:
+            if not args.rates:
+                ap.error("--runtime-target requires --rates")
+            import json as _json
+            _rates = _json.load(open(args.rates))
+        m = build_rental(cores=args.cores, phys_nodes=args.phys_nodes,
+                         runtime_target=args.runtime_target, rates=_rates,
+                         rate_scale=args.rate_scale, target_s=args.target_s)
         out_path = args.out or os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
             "BENCHMARK_MANIFEST_RENTAL.json")

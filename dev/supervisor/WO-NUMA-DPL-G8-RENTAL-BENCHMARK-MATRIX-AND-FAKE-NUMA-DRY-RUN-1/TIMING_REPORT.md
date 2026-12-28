@@ -193,3 +193,75 @@ polars/duckdb +5 cells (native cells are minutes; rayfast ~10 min),
 core gains the 7 previously-orphaned cells (already counted in §2
 projections where noted). Net rental projection unchanged in shape:
 Scenario B ~8.5–9 h, Scenario C (runtime-targeted sizing) ~7–7.5 h.
+
+## 7. Addendum — code-review round 2 fixes (2026-12-27, post-push review of e10ba840)
+
+External read-only review of the pushed branch. All findings verified
+in code/data; fixes applied and smoke-verified locally:
+
+1. **P1 tier allowlist (CONFIRMED, fixed):** run_ml_bench_tier.py
+   `--system` choices lacked rayfast/polars/duckdb → all three new
+   cells would have died in argparse. Choices added. Smoked through
+   the actual G8 runner (one outdir, shared corpora): polars median
+   51.9 MB/s ok, duckdb ~29.7 MB/s ok, rayfast measured 838/856 MB/s
+   ok after fix #2. (Rates are bench-reconstructed light-row MB/s.)
+2. **P1 rayfast row-count bar (found by the smoke):** the bench
+   skips rayfast-heavy BY DESIGN, so the cell emitted 2 rows <
+   runner _min_rows=3 → integrity False despite exact output. Cell
+   now scoped ml_variants="light,medium" in gen_manifest.
+3. **P1 placement auditor (CONFIRMED on all three counts, fixed):**
+   x86_64 mbind was 246 (kexec_load) → 237 (asm/unistd_64.h verified);
+   i386 move_pages 311 → 317 (unistd_32.h verified); aarch64/riscv
+   generic numbers (235/239) were already correct. audit_pid now
+   samples memfd mappings first with per-class accounting; negative
+   move_pages statuses are reported as page_errors, never counted as
+   nodes (ok requires valid>0 and error fraction ≤50%). New
+   --memfd-fd mode audits the actual memfd file via /proc/<pid>/fd
+   (libc mmap + fault-in + move_pages self-query); --scan-memfd finds
+   the largest live memfd for babysitter use. Self-test now reports
+   mbind_ok separately (nodes 0-2 verified via real mbind here;
+   node 3 denial surfaced honestly). Synthetic-writer test: MPOL_BIND
+   node2 + pwrite → auditor reports 16384/16384 pages on node 2.
+   Babysitter Phase 2 now mandates a live audit per batch.
+4. **P1 analyzer integrity filtering (CONFIRMED, fixed):**
+   cell_table medians included integrity-failed reps. Now
+   decision-grade stats use integrity_status==True reps only;
+   failures still counted. Regression test added:
+   diag/test_analyze_runs_integrity.py (passes, incl. cold-cache
+   condition filter: failed drops excluded from cold stats).
+5. **P2 condition validity (CONFIRMED, fixed):** runner records
+   evidence.cache_drop_ok; analyzer excludes failed-drop cold reps
+   from throughput stats (legacy rows via cache_drop string);
+   babysitter §5 audit prints COLD-DROP FAILED count.
+6. **P1/P2 budget honesty (CONFIRMED, fixed by implementation):**
+   runtime-targeted sizing now EXISTS in gen_manifest
+   (--runtime-target --rates fulldry_cell_rates.json --rate-scale;
+   bucket grid 64MiB..10GiB log-nearest, 256MiB floor multi-node,
+   live-set ~60 GiB warning printed). Committed rental manifest is
+   targeted@rate-scale 1.0; babysitter regen computes the scale from
+   diag STREAM payload (rental/47.23). Smoke-verified: plugin-light
+   rep 5.7-5.9 s at t4g (target 5 s), integrity OK. Scenario C is now
+   demonstrated machinery, not a proposal. Also fixed: mlbench
+   corpus tmpdir is per-outdir, so the smoke gate did NOT prepay
+   Phase-2 pregen — runner now honors G8_MLBENCH_TMPDIR (babysitter
+   sets it; smoke4 verified corpus reuse).
+7. **Effective workers (CONFIRMED, fixed):** records now carry
+   workers_requested + workers_effective (bash rule from frun.bash
+   worker reconciliation; derived, labelled as such).
+8. **Stale docs (CONFIRMED, fixed):** stage0 tree present (subtree
+   SHA 5e0579c… identical to acdfa285, verified) — runbook §0/§3
+   corrected; single-socket scope limit stated explicitly in §1b
+   (intra-socket domains only; NPS1 has no locality comparison);
+   stale counts fixed (244 cells; pipe 47).
+9. **REJECTED:** synth-compute aware/blind +16% — isolated rerun
+   gives parity (651 vs 655 MB/s). UMA-w1 anomaly — fully explained
+   by effective-workers (item 7). Quantized discard medians —
+   distinct raw values, ~50 ms reactor-tick quantization on ~2 s
+   runs, not artifact sharing. 5.5 min accounting delta — Phase 3
+   inclusion difference, explained.
+10. **OPEN (owner decisions, unchanged):** skew/asymmetric-consumer
+    and hugetlb cells (absent from manifest by design gap, need
+    design work); pin-only arm (EPERM shim exists at
+    test_dpl_numa_blind.py:296; recommended 4-cell addition);
+    multi-hour soak beyond Phase-3 soak300 + Phase-5 thermal loop;
+    no-THP tier (Phase-5 conditional, still not exercised).

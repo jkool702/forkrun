@@ -38,9 +38,29 @@ def cell_table(rows):
         if r.get("warmup_or_measured") == "measured":
             by[r["benchmark_id"]].append(r)
     table = {}
+    def _condition_ok(r):
+        # Output integrity AND experimental-condition validity are
+        # separate gates (FULLDRY review fix): a cold-cache rep whose
+        # cache drop failed is byte-exact but NOT cold evidence.
+        if r.get("integrity_status") is not True:
+            return False
+        ev = r.get("evidence") or {}
+        if ev.get("cache_mode") == "cold":
+            if ev.get("cache_drop_ok") is False:
+                return False
+            cd = ev.get("cache_drop")
+            if cd is not None and cd != "ok":
+                return False
+        return True
+
     for cid, rs in sorted(by.items()):
+        # Decision-grade throughput ONLY from integrity-passing reps
+        # (FULLDRY review fix: failed reps with nonzero throughput
+        # previously entered medians/min/max and S10 scoring). Failed
+        # reps remain accounted in integrity_failures, never dropped
+        # from the report's failure list.
         vals = sorted(r["bytes_per_second"] for r in rs
-                      if r.get("bytes_per_second"))
+                      if r.get("bytes_per_second") and _condition_ok(r))
         integ_fail = sum(1 for r in rs if not r.get("integrity_status"))
         if vals:
             med = statistics.median(vals)
