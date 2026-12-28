@@ -125,6 +125,30 @@ def score_criteria(table, cells, diag, rows):
     if not scored:
         out.append("- NOT SCORED (no complete blind/aware pair in results)")
 
+    # 1b. Pin-only decomposition (FULLDRY round-4): locality =
+    # aware - pinonly; scheduling = pinonly - blind.
+    out.append("\n## S10-1b Pin-only decomposition (locality vs scheduling)")
+    scored = 0
+    if cells:
+        for c in cells:
+            if c.get("placement") == "pinonly":
+                aware = _find(cells, c, placement="aware")
+                blind = _find(cells, c, placement="blind")
+                parts = []
+                if aware and med.get(aware["benchmark_id"]) and \
+                        med.get(c["benchmark_id"]):
+                    parts.append("locality(aware-pinonly) %+.1f%%" % delta(
+                        med[aware["benchmark_id"]], med[c["benchmark_id"]]))
+                if blind and med.get(blind["benchmark_id"]) and \
+                        med.get(c["benchmark_id"]):
+                    parts.append("scheduling(pinonly-blind) %+.1f%%" % delta(
+                        med[c["benchmark_id"]], med[blind["benchmark_id"]]))
+                if parts:
+                    scored += 1
+                    out.append(f"- {c['benchmark_id']}: " + "; ".join(parts))
+    if not scored:
+        out.append("- NOT SCORED (no complete pinonly trio in results)")
+
     # 2. Ceiling headroom
     out.append("\n## S10-2 Ceiling headroom (% of STREAM parallel payload)")
     ceil = None
@@ -263,7 +287,14 @@ def main(argv=None):
         lines.append("\n## S10-7 Placement audits")
         for p in args.audit:
             a = json.load(open(p))
-            lines.append(f"- {p}: {json.dumps(a.get('per_node_pages', a))}")
+            # Preserve the audit's verdict fields (round-4 review fix:
+            # per_node_pages alone hid ok/error/identity information).
+            keep = {k: a.get(k) for k in
+                    ("ok", "mode", "valid_pages", "pages_sampled",
+                     "page_errors", "unexpected_page_errors",
+                     "error_fraction", "per_node_pages", "scan",
+                     "error") if k in a}
+            lines.append(f"- {p}: {json.dumps(keep, sort_keys=True)}")
     else:
         lines.append("\n## S10-7 Placement audits\n- NOT SCORED "
                      "(no --audit files supplied)")

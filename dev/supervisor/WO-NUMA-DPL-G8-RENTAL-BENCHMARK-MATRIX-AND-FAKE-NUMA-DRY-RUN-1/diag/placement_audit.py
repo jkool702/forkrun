@@ -114,6 +114,13 @@ def _classify(path):
     return "file"
 
 
+# Errnos that legitimately occur on hole-punched / not-present pages
+# (fallow PUNCH_HOLE regions, untouched sparse ranges): ENOENT, EFAULT.
+# Any other per-page errno is UNEXPECTED and fails the audit outright
+# (FULLDRY round-4 review fix — a blanket 50% threshold masked them).
+_ACCEPTABLE_ERRNOS = {2, 14}
+
+
 def _summarize(statuses):
     """Split move_pages statuses into valid node counts and errors.
     Negative values are per-page errors (-errno), NEVER node ids
@@ -125,6 +132,15 @@ def _summarize(statuses):
         else:
             errors[str(-nd)] = errors.get(str(-nd), 0) + 1
     return counts, errors
+
+
+def _audit_ok(counts, errors, total):
+    valid = sum(counts.values())
+    unexpected = {e: n for e, n in errors.items()
+                  if int(e) not in _ACCEPTABLE_ERRNOS}
+    n_err = sum(errors.values())
+    ok = valid > 0 and not unexpected and n_err <= valid
+    return ok, unexpected
 
 
 def audit_pid(pid, max_pages=200000):
@@ -177,10 +193,12 @@ def audit_pid(pid, max_pages=200000):
                             "page_errors": e}
     valid = sum(counts.values())
     n_err = sum(errors.values())
+    _ok, _unexpected = _audit_ok(counts, errors, len(addrs))
     return {"pid": pid,
-            "ok": valid > 0 and n_err <= valid,
+            "ok": _ok,
             "pages_sampled": len(addrs), "valid_pages": valid,
-            "page_errors": errors, "error_fraction": n_err / max(1, len(addrs)),
+            "page_errors": errors, "unexpected_page_errors": _unexpected,
+            "error_fraction": n_err / max(1, len(addrs)),
             "mapped_bytes": total_bytes, "per_node_pages": counts,
             "memfd_pages_sampled": len(sampled["memfd"]),
             "classes": classes,
@@ -249,10 +267,11 @@ def audit_memfd_fd(pid, fd_hint=-1, max_pages=200000):
     f.close()
     valid = sum(counts.values())
     n_err = sum(errors.values())
+    _ok, _unexpected = _audit_ok(counts, errors, len(addrs))
     return {"pid": pid, "fd": fd, "size_bytes": size, "mode": "memfd-fd",
-            "ok": valid > 0 and n_err <= valid,
+            "ok": _ok,
             "pages_sampled": len(addrs), "valid_pages": valid,
-            "page_errors": errors,
+            "page_errors": errors, "unexpected_page_errors": _unexpected,
             "error_fraction": n_err / max(1, len(addrs)),
             "per_node_pages": counts, "online_nodes": _online_nodes()}
 
@@ -324,7 +343,15 @@ def scan_memfd(max_pages=200000, min_size=1 * 2**30):
     """Find the largest live memfd (>= min_size) across all processes
     and audit it via fd mode. Babysitter entry point during a long
     DPL cell: no PID hunting required."""
-    best = None
+    # Identify the actual DPL input memfd by engine name:
+    # "forkrun_input" (bash ring_memfd_create_main) and
+    # "forkrun_ingress" (python substrate ingress memfd) — either is
+    # DPL evidence. Largest-any-memfd is only a fallback and is flagged
+    # unidentified (round-4 review fix: an unrelated large memfd must
+    # never pass as DPL evidence). Identified inputs are candidates at
+    # any size >=64MiB (admission windows keep early-cell memfds
+    # smaller than min_size); the size threshold gates only fallbacks.
+    best_input = best_any = None
     for name in os.listdir("/proc"):
         if not name.isdigit():
             continue
@@ -343,14 +370,27 @@ def scan_memfd(max_pages=200000, min_size=1 * 2**30):
                 size = os.stat(f"/proc/{pid}/fd/{fdname}").st_size
             except OSError:
                 continue
-            if size >= min_size and (best is None or size > best[2]):
-                best = (pid, int(fdname), size, link)
+            cand = (pid, int(fdname), size, link)
+            if ("forkrun_input" in link or "forkrun_ingress" in link) \
+                    and size >= 64 * 2**20:
+                if best_input is None or size > best_input[2]:
+                    best_input = cand
+            elif size >= min_size:
+                if best_any is None or size > best_any[2]:
+                    best_any = cand
+    best = best_input or best_any
     if best is None:
         return {"ok": False, "mode": "scan-memfd",
                 "error": f"no live memfd >= {min_size} bytes found"}
     pid, fd, size, link = best
     out = audit_memfd_fd(pid, fd, max_pages)
-    out["scan"] = {"pid": pid, "fd": fd, "size_bytes": size, "link": link}
+    out["scan"] = {"pid": pid, "fd": fd, "size_bytes": size, "link": link,
+                   "identified_input": best_input is not None}
+    if best_input is None:
+        out["ok"] = False
+        out["error"] = ("no forkrun_input/forkrun_ingress memfd found; "
+                        "audited largest other memfd instead — NOT DPL "
+                        "evidence")
     return out
 
 

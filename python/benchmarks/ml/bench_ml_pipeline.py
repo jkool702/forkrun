@@ -854,33 +854,65 @@ def bench_native(ctx, path, n_records, input_bytes, variant, trials,
     if variant != "medium":
         return {}
     rates = {}
+    # Expected output rows = records surviving the medium filter
+    # (duration_ms>=100 AND known event_type) — NOT n_records: the
+    # payload filters ~0.04% by design (other systems report kept
+    # 4997892/5000000). Asserting against n_records was wrong
+    # (FULLDRY round-4 smoke). Expected-kept is computed with a
+    # filter-only native count, outside the timed region.
     if run_polars:
         try:
-            from ml_native import polars_medium
+            import polars as pl
+
+            from ml_native import EVENT_MAP, polars_medium
 
             def run_pl():
                 return polars_medium(path)
 
+            _exp = int(
+                pl.scan_ndjson(path)
+                .filter((pl.col("duration_ms") >= 100)
+                        & pl.col("event_type").is_in(list(EVENT_MAP)))
+                .select(pl.len())
+                .collect().item())
             t, _ = time_it(run_pl, trials=trials, warmup=1)
             n_out = len(run_pl())
+            if n_out != _exp:
+                raise RuntimeError(
+                    "polars-native row count %d != expected kept %d"
+                    % (n_out, _exp))
             ctx.record("polars-native", "polars", "native",
                        n_records / t, rss_mb(),
-                       "out=%d rows, lazy/streaming NDJSON" % n_out)
+                       "out=%d/%d rows, lazy/streaming NDJSON"
+                       % (n_out, _exp))
             rates["polars"] = n_records / t
         except ImportError:
             pass
     if run_duckdb:
         try:
-            from ml_native import duckdb_medium
+            import duckdb
+
+            from ml_native import EVENT_MAP, duckdb_medium
 
             def run_dd():
                 return duckdb_medium(path)
 
+            _con = duckdb.connect()
+            _ev = ",".join("'%s'" % e for e in EVENT_MAP)
+            _exp = int(_con.execute(
+                "SELECT count(*) FROM read_json_auto('%s') "
+                "WHERE duration_ms >= 100 "
+                "AND event_type IN (%s)" % (path, _ev)).fetchone()[0])
+            _con.close()
             t, _ = time_it(run_dd, trials=trials, warmup=1)
             n_out = len(run_dd())
+            if n_out != _exp:
+                raise RuntimeError(
+                    "duckdb-native row count %d != expected kept %d"
+                    % (n_out, _exp))
             ctx.record("duckdb-native", "duckdb", "native",
                        n_records / t, rss_mb(),
-                       "out=%d rows, SQL/JSON" % n_out)
+                       "out=%d/%d rows, SQL/JSON" % (n_out, _exp))
             rates["duckdb"] = n_records / t
         except ImportError:
             pass

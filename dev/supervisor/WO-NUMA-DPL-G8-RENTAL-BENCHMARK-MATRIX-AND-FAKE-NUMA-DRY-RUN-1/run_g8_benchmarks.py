@@ -1029,6 +1029,20 @@ def main():
     args = ap.parse_args()
     manifest = json.load(open(args.manifest))
     SIZES.update(manifest["sizes"])
+    # Fail-closed selection check BEFORE fixture generation (round-4
+    # review fix): an explicit --cells resolving to zero cells must
+    # die here in seconds, never fall through to an unfiltered run.
+    if args.cells is not None:
+        _want = {w for w in args.cells.split(",") if w}
+        _sel = [c for c in manifest["cells"]
+                if (args.section == "all"
+                    or (args.section == "stage0") == (c["mode"] == "stage0"))
+                and c["benchmark_id"] in _want]
+        if not _sel:
+            raise SystemExit(
+                "FATAL: --cells selected no cells (empty or unmatched "
+                "selection would run the whole section unfiltered); "
+                "check the selector against the manifest")
     os.makedirs(args.outdir, exist_ok=True)
     tmp = os.path.join(args.outdir, "tmp")
     drivers = os.path.join(args.outdir, "drivers")
@@ -1079,9 +1093,19 @@ def main():
     cells = [c for c in manifest["cells"]
              if args.section == "all"
              or (args.section == "stage0") == (c["mode"] == "stage0")]
-    if args.cells:
-        want = set(args.cells.split(","))
+    if args.cells is not None:
+        # Fail closed (FULLDRY round-4 review fix): an explicitly
+        # supplied --cells that resolves to NOTHING (empty string from
+        # a broken selector, or typo'd ids) previously fell through
+        # `if args.cells:` as falsy and ran the ENTIRE section
+        # unfiltered. Refuse loudly instead.
+        want = {w for w in args.cells.split(",") if w}
         cells = [c for c in cells if c["benchmark_id"] in want]
+        if not cells:
+            raise SystemExit(
+                "FATAL: --cells selected no cells (empty or unmatched "
+                "selection would run the whole section unfiltered); "
+                "check the selector against the manifest")
     ctx["plugins"] = build_plugins(cells, args.outdir)
     if any(c.get("pin_only") for c in cells):
         global EPERM_SHIM

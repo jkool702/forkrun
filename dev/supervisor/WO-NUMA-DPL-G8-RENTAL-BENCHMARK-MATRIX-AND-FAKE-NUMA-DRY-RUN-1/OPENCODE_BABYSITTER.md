@@ -191,7 +191,21 @@ source .venv-rental-competitors/bin/activate
 python -m pip install --upgrade pip
 python -m pip install datasets ray polars duckdb xxhash
 python -c "import datasets, ray, polars, duckdb; print('competitor imports ok')"
+# Shared mlbench corpus dir (FULLDRY round-4 fix): pregen (~20 min for
+# all three variants at 5M records, measured) is paid ONCE here and
+# reused by the smoke gate and every competitor batch. Without
+# G8_MLBENCH_TMPDIR each outdir pays it again from its own tmp/.
+export G8_MLBENCH_TMPDIR="$PWD/.g8-mlbench-tmp"
+mkdir -p "$G8_MLBENCH_TMPDIR"
+FORKRUN_PREGEN_DIR="$G8_MLBENCH_TMPDIR" python \
+  python/benchmarks/ml/bench_ml_pipeline.py --only-system __pregen__ \
+  --records 5000000 --variants light,medium,heavy --workers 28 \
+  --tmpdir "$G8_MLBENCH_TMPDIR"
+ls -la "$G8_MLBENCH_TMPDIR"   # ml_light/medium/heavy.jsonl must exist
 ```
+**tmux env note:** batches launched via tmux (§4) do NOT inherit this
+shell's exports reliably — pass it explicitly:
+`tmux new-session -d -s <name> -e G8_MLBENCH_TMPDIR="$G8_MLBENCH_TMPDIR" '...'`.
 Note: `datasets` here is the HF *processing library*, not a
 downloaded dataset — the bench corpora are generated locally by
 its pregen step, so offline mode needs no dataset cache. Set
@@ -252,10 +266,11 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-smoke --section stage0 \
   --cells stage0-base-lazy-n2
-# FULLDRY addition: one mlbench native cell — pays the ~20 min corpus
-# pregen in hour 1 (not mid-Phase-2) and first-exercises the
-# polars/duckdb bench paths, which have no test coverage (FULLDRY
-# adjudication, 2026-12-27):
+# FULLDRY addition: one mlbench native cell — first-exercises the
+# polars/duckdb bench paths (no test coverage) against the SHARED
+# corpora pre-generated in §2.3 (G8_MLBENCH_TMPDIR must be exported
+# in this shell; the smoke verifies reuse, costing ~1 min, not a
+# fresh ~20 min pregen per outdir):
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-smoke --section production \
   --cells histml-comp-polars-w28
@@ -310,21 +325,19 @@ CORE_IDS=$(python3 -c "
 import json
 m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json'))
 def keep(c):
-    i=c['benchmark_id']
-    if c['mode']=='stage0': return False
-    if i.startswith(('wscale-','qsweep2-')): return False
-    if i.startswith('histml-'): return True
-    return c.get('size_class') in ('large','p2g')
-# NOTE (FULLDRY catches, 2026-12-26): selection is by size_class, NOT
-# id substrings. The old '-large-'/'-p2g-'-in-id rule silently
-# orphaned: histml-aware/dpl/dpl2 (ids lack -p2g-), the 4 file-mode
-# inputplace discard cells, the yyjson block-warm cell, and the two
-# yyjson ZC twins (ids contain neither substring). Keep histml-comp
-# cells in ONE batch as below; aware/dpl/dpl2 may ride along.
+    return 'phase-core' in c.get('tags', [])
+# NOTE (FULLDRY round-4 review fix): selection is by manifest phase
+# TAGS stamped by gen_manifest from PRE-targeting metadata — never by
+# size_class or id substrings. Runtime-targeted sizing rewrites
+# size_class to t* buckets, which silently broke the previous
+# size_class-based selector (Phase 2 matched only the 14 histml
+# cells; pipe matched 0 and the runner ran everything unfiltered).
+# Keep histml-comp cells in ONE batch as below; aware/dpl/dpl2 may
+# ride along (they carry phase-core via the histml- rule).
 print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
 # split $CORE_IDS into ~30-45 min batches (keep histml-comp cells in
-# ONE batch: bench corpus pregen ~20 min measured (FULLDRY) is paid
-# per outdir — the smoke gate's polars cell pre-pays it in hour 1).
+# ONE batch: corpora pre-generated once in §2.3 into the shared
+# G8_MLBENCH_TMPDIR — export it in every launch shell / tmux -e).
 # NOTE: the runner shuffles cells by seed within a batch, so duration
 # ordering needs separate batches: fast first (forkrun-udf, polars,
 # duckdb, rayfast), slow last (pool, executor, hf, serial — serial
@@ -390,17 +403,12 @@ PIPE_IDS=$(python3 -c "
 import json
 m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json'))
 def keep(c):
-    i=c['benchmark_id']
-    if c['mode']=='stage0' or i.startswith(('wscale-','qsweep2-','histml-')): return False
-    if 'inputplace' in i: return False  # block-placement cells run as FILE cells in Phase 2; --pipe-input overrides their source and makes the arm vacuous
-    if c.get('payload_kind') not in ('discard','plugin'): return False
-    if c['size_class']=='large': return True
-    # p2g application-plugin subset (FULLDRY catch: ml-light/yyjson
-    # cells are all p2g, so the old large-only filter ran NO
-    # application-plugin pipe cells — synth-* only)
-    return c['size_class']=='p2g' and ('ml-light' in i or 'yyjson' in i)
+    # phase-pipe stamped pre-targeting by gen_manifest (discard/synth
+    # large + p2g ml-light/yyjson application-plugin subset;
+    # inputplace excluded — those run as FILE cells in Phase 2).
+    return 'phase-pipe' in c.get('tags', [])
 print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
-# 47 cells on the current manifest (discard/synth large + p2g
+# 50 cells on the current manifest (discard/synth large + p2g
 # ml-light/yyjson application-plugin subset; dpl incl. zc/blind
 # twins, legacy, uma). Own outdir, same seed family as Phase 2:
 python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
@@ -459,8 +467,10 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
 ```
 
 ### Phase 5 — Fill remaining measurement time (only inside T+8h)
-1. **Medium cells** (the Phase 2 exclusions) — regression canaries;
-   cut in any order, protect nothing here over wrap-up.
+1. **Medium cells** (the Phase 2 exclusions; select by
+   `'phase-medium' in tags` — size_class is bucket-rewritten under
+   runtime-targeting) — regression canaries; cut in any order,
+   protect nothing here over wrap-up.
 2. **No-THP tier:** flip THP to `madvise`/`never` (between outdirs
    only — never mid-outdir), run the headline aware/blind pairs
    (discard pylocked large dpl aware+blind, yyjson dpl aware+blind at
@@ -498,8 +508,11 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
    in the records. Budget it as fill: run until T+7.5h or
    `DURATION_MIN` elapses, checkpoint-committing every ~6 iterations:
    ```sh
-   DURATION_MIN=240 CELLS=<discard-aware,discard-blind,yyjson-aware ids> \
-     bash $G8/diag/soak_loop.sh
+   # Absolute hard stop wins over DURATION_MIN; the loop exits nonzero
+   # if ANY iteration failed (failures counted, loop continues).
+   STOP_AT_EPOCH=$(date -d 'T+7.5h' +%s) DURATION_MIN=9999 \
+   CELLS=<discard-aware,discard-blind,yyjson-aware ids> \
+     bash $G8/diag/soak_loop.sh; echo "soak exit=$?"
    ```
    FULLDRY exercised the loop mechanics locally (5 iterations,
    integrity clean, freq evidence present); the multi-hour duration

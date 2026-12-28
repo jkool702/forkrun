@@ -715,6 +715,35 @@ def build_rental(cores=128, phys_nodes=2, runtime_target=False,
                  tags=("historical-ml", "mlbench", "competitor",
                        "rental")))
 
+    # Stable campaign-selection tags (FULLDRY round-4 review fix):
+    # runtime-targeting rewrites size_class to bucket names, which
+    # silently broke babysitter selectors keyed on large/p2g (Phase 2
+    # core matched only histml cells; pipe matched NOTHING and the
+    # runner treated empty --cells as unfiltered). Phase eligibility
+    # is therefore stamped from PRE-targeting metadata here; the
+    # babysitter selects on tags, never on size_class.
+    for _c in cells.values():
+        _i = _c["benchmark_id"]
+        _core = (_c["mode"] != "stage0"
+                 and not _i.startswith(("wscale-", "qsweep2-"))
+                 and (_i.startswith("histml-")
+                      or _c.get("size_class") in ("large", "p2g")))
+        _pipe = _c["mode"] not in ("stage0", "mlbench") \
+            and not _i.startswith(("wscale-", "qsweep2-", "histml-")) \
+            and "inputplace" not in _i \
+            and _c.get("payload_kind") in ("discard", "plugin") \
+            and (_c.get("size_class") == "large"
+                 or (_c.get("size_class") == "p2g"
+                     and ("ml-light" in _i or "yyjson" in _i)))
+        _tags = set(_c.get("tags") or [])
+        if _core:
+            _tags.add("phase-core")
+        if _pipe:
+            _tags.add("phase-pipe")
+        if _c["mode"] != "stage0" and _c.get("size_class") == "medium":
+            _tags.add("phase-medium")
+        _c["tags"] = sorted(_tags)
+
     sizes_used = {}
     if runtime_target and rates:
         sizes_used = _apply_runtime_target(cells, rates, rate_scale,

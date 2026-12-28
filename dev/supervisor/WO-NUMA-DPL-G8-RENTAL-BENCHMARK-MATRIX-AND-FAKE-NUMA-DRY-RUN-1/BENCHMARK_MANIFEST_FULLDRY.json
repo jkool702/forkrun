@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "f482cb917d28611e28f9031a81879152dee6c5cc",
+ "source_commit": "a6d3800c8ffeb55c53abafd4ea06236fa4c43cfc",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -38,6 +38,7 @@
    "placement": "aware",
    "tags": [
     "cleanroom",
+    "phase-core",
     "plugin"
    ]
   },
@@ -70,6 +71,7 @@
    "placement": "aware",
    "tags": [
     "cleanroom",
+    "phase-core",
     "plugin"
    ]
   },
@@ -102,6 +104,7 @@
    "placement": "aware",
    "tags": [
     "cleanroom",
+    "phase-core",
     "plugin"
    ]
   },
@@ -134,6 +137,7 @@
    "placement": "aware",
    "tags": [
     "cleanroom",
+    "phase-core",
     "plugin"
    ]
   },
@@ -166,6 +170,7 @@
    "placement": "aware",
    "tags": [
     "cleanroom",
+    "phase-core",
     "plugin",
     "yyjson"
    ]
@@ -200,6 +205,8 @@
    "tags": [
     "discard",
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "rental"
    ]
   },
@@ -232,7 +239,9 @@
    "placement": "blind",
    "tags": [
     "discard",
-    "numa-blind"
+    "numa-blind",
+    "phase-core",
+    "phase-pipe"
    ]
   },
   {
@@ -264,6 +273,8 @@
    "placement": "aware",
    "tags": [
     "discard",
+    "phase-core",
+    "phase-pipe",
     "rental"
    ]
   },
@@ -295,7 +306,9 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "discard"
+    "discard",
+    "phase-core",
+    "phase-pipe"
    ]
   },
   {
@@ -326,7 +339,9 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "discard"
+    "discard",
+    "phase-core",
+    "phase-pipe"
    ]
   },
   {
@@ -354,7 +369,9 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "discard"
+    "discard",
+    "phase-core",
+    "phase-pipe"
    ]
   },
   {
@@ -387,6 +404,8 @@
    "tags": [
     "discard",
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "rental"
    ]
   },
@@ -419,7 +438,9 @@
    "placement": "blind",
    "tags": [
     "discard",
-    "numa-blind"
+    "numa-blind",
+    "phase-core",
+    "phase-pipe"
    ]
   },
   {
@@ -452,6 +473,8 @@
    "tags": [
     "discard",
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "rental",
     "zero-copy"
    ],
@@ -487,6 +510,8 @@
    "tags": [
     "discard",
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "rental",
     "zero-copy"
    ],
@@ -521,6 +546,8 @@
    "placement": "aware",
    "tags": [
     "discard",
+    "phase-core",
+    "phase-pipe",
     "rental"
    ]
   },
@@ -552,7 +579,9 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "discard"
+    "discard",
+    "phase-core",
+    "phase-pipe"
    ]
   },
   {
@@ -584,6 +613,8 @@
    "placement": "pinonly",
    "tags": [
     "discard",
+    "phase-core",
+    "phase-pipe",
     "pin-only",
     "rental"
    ],
@@ -618,6 +649,8 @@
    "placement": "aware",
    "tags": [
     "discard",
+    "phase-core",
+    "phase-pipe",
     "pread",
     "rental"
    ],
@@ -652,6 +685,8 @@
    "placement": "aware",
    "tags": [
     "discard",
+    "phase-core",
+    "phase-pipe",
     "rental",
     "zero-copy"
    ],
@@ -686,6 +721,8 @@
    "placement": "aware",
    "tags": [
     "discard",
+    "phase-core",
+    "phase-pipe",
     "rental",
     "zero-copy"
    ],
@@ -720,6 +757,8 @@
    "placement": "aware",
    "tags": [
     "discard",
+    "phase-core",
+    "phase-pipe",
     "rental",
     "zero-copy"
    ],
@@ -750,7 +789,9 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "discard"
+    "discard",
+    "phase-core",
+    "phase-pipe"
    ]
   },
   {
@@ -782,7 +823,8 @@
    "placement": "aware",
    "tags": [
     "historical-ml",
-    "mlbench"
+    "mlbench",
+    "phase-core"
    ]
   },
   {
@@ -816,6 +858,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "duckdb",
@@ -852,6 +895,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "executor"
@@ -887,6 +931,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "forkrun"
@@ -922,6 +967,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "hf_datasets"
@@ -957,6 +1003,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "polars",
@@ -993,6 +1040,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "pool"
@@ -1028,6 +1076,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "ray"
@@ -1063,6 +1112,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "rayfast",
@@ -1099,6 +1149,7 @@
     "competitor",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "serial",
@@ -1134,7 +1185,8 @@
    "tags": [
     "dpl-adapted",
     "historical-ml",
-    "mlbench"
+    "mlbench",
+    "phase-core"
    ]
   },
   {
@@ -1169,6 +1221,7 @@
     "dpl-nodes2",
     "historical-ml",
     "mlbench",
+    "phase-core",
     "rental"
    ],
    "ml_system": "forkrun-plugin"
@@ -1204,6 +1257,7 @@
     "cache-cold",
     "discard",
     "input-placement",
+    "phase-core",
     "rental"
    ],
    "input_placement": "block",
@@ -1239,6 +1293,7 @@
    "tags": [
     "discard",
     "input-placement",
+    "phase-core",
     "rental"
    ],
    "input_placement": "block",
@@ -1275,6 +1330,7 @@
     "cache-cold",
     "discard",
     "input-placement",
+    "phase-core",
     "rental"
    ],
    "input_placement": "block",
@@ -1310,6 +1366,7 @@
    "tags": [
     "discard",
     "input-placement",
+    "phase-core",
     "rental"
    ],
    "input_placement": "block",
@@ -1344,6 +1401,7 @@
    "placement": "aware",
    "tags": [
     "input-placement",
+    "phase-core",
     "plugin",
     "rental",
     "yyjson"
@@ -1379,6 +1437,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -1407,6 +1466,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -1439,6 +1499,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -1470,6 +1532,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -1501,6 +1565,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -1529,6 +1595,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -1560,6 +1628,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -1591,6 +1660,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -1619,6 +1689,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -1650,6 +1721,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "yyjson"
    ]
@@ -1679,6 +1752,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "yyjson"
    ]
@@ -1711,6 +1786,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -1739,6 +1815,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -1771,6 +1848,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental"
    ]
@@ -1804,6 +1883,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -1836,6 +1917,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "zero-copy"
@@ -1870,6 +1953,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental"
    ]
@@ -1902,6 +1987,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -1933,6 +2020,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "zero-copy"
@@ -1967,6 +2056,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental"
    ]
@@ -1999,6 +2090,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -2027,6 +2120,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin"
    ]
   },
@@ -2058,6 +2153,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -2089,6 +2185,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -2117,6 +2214,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "plugin"
    ]
   },
@@ -2149,6 +2247,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "yyjson"
@@ -2182,6 +2282,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "yyjson"
@@ -2215,6 +2317,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "yyjson"
    ]
@@ -2244,6 +2348,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "yyjson"
    ]
@@ -2277,6 +2383,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "yyjson",
@@ -2312,6 +2420,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "pread",
     "rental",
@@ -2347,6 +2457,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "yyjson",
@@ -2380,7 +2492,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2411,7 +2524,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2440,7 +2554,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2471,7 +2586,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2499,7 +2615,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2528,7 +2645,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2559,7 +2677,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2588,7 +2707,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2619,7 +2739,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2647,7 +2768,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2676,7 +2798,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2707,7 +2830,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2736,7 +2860,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2767,7 +2892,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2795,7 +2921,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -2824,7 +2951,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2855,7 +2983,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2885,7 +3014,8 @@
    "placement": "aware",
    "tags": [
     "core",
-    "noncontiguous"
+    "noncontiguous",
+    "phase-medium"
    ]
   },
   {
@@ -2914,7 +3044,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2945,7 +3076,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -2973,7 +3105,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3002,7 +3135,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3033,7 +3167,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3062,7 +3197,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3093,7 +3229,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3121,7 +3258,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3150,7 +3288,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3181,7 +3320,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3210,7 +3350,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3241,7 +3382,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3269,7 +3411,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3298,7 +3441,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3329,7 +3473,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3358,7 +3503,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3389,7 +3535,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3417,7 +3564,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3446,7 +3594,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3477,7 +3626,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3506,7 +3656,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3537,7 +3688,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3565,7 +3717,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3594,7 +3747,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3625,7 +3779,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3654,7 +3809,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3685,7 +3841,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3713,7 +3870,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-core"
    ]
   },
   {
@@ -3742,7 +3900,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3773,7 +3932,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3803,7 +3963,8 @@
    "placement": "aware",
    "tags": [
     "core",
-    "noncontiguous"
+    "noncontiguous",
+    "phase-medium"
    ]
   },
   {
@@ -3832,7 +3993,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3863,7 +4025,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3891,7 +4054,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3920,7 +4084,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3951,7 +4116,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -3980,7 +4146,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -4011,7 +4178,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -4039,7 +4207,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
-    "core"
+    "core",
+    "phase-medium"
    ]
   },
   {
@@ -4071,6 +4240,7 @@
    "placement": "aware",
    "tags": [
     "core",
+    "phase-medium",
     "streaming"
    ]
   },
@@ -4103,6 +4273,7 @@
    "placement": "aware",
    "tags": [
     "core",
+    "phase-medium",
     "streaming"
    ]
   },
@@ -4132,6 +4303,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "q-sweep"
    ]
   },
@@ -4161,6 +4333,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "q-sweep"
    ]
   },
@@ -4190,6 +4363,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "q-sweep"
    ]
   },
@@ -4221,6 +4395,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "q-sweep"
    ]
   },
@@ -4252,6 +4427,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "q-sweep"
    ]
   },
@@ -4283,6 +4459,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "q-sweep"
    ]
   },
@@ -4312,6 +4489,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "q-sweep"
    ]
   },
@@ -4341,6 +4519,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "q-sweep"
    ]
   },
@@ -4370,6 +4549,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "q-sweep"
    ]
   },
@@ -4401,6 +4581,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "q-sweep"
    ]
   },
@@ -4432,6 +4613,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "q-sweep"
    ]
   },
@@ -4463,6 +4645,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "q-sweep"
    ]
   },
@@ -5098,6 +5281,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5129,6 +5313,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5160,6 +5345,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5191,6 +5377,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5222,6 +5409,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5253,6 +5441,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5281,6 +5470,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5309,6 +5499,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5337,6 +5528,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
     "worker-scaling"
    ]
   },
@@ -5368,6 +5560,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5399,6 +5592,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5430,6 +5624,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5461,6 +5656,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5492,6 +5688,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5523,6 +5720,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5551,6 +5749,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5579,6 +5778,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -5607,6 +5807,7 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-medium",
     "worker-scaling"
    ]
   },
@@ -6349,6 +6550,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "synthetic"
@@ -6382,6 +6585,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "synthetic"
@@ -6415,6 +6620,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "smt",
@@ -6449,6 +6656,8 @@
    "mandatory": true,
    "placement": "pinonly",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "pin-only",
     "plugin",
     "rental",
@@ -6484,6 +6693,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "synthetic"
@@ -6518,6 +6729,8 @@
    "placement": "blind",
    "tags": [
     "numa-blind",
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "synthetic"
@@ -6551,6 +6764,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "synthetic"
@@ -6584,6 +6799,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "smt",
@@ -6618,6 +6835,8 @@
    "mandatory": true,
    "placement": "pinonly",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "pin-only",
     "plugin",
     "rental",
@@ -6653,6 +6872,8 @@
    "mandatory": true,
    "placement": "aware",
    "tags": [
+    "phase-core",
+    "phase-pipe",
     "plugin",
     "rental",
     "synthetic"

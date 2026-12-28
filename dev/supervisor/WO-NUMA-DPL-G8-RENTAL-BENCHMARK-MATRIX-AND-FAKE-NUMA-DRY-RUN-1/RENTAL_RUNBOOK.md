@@ -168,7 +168,7 @@ recommended branch):**
    `bash-devel`), mirroring CI's python-check job.
 
 Rental manifest supplement: the committed
-`BENCHMARK_MANIFEST_RENTAL.json` (244 cells, runtime-targeted at
+`BENCHMARK_MANIFEST_RENTAL.json` (247 cells, runtime-targeted at
 dev-host rates, rate-scale 1.0 placeholder) targets the single-socket
 128-thread plan. **Regenerate on the rental box from the diag
 topology before Phase 1**, with runtime-targeted sizing scaled by

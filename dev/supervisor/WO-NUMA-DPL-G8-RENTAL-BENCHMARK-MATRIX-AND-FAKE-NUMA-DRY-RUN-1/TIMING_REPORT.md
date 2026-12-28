@@ -295,3 +295,63 @@ in code/data; fixes applied and smoke-verified locally:
    root-owned) — tier is protocol-ready, first real execution is on
    the rental. env.json THP capture verified present in existing
    outdirs ([always] both knobs here).
+
+## 9. Addendum — code-review round 4 fixes (2026-12-28, post-push review of a6d3800c)
+
+All findings verified against code/manifests; fixes applied and
+exercised locally:
+
+1. **P1 selector/manifest incompatibility (CONFIRMED, fixed):**
+   runtime-targeted t* size classes broke size_class-keyed
+   babysitter selectors (core matched only 14 histml cells, pipe 0
+   → runner treated empty --cells as UNFILTERED and would have run
+   all 224 production cells on pipe input). Fix is structural:
+   gen_manifest stamps phase-core/phase-pipe/phase-medium tags from
+   PRE-targeting metadata; babysitter selects on tags only. Runner
+   now fails CLOSED on an explicit --cells selecting nothing (early
+   check before fixture generation + late check retained).
+   Regression test diag/test_selectors.py regenerates fixed and
+   targeted manifests and asserts identical selector counts
+   (core 119, pipe 50, medium 54, 0 orphans on 247-cell rental
+   manifest) plus runner fail-closed on empty/unmatched selections.
+   Default-manifest byte-identical gate re-verified.
+2. **P2 native polars/duckdb association (CONFIRMED, fixed):**
+   _variant_of() returned None for polars-native/duckdb-native →
+   no corpus association, no timing override, wall-time fallback.
+   Native rows now map to medium explicitly; notes carry
+   out=kept/expected-kept; bench_native asserts exact kept count
+   against a filter-only native count (duration>=100 AND known
+   event; kept=4997892 at 5M, NOT 5M — an equality-to-n_records
+   assert was smoke-caught as wrong). Re-smoke through runner:
+   polars trial 1.2 s / 4.05M rec/s, duckdb 7.6 s / 0.65M rec/s,
+   bench-internal boundaries, integrity OK, xxh3 corpus hashes.
+3. **P2 pregen wiring (CONFIRMED, fixed):** babysitter §2.3 now
+   exports G8_MLBENCH_TMPDIR and explicitly pre-generates all three
+   corpora there; §3 smoke and Phase-2 guidance + tmux `-e` note
+   updated; timing text corrected (smoke no longer claimed to
+   prepay by itself).
+4. **P2 auditor identification/classification (CONFIRMED, fixed +
+   live-tested):** scan-memfd now identifies the engine input memfd
+   by name — forkrun_input (bash) or forkrun_ingress (python
+   substrate, discovered live) — identified inputs qualify at
+   >=64MiB regardless of the fallback size threshold; unidentified
+   largest-memfd audits report ok=false. Page errors classified:
+   ENOENT/EFAULT (holes) acceptable and accounted; any other errno
+   fails the audit (unexpected_page_errors). analyze_runs S10-7 now
+   preserves ok/mode/valid/error-fraction/identity fields.
+   LIVE TEST on an actively running Python DPL map (10 GiB fixture,
+   slow payload, hole-punching active): scan identified
+   /memfd:forkrun_ingress, 121,760 valid pages across nodes 0-3,
+   96 ENOENT holes, 0 unexpected errors, ok=true.
+5. **P2 soak exit/hard-stop (CONFIRMED, fixed + exercised):**
+   failures counted, loop continues per soak policy, exits NONZERO
+   if any iteration failed; absolute STOP_AT_EPOCH support;
+   iterations not started when remaining time <= last iteration
+   duration; sleep capped to remaining. Exercised with failing
+   cells: exit=1, failures=2 counted.
+6. **Pin-only contrasts (added):** analyze_runs S10-1b scores
+   locality = aware − pinonly and scheduling = pinonly − blind per
+   trio; verified on synthetic trio.
+7. **Stale counts:** runbook 244 → 247 cells (247 after pin-only
+   additions); babysitter pipe count 47 → 50 (tag-based count on
+   the committed manifest).

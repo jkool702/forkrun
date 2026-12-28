@@ -29,6 +29,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -83,6 +84,12 @@ def _variant_of(name):
     for v in ("light", "medium", "heavy"):
         if v in parts:
             return v
+    # Native systems (polars-native / duckdb-native) run the MEDIUM
+    # variant only (bench_native) — map them explicitly so corpus
+    # association (input_bytes/hash/MB-s) and the runner's timing
+    # override see a real variant (FULLDRY round-4 review fix).
+    if parts and parts[0] in ("polars", "duckdb"):
+        return "medium"
     return None
 
 
@@ -197,6 +204,17 @@ def main():
                 os.path.exists(cpath) else None
             rec_s = float(r["lines_per_s"])
             _ih, _ih_alg = _input_hash(cpath) if ibytes else (None, None)
+            # Normalize native "out=N rows" notes to the runner's
+            # out=N/total shape so the >=99% exactness bar applies
+            # (bench_native counts rows; the runner regex would
+            # otherwise pass it vacuously).
+            _notes = r["notes"]
+            _m = re.search(r"out=(\d+) rows", _notes)
+            if _m and variant == "medium" and \
+                    r["mode"] in ("polars", "duckdb"):
+                _notes = re.sub(r"out=\d+ rows",
+                                f"out={_m.group(1)}/{args.records} rows",
+                                _notes)
             rows.append({
                 "name": r["name"], "variant": variant,
                 "kind": "yyjson" if "yyjson" in r["name"] else r["mode"],
@@ -207,7 +225,7 @@ def main():
                 "mb_per_s": (rec_s * ibytes / args.records / 1e6
                              if ibytes else None),
                 "rss_mb": float(r["rss_mb"]),
-                "notes": r["notes"],
+                "notes": _notes,
             })
     payload = {
         "mode": args.mode,
