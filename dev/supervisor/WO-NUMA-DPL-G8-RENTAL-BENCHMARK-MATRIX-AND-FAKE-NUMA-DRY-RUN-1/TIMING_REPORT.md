@@ -382,4 +382,5 @@ exercised locally:
    pipe 50, medium 54 on the 128c/2-node generation) and ID-set
    equality between fixed-size and runtime-targeted manifests per
    phase, plus pipe ⊆ core. Passes on the committed generator.
-4. Stale count: runbook rental manifest 244 → 247 cells.
+4. Stale count: runbook rental-manifest count verified at 247 cells
+   (the 244 → 247 correction itself landed in round 4).
