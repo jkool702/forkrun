@@ -374,8 +374,18 @@ static int fr_dist_size_ok(unsigned long Q) {
 }
 
 /* Claim-array capacity.
- * Known total: exact `ceil(total/Q)+4`, checked (sized files; attach
- * arithmetic depends on absolute indices -- unchanged).
+ * Known total: `ceil(total/Q) + 4 + num_executors`, checked (sized
+ * files; attach arithmetic depends on absolute indices -- unchanged).
+ * The num_executors slack is load-bearing: the executor loop checks
+ * known-total EOF only AFTER a successful FAA, so each selected
+ * executor can allocate one terminal out-of-range claim index before
+ * breaking. With only the fixed +4 slack, L>4 logical shards (e.g.
+ * 8 logical over 4 physical NUMA nodes) exhausted `capacity` while
+ * still making that terminal allocation; fr_dist_alloc_claim then
+ * returned FR_DIST_CLAIM_NONE, which the executor treats as a fatal
+ * failure (fr_dist_fail), aborting both frontends. One slot per
+ * executor makes the terminal allocation always addressable; the
+ * existing raw_off >= total_known break then runs unchanged.
  * Unknown size (pipes/streams): a bounded RECYCLING WINDOW of
  * FR_DIST_CLAIM_WINDOW slots. The M0A finite hard cap it replaced
  * (1<<20 claims = 2 TiB at Q=2MiB, 256 GiB at Q=256KiB) aborted
@@ -384,7 +394,9 @@ static int fr_dist_size_ok(unsigned long Q) {
  * targets. Window slots are safe to reuse once published (see
  * fr_dist_slot / alloc gate); sized files never enter window mode. */
 #define FR_DIST_CLAIM_WINDOW 4096ul
-static int fr_dist_capacity_compute(unsigned long total, unsigned long Q, unsigned long *capacity_out) {
+static int fr_dist_capacity_compute(unsigned long total, unsigned long Q,
+                                    int num_executors,
+                                    unsigned long *capacity_out) {
     unsigned long claims = 0, capacity, slack = 4ul;
     if (Q == 0) return 0;
     if (!fr_dist_size_ok(Q)) return 0;
@@ -403,6 +415,9 @@ static int fr_dist_capacity_compute(unsigned long total, unsigned long Q, unsign
         claims = full + (rem ? 1ul : 0ul);          /* ceil(total/Q) */
         if (full > ULONG_MAX - (rem ? 1ul : 0ul)) return 0;
     }
+    if (num_executors < 0) return 0;
+    if ((unsigned long)num_executors > ULONG_MAX - slack) return 0;
+    slack += (unsigned long)num_executors;
     if (claims > ULONG_MAX - slack) return 0;       /* + slack overflow */
     capacity = claims + slack;
     if (capacity < 16ul) capacity = 16ul;
@@ -986,11 +1001,17 @@ static void fr_dist_publish_locked(struct fr_dist_ctx *c, int num_nodes) {
          * i+W sets it: the walker can never stale-read a previous
          * occupant's done=1 and republish its off/len/node. */
         if (c->claim_window) c->claim_done[fr_dist_slot(c, i)] = 0;
-        c->next_publish++;
+        /* Atomic store: executors sample next_publish outside c->mu
+         * for the max_read_ahead diagnostic (TSan-visible race when
+         * this was a plain write). Value and mutex ordering unchanged. */
+        __atomic_store_n(&c->next_publish, c->next_publish + 1,
+                         __ATOMIC_RELAXED);
         /* Window-mode alloc gate: release this claim's slot only AFTER
          * its contents have been consumed above (SEQ_CST store pairs
          * with the alloc-side mirror load). */
-        __atomic_store_n(&c->next_publish_mirror, c->next_publish, __ATOMIC_SEQ_CST);
+        __atomic_store_n(&c->next_publish_mirror,
+                         __atomic_load_n(&c->next_publish, __ATOMIC_RELAXED),
+                         __ATOMIC_SEQ_CST);
         /* H1 read-ahead window: wake alloc-waiters per advance, not
          * only at walk exit -- a long walk under a slow consumer must
          * release window slots as they open. */
@@ -2447,9 +2468,9 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
         free(heads);
     }
 
-    /* M0A: capacity `ceil(total/Q)+4` or finite unknown cap; checked overflow + calloc representability. */
+    /* M0A: capacity `ceil(total/Q)+4+num_executors` or finite unknown cap; checked overflow + calloc representability. */
     unsigned long capacity;
-    if (!fr_dist_capacity_compute(total, Q, &capacity)) return EXECUTION_FAILURE;
+    if (!fr_dist_capacity_compute(total, Q, num_nodes, &capacity)) return EXECUTION_FAILURE;
 
     if (attach_mode && (total == ~0ul || att_P >= capacity)) return EXECUTION_FAILURE;
     struct fr_dist_ctx c; memset(&c, 0, sizeof(c));

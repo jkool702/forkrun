@@ -109,8 +109,8 @@ int main(void){
     CHECK(fr_dist_want_ok(0,1,1)&&!fr_dist_want_ok(0,2,1),"want");
     CHECK(!fr_dist_raw_end_ok(ULONG_MAX-1UL,4UL),"rawend");
     CHECK(!fr_dist_off_t_ok((unsigned long)INT64_MAX+1UL,0UL),"offt");
-    CHECK(fr_dist_capacity_compute(~0ul,2097152UL,&cap)&&cap==(1ul<<20)+4UL,"unknown finite");
-    CHECK(!fr_dist_capacity_compute(100UL,0UL,&cap),"Q0 cap");
+    CHECK(fr_dist_capacity_compute(~0ul,2097152UL,1,&cap)&&cap==(1ul<<20)+4UL,"unknown finite");
+    CHECK(!fr_dist_capacity_compute(100UL,0UL,1,&cap),"Q0 cap");
 
     /* ---- fr_dist_read_full short reads accumulate + EOF ---- */
     int p[2]; CHECK(pipe(p)==0,"pipe"); const char*d="hello world";
