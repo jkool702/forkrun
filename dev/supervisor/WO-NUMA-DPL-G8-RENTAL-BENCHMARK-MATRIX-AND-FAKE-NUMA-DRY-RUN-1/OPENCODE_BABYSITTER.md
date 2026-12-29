@@ -335,7 +335,9 @@ about 71 GiB on the committed targeted rental manifest — and runner
 preflight checks the 40% available-memory budget). Before writing,
 runner validates THP
 expected/effective, FD budget, fixture memory budget, scratch free
-bytes/inodes+quota, and block-fixture dirs. Run one fast cell per
+bytes/inodes+quota, block-fixture dirs, and (for `mlbench` cells) the
+ML corpus directory (`G8_MLBENCH_TMPDIR` or `outdir/tmp/mlbench`)
+against the estimated `ml_*` corpus bytes/inodes. Run one fast cell per
 section as a smoke gate:
 
 ```sh
@@ -723,11 +725,19 @@ for path in paths:
 print(f"TOTALS measured={tot} integrity={fail} blind-missing={miss} aware-degraded={place}")
 PY
 ```
-A record with any executor `mempolicy_ok=0` is **not** valid
-NUMA-aware evidence even if its bytes are correct — report it,
-don’t median it into aware numbers (the analyzer enforces this). The
-same audit must check `timeout_snapshot`/`timeout_stderr_tail` on
-timeout rows (actionable stuck-state evidence) and report failed
+Aware DPL scoring is **fail-closed**: a record is valid aware evidence
+only with a `dpl_report` whose `placement_degraded` is explicitly
+false, counts match the expected executors, and every expected
+executor's node record has `started=1`, `affinity_ok=1`,
+`mempolicy_ok=1` (matching `selected_nodes`). Any `mempolicy_ok=0`,
+missing report/nodes, malformed node record, count/id mismatch, or
+degraded flag is **not** valid NUMA-aware evidence even if bytes are
+correct — report it, don’t median it into aware numbers (the analyzer
+enforces this and prints reasons). Pin-only (`mempolicy_ok=0` by
+construction) and blind rows remain exempt contrasts. The same audit
+must check `timeout_snapshot`/`timeout_stderr_tail` on timeout rows
+(actionable stuck-state evidence; descendant cleanup is pidfd/
+starttime-pinned, never a bare reused PID) and report failed
 `cache_drop` rows separately.
 
 **Interpretation rules (apply to every rental claim):**
@@ -747,13 +757,18 @@ timeout rows (actionable stuck-state evidence) and report failed
   implemented in the launcher. In-process Python/Bash retain attach.
   Never expect cleanroom cells to resume/attach.
 - **Stalled scanner/timeouts:** runner timeout captures descendant
-  snapshot + stderr tail, SIGINT-unwinds for protocol abort, then
-  SIGKILLs only exact descendant PIDs after grace. Inspect those
-  fields and audit orphan `frun` PIDs; never broad-kill.
-- **Placement:** `mempolicy_ok=0` aware rows are affinity-only and
-  excluded; pin-only is expected degraded; physical page ground truth
-  is the live audit. Fake NUMA (all CPUs on all nodes) is never
-  physical-NUMA evidence.
+  snapshot (incl. starttime) + stderr tail, pins identities via
+  pidfd/starttime, SIGINT-unwinds for protocol abort, then SIGKILLs
+  only the pinned process identities after grace (never a bare
+  possibly-reused PID). Inspect those fields and audit orphan `frun`
+  PIDs; never broad-kill.
+- **Placement:** aware rows need complete positive attestation
+  (explicit `placement_degraded=false`, all expected executor node
+  records with `started/affinity_ok/mempolicy_ok=1`, matching node
+  ids); `mempolicy_ok=0` OR missing/malformed/incomplete attestation
+  is excluded fail-closed. Pin-only is expected degraded (exempt);
+  physical page ground truth is the live audit. Fake NUMA (all CPUs on
+  all nodes) is never physical-NUMA evidence.
 - **THP:** tier is only valid when effective enabled+shmem match the
   expected value (runner gate); written but unverified flips are not
   evidence; non-writable sysfs means no-THP tier is skipped.
@@ -902,6 +917,7 @@ from the termination notice (≤2 min). On the replacement instance:
 | Runner killed/orphans after timeout | cell timeout fired | Normal: recorded failure with `timeout_snapshot`/`timeout_stderr_tail`/`unwind`; inspect them. Check `pgrep -f frun` between cells; kill exact PIDs only |
 | `/dev/shm` full | fixtures + outputs exceed tmpfs | Move `G8_FIXTURE_DIR` to disk path (reselect; preflight memory budget applies to manifest fixtures; reruns regenerate, hashes must match manifest) |
 | `G8_MLBENCH_TMPDIR` corpus rejected/regenerated | partial/truncated pregen | Wrapper verifies marker+line count and atomically repairs; ensure persistent EBS mounted if reuse across spot preemption is wanted |
+| `ml_corpus budget insufficient` before ML cells | corpus dir free bytes/inodes below requested `ml_*` 5M-record estimate | Free space / point `G8_MLBENCH_TMPDIR` at persistent EBS or scope `ml_variants`; no silent corpus shrink |
 | ray cell hangs | ray startup/pathology | Runner timeout contains it; inspect timeout snapshot; recorded fail is acceptable |
 | ZC cells slower than twins / CFR absent | CFR EXDEV/EOPNOTSUPP on this fs, or transfer field shows splice/pread | Expected if attested: read `transfer`+`zc_fallbacks`; pipe input is always splice (never CFR). Never "fix" by editing code (frozen campaign) or forcing CFR |
 | Cleanroom resume/checkpoint request | cleanroom DPL v1 fresh-only | Shared envelope declines (warn + in-process fallback); restart-attach is not implemented in launcher. In-process paths retain attach |

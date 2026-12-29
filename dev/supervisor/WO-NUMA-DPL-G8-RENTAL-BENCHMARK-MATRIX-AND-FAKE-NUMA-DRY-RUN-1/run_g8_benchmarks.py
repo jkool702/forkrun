@@ -644,9 +644,12 @@ def _proc_snapshot(pid):
     snap = {"pid": pid}
     try:
         stat = open(f"/proc/{pid}/stat").read().rsplit(") ", 1)[-1].split()
+        # Fields after comm/state: [0]=state(3), [1]=ppid(4), ...
+        # [17]=num_threads(20), [19]=starttime(22).
         snap["state"] = stat[0]
         snap["ppid"] = int(stat[1])
-        snap["threads"] = int(stat[19])
+        snap["threads"] = int(stat[17])
+        snap["starttime"] = int(stat[19])
     except Exception:
         pass
     for key, path in (("comm", f"/proc/{pid}/comm"),
@@ -666,14 +669,74 @@ def _proc_snapshot(pid):
     return snap
 
 
+def _read_proc_starttime(pid):
+    try:
+        parts = open(f"/proc/{pid}/stat").read().rsplit(") ", 1)[-1].split()
+        return int(parts[19])
+    except Exception:
+        return None
+
+
+def _pin_pidfd(pid, starttime):
+    """Pin a process identity with pidfd_open + starttime verification.
+
+    Returns a pidfd only when the process at `pid` still has the
+    snapshot's starttime; None when unavailable/already gone/changed.
+    """
+    opener = getattr(os, "pidfd_open", None)
+    if opener is None or starttime is None:
+        return None
+    try:
+        fd = opener(pid, 0)
+    except OSError:
+        return None
+    if _read_proc_starttime(pid) != starttime:
+        try:
+            os.close(fd)
+        except OSError:
+            pass
+        return None
+    return fd
+
+
+def _signal_pinned_process(pid, starttime, pidfd, sig):
+    """Signal only the pinned process instance.
+
+    Prefers signal.pidfd_send_signal (immune to PID reuse). Falls back
+    to os.kill only when /proc starttime still matches the snapshot;
+    refuses to signal when no identity is available.
+    """
+    import signal as _signal
+    if pidfd is not None:
+        sender = getattr(_signal, "pidfd_send_signal", None)
+        if sender is not None:
+            try:
+                sender(pidfd, sig)
+                return True
+            except ProcessLookupError:
+                return False
+            except OSError:
+                pass  # fall through to verified fallback
+    if starttime is None:
+        return False
+    if _read_proc_starttime(pid) != starttime:
+        return False
+    try:
+        os.kill(pid, sig)
+        return True
+    except OSError:
+        return False
+
+
 def _run_timed(argv, env, timeout_s, stderr_fh, capture_stdout=False):
     """Run one cell subprocess with protocol-principle unwind on timeout
     (EOF_PROTOCOL §2: abort blast wakes every waiter). On timeout:
-    snapshot descendants (state/cmdline/threads/fds) + stderr tail,
-    SIGINT the driver (forkrun's own signal handling publishes the abort
-    and unwinds the pipeline), grace 10 s, then SIGKILL the driver and
-    any exact descendant PIDs still alive. Never kills a process group.
-    Returns (rc, evidence, stdout_text)."""
+    snapshot descendants (state/cmdline/threads/fds/starttime) + stderr
+    tail, pin process identities with pidfd/starttime, SIGINT the driver
+    (forkrun's own signal handling publishes the abort and unwinds the
+    pipeline), grace 10 s, then SIGKILL exact pinned process identities
+    still alive. Never kills a process group; never signals a bare PID
+    that may have been reused. Returns (rc, evidence, stdout_text)."""
     import signal as _signal
     proc = subprocess.Popen(
         argv, env=env,
@@ -687,8 +750,20 @@ def _run_timed(argv, env, timeout_s, stderr_fh, capture_stdout=False):
         pass
     desc = _descendants(proc.pid)
     ev["timeout_descendants"] = desc
-    ev["timeout_snapshot"] = ([_proc_snapshot(proc.pid)]
-                              + [_proc_snapshot(p) for p in desc[:64]])
+    snaps = ([_proc_snapshot(proc.pid)]
+             + [_proc_snapshot(p) for p in desc])
+    root_snap = snaps[0]
+    root_fd = _pin_pidfd(proc.pid, root_snap.get("starttime"))
+    root_snap["pidfd_pinned"] = root_fd is not None
+    pinned = {}
+    for snap in snaps[1:]:
+        pid = snap["pid"]
+        fd = _pin_pidfd(pid, snap.get("starttime"))
+        snap["pidfd_pinned"] = fd is not None
+        pinned[pid] = (fd, snap.get("starttime"))
+    ev["timeout_snapshot"] = snaps[:65]
+    ev["timeout_pidfd_pinned"] = ([proc.pid] if root_fd is not None else []) \
+        + [p for p, (fd, _st) in pinned.items() if fd is not None]
     stderr_name = getattr(stderr_fh, "name", None)
     try:
         if stderr_name:
@@ -701,28 +776,33 @@ def _run_timed(argv, env, timeout_s, stderr_fh, capture_stdout=False):
                     "utf-8", "replace")
     except Exception:
         pass
-    try:
-        proc.send_signal(_signal.SIGINT)
-    except OSError:
-        pass
+    _signal_pinned_process(proc.pid, root_snap.get("starttime"), root_fd,
+                           _signal.SIGINT)
     try:
         rc = proc.wait(timeout=10)
         ev["unwind"] = "sigint-graceful"
     except subprocess.TimeoutExpired:
-        try:
-            proc.kill()
-        except OSError:
-            pass
+        _signal_pinned_process(proc.pid, root_snap.get("starttime"),
+                               root_fd, _signal.SIGKILL)
         rc = proc.wait(timeout=10)
         ev["unwind"] = "sigkill-after-grace"
+    if root_fd is not None:
+        try:
+            os.close(root_fd)
+        except OSError:
+            pass
     leaked = []
     for pid in desc:
-        if os.path.exists(f"/proc/{pid}"):
-            try:
-                os.kill(pid, _signal.SIGKILL)
+        fd, starttime = pinned.get(pid, (None, None))
+        try:
+            if _signal_pinned_process(pid, starttime, fd, _signal.SIGKILL):
                 leaked.append(pid)
-            except OSError:
-                pass
+        finally:
+            if fd is not None:
+                try:
+                    os.close(fd)
+                except OSError:
+                    pass
     if leaked:
         ev["killed_leaked_descendants"] = leaked
     return rc, ev, ""
@@ -830,13 +910,17 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         # gate only prepays Phase 2 if both use the same tmpdir).
         _mltmp = os.environ.get("G8_MLBENCH_TMPDIR") or \
             os.path.join(ctx["tmp"], "mlbench")
-        os.makedirs(_mltmp, exist_ok=True)
+        try:
+            os.makedirs(_mltmp, exist_ok=True)
+        except OSError as e:
+            raise SystemExit(_rg.io_error_diagnostic(_mltmp, e))
         _mlcsv = os.path.join(ctx["tmp"], "mlbench.csv")
         _mlsystem = cell.get("ml_system", "forkrun-plugin")
         argv = [sys.executable, _wrapper, "--mode", _mlmode,
                 "--system", _mlsystem,
                 "--tmpdir", _mltmp, "--csv", _mlcsv,
-                "--records", "5000000", "--workers", str(cell["workers"])]
+                "--records", str(_rg.ML_BENCH_RECORDS),
+                "--workers", str(cell["workers"])]
         if _mlmode == "dpl":
             argv += ["--dpl-nodes",
                      "2" if "dpl-nodes2" in cell.get("tags", []) else "@4"]
@@ -981,10 +1065,11 @@ def run_one(cell, rep_kind, rep_idx, ctx):
                 _lrows[0].get("input_bytes"):
             _lr = _lrows[0]
             rec["input_bytes"] = _lr["input_bytes"]
-            rec["elapsed_ns"] = int(5000000 / _lr["lines_per_s"] * 1e9)
+            rec["elapsed_ns"] = int(
+                _rg.ML_BENCH_RECORDS / _lr["lines_per_s"] * 1e9)
             # lines_per_s [rec/s] * input_bytes/records [B/rec] = B/s.
             rec["bytes_per_second"] = _lr["lines_per_s"] * \
-                _lr["input_bytes"] / 5000000
+                _lr["input_bytes"] / _rg.ML_BENCH_RECORDS
     recsize = {"W1": 16, "W2": 128, "W3": 1024, "W4": 128}.get(cell["workload"])
     if recsize and elapsed:
         rec["records_per_second"] = (cell["input_bytes"] // recsize) * 1e9 // elapsed
@@ -1250,6 +1335,22 @@ def main():
         fixture_disk[placement] = chk
         if not chk["ok"]:
             raise SystemExit("FATAL: " + chk["message"])
+    # ML corpora live in G8_MLBENCH_TMPDIR (or outdir/tmp/mlbench);
+    # preflight that directory's storage before any corpus/bench work.
+    _ml_cells = [c for c in cells if c["mode"] == "mlbench"]
+    ml_corpus_preflight = None
+    if _ml_cells:
+        _mltmp_pre = (os.environ.get("G8_MLBENCH_TMPDIR")
+                      or os.path.join(args.outdir, "tmp", "mlbench"))
+        try:
+            ml_corpus_preflight = _rg.check_ml_corpus_disk(
+                _mltmp_pre, _ml_cells)
+        except ValueError as e:
+            raise SystemExit("FATAL: " + str(e))
+        if not ml_corpus_preflight["ok"]:
+            raise SystemExit("FATAL: "
+                             + ml_corpus_preflight.get("message",
+                                                       "ML corpus preflight failed"))
     env_cap = _rg.environment_capture()
     try:
         os.makedirs(args.outdir, exist_ok=True)
@@ -1316,8 +1417,11 @@ def main():
         "thp_expected": thp["thp_expected"],
         "thp_match": thp["thp_match"],
         "thp_writable": thp["thp_writable"],
+        "thp_enabled_writable": thp.get("thp_enabled_writable"),
+        "thp_shmem_writable": thp.get("thp_shmem_writable"),
         "fixture_budget": fixture_chk,
         "fixture_disk_preflight": fixture_disk,
+        "ml_corpus_preflight": ml_corpus_preflight,
         "scratch_preflight": scratch_chk,
         "fd_preflight": fd_pre,
         "mempolicy_probe": env_cap["set_mempolicy_probe"],

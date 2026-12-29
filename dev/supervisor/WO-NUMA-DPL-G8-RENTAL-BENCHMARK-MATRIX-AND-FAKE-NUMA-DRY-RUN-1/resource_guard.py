@@ -9,6 +9,7 @@ module from the G8 directory (no third-party dependencies).
 """
 from __future__ import annotations
 
+import ctypes
 import errno
 import json
 import os
@@ -36,31 +37,94 @@ def parse_meminfo():
     return out
 
 
-def _cgroup_candidates():
-    """(memory.max, memory.current) candidate paths: cgroup-namespace
-    root, this process's v2 cgroup path under the host mount, then v1."""
-    cands = [("/sys/fs/cgroup/memory.max",
-              "/sys/fs/cgroup/memory.current")]
-    try:
-        for line in open("/proc/self/cgroup"):
-            if line.startswith("0::"):
-                rel = line.split("::", 1)[1].strip().strip("/")
-                if rel:
-                    root = "/sys/fs/cgroup/" + rel
-                    cands.append((root + "/memory.max",
-                                  root + "/memory.current"))
+def _cgroup_candidates(proc_cgroup_text=None, mounts_text=None,
+                       mount_root=None):
+    """(max_path, current_path) candidates for the process's v2 and v1
+    memory cgroup HIERARCHY: the process's own cgroup, every enabled
+    ancestor up to the mount root, and the relevant controller mount.
+    The tightest applicable ancestor is evaluated by cgroup_memory()."""
+    if proc_cgroup_text is None:
+        try:
+            proc_cgroup_text = open("/proc/self/cgroup").read()
+        except OSError:
+            proc_cgroup_text = ""
+    if mounts_text is None:
+        try:
+            mounts_text = open("/proc/mounts").read()
+        except OSError:
+            mounts_text = ""
+    mounts = []
+    for line in mounts_text.splitlines():
+        p = line.split()
+        if len(p) >= 4:
+            mounts.append((_unescape_mount(p[1]), p[2], p[3].split(",")))
+
+    v2_mounts = [m for m, fstype, _opts in mounts if fstype == "cgroup2"]
+    if mount_root is not None:
+        v2_mounts = [os.path.abspath(mount_root)]
+    elif not v2_mounts:
+        v2_mounts = ["/sys/fs/cgroup"]
+
+    v2_rels = []
+    v1_rels = []
+    for line in proc_cgroup_text.splitlines():
+        p = line.split(":", 2)
+        if len(p) != 3:
+            continue
+        hier, ctrls, rel = p
+        if hier == "0":
+            v2_rels.append(rel)
+        if "memory" in ctrls.split(","):
+            v1_rels.append(rel)
+    if not v2_rels:
+        v2_rels = [""]
+
+    cands = []
+    seen = set()
+
+    def _add(maxp, curp):
+        key = (maxp, curp)
+        if key not in seen:
+            seen.add(key)
+            cands.append(key)
+
+    def _walk(mnt, rel, maxname, curname):
+        mnt = os.path.abspath(mnt)
+        parts = [x for x in (rel or "").strip("/").split("/") if x]
+        d = os.path.join(mnt, *parts) if parts else mnt
+        while True:
+            _add(os.path.join(d, maxname), os.path.join(d, curname))
+            if os.path.abspath(d) == mnt:
                 break
-    except OSError:
-        pass
-    # v1 at namespace root and per-process controller path
-    cands.append(("/sys/fs/cgroup/memory/memory.limit_in_bytes",
-                  "/sys/fs/cgroup/memory/memory.usage_in_bytes"))
+            parent = os.path.dirname(os.path.abspath(d))
+            if parent == os.path.abspath(d):
+                break
+            d = parent
+
+    for mnt in v2_mounts:
+        for rel in v2_rels:
+            _walk(mnt, rel, "memory.max", "memory.current")
+
+    v1_mounts = [m for m, fstype, opts in mounts
+                 if fstype == "cgroup"
+                 and ("memory" in opts or m.endswith("/memory"))]
+    if mount_root is None and not v1_mounts:
+        v1_mounts = ["/sys/fs/cgroup/memory"]
+    if v1_mounts:
+        if not v1_rels:
+            v1_rels = [""]
+        for mnt in v1_mounts:
+            for rel in v1_rels:
+                _walk(mnt, rel, "memory.limit_in_bytes",
+                      "memory.usage_in_bytes")
     return cands
 
 
-def cgroup_memory():
-    """Return (limit_bytes|None, current_bytes|None, path). V2 then V1."""
-    for maxp, curp in _cgroup_candidates():
+def cgroup_memory_all(candidates=None):
+    """All finite memory cgroup constraints on the current hierarchy."""
+    out = []
+    for maxp, curp in (candidates if candidates is not None
+                       else _cgroup_candidates()):
         try:
             raw = open(maxp).read().strip()
             cur = int(open(curp).read().strip())
@@ -69,10 +133,28 @@ def cgroup_memory():
             lim = int(raw)
             if lim >= (1 << 60):  # v1 "unlimited" sentinel
                 continue
-            return lim, cur, maxp
+            out.append({"path": maxp, "limit_bytes": lim,
+                        "current_bytes": cur,
+                        "available_bytes": max(0, lim - cur)})
         except (OSError, ValueError):
             continue
-    return None, None, None
+    return out
+
+
+def _tightest_cgroup(constraints):
+    if not constraints:
+        return None
+    return min(constraints, key=lambda c: c["available_bytes"])
+
+
+def cgroup_memory(candidates=None):
+    """Return (limit_bytes|None, current_bytes|None, path) for the
+    tightest (smallest remaining) finite constraint along the cgroup
+    ancestor chain; None when no finite limit applies."""
+    best = _tightest_cgroup(cgroup_memory_all(candidates))
+    if best is None:
+        return None, None, None
+    return best["limit_bytes"], best["current_bytes"], best["path"]
 
 
 def available_memory_bytes():
@@ -84,11 +166,15 @@ def available_memory_bytes():
         buffers = mi.get("Buffers", 0)
         cached = mi.get("Cached", 0)
         avail = free + buffers + cached
-    cg_lim, cg_cur, cg_path = cgroup_memory()
+    cg_all = cgroup_memory_all()
+    best = _tightest_cgroup(cg_all)
+    cg_lim = best["limit_bytes"] if best else None
+    cg_cur = best["current_bytes"] if best else None
+    cg_path = best["path"] if best else None
     eff = avail
     source = "proc_meminfo_MemAvailable"
-    if cg_lim is not None and cg_cur is not None:
-        cg_avail = max(0, cg_lim - cg_cur)
+    if best is not None:
+        cg_avail = best["available_bytes"]
         if cg_avail < eff:
             eff = cg_avail
             source = f"cgroup({cg_path})"
@@ -97,6 +183,7 @@ def available_memory_bytes():
         "mem_available_bytes": avail,
         "cgroup_limit_bytes": cg_lim,
         "cgroup_current_bytes": cg_cur,
+        "cgroup_constraints": cg_all,
         "available_bytes": eff,
         "available_source": source,
         "mem_total_gib": round(total / 2**30, 2) if total else None,
@@ -333,6 +420,88 @@ def check_fixture_disk(fixdir, cells, margin_fraction=0.10,
     return res
 
 
+ML_BENCH_RECORDS = 5_000_000
+ML_DEFAULT_VARIANTS = ("light", "medium", "heavy")
+# Conservative bytes/record incl. JSON overhead, rounded up from the
+# deterministic generator at 5M records (measured light/medium/heavy
+# ~105.9 / 469.7 / 1391.6 B/record on 2026-12-29).
+ML_VARIANT_BYTES_PER_RECORD = {
+    "light": 110,
+    "medium": 480,
+    "heavy": 1400,
+}
+
+
+def ml_corpus_variants(cells):
+    """Requested ML corpus variants (shared dir union) for selected cells."""
+    if not any(c.get("mode") == "mlbench" for c in cells):
+        return []
+    seen = set()
+    for c in cells:
+        if c.get("mode") != "mlbench":
+            continue
+        raw = c.get("ml_variants")
+        parts = ([x.strip() for x in raw.split(",") if x.strip()]
+                 if raw else list(ML_DEFAULT_VARIANTS))
+        for v in parts:
+            if v not in ML_VARIANT_BYTES_PER_RECORD:
+                raise ValueError(f"unknown ML corpus variant {v!r}")
+            seen.add(v)
+    return [v for v in ML_DEFAULT_VARIANTS if v in seen]
+
+
+def check_ml_corpus_storage(tmpdir, variants, records=ML_BENCH_RECORDS,
+                            margin_fraction=0.10,
+                            min_overhead=128 * 2**20):
+    """Disk/inode preflight for ML corpora in a given directory.
+
+    Estimates each requested variant at `records`; existing file bytes
+    count toward the budget (a partial file is unlinked and regenerated,
+    so only the remaining bytes are required). Refuses before corpus or
+    batch work if the directory cannot hold the corpus plus overhead.
+    """
+    variants = list(variants)
+    for v in variants:
+        if v not in ML_VARIANT_BYTES_PER_RECORD:
+            raise ValueError(f"unknown ML corpus variant {v!r}")
+    if not variants:
+        return {"ok": True, "variants": [], "required_bytes": 0,
+                "no_mlbench_cells": True}
+    est = {v: ML_VARIANT_BYTES_PER_RECORD[v] * int(records)
+           for v in variants}
+    existing = {}
+    additional = 0
+    for v, want in est.items():
+        path = os.path.join(tmpdir, f"ml_{v}.jsonl")
+        try:
+            have = os.path.getsize(path)
+        except OSError:
+            have = 0
+        existing[v] = have
+        additional += max(0, want - have)
+    overhead = max(int(min_overhead), int(additional * margin_fraction))
+    required = additional + overhead
+    req_inodes = max(64, len(variants) * 4 + 32)
+    res = _space_report(tmpdir, required, req_inodes, "ml_corpus",
+                        os.path.abspath(tmpdir))
+    res["variants"] = variants
+    res["records"] = int(records)
+    res["estimated_bytes"] = est
+    res["existing_bytes"] = existing
+    res["additional_bytes"] = additional
+    return res
+
+
+def check_ml_corpus_disk(tmpdir, cells, margin_fraction=0.10,
+                         min_overhead=128 * 2**20):
+    """Corpus-dir storage preflight for the mlbench cells in `cells`."""
+    variants = ml_corpus_variants(cells)
+    if not variants:
+        return {"ok": True, "variants": [], "required_bytes": 0,
+                "no_mlbench_cells": True}
+    return check_ml_corpus_storage(tmpdir, variants, ML_BENCH_RECORDS,
+                                   margin_fraction, min_overhead)
+
 _THP_PATH = "/sys/kernel/mm/transparent_hugepage/enabled"
 _THP_SHMEM_PATH = "/sys/kernel/mm/transparent_hugepage/shmem_enabled"
 
@@ -356,13 +525,18 @@ def thp_state(expected=None):
     raw_sh = _read_raw(_THP_SHMEM_PATH)
     eff_en = _parse_thp(raw_en)
     eff_sh = _parse_thp(raw_sh)
-    writable = bool(_THP_PATH and os.access(_THP_PATH, os.W_OK))
+    writable_en = bool(_THP_PATH and os.access(_THP_PATH, os.W_OK))
+    writable_sh = bool(_THP_SHMEM_PATH
+                       and os.access(_THP_SHMEM_PATH, os.W_OK))
+    writable = writable_en and writable_sh
     res = {
         "thp_enabled_raw": raw_en,
         "thp_shmem_enabled_raw": raw_sh,
         "thp_effective": eff_en,
         "thp_shmem_effective": eff_sh,
         "thp_expected": expected,
+        "thp_enabled_writable": writable_en,
+        "thp_shmem_writable": writable_sh,
         "thp_writable": writable,
         "thp_match": None,
         "ok": True,
@@ -402,53 +576,179 @@ def fd_limits():
         return {"soft": None, "hard": None}
 
 
-def probe_set_mempolicy():
-    """Run set_mempolicy(MPOL_BIND, node-available) in a throwaway child.
+def parse_node_list(spec):
+    """Parse a Linux list like '0-3,8,10-12' into a set of ints."""
+    nodes = set()
+    if not spec:
+        return nodes
+    for part in spec.replace("\n", "").split(","):
+        part = part.strip()
+        if not part:
+            continue
+        try:
+            if "-" in part:
+                a, b = part.split("-", 1)
+                lo, hi = int(a), int(b)
+                if lo <= hi:
+                    nodes.update(range(lo, hi + 1))
+            else:
+                nodes.add(int(part))
+        except ValueError:
+            continue
+    return nodes
 
-    Returns {"status": "ok"|"eperm"|"error"|"unsupported", "errno":...}.
+
+def build_nodemask_words(node_ids, word_bits=None):
+    """Build a correctly sized nodemask for set_mempolicy(2).
+
+    Returns (words, maxnode): `words` is a Python int list of exactly
+    ceil(maxnode / bits_per_word) unsigned-long words, and maxnode is
+    highest_node+1.  Kernel rounds maxnode up to a word multiple; the
+    allocation therefore covers every bit the kernel may read.
+    """
+    ids = sorted({int(n) for n in node_ids})
+    if not ids or ids[0] < 0:
+        raise ValueError("node_ids must be a non-empty list of >=0 ints")
+    if word_bits is None:
+        word_bits = ctypes.sizeof(ctypes.c_ulong) * 8
+    # Linux's get_nodes() decrements maxnode before masking; node N
+    # therefore needs maxnode >= N+2 to be included.  Round that up to
+    # a whole number of unsigned-long words so the allocated array is
+    # exactly the width the kernel may inspect.
+    need = max(ids) + 2
+    nwords = (need + word_bits - 1) // word_bits
+    maxnode = nwords * word_bits
+    words = [0] * nwords
+    for n in ids:
+        words[n // word_bits] |= 1 << (n % word_bits)
+    return words, maxnode
+
+
+def select_mempolicy_probe_node(online, allowed, has_memory):
+    """Pick a node that is online, memory-bearing, and allowed.
+
+    `None`/missing allowed set is treated as unrestricted (suitable for
+    hosts without a readable Mems_allowed_list); an explicitly empty
+    set has no candidate.  Deterministic smallest node id.
+    """
+    online = set(online)
+    has_memory = set(has_memory)
+    if allowed is None:
+        candidates = online & has_memory
+    else:
+        candidates = online & set(allowed) & has_memory
+    return min(candidates) if candidates else None
+
+
+def _node_has_memory(sysfs_root="/sys"):
+    base = os.path.join(sysfs_root, "devices/system/node")
+    raw = _read_raw(os.path.join(base, "has_memory"))
+    if raw is not None:
+        nodes = parse_node_list(raw)
+        if nodes:
+            return nodes
+    # Older kernels lack has_memory (or it is empty): inspect per-node
+    # meminfo MemTotal.
+    out = set()
+    try:
+        names = os.listdir(base)
+    except OSError:
+        return out
+    for name in names:
+        if not name.startswith("node") or not name[4:].isdigit():
+            continue
+        meminfo = _read_raw(os.path.join(base, name, "meminfo")) or ""
+        for line in meminfo.splitlines():
+            if "MemTotal:" in line:
+                parts = line.split("MemTotal:", 1)[1].split()
+                try:
+                    if int(parts[0]) > 0:
+                        out.add(int(name[4:]))
+                except (IndexError, ValueError):
+                    pass
+                break
+    return out
+
+
+def _probe_fields(sysfs_root="/sys", allowed_nodes=None):
+    online_spec = _read_raw(os.path.join(
+        sysfs_root, "devices/system/node/online")) or ""
+    online = parse_node_list(online_spec)
+    has_memory = _node_has_memory(sysfs_root)
+    if allowed_nodes is None:
+        allowed_spec = status_list("Mems_allowed_list")
+        allowed = (parse_node_list(allowed_spec)
+                   if allowed_spec is not None else None)
+    else:
+        allowed = set(allowed_nodes)
+    return online, allowed, has_memory
+
+
+def probe_set_mempolicy(sysfs_root="/sys", allowed_nodes=None):
+    """Run set_mempolicy(MPOL_BIND, valid allowed node) in a throwaway child.
+
+    Selects a node from (online & memory-bearing & Mems_allowed); builds
+    a correctly sized nodemask (supporting node IDs >= 64 / multiple
+    unsigned-long words) and passes its real width as maxnode.  Returns
+    {"status": "ok"|"eperm"|"error"|"unsupported"|"no_allowed_node", ...}.
     Does not touch the caller's policy.
     """
+    online, allowed, has_memory = _probe_fields(sysfs_root, allowed_nodes)
+    node = select_mempolicy_probe_node(online, allowed, has_memory)
+    if node is None:
+        return {
+            "status": "no_allowed_node",
+            "online": sorted(online),
+            "allowed": sorted(allowed) if allowed is not None else None,
+            "has_memory": sorted(has_memory),
+            "error": "no node in online & memory-bearing & allowed set",
+        }
+    words, maxnode = build_nodemask_words([node])
     code = r"""
 import ctypes, json, os, sys
 m = os.uname().machine
 nr = {'x86_64': 238, 'aarch64': 237, 'riscv64': 237}.get(m)
+node = int(sys.argv[1]); maxnode = int(sys.argv[2])
+words = json.loads(sys.argv[3])
 if nr is None:
     print(json.dumps({'status':'unsupported','arch':m})); raise SystemExit(0)
 try:
     libc = ctypes.CDLL(None, use_errno=True)
-    # bind a single node id from online list (avoid assuming node 0)
-    raw = open('/sys/devices/system/node/online').read().strip()
-    first = raw.split(',')[0].split('-')[0]
-    nd = int(first)
-    mask = ctypes.c_ulong(1 << nd if nd < 64 else 0)
-    if nd >= 64:
-        print(json.dumps({'status':'unsupported','node':nd})); raise SystemExit(0)
+    arr = (ctypes.c_ulong * len(words))(*words)
     rc = libc.syscall(ctypes.c_long(nr), ctypes.c_int(2),
-                      ctypes.byref(mask), ctypes.c_ulong(65))
+                      ctypes.c_void_p(ctypes.addressof(arr)),
+                      ctypes.c_ulong(maxnode))
     e = ctypes.get_errno()
     if rc == 0:
-        libc.syscall(ctypes.c_long(nr), ctypes.c_int(0), ctypes.byref(mask),
-                     ctypes.c_ulong(0))
-        print(json.dumps({'status':'ok','node':nd}))
+        # Reset policy in this throwaway child (also validates default).
+        libc.syscall(ctypes.c_long(nr), ctypes.c_int(0),
+                     ctypes.c_void_p(0), ctypes.c_ulong(0))
+        print(json.dumps({'status':'ok','node':node,'maxnode':maxnode,
+                          'nodemask_words':len(words)}))
     else:
         name = os.strerror(e)
         st = 'eperm' if e == 1 else 'error'
-        print(json.dumps({'status':st,'errno':e,'error':name,'node':nd}))
+        print(json.dumps({'status':st,'errno':e,'error':name,
+                          'node':node,'maxnode':maxnode,
+                          'nodemask_words':len(words)}))
 except Exception as exc:
     print(json.dumps({'status':'error','error':str(exc)}))
 """
     try:
-        p = subprocess.run([sys.executable, "-c", code],
+        p = subprocess.run([sys.executable, "-c", code, str(node),
+                            str(maxnode), json.dumps(words)],
                            capture_output=True, text=True, timeout=10)
         for line in reversed(p.stdout.strip().splitlines()):
             try:
                 return json.loads(line)
             except ValueError:
                 continue
-        return {"status": "error", "error": (p.stderr or "")[-200:]}
+        return {"status": "error",
+                "error": (p.stderr or "")[-200:],
+                "node": node, "maxnode": maxnode}
     except (OSError, subprocess.TimeoutExpired) as e:
-        return {"status": "error", "error": str(e)}
-
+        return {"status": "error", "error": str(e),
+                "node": node, "maxnode": maxnode}
 
 def environment_capture():
     mem = available_memory_bytes()

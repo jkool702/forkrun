@@ -611,3 +611,48 @@ for spot; no engine changes):
    50 ms poll quantization / <2 s canaries, cleanroom fresh-only,
    timeout diagnostics, `mempolicy_ok=0` exclusion, optional
    persistent-EBS `G8_MLBENCH_TMPDIR`, and WO1 commit status.
+
+## 17. Addendum — WO3 review-correction pass (2026-12-29)
+
+External review of WO2 identified two rental blockers and several
+smaller issues; all closed in the focused follow-up:
+
+1. **mempolicy probe nodemask/allowed-node fix (`resource_guard.py`).**
+   Probe now parses online + `has_memory` (or per-node meminfo) +
+   `Mems_allowed_list`, selects a deterministic node from their
+   intersection, and builds a dynamically sized unsigned-long nodemask
+   (`maxnode` = whole allocated words, node N needs maxnode>=N+2 per
+   kernel get_nodes decrement). Tests cover sparse node lists, allowed
+   restrictions, multi-word masks (nodes 64/130), fake-sysfs no-allowed
+   node, and real-probe result shape.
+2. **Analyzer placement validation is now fail-closed.** Aware DPL rows
+   require a valid `dpl_report` with `placement_degraded` explicitly
+   false, consistent declared counts, harness expected executors
+   (`selected_nodes`, else `global_nodes`), and complete matching
+   `nodes[]` entries with `started=1`, `affinity_ok=1`,
+   `mempolicy_ok=1`. Missing/malformed/truncated/degraded attestation
+   and node-id mismatches are excluded from medians/S10 and listed with
+   reasons; pin-only/blind remain exempt. Manifest cells with zero
+   measured rows are now enumerated in the Completeness section.
+3. **Timeout cleanup is process-identity-safe.** Descendant snapshots
+   carry `starttime` (and correct `threads` index), process identities
+   are pinned with `pidfd_open` + starttime verification, signals use
+   `pidfd_send_signal` (fallback to starttime-verified kill only when
+   pidfd unavailable), and bare `/proc/pid` existence no longer gates
+   kills. Regression tests cover lingering-descendant cleanup and
+   starttime-mismatch refusal.
+4. **Cgroup effective memory walks ancestors.** `_cgroup_candidates`
+   now enumerates the process cgroup and every ancestor to the v2/v1
+   mount root (path from `/proc/self/cgroup`, mount from `/proc/mounts`)
+   and chooses the tightest remaining `limit-current` constraint;
+   `available_memory_bytes` reports all constraints.
+5. **ML corpus storage preflight.** `check_ml_corpus_disk` enforces
+   free bytes/inodes/quota for the shared `G8_MLBENCH_TMPDIR` (or
+   `outdir/tmp/mlbench`) against conservative 5M-record estimates for
+   the requested variants (existing file bytes credited), before batch
+   output/fixture work; runner env records the preflight. Unit tests +
+   runner refusal integration test.
+6. **Small fixes:** THP writable requires both `enabled` and
+   `shmem_enabled` writable (individual flags recorded); `_fdguard`
+   docstring arithmetic corrected (~1,280+open @ w192, ~2,432+open @
+   w384, 8 nodes); `g8-protocol.yml` also runs on feature-branch pushes.

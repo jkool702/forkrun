@@ -8,9 +8,10 @@ The estimate is intentionally conservative: measured parent fd usage
 is ~2 per worker (Python: one output memfd + one death-pipe read end;
 Bash: one output memfd + one worker-pipe read end) plus per-node helper
 pipes and engine descriptors.  We budget 6 per worker + 8 per node +
-64 fixed safety descriptors over the live parent fd count, so 192 workers
-fits a 1024 soft limit on a normal host while 384 workers requires
-~1.3k and is refused before any worker/fixture work begins.
+64 fixed safety descriptors over the live parent fd count.  At 8 nodes
+this is ~1,280 + open fds for 192 workers and ~2,432 + open fds for 384
+workers; a 1,024 soft limit therefore refuses 192 workers (and any
+lower limit refuses before worker/fixture work begins).
 """
 from __future__ import annotations
 

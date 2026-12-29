@@ -187,7 +187,9 @@ From preflight `online` parse node list `NODES` (never assume 0..k):
   definitions, reps, and validation do not change.
 - Fixture live-set guard: `gen_manifest.py --rental/--spot-test` and
   `run_g8_benchmarks.py` enforce a **40% of available memory** budget
-  (min of `/proc/meminfo` MemAvailable and cgroup limit-current). Over
+  (min of `/proc/meminfo` MemAvailable and the tightest finite
+constraint along the process's cgroup v2/v1 ancestor hierarchy,
+limit-current). Over
   budget is a hard refusal before writing a manifest or generating
   fixtures, with a suggested `--target-s`; it never resizes silently
   and never auto-raises limits. If it refuses, regenerate with the
@@ -282,9 +284,13 @@ sha256 speeds; measured in the FULLDRY dry run, 2026-12-26).
 requested/effective/writable, memory available + 40% budget + cgroup,
 FD preflight requirement, scratch/fixture storage free/inodes/quota,
 `set_mempolicy` probe, allowed CPU/mem lists, `RLIMIT_NOFILE`, and
-`G8_MLBENCH_TMPDIR` free space/quota when set. The shared helpers live
-in `resource_guard.py` (single implementation used by gen_manifest,
-runner, rental_diag, preflight).
+`G8_MLBENCH_TMPDIR` free space/quota when set. The same runner
+preflight checks the ML corpus directory (shared `G8_MLBENCH_TMPDIR` or
+`outdir/tmp/mlbench`) for enough free bytes/inodes for every requested
+`ml_*` variant at 5M records plus overhead, refusing before any corpus
+or bench work; existing corpus bytes count toward the budget. The
+shared helpers live in `resource_guard.py` (single implementation used
+by gen_manifest, runner, rental_diag, preflight).
 
 ## 5. Execution (exact order)
 
@@ -390,14 +396,22 @@ NOT implement checkpoint/resume or restart-attach; the shared
 `test_cleanroom_selector.py`). In-process paths (Python/Bash) retain
 attach; do not expect cleanroom cells to attach/resume.
 
-**Placement attestation:** an aware DPL row with any executor
-`mempolicy_ok=0` (or `placement_degraded=true`) is affinity-only, NOT
-valid NUMA-aware evidence. `analyze_runs.py` excludes it from medians/
-S10 scoring and lists it under `Placement condition exclusions`; the
-babysitter §5 audit reports the same (`aware-degraded`). Pin-only rows
-are EXPECTED to show `mempolicy_ok=0` by construction and are scored
-only as the affinity-only contrast. Physical placement ground truth is
-the live audit (`placement_audit.py`), never inferred from fake NUMA.
+**Placement attestation (fail-closed):** aware DPL evidence requires
+positive, complete attestation: a `dpl_report` object with
+`placement_degraded` explicitly false, `num_nodes`/`executor_count`
+consistent with the expected executors (`selected_nodes`, else
+`global_nodes`), and a complete `nodes[]` record for every expected
+executor with matching node ids, `started=1`, `affinity_ok=1`, and
+`mempolicy_ok=1`. Any executor `mempolicy_ok=0`, any degraded flag, or
+any missing/malformed/incomplete node record or report is excluded as
+NOT valid NUMA-aware evidence. `analyze_runs.py` excludes these rows
+from medians/S10 scoring and lists each cell plus reasons under
+`Placement condition exclusions`; the babysitter §5 audit reports the
+same (`aware-degraded`). Pin-only rows are EXPECTED to show
+`mempolicy_ok=0` by construction (and blind rows no placement
+attestation) and are exempt as the intended contrasts. Physical
+placement ground truth is the live audit (`placement_audit.py`), never
+inferred from fake NUMA.
 
 **Protocol regression gate:** any change touching protocol machinery
 (`gen_manifest.py`, `run_g8_benchmarks.py`, `run_ml_bench_tier.py`,

@@ -35,6 +35,9 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+import resource_guard as _rg  # noqa: E402
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 BENCH = os.path.join(REPO, "python", "benchmarks", "ml",
                      "bench_ml_pipeline.py")
@@ -168,11 +171,15 @@ def _validate_or_repair_corpora(tmpdir, variants, records):
                                      "size": st.st_size}
     if dirty or not os.path.exists(marker_path):
         tmp = marker_path + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(marker, fh, indent=1, sort_keys=True)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, marker_path)
+        try:
+            with open(tmp, "w") as fh:
+                json.dump(marker, fh, indent=1, sort_keys=True)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, marker_path)
+        except OSError as e:
+            return 1, "corpus marker write failed (%s): %s" % (
+                marker_path, e), need
     return 0, None, need
 
 
@@ -223,8 +230,19 @@ def main():
             {"error": "--mode dpl requires --system forkrun-plugin"}))
         return 1
     t_wrap0 = time.time()
-    os.makedirs(args.tmpdir, exist_ok=True)
     variants = [v.strip() for v in args.variants.split(",") if v.strip()]
+    try:
+        _storage = _rg.check_ml_corpus_storage(
+            args.tmpdir, variants, args.records)
+    except ValueError as e:
+        print("MLTIER_JSON " + json.dumps({"error": str(e)}))
+        return 1
+    if not _storage["ok"]:
+        print("MLTIER_JSON " + json.dumps({
+            "error": "corpus storage preflight failed",
+            "storage": _storage}))
+        return 1
+    os.makedirs(args.tmpdir, exist_ok=True)
     cli = [BENCH, "--records", str(args.records),
            "--variants", ",".join(variants),
            "--workers", str(args.workers),

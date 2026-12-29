@@ -38,20 +38,105 @@ def load_runs(paths):
     return rows
 
 
-def _mempolicy_failed(r):
-    """True when an aware DPL rep's attestation records failed memory
-    policy (per-executor mempolicy_ok=0 or top-level degraded). Such a
-    run is affinity-only, NOT valid NUMA-aware placement evidence."""
+def _ok_bit(v):
+    return v is True or (isinstance(v, int) and not isinstance(v, bool)
+                         and v == 1)
+
+
+def _aware_attestation_invalid_reason(r):
+    """Return a reason string when an aware DPL rep lacks complete,
+    successful placement attestation; None for non-aware/non-DPL rows or
+    fully valid aware evidence.
+
+    Fail-closed: missing report, missing/malformed nodes, missing
+    fields, unexpected node counts/ids, or any executor's mempolicy/
+    affinity/start failure all invalidate aware evidence. Pin-only and
+    blind treatments are exempt by design.
+    """
     if r.get("mode") != "dpl" or r.get("placement", "aware") != "aware":
-        return False
-    rep = (r.get("evidence") or {}).get("dpl_report")
+        return None
+    reasons = []
+    ev = r.get("evidence")
+    if not isinstance(ev, dict):
+        return "missing evidence/dpl_report"
+    rep = ev.get("dpl_report")
     if not isinstance(rep, dict):
-        return False
-    if rep.get("placement_degraded") is True:
-        return True
-    nodes = rep.get("nodes") or []
-    return any(isinstance(nd, dict) and nd.get("mempolicy_ok") == 0
-               for nd in nodes)
+        return "missing dpl_report"
+    if "mode" in rep and rep.get("mode") != "distributed-pwrite-lazy":
+        reasons.append("dpl_report.mode is not distributed-pwrite-lazy")
+    if rep.get("placement_degraded") is not False:
+        reasons.append("placement_degraded not explicitly false")
+    # Expected executor set: record selected_nodes/global_nodes first,
+    # then the report's own declared count as a last-resort check.
+    expected_ids = None
+    exp_n = None
+    sel = r.get("selected_nodes")
+    if isinstance(sel, list) and sel:
+        if not all(isinstance(x, int) and not isinstance(x, bool)
+                   and x >= 0 for x in sel):
+            reasons.append("malformed selected_nodes")
+        elif len(set(sel)) != len(sel):
+            reasons.append("duplicate selected_nodes")
+        else:
+            expected_ids = list(sel)
+            exp_n = len(sel)
+    else:
+        gn = r.get("global_nodes")
+        if isinstance(gn, int) and not isinstance(gn, bool) and gn > 0:
+            exp_n = gn
+        else:
+            rn = rep.get("num_nodes")
+            if isinstance(rn, int) and not isinstance(rn, bool) and rn > 0:
+                exp_n = rn
+            else:
+                reasons.append("missing expected executor count")
+    if exp_n is not None:
+        for key in ("num_nodes", "executor_count"):
+            if key in rep:
+                val = rep.get(key)
+                if (not isinstance(val, int) or isinstance(val, bool)
+                        or val != exp_n):
+                    reasons.append(f"{key} does not match expected {exp_n}")
+        nodes = rep.get("nodes")
+        if not isinstance(nodes, list) or len(nodes) != exp_n:
+            nlen = len(nodes) if isinstance(nodes, list) else "missing"
+            reasons.append(
+                f"incomplete node records (got {nlen}, expected {exp_n})")
+        else:
+            seen = []
+            for idx, nd in enumerate(nodes):
+                if not isinstance(nd, dict):
+                    reasons.append(f"node record {idx} is not an object")
+                    continue
+                missing = [k for k in ("node", "started", "affinity_ok",
+                                       "mempolicy_ok") if k not in nd]
+                if missing:
+                    reasons.append(
+                        f"node record {idx} missing {','.join(missing)}")
+                    continue
+                nid = nd.get("node")
+                if (not isinstance(nid, int) or isinstance(nid, bool)
+                        or nid < 0):
+                    reasons.append(f"node record {idx} malformed node id")
+                    continue
+                if not _ok_bit(nd.get("started")):
+                    reasons.append(f"node {nid} started != 1")
+                if not _ok_bit(nd.get("affinity_ok")):
+                    reasons.append(f"node {nid} affinity_ok != 1")
+                if not _ok_bit(nd.get("mempolicy_ok")):
+                    reasons.append(f"node {nid} mempolicy_ok=0 or missing")
+                seen.append(nid)
+            if len(set(seen)) != len(seen):
+                reasons.append("duplicate node ids in dpl_report.nodes")
+            if expected_ids is not None and set(seen) != set(expected_ids):
+                reasons.append(
+                    "dpl_report node ids do not match selected_nodes")
+    return "; ".join(reasons) if reasons else None
+
+def _mempolicy_failed(r):
+    """Backward-compatible boolean: True when aware DPL placement
+    attestation is invalid/absent/degraded (see reason function)."""
+    return _aware_attestation_invalid_reason(r) is not None
 
 
 def _condition_ok(r):
@@ -62,7 +147,9 @@ def _condition_ok(r):
     # scored as NUMA-aware placement evidence.
     if r.get("integrity_status") is not True:
         return False
-    ev = r.get("evidence") or {}
+    ev = r.get("evidence")
+    if not isinstance(ev, dict):
+        ev = {}
     if ev.get("cache_mode") == "cold":
         if ev.get("cache_drop_ok") is False:
             return False
@@ -167,22 +254,33 @@ def score_criteria(table, cells, diag, rows):
     def _complete(cid):
         return _identity_complete(cid, _valid_ids, by_id)
 
-    _incomplete = sorted(cid for cid in table if not _complete(cid))
+    _candidate = set(table)
+    if by_id:
+        # Manifest cells with zero measured records MUST be reported as
+        # incomplete — not silently omitted from the completeness gate.
+        _candidate |= set(by_id)
+    _incomplete = sorted(cid for cid in _candidate if not _complete(cid))
     med = {cid: v.get("median_Bps") for cid, v in table.items()
            if _complete(cid)}
     if _incomplete:
         out.append("## Completeness\n- INCOMPLETE (excluded from all "
                    "S10 scoring): " + ", ".join(
-                       f"{cid} (n={table[cid].get('n', 0)}/"
+                       f"{cid} (n={table.get(cid, {}).get('n', 0)}/"
                        f"{by_id.get(cid, {}).get('reps', '?')})"
                        for cid in _incomplete) + "\n")
-    _mempol_bad = sorted({r.get("benchmark_id") for r in rows
-                          if r.get("warmup_or_measured") == "measured"
-                          and _mempolicy_failed(r)})
-    if _mempol_bad:
-        out.append("## Placement condition exclusions\n- mempolicy_ok=0 "
-                   "(affinity-only, NOT valid NUMA-aware placement): "
-                   + ", ".join(_mempol_bad) + "\n")
+    _bad_reasons = {}
+    for r in rows:
+        if r.get("warmup_or_measured") != "measured":
+            continue
+        reason = _aware_attestation_invalid_reason(r)
+        if reason:
+            _bad_reasons.setdefault(r.get("benchmark_id"), set()).add(reason)
+    if _bad_reasons:
+        out.append("## Placement condition exclusions\n- aware DPL rows "
+                   "excluded as NOT valid NUMA-aware placement evidence: "
+                   + "; ".join(
+                       f"{cid} [{', '.join(sorted(rs))}]"
+                       for cid, rs in sorted(_bad_reasons.items())) + "\n")
 
     def delta(a, b):
         if a and b:
@@ -254,7 +352,10 @@ def score_criteria(table, cells, diag, rows):
     for r in rows:
         if _zc_ids is not None and r.get("benchmark_id") not in _zc_ids:
             continue  # non-ZC DPL reports carry the default rung too
-        rep = (r.get("evidence") or {}).get("dpl_report") or {}
+        ev = r.get("evidence")
+        rep = ev.get("dpl_report") if isinstance(ev, dict) else None
+        if not isinstance(rep, dict):
+            continue
         t = rep.get("transfer")
         if t:
             rungs[t] += 1
