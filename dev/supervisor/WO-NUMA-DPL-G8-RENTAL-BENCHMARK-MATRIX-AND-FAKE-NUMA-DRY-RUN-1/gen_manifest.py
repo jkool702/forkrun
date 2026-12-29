@@ -334,7 +334,8 @@ def build():
 _BUCKETS = [("t64m", 64 * 2**20), ("t128m", 128 * 2**20),
             ("t256m", 256 * 2**20), ("t512m", 512 * 2**20),
             ("t1g", 1 * 2**30), ("t2g", 2 * 2**30),
-            ("t4g", 4 * 2**30), ("t10g", 10 * 2**30)]
+            ("t4g", 4 * 2**30), ("t10g", 10 * 2**30),
+            ("t20g", 20 * 2**30), ("t40g", 40 * 2**30)]
 
 
 def _apply_runtime_target(cells, rates, rate_scale, target_s):
@@ -344,13 +345,25 @@ def _apply_runtime_target(cells, rates, rate_scale, target_s):
     64 MiB otherwise. Stage0/mlbench cells untouched (their fixture/
     corpus sizing is not runner-fixture-driven). Returns used buckets."""
     import math
+    import re as _re
     cell_rates = rates.get("cells", {})
     fallback = rates.get("fallback", {})
+
+    def _norm(cid):
+        # Rates were measured at dev topology/workers (e.g. n4-w28);
+        # rental cells are n{chosen}-w192. Normalize node+worker
+        # counts so the same workload class finds its rate.
+        return _re.sub(r"-n\d+-w\d+", "-nN-wW", cid)
+
+    norm_rates = {}
+    for _cid, _r in cell_rates.items():
+        norm_rates.setdefault(_norm(_cid), _r)
     used = {}
     for c in cells.values():
         if c["mode"] in ("stage0", "mlbench"):
             continue
-        rate = cell_rates.get(c["benchmark_id"])
+        rate = cell_rates.get(c["benchmark_id"]) or \
+            norm_rates.get(_norm(c["benchmark_id"]))
         if not rate:
             key = f"{c.get('payload_kind') or c['mode']}|{c['workload']}"
             rate = fallback.get(key)
@@ -367,8 +380,96 @@ def _apply_runtime_target(cells, rates, rate_scale, target_s):
     return used
 
 
+def _apply_mode_nodes(cells, phys_nodes, dpl_nodes, legacy_nodes):
+    """Per-mode logical node-count override (C7a spot adaptation):
+    post-pass rewrite of global_nodes/selected/ids for DPL-mode and
+    legacy-mode cells. UMA/mlbench/stage0 untouched. Id collisions
+    with pre-existing logical-spot cells (e.g. explicit n4 cells when
+    chosen==4) dedupe keeping the first definition."""
+    import re as _re
+    if dpl_nodes is None and legacy_nodes is None:
+        return cells
+    dpl_nodes = dpl_nodes or phys_nodes
+    legacy_nodes = legacy_nodes or phys_nodes
+    out = {}
+    for c in cells.values():
+        mode = c["mode"]
+        if mode == "dpl":
+            chosen = dpl_nodes
+        elif mode == "legacy":
+            chosen = legacy_nodes
+        else:
+            chosen = None
+        if chosen is not None and chosen != phys_nodes:
+            c = dict(c)
+            c["global_nodes"] = chosen
+            c["selected_nodes"] = list(range(chosen))
+            c["benchmark_id"] = _re.sub(
+                rf"-n{phys_nodes}-w", f"-n{chosen}-w",
+                c["benchmark_id"])
+        out.setdefault(c["benchmark_id"], c)
+    return out
+
+
+def build_spot(cores=192, counts=(2, 4, 8), rates=None, rate_scale=1.0,
+               target_s=5.0):
+    """Node-count spot-test manifest (owner-directed, C7a rental):
+    discard + yyjson x {legacy, dpl, dpl-zc} x counts, reps=3.
+    Selection is per NUMA mode (see babysitter Phase 0.5). Blind is
+    NOT spot-tested — it pairs with aware at the chosen DPL count in
+    the main suite. Runtime-targeted when rates are supplied."""
+    _SC = "self-consistent:rc0+cross-mode-sha-equality"
+    base = build()
+    cells = {}
+    Q = Q_DEFAULT
+
+    def add(c):
+        cells[c["benchmark_id"]] = c
+
+    for n in counts:
+        sel = list(range(n))
+        add(cell(f"spot-discard-legacy-n{n}-w{cores}", "legacy",
+                 "python-locked", "W1", "large", cores, n, sel,
+                 payload_kind="discard", validation=_SC, reps=3,
+                 tags=("spot-test", "rental")))
+        add(cell(f"spot-discard-dpl-n{n}-w{cores}", "dpl",
+                 "python-locked", "W1", "large", cores, n, sel, q=Q,
+                 payload_kind="discard", validation=_SC, reps=3,
+                 tags=("spot-test", "rental")))
+        add(cell(f"spot-discard-dplzc-n{n}-w{cores}", "dpl",
+                 "python-locked", "W1", "large", cores, n, sel, q=Q,
+                 payload_kind="discard", validation=_SC, reps=3,
+                 zero_copy=True, tags=("spot-test", "zero-copy", "rental")))
+        add(cell(f"spot-yyjson-legacy-n{n}-w{cores}", "legacy",
+                 "python-locked", "ML-MEDIUM", "p2g", cores, n, sel,
+                 payload_kind="plugin", plugin_fn="ml_process_medium_yyjson",
+                 validation=_SC, reps=3, tags=("spot-test", "rental")))
+        add(cell(f"spot-yyjson-dpl-n{n}-w{cores}", "dpl",
+                 "python-locked", "ML-MEDIUM", "p2g", cores, n, sel, q=Q,
+                 payload_kind="plugin", plugin_fn="ml_process_medium_yyjson",
+                 validation=_SC, reps=3, tags=("spot-test", "rental")))
+        add(cell(f"spot-yyjson-dplzc-n{n}-w{cores}", "dpl",
+                 "python-locked", "ML-MEDIUM", "p2g", cores, n, sel, q=Q,
+                 payload_kind="plugin", plugin_fn="ml_process_medium_yyjson",
+                 validation=_SC, reps=3, zero_copy=True,
+                 tags=("spot-test", "zero-copy", "rental")))
+    sizes_used = {}
+    if rates:
+        sizes_used = _apply_runtime_target(cells, rates, rate_scale,
+                                           target_s)
+    out = dict(base)
+    if sizes_used:
+        out["sizes"] = dict(base["sizes"])
+        out["sizes"].update(sizes_used)
+    out["cells"] = sorted(cells.values(), key=lambda c: c["benchmark_id"])
+    out["rental"] = {"cores": cores, "spot_test": True,
+                     "counts": list(counts)}
+    return out
+
+
 def build_rental(cores=128, phys_nodes=2, runtime_target=False,
-                 rates=None, rate_scale=1.0, target_s=5.0):
+                 rates=None, rate_scale=1.0, target_s=5.0,
+                 dpl_nodes=None, legacy_nodes=None):
     """Rental supplement (WO-NUMA-DPL-RENTAL-PREP-1): the full G8
     manifest plus rental-only cells for a dual-socket-class box.
 
@@ -715,6 +816,9 @@ def build_rental(cores=128, phys_nodes=2, runtime_target=False,
                  tags=("historical-ml", "mlbench", "competitor",
                        "rental")))
 
+    cells = _apply_mode_nodes(cells, phys_nodes, dpl_nodes,
+                              legacy_nodes)
+
     # Stable campaign-selection tags (FULLDRY round-4 review fix):
     # runtime-targeting rewrites size_class to bucket names, which
     # silently broke babysitter selectors keyed on large/p2g (Phase 2
@@ -767,6 +871,8 @@ def build_rental(cores=128, phys_nodes=2, runtime_target=False,
     out["cells"] = sorted(cells.values(),
                           key=lambda c: c["benchmark_id"])
     out["rental"] = {"cores": cores, "phys_nodes": phys_nodes,
+                     "dpl_nodes": dpl_nodes or phys_nodes,
+                     "legacy_nodes": legacy_nodes or phys_nodes,
                      "worker_levels": levels,
                      "note": "base G8 manifest plus rental supplement; "
                              "see WO-NUMA-DPL-RENTAL-PREP-1"}
@@ -803,8 +909,27 @@ def main(argv=None):
                     help="scale rates to the target box (e.g. rental "
                          "STREAM payload / dev STREAM payload)")
     ap.add_argument("--target-s", type=float, default=5.0)
+    ap.add_argument("--dpl-nodes", type=int, default=None,
+                    help="rental only: logical node count for DPL-mode "
+                         "cells (from spot test; default = phys-nodes)")
+    ap.add_argument("--legacy-nodes", type=int, default=None,
+                    help="rental only: logical node count for legacy-mode "
+                         "cells (from spot test; default = phys-nodes)")
+    ap.add_argument("--spot-test", action="store_true",
+                    help="emit the node-count spot-test manifest only "
+                         "(discard+yyjson x legacy/dpl/dpl-zc x @2/@4/@8)")
     args = ap.parse_args(argv)
-    if args.rental:
+    if args.spot_test:
+        _rates = None
+        if args.rates:
+            import json as _json
+            _rates = _json.load(open(args.rates))
+        m = build_spot(cores=args.cores, rates=_rates,
+                       rate_scale=args.rate_scale, target_s=args.target_s)
+        out_path = args.out or os.path.join(
+            os.path.dirname(os.path.abspath(__file__)),
+            "BENCHMARK_MANIFEST_SPOT.json")
+    elif args.rental:
         _rates = None
         if args.runtime_target:
             if not args.rates:
@@ -813,7 +938,9 @@ def main(argv=None):
             _rates = _json.load(open(args.rates))
         m = build_rental(cores=args.cores, phys_nodes=args.phys_nodes,
                          runtime_target=args.runtime_target, rates=_rates,
-                         rate_scale=args.rate_scale, target_s=args.target_s)
+                         rate_scale=args.rate_scale, target_s=args.target_s,
+                         dpl_nodes=args.dpl_nodes,
+                         legacy_nodes=args.legacy_nodes)
         out_path = args.out or os.path.join(
             os.path.dirname(os.path.abspath(__file__)),
             "BENCHMARK_MANIFEST_RENTAL.json")

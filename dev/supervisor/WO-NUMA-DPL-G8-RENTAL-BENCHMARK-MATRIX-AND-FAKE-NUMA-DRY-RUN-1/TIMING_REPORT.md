@@ -504,3 +504,50 @@ Both remaining completeness gaps confirmed and closed:
    to diag/test_analyze_runs_integrity.py: duplicate-plus-missing
    pair is not scored; a 20 GB/s unmanifested ghost cell does not
    become best cell over a complete 1 GB/s manifest cell. Both pass.
+
+## 15. Addendum — AWS C7a spot adaptation (2026-12-29, owner-directed)
+
+Rental target changed to **AWS C7a.metal-48xl spot** (dual-socket
+EPYC 9R14 Zen 4, 192c/192t, per-minute billing, preemptible with
+~2 min warning). Protocol adapted (babysitter + runbook rewritten
+for spot; no engine changes):
+
+1. **Node-count spot test (Phase 0.5):** `--spot-test` manifest —
+   discard + yyjson × {legacy, DPL, DPL-ZC} × {@2,@4,@8}, w=192,
+   reps=3, runtime-targeted. Per-mode selection rule (discard
+   primary, 2% tie → smaller, yyjson disagreement noted), then
+   final regen with `--dpl-nodes`/`--legacy-nodes`. gen_manifest
+   post-pass rewrite verified (192c regen: dpl all at chosen count,
+   0 duplicate ids; default manifest byte-identical gate intact).
+   **Measured engine limitation (new):** DPL with logical nodes >
+   physical nodes fails integrity (all workers die) on BOTH
+   frontends (reproduced: python @8-over-4 any workers/order;
+   bash frun @8 rc=1 abort; legacy @8-over-4 passes; DPL @4-over-4
+   passes). Spot selection now disqualifies integrity-failing
+   counts per mode; @8 failing at physical==8 or all-counts-fail
+   is a stop-and-escalate engine issue. If rental physical is 8,
+   @8 identity mapping is expected to work (dry-run @4-over-4 did).
+2. **Waste minimization:** runner cooldown default 2s → 1s
+   (discard-ceiling batches pass --cooldown-s 2); runtime-targeted
+   buckets extended (t20g/t40g; normalized rate lookup across
+   node/worker counts); live-set guard (regen prints GiB; >40% RAM
+   → --target-s 2.5). Targeted subset verified 3.8–6.9 s reps.
+   Planning estimate at 192 threads (targeted ~5 s + 1 s cooldown):
+   forkrun core+pipe ≈ 2 h, stage0 ≈ 0.5 h, resilience minutes,
+   competitors owner-boxed (serial/hf long tail droppable first),
+   sweeps ≈ 1–1.5 h. Order-of-magnitude only — diag STREAM +
+   hour-1 smokes recalibrate.
+3. **Checkpoint daemon (`diag/spot_checkpoint.sh`):** commits+pushes
+   STATUS.md + outdir evidence every ≤5 min (runner flushes per rep;
+   tmp/ never staged), polls IMDSv2 spot termination every 30 s,
+   final-pushes on notice (bounded 90 s) and writes PREEMPTED.txt.
+   Babysitter §6 rewritten around it + manual pushes at breaks;
+   §8 recovery covers both session death and fresh-instance
+   relaunch (clone at STATUS Current SHA, done-sets resume, corpora
+   regen ~20 min unless on persistent EBS).
+4. **Priority tiers replace the 10 h clock:** P0 setup+spot test →
+   P1 stage0 → P2 comparative core+pipe → P3 resilience →
+   P4 competitors (droppable, batched last) → P5 sweeps → P6
+   owner-gated fill (medium/no-THP/soak). Owner may stop after any
+   tier; soak stop anchored to T0_EPOCH remains available for the
+   optional soak. Babysitter execution order matches.

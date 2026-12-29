@@ -8,12 +8,23 @@ future separately-authorized rental.**
 
 ## 0. Preconditions
 
-- Rental host: EPYC 9575F, single socket, 64 Zen 5 cores / 128
-  threads (owner plan, Dec 2026: ~10–12 h rental — this runbook's
-  clock is written against 10 h). NUMA node count follows the BIOS
-  NPS setting (NPS1=1, NPS2=2, NPS4=4 within the socket; §1b
-  branches). sudo for package install only (no tuning changes: no
-  governor, THP, boot-param, or cache changes).
+- Rental host: AWS **C7a.metal-48xl SPOT** instance (owner decision,
+  2026-12-28: dual-socket AMD EPYC 9R14 Zen 4, 192 cores/192
+  threads presented, 384 GiB RAM class; Ubuntu AMI). NUMA
+  presentation (physical nodes exposed by the host's NPS
+  configuration: 2/4/8) is measured by diag; logical node counts
+  @2/@4/@8 are selected empirically per NUMA mode in Phase 0.5
+  (§1b). sudo for package install and THP only (no governor,
+  boot-param, or cache tuning changes; THP flip is the documented
+  babysitter §2 Step 0 exception).
+- **Spot economics govern the whole protocol:** instances can be
+  terminated with ~2 min warning at any time; AWS bills per minute
+  (~$3.6/hr class). There is no fixed campaign clock — work runs in
+  strict priority order (§5), results are checkpoint-pushed every
+  ≤5 min by daemon (§9), every batch is resumable from its
+  done-set, and lower tiers are owner-optional fill. The owner may
+  stop the instance after any phase; wrap-up (§7) is executable
+  from pushed results at any point.
 - Repo checked out at the dry-run commit (record `git rev-parse HEAD`
   in ARTIFACT_MANIFEST; any newer commit requires re-dry-running
   affected cells and recording the delta).
@@ -39,9 +50,10 @@ bash ring_loadables/verify_x86_blobs.bash   # embedded==libs (x86 host)
 
 Stop if: 0 online nodes; available memory < 8× the largest fixture;
 swap pressure sustained; load from unrelated tenants that cannot be
-excluded (record it, proceed only if load < 2). A single online
-node (NPS1) is **not** a stop condition on the 9575F — proceed per
-§1b and label topology-dependent cells accordingly.
+excluded (record it, proceed only if load < 2). On a bare-metal Nitro
+host there are no co-tenants; steal-time from diag still recorded.
+Record instance identity (IMDSv2 instance-id/type) and launch the
+checkpoint daemon (babysitter §1 step 5) before any measurement.
 
 Rental prep (WO-NUMA-DPL-RENTAL-PREP-1): run the scripted preflight
 first — it records identity/topology/THP/toolchain/strategy in one
@@ -82,60 +94,65 @@ filesystem or the splice fallback (both honestly attested in-cell);
 VM/steal evidence → vCPU placement caveat on every physical-NUMA
 statement in the report.
 
-## 1b. Topology branches (9575F single socket; NPS per diag)
+## 1b. Topology: physical presentation + empirical logical selection
 
-Rental shape (owner plan, Dec 2026): **single-socket EPYC 9575F**,
-64 Zen 5 cores / 128 threads. The BIOS NPS setting decides the
-presented topology — diag (§1) reports it; the manifest is
-regenerated on-box to match (`--cores 128 --phys-nodes <diag>`,
-§3) before any measurement. Branches:
+Rental shape (owner decision, 2026-12-28): AWS **C7a.metal-48xl
+spot** — dual-socket EPYC 9R14 (Zen 4), 192c/192t presented. The
+host's NPS configuration decides the physical presentation
+(per-socket NPS1/2/4 × 2 sockets = 2, 4, or 8 physical nodes);
+diag (§1) reports cpulists/distances. Logical sharding beyond
+physical (`@N` with N > physical count) cycles physicals via
+`build_numa_map` — it changes executor/scanner counts and
+coordination granularity without adding locality domains.
 
-- **NPS1 (1 node):** one physical node. `@2`/`@4` cells become
-  logical-sharding cells mapped round-robin onto the single
-  physical node (`_numa.build_numa_map`): they measure sharding
-  granularity with no inter-node locality in play. Blind-vs-aware
-  placement deltas are expected ~0 — that is a legitimate
-  measurement (score §10.1 as written against the actual
-  topology), not a failed rental. Label every topology-dependent
-  cell with the NPS setting in the report.
-- **NPS2 (2 nodes):** physical = `@2` (`nodes="0,1"`, one node per
-  half-socket/CCD group); logical `@4` = two shards per physical
-  node. Closest analog to the original NPS1-dual-socket plan.
-- **NPS4 (4 nodes):** physical = `@4`; `@2` becomes a subset
-  configuration (first 2 of 4 nodes). Label distinctly; do not
-  treat subset cells as the same experiment as full-topology ones.
+**Selection procedure (Phase 0.5, babysitter §4):** spot-test
+discard + yyjson × {legacy, DPL-aware, DPL-ZC} × {@2, @4, @8} at
+w=192, reps=3, runtime-targeted sizes (~15 min). Choose per mode:
+primary = discard median; counts within 2% of best resolve to the
+smaller count; if yyjson disagrees >5%, prefer the discard winner
+and record the yyjson delta. Blind pairs with aware at the chosen
+DPL count in the main suite. The final manifest is regenerated
+with `--dpl-nodes`/`--legacy-nodes` set to the winners (§2/§3) and
+both choices recorded in STATUS.md with the spot medians.
+**Integrity disqualification (measured FULLDRY):** DPL with logical
+nodes > physical nodes fails integrity (all workers die; both
+frontends; legacy unaffected). Spot counts with integrity failures
+are disqualified for that mode. If @8 fails at physical==8
+(identity), or all counts fail for a mode, stop and escalate before
+Phase 2 — engine issue, not topology.
 
-**Scope limit (FULLDRY review correction):** NPS2/NPS4 on this
-single-socket part are *intra-socket* NUMA domains (CCD/L3-locality
-partitions). This rental cannot establish inter-socket scaling,
-cross-socket fabric locality, or dual-socket behavior. If the goal
-is specifically two-socket validation, the rental spec itself must
-change — record the owner's decision in STATUS.md before Phase 1.
-NPS1 (1 node) provides no inter-node locality comparison at all:
-blind-vs-aware deltas ~0 are the expected, legitimate result there.
+**Interpretation caveats (state in every claim):** (a) logical
+counts above the physical count measure executor/threading effects,
+not locality — label cells with physical vs logical counts;
+(b) if diag shows 8 physical nodes, @8 IS physical and @2/@4 are
+subset configurations (first 2/4 nodes) — label distinctly;
+(c) inter-socket behavior IS in scope on this dual-socket host
+(unlike the earlier single-socket plan), but NPS domains remain
+partitions within the host presentation diag reports — quote
+diag's distances, not assumed socket boundaries.
 
-In all branches: never change BIOS/NPS mid-rental; record the
-setting, distances, and per-node cpulists in env.json/preflight
-and state it on every physical-NUMA claim in the report.
-
-## 2. Topology adaptation (deterministic)
+## 2. Topology adaptation (deterministic + empirical selection)
 
 From preflight `online` parse node list `NODES` (never assume 0..k):
 
 - UMA control: unchanged (`--nodes=1` Bash / `nodes=1` Python).
-- Legacy/DPL node configs: N2 = first two online nodes;
-  Nall = all online nodes; Nmid (if |NODES| ≥ 6) = first
-  ceil(|NODES|/2) nodes; noncontiguous = {first, last} if supported.
-- Regenerate the manifest for the rental topology:
-  `python3 dev/supervisor/WO-…-G8-…/gen_manifest.py` with the
-  topology parameters edited in ONE place (gen_manifest.py node
-  lists), diff against the frozen manifest, record the diff in
-  ARTIFACT_MANIFEST.json. Workload definitions, sizes (subject to
-  §31 memory rule), reps, and validation do not change.
-- Large size rule: §5 minimum-work rule (`clamp(5 s × diag STREAM
-  ceiling, 10 GiB, 25% of RAM)`, floor raised from the original
-  4 GiB after dry runs showed startup dominance); record the
-  chosen value + rule inputs.
+- Physical count P = |NODES| (2/4/8 on C7a). Logical counts for
+  DPL-mode and legacy-mode cells are MEASURED choices from the
+  Phase 0.5 spot test (§1b), applied at regen via
+  `--dpl-nodes`/`--legacy-nodes` (defaults = P). Explicit
+  logical-spot cells already in the supplement keep their counts.
+- Regenerate spot manifest → run spot test → regenerate final
+  manifest (`--cores 192 --phys-nodes <P> --dpl-nodes <X>
+  --legacy-nodes <Y> --runtime-target --rates
+  fulldry_cell_rates.json --rate-scale <rental STREAM payload /
+  47.23 dev> --target-s 5`); diff against the committed manifest,
+  record diff + sha256 + chosen counts in STATUS.md. Workload
+  definitions, reps, and validation do not change.
+- Fixture live-set guard: regen prints the distinct-fixture live
+  set. If >40% of RAM, regenerate with `--target-s 2.5` (record
+  which). At 192 cores the STREAM ratio overstates cell scaling
+  (FULLDRY Finding 6 class); the hour-1 smoke verifies rep times
+  land in 2–10 s, adjust `--rate-scale` once if off by >2×.
 
 ## 3. Build & artifact verification
 
@@ -176,8 +193,15 @@ the measured STREAM ratio (rental `payload_GBps_sum` / 47.23 dev),
 and record the diff + sha256:
 
 ```sh
+# 1) spot test first (Phase 0.5): choose @2/@4/@8 per mode
 python3 dev/supervisor/WO-…-G8-…/gen_manifest.py \
-  --rental --cores 128 --phys-nodes <diag node count> \
+  --spot-test --cores 192 --rates $G8/fulldry_cell_rates.json \
+  --rate-scale <rental_GBps/47.23> --target-s 5 \
+  --out BENCHMARK_MANIFEST_RENTAL_SPOT.json
+# 2) final rental manifest with measured winners
+python3 dev/supervisor/WO-…-G8-…/gen_manifest.py \
+  --rental --cores 192 --phys-nodes <diag physical count> \
+  --dpl-nodes <spot winner> --legacy-nodes <spot winner> \
   --runtime-target --rates $G8/fulldry_cell_rates.json \
   --rate-scale <rental_GBps/47.23> --target-s 5
 python3 dev/supervisor/WO-…-G8-…/gen_manifest.py   # default: 148-cell base, byte-identical
@@ -219,22 +243,24 @@ mid-batch: env.json is per-outdir, so a mid-batch flip would
 silently mix tiers in one results file. Flip only between outdirs.
 
 Run sections sequentially (runner shuffles cells within a section by
-seed; never concurrent). **10 h clock budget (hard caps; planning
-against a 10 h rental — a 12 h rental's extra time is buffer, never
-scope):** measurement stops at **T+8 h**, wrap-up complete by
-**T+10 h**. The runner is resumable per outdir (done-set skipping),
-so breaks between phases cost nothing. Owner priority order
-(Dec 2026) — **stage0 → comparative benchmarks → resilience →
-parameter sweeps** — with commit + push after *every batch* (§9):
+seed; never concurrent). **Spot economics replace the clock:** AWS
+bills per minute and the instance can vanish any time; there is no
+T+8/T+10 budget. Work runs in strict priority order (below);
+checkpoint-pushes happen every ≤5 min by daemon (§9); every batch
+is resumable from its done-set, so preemption loses at most one
+rep. The owner may stop after any tier — tiers are value-ordered
+so truncation never sacrifices the thesis for fill.
 
-| Clock | Phase (priority) |
+| Tier | Phase |
 |---|---|
-| 0:00–1:00 | Preflight (§1/§1b/§3), Tier-0 diag, manifest regeneration, fixtures (first-use), smoke cells |
-| 1:00–1:45 | **1. Stage0 tests** — full `stage0` section (23 cells) |
-| 1:45–5:30 | **2. Comparative benchmarks** — production `large`/`p2g` high-throughput modes (discard ceilings, plugin/yyjson, legacy/DPL/ZC/blind) + `histml-comp-*` competitors (ray last, time-boxed); `medium` excluded (fill only). Includes the **pipe-input matrix**: discard/plugin `large` subset re-run with `--pipe-input` so UMA, legacy NUMA, DPL, and DZC are each measured on file *and* pipe input |
-| 5:30–7:15 | **3. Resilience testing** — headline/MTBF kill suites, DPL frontend parity + NUMA recovery + ZC/blind suites, soak exactness (babysitter Phase 3 commands) |
-| 7:15–8:00 | **4. Parameter sweeps** — `wscale-*`, then `qsweep2-*`, then headline repeats at optima; truncate from the end, cut first under pressure |
-| 8:00–10:00 | Wrap-up: analysis (§7), report, final push. No new measurement after T+8 |
+| P0 | Preflight + diag + corpora pregen, **Phase 0.5 node spot test** (§1b), final manifest regen, smoke cells, checkpoint daemon live |
+| P1 | **Stage0 tests** — full `stage0` section (fast, bounded) |
+| P2 | **Comparative forkrun core** — phase-core production cells at chosen node counts (discard ceilings, plugin/yyjson, legacy/DPL/ZC/blind/pinonly) + **pipe-input matrix** (Phase 2b: UMA/legacy/DPL/DZC × file+pipe) |
+| P3 | **Resilience** — headline/MTBF kill suites, DPL frontend parity + NUMA recovery + ZC/blind suites, soak300 |
+| P4 | **Competitors** (droppable; forkrun-udf/polars/duckdb/rayfast first, pool/executor/hf/serial last, ray final; owner time-boxes) |
+| P5 | **Parameter sweeps** — `wscale-*`, then `qsweep2-*`, then headline repeats at optima; truncate from the end |
+| P6 | Optional fill (owner-gated): medium cells, no-THP tier, multi-hour soak, thermal soak — skip freely |
+| — | Wrap-up (§7): analysis + report + final push; executable from pushed results at any time |
 
 Exact per-phase commands (cell selection, batches, seeds, venv
 handling) are in `OPENCODE_BABYSITTER.md` §4. Shape per phase:
@@ -249,37 +275,24 @@ python3 $G8/run_g8_benchmarks.py \
   --outdir results-rental-stage0 --section stage0 --seed 20261210
 ```
 
-**Cell-size policy (owner direction, Dec 2026):** forkrun targets
-massive streams (AI/ML training-data pipelines are the headline use
-case: sustained throughput + resilience over hours-long streams,
-not startup latency). The 256 MiB `medium` cells are
-startup-dominated (sub-second runs; the 2 s inter-rep cooldown
-exceeds the measured work) — treat them as smoke/regression
-canaries. On this 10 h rental they are excluded from the
-comparative phase by design (fill only, after sweeps); protect
-≥2 GiB cells (`p2g`, `large`) and the resilience phase;
-decision-grade conclusions come from sustained large cells.
-
-**Minimum-work sizing rule (owner direction):** no toy inputs —
-every decision-grade cell needs ≥3 s of real work per measured
-rep (target ~5 s) at the rate diag measured on the rental box.
-Before Phase 2, project from the Tier-0 STREAM ceiling:
-`large_bytes = clamp(5 s × ceil_Bps, 10 GiB, 25% of RAM)` (`ceil_Bps`
-= `stream_ceiling.parallel.payload_GBps_sum` × 1e9 from diag.json;
-FULLDRY caution: literal application demanded 31–64 GiB fixtures
-since cell rates run ~10× below the STREAM ceiling — treat as a
-sanity bound, see TIMING_REPORT Finding 6) —
-if the committed 10 GiB projects under 3 s/rep on Zen 5, bump
-`SIZES["large"]` in `gen_manifest.py` on-box during manifest
-regeneration (§3) and record the change; fixtures regenerate
-untimed. `p2g` (2 GiB) cells measuring <2 s/rep are labelled
-startup-dominated canaries in the report (the babysitter §5
-audit flags them from `elapsed_ns`); they are never headline
-conclusions. Input coverage is four modes × two input kinds:
-UMA, legacy NUMA, DPL, and DZC each measured on regular-file
-input and on real pipe input (`--pipe-input` subset, babysitter
-Phase 2b) — file-only results do not generalize across the
-transfer-ladder boundary.
+**Cell-size policy (owner direction, spot update 2026-12-28):**
+minimize wasted time under per-minute billing. Every test is
+runtime-targeted to ~5 s per rep (§2 regen; buckets 64 MiB–40 GiB),
+cooldown defaults to 1 s (discard-ceiling batches pass
+`--cooldown-s 2`; the hour-1 decay probe confirms). Decision-grade
+conclusions come from targeted cells; cells measuring <2 s/rep
+(e.g. discard at the bucket cap on a fast box) are labelled
+startup-dominated canaries in the report (babysitter §5 audit
+flags them from `elapsed_ns`), never headline conclusions. The
+STREAM-ceiling clamp (`clamp(5s × ceil, 10GiB, 25% RAM)`) is
+retired as a sizing mechanism — FULLDRY showed it demands
+31–64 GiB fixtures because cell rates run ~10× below the ceiling;
+per-cell FULLDRY rates × measured STREAM ratio replaced it.
+Input coverage is four modes × two input kinds: UMA, legacy NUMA,
+DPL, and DZC each measured on regular-file input and on real pipe
+input (`--pipe-input` subset, babysitter Phase 2b) — file-only
+results do not generalize across the transfer-ladder boundary.
+`phase-medium` cells are Phase-6 fill only.
 
 Per cell: 2 warmup + 5 measured (production), 1 + 5 (Stage0);
 integrity (sha256) checked on every run; failures recorded in
@@ -305,7 +318,11 @@ implies nothing about the final DPL architecture.
 ## 6. Monitoring & stop conditions
 
 Before each section: load < 2×cores, available RAM > 50%, no orphan
-benchmark processes (`pgrep -f run_g8_benchmarks` only self).
+benchmark processes (`pgrep -f run_g8_benchmarks` only self);
+checkpoint daemon alive (`tmux ls` shows `ckpt`; its log shows a
+push within the last interval). On spot termination notice the
+daemon final-pushes and writes PREEMPTED.txt — after that, start
+no new batches; relaunch protocol is babysitter §8.
 **Orphan forkrun audit (measured, Dec 2026):** `pgrep -f frun` must
 show no leftover processes between phases — kill by exact PID only.
 Zombied frun processes from interactive sessions depressed Bash
@@ -372,15 +389,18 @@ check reads git log):
    attestation/report evidence, freq/thermal trend. Investigate
    anomalies *between* phases, never by killing a runner mid-cell
    except via its own timeout paths.
-4. **Checkpoint rule:** commit + push each phase’s results
-   (`runs.jsonl`, `summary.json`, `env.json`, preflight log) to
-   the rental branch immediately after the phase — the rental
-   disk is ephemeral, GitHub is the archive.
+4. **Checkpoint rule (spot):** `diag/spot_checkpoint.sh` daemon
+   commits+pushes every ≤5 min (STATUS.md + outdir evidence files,
+   never tmp/ scratch) and immediately on spot termination notice.
+   Manual push also at every logical break. The rental disk is
+   ephemeral, GitHub is the archive — unpushed = lost. STATUS.md
+   (with active batch in the Batch log) is part of every push, so
+   a relaunched instance resumes from git state alone.
 5. Sleep breaks: safe anywhere between cells (resume = same
    outdir + same seed; completed reps are skipped).
 6. Hard rules: no THP flips mid-outdir; no concurrent sections;
-   measurement stops at T+8 h regardless of remaining cells —
-   unfinished cells are recorded as not-run, never rushed.
+   priority order is law (§5) — unfinished cells are recorded
+   as not-run, never rushed; the owner may stop after any tier.
 
 ## 10. Pre-registered decision criteria (written before rental)
 

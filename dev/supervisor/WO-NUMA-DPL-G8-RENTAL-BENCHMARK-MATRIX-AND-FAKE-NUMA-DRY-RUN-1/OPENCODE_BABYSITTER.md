@@ -1,18 +1,20 @@
 # Rental babysitter instructions for the on-rental opencode instance
 
-**Read this whole file first.** You are an opencode agent running on a
-rented AMD EPYC 9575F machine (**single socket, 64 Zen 5 cores /
-128 threads**, Ubuntu 24.04; NUMA presentation depends on the BIOS
-NPS setting — NPS1 = 1 node, NPS2 = 2, NPS4 = 4, all within the one
-socket). The rental is **~10–12 hours** (plan against 10: measurement
-stops at **T+8h**, wrap-up complete by **T+10h**; a 12h rental buys
-slack, never new scope). Your job is to execute the campaign in the
-owner's priority order — **(1) Stage0 tests, (2) comparative
-benchmarks (forkrun high-throughput modes vs competitors),
-(3) resilience testing, (4) parameter sweeps for default tuning** —
-and **push results to GitHub continuously** — the rental disk is
-ephemeral and results that exist only on this box are lost when it
-expires.
+**Read this whole file first.** You are an opencode agent running on an
+AWS **C7a.metal-48xl SPOT instance** (dual-socket AMD EPYC 9R14 Zen 4,
+192 cores / 192 threads presented, Ubuntu 24.04 AMI; NUMA presentation
+depends on host NPS configuration — diag reports it; logical @2/@4/@8
+are spot-tested in Phase 0.5 and the winner per NUMA mode is chosen
+from measurements, never assumed). **Spot instances can be terminated
+with ~2 minutes' warning at ANY time, and AWS bills per minute.**
+There is no fixed campaign clock: execute in the priority order below,
+checkpoint-push relentlessly (daemon, §6), and stop starting new work
+whenever the owner says stop (typical: after any completed phase).
+Your job: **(0.5) node-count spot test, (1) Stage0, (2) comparative
+forkrun benchmarks, (3) resilience, (4) competitors (droppable),
+(5) parameter sweeps, (6) optional fill (medium/no-THP/soak —
+owner-gated only)**. Results that exist only on this box are lost on
+preemption: if it is not pushed, it did not happen.
 
 The manifest includes a **zero-copy (ZC) DPL variant** (opt-in
 transfer ladder: `copy_file_range` → serialized double-splice →
@@ -37,19 +39,25 @@ Companion documents in this repo (read them):
    `git merge-base --is-ancestor` — never compare hashes as
    numbers). Work on this branch only. Never rewrite history,
    force-push, rebase, merge, or discard worktree changes.
-2. **Push after every completed batch** (§6), not merely after a
-   phase. Prefer batches of ~30–60 min. Never stage an outdir its
-   runner is actively writing. If in doubt, push.
-3. **Clock:** T0 = when the rental machine first became available
-   to the operator (not when your session starts). Record T0,
-   setup-complete, and measurement-start timestamps (ISO-8601)
-   in STATUS.md. Measurement hard-stop **T0+8 h**, wrap-up complete
-   by **T0+10 h**, no exceptions (if the rental is 12 h, the extra
-   2 h is buffer for overruns/wrap-up — never scope for new cells
-   started after T+8h). Do not start a batch unlikely to finish
-   inside the remaining measurement window. Priority order is
-   law when time presses: Stage0 → comparative benchmarks →
-   resilience → sweeps (sweeps are cut first, §4).
+2. **Push relentlessly (§6):** the checkpoint daemon
+   (`diag/spot_checkpoint.sh`) commits+pushes every ≤5 min and
+   immediately on spot termination notice. You ALSO push manually at
+   every logical break (batch start/end, after STATUS updates). The
+   runner flushes runs.jsonl per rep, so staging a live outdir is
+   safe (tolerant loader recovers a torn tail on resume). If in
+   doubt, push.
+3. **Spot + billing clock:** T0 = when the instance first became
+   available (record ISO + epoch `T0_EPOCH` in STATUS.md, §1).
+   There is NO fixed end: AWS bills per minute (~$3.6/hr class) and
+   the owner may pull the plug after any phase — later phases are
+   strictly optional fill. Priority order is law: node spot test →
+   Stage0 → comparative forkrun core → pipe → resilience →
+   competitors (cut first) → sweeps → optional fill. Every batch is
+   resumable (done-set), so preemption loses at most one rep.
+4. **Spot watcher:** `diag/spot_checkpoint.sh` must be running in
+   tmux from setup until wrap-up. On its termination notice it
+   final-pushes and exits; you must not start new batches after
+   `PREEMPTED.txt` appears. Check its log at every poll.
 4. **Never flip THP mid-outdir.** THP changes only between outdirs.
 5. **Never run benchmark sections concurrently.** Sequential only.
 6. **Never broad-kill processes** (`pkill`, `killall`). The runner
@@ -106,9 +114,20 @@ EOF
 4. Record T0 (wall-clock start) in STATUS.md, AND its epoch in the
    shell: `export T0_EPOCH=$(date +%s)` (re-derive in every new
    shell/tmux session from STATUS.md's ISO timestamp:
-   `T0_EPOCH=$(date -d "$T0_ISO" +%s)`). All absolute deadlines
-   (T+8h hard stop, soak stop) are computed FROM T0_EPOCH — never
-   from launch time of an individual phase.
+   `T0_EPOCH=$(date -d "$T0_ISO" +%s)`). Absolute deadlines (soak
+   stop) are computed FROM T0_EPOCH — never from launch time of an
+   individual phase.
+5. Record spot identity (IMDSv2) in STATUS.md and launch the
+   checkpoint daemon (§6) in tmux NOW — it must run from setup to
+   wrap-up:
+   ```sh
+   TOKEN=$(curl -s -X PUT -H "X-aws-ec2-metadata-token-ttl-seconds: 600" http://169.254.169.254/latest/api/token)
+   curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id
+   curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-type
+   tmux new-session -d -s ckpt "bash $G8/diag/spot_checkpoint.sh 2>&1 | tee results-rental-checkpoint.log"
+   ```
+   (If this is a relaunched instance after preemption, STATUS.md's
+   `Current:` SHA is your start point instead — see §8.)
 
 ## 2. System preparation (~30 min)
 
@@ -129,12 +148,12 @@ Both must read `[always]`. If sudo is unavailable or a write is
 denied, record actual values as a qualification and proceed —
 env.json captures THP state per outdir either way — but never
 skip attempting it, and never flip THP later except per §4
-Phase 5 (between outdirs, trap-guarded restore).
+Phase 6 (between outdirs, trap-guarded restore).
 
 ```sh
 sudo apt-get update
 sudo apt-get install -y gcc make git python3 python3-dev python3-pip \
-    numactl elfutils tmux util-linux xxhash python3-xxhash
+    numactl elfutils tmux util-linux xxhash python3-xxhash curl
 # xxhash: runner content hashes (xxh3_128 via python3-xxhash, else the
 # xxhsum CLI, else sha256 fallback — graceful but ~12x slower per
 # invocation; see runbook §4). If python3-xxhash is unavailable in the
@@ -228,19 +247,22 @@ bash dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN
   2>&1 | tee results-preflight.log
 ```
 mkdir `results-preflight/` first if needed; commit+push the log.
-Check the topology section: the 9575F is single-socket; diag reports
-the node count its NPS setting exposes (NPS1=1, NPS2=2, NPS4=4).
-**Regenerate the rental manifest on-box from the diag result
-before Phase 1** (`--cores 128 --phys-nodes <diag count>
---runtime-target --rates $G8/fulldry_cell_rates.json
---rate-scale <diag payload_GBps_sum / 47.23> --target-s 5`, record
-the diff + sha256 in STATUS.md; runbook §1b/§2/§3). Runtime-targeted
-sizing sizes each cell for a ~5 s rep from FULLDRY-measured rates;
-verify the printed fixture live-set fits G8_FIXTURE_DIR. If NPS1 (1 node):
-proceed — `@2`/`@4` cells run as logical-sharding cells on the one
-physical node and blind-vs-aware placement deltas are expected
-~0 (label them as such; §10 criterion 1 is scored as written
-against the actual topology). Do not change BIOS/NPS mid-rental.
+Check the topology section: C7a.metal-48xl is dual-socket Zen 4
+(192 threads); diag reports the physical node count its NPS
+configuration exposes (2 sockets × NPS1/2/4 → 2, 4, or 8 nodes).
+**Do NOT regenerate the final manifest yet** — node counts are
+measured in the Phase 0.5 spot test (§4). Sequence: diag (full) →
+rate-scale from STREAM (`payload_GBps_sum / 47.23`) → spot-test
+manifest (`--spot-test --cores 192 --rates ... --rate-scale ...`)
+→ run Phase 0.5 → choose per-mode counts → regenerate the rental
+manifest (`--cores 192 --phys-nodes <diag physical>
+--dpl-nodes <chosen> --legacy-nodes <chosen> --runtime-target
+--rates $G8/fulldry_cell_rates.json --rate-scale <scale>
+--target-s 5`; record diff + sha256 in STATUS.md; runbook
+§1b/§2/§3). Runtime-targeting sizes each cell for a ~5 s rep;
+verify the printed fixture live-set is <40% of RAM — if larger,
+regenerate with `--target-s 2.5` (record which). Never change
+BIOS/NPS mid-rental (impossible on spot anyway; record diag's).
 
 Immediately after preflight, run the Tier-0 diag pack in full
 (preflight runs only its `--quick` delegation): rung probes decide
@@ -280,9 +302,9 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --outdir results-smoke --section production \
   --cells histml-comp-polars-w28
 ```
-Both must rc=0 with integrity ok in `runs.jsonl`. If a smoke fails,
-diagnose the environment (substrate? THP? memory?) before proceeding.
-Commit+push smoke results.
+All smokes must rc=0 with integrity ok in `runs.jsonl`. If a smoke
+fails, diagnose the environment (substrate? THP? memory?) before
+proceeding. Commit+push smoke results (daemon also covers it).
 
 ## 4. Execution phases
 
@@ -297,14 +319,58 @@ Conventions for all phases:
   Record that status, start/end times, exact cell list, and seed
   per batch in STATUS.md.
 - Poll `tmux ls` / `tail <outdir>.log` periodically; do not
-  busy-wait. Check in every ~30–60 min.
-- After each phase: §5 integrity check, §6 checkpoint push.
+  busy-wait. Check in every ~15–30 min; the checkpoint daemon (§6)
+  pushes every ≤5 min regardless of your poll cadence. Update
+  STATUS.md (batch log) at every poll during long batches.
+- After each phase: §5 integrity check. Pushes are continuous (§6),
+  not per-phase.
+- **Execution order (spot law):** Phase 0.5 node spot test → 1
+  Stage0 → 2 comparative forkrun core → 2b pipe → 3 resilience →
+  4 competitors (droppable; batch LAST within any window) →
+  5 sweeps → 6 optional fill (owner-gated). If preempted, resume
+  resumes in this order from STATUS.md + done-sets (§8).
 - Cell selection helpers (print comma-joined ids):
   ```sh
   python3 -c "import json; m=json.load(open('$G8/BENCHMARK_MANIFEST_RENTAL.json')); print(','.join(c['benchmark_id'] for c in m['cells'] if c['benchmark_id'].startswith('wscale-')))"
   ```
 
-### Phase 1 — Stage0 tests (T+~1h → ~T+1.75h) [PRIORITY 1]
+### Phase 0.5 — Node-count spot test (before final manifest regen) [PRIORITY 0]
+The C7a presents 192 threads over an unknown physical topology
+(diag: 2, 4, or 8 nodes). Measure — never assume — the best logical
+node count per NUMA mode BEFORE generating the suite manifest:
+```sh
+python3 $G8/gen_manifest.py --spot-test --cores 192 \
+  --rates $G8/fulldry_cell_rates.json \
+  --rate-scale <diag payload_GBps_sum / 47.23> --target-s 5 \
+  --out BENCHMARK_MANIFEST_RENTAL_SPOT.json
+python3 $G8/run_g8_benchmarks.py --manifest BENCHMARK_MANIFEST_RENTAL_SPOT.json \
+  --outdir results-rental-spot --section production --seed 20261210
+```
+18 cells: discard + yyjson × {legacy, DPL-aware, DPL-ZC} ×
+{@2, @4, @8}, w=192, reps=3 (~15 min). Analysis (script, recorded in
+STATUS.md): per (payload × mode) median MB/s per count.
+**Selection rule:** per mode, primary = discard median; winner =
+highest discard median, except counts within 2% of the best resolve
+to the SMALLER count. If yyjson disagrees with discard by >5% for a
+mode, prefer the discard winner (ingest is the NUMA thesis) and
+record the yyjson delta. Blind is not spot-tested: it pairs with
+aware at the chosen DPL count in Phase 2. Then regenerate the final
+manifest (§2.4) with `--dpl-nodes`/`--legacy-nodes` = winners and
+commit+push STATUS + spot results immediately.
+
+**Integrity disqualification (measured on dev host, FULLDRY):**
+DPL at logical nodes > physical nodes FAILS (all workers die,
+both frontends; legacy @8-over-4 works). A count whose spot cells
+show integrity failures is DISQUALIFIED for that mode — never
+select it on throughput. If physical == 8 (identity mapping) and
+@8 DPL still fails integrity, STOP: that is an engine bug, not a
+topology artifact — record evidence, push diagnostics, and ask the
+operator before Phase 2. If ALL counts fail for a mode, likewise
+stop and escalate. If physical < 8 and @8 DPL fails while @2/@4
+pass: expected known limitation — select best passing count and
+record it prominently in STATUS (candidate engine follow-up).
+
+### Phase 1 — Stage0 tests [PRIORITY 1]
 Fast, bounded, prerequisite evidence — done first, in full
 (23 cells). Build the stage0 binaries first (runbook §3):
 ```sh
@@ -316,13 +382,12 @@ broken on this box, record the exact error, push diagnostics, and
 move on — do not burn comparative-benchmark time debugging it
 (operator decision between phases).
 
-### Phase 2 — Comparative benchmarks, high-throughput focus (~3.5 h) [PRIORITY 2]
-The full comparative set at sustained sizes only: production cells
-whose ids carry `-large-` or `-p2g-` (≥2 GiB — discard ceilings,
-plugin/yyjson high-throughput modes, legacy/DPL/ZC/blind twins)
-**plus** all `histml-comp-*` competitor cells. `medium` (256 MiB,
-startup-dominated) cells are **excluded here** (fill only, below) —
-on a 10 h clock they measure startup, not throughput.
+### Phase 2 — Comparative benchmarks, high-throughput focus [PRIORITY 2]
+Forkrun comparative core at runtime-targeted sizes (~5 s reps,
+1 s cooldown default; discard-ceiling batches pass
+`--cooldown-s 2`): the `phase-core` tag set EXCEPT competitor cells
+(competitors are the last, droppable part of this phase — see
+below). `phase-medium` cells are excluded here (Phase 6 fill).
 **Cell selection must be explicit** (unfiltered `--section
 production` would sweep in `wscale-*`/`qsweep2-*`):
 ```sh
@@ -340,13 +405,15 @@ def keep(c):
 # Keep histml-comp cells in ONE batch as below; aware/dpl/dpl2 may
 # ride along (they carry phase-core via the histml- rule).
 print(','.join(c['benchmark_id'] for c in m['cells'] if keep(c)))")
-# split $CORE_IDS into ~30-45 min batches (keep histml-comp cells in
-# ONE batch: corpora pre-generated once in §2.3 into the shared
-# G8_MLBENCH_TMPDIR — export it in every launch shell / tmux -e).
-# NOTE: the runner shuffles cells by seed within a batch, so duration
-# ordering needs separate batches: fast first (forkrun-udf, polars,
-# duckdb, rayfast), slow last (pool, executor, hf, serial — serial
-# alone measured ~1 h class). Ray stays its own last batch below.
+# COURSE CORRECTION (spot): CORE_IDS includes histml-comp-* — run
+# those LAST and separately from forkrun core batches (below), so a
+# preemption or owner stop loses competitor tail, never the thesis
+# cells. Split forkrun core into ~30-45 min batches; histml-comp in
+# ONE batch at the shared G8_MLBENCH_TMPDIR corpora (§2.3; export it
+# in every launch shell / tmux -e). Within competitors order fast
+# first (forkrun-udf, polars, duckdb, rayfast), slow last (pool,
+# executor, hf, serial); ray its own final batch. The runner
+# shuffles within a batch, so ordering = batch order.
 # competitor cells MUST launch with the venv python (§2.3):
 source .venv-rental-competitors/bin/activate
 export HF_HUB_OFFLINE=1 HF_DATASETS_OFFLINE=1
@@ -362,9 +429,11 @@ python $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
 deactivate
 ```
 Serial-heavy legitimately takes ~1 h for its single invocation —
-that cell has reps=1/timeout=7200 by design; do not kill it early
-(but do not start it after T+6.5h — it eats the resilience window).
-Checkpoint push **after every batch** (§6).
+that cell has reps=1/timeout=7200 by design; do not kill it early,
+and do not start it unless the owner confirms continued funding
+(it is the single most droppable cell in the campaign; preemption
+mid-serial loses only that cell's reps — batch is resumable).
+Checkpoint daemon pushes throughout (§6); manual push at batch end.
 
 **Placement audit (mandatory evidence, FULLDRY review):** during the
 first long DPL cell of each Phase-2 batch (discard/yyjson at ≥1 GiB),
@@ -472,7 +541,7 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
   --cells <headline ids>
 ```
 
-### Phase 5 — Fill remaining measurement time (only inside T+8h)
+### Phase 6 — Optional fill (owner-gated; skip freely — spot billing)
 1. **Medium cells** (the Phase 2 exclusions; select by
    `'phase-medium' in tags` — size_class is bucket-rewritten under
    runtime-targeting) — regression canaries; cut in any order,
@@ -511,8 +580,10 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
    discard blind, yyjson aware at phys nodes) with the parameterized
    loop script — each iteration is a fresh outdir+seed so reps never
    collapse via done-set skipping; per-rep freq/thermal evidence is
-   in the records. Budget it as fill: run until T+7.5h or
-   `DURATION_MIN` elapses, checkpoint-committing every ~6 iterations:
+   in the records. Budget it as fill ONLY on owner say-so (spot
+   per-minute billing): default stop is T0+7.5h or the owner's pull
+   time, whichever the owner states; checkpoint daemon pushes
+   throughout (§6):
    ```sh
    # Absolute hard stop = T0+7.5h computed from the RECORDED rental
    # start epoch (never launch time; `date -d 'T+7.5h'` is invalid
@@ -592,38 +663,50 @@ write diagnosis into STATUS.md, commit+push diagnostics, then
 continue with the next phase (do not burn hours debugging unless the
 operator asks).
 
-## 6. Checkpoint protocol (after every batch, no exceptions)
+## 6. Checkpoint protocol (daemon + manual; spot-critical)
 
-```sh
-git check-ignore -v <completed-outdir> || true   # if ignored, use git add -f for that exact path only
-git add <completed-outdir> <outdir>.log \
-        dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/STATUS.md
-git status --short
-git diff --cached --check && git diff --cached --stat   # inspect: only authorized results staged, never git add -A
-git commit -m "rental: phase <N> <name> results (T+<h>h)"
-git push origin WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
-git ls-remote origin WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
-git rev-parse HEAD   # must match ls-remote
-```
-Update STATUS.md *before* committing (phase, clock, cells done,
-failures, decisions, next phase). If anything looks unstable
-(disk errors, instance trouble), checkpoint immediately — partial
-results pushed beat complete results lost.
+Primary mechanism: `diag/spot_checkpoint.sh` in tmux (§1 step 5).
+Every ≤5 min it stages STATUS.md + every outdir's
+runs.jsonl/summary.json/env.json + top-level logs/audits (never
+`tmp/` scratch, never `git add -A`), commits if changed, and pushes.
+It also polls the spot termination metadata every 30 s; on notice it
+final-pushes within the 2-minute warning and exits. The runner
+flushes runs.jsonl per rep, so staging a live outdir is safe.
+
+Your duties (the daemon cannot know semantics):
+- Update STATUS.md at every logical break (batch start/end, spot-test
+  decision, phase transitions) and at each poll during long batches
+  (active batch, cells done/total, failures so far). The daemon
+  picks it up within 5 min — pushes of STATUS alone count.
+- Manual push also at every batch end (do not wait for the daemon):
+  `git add <outdir> <outdir>.log STATUS.md && git commit && git push`,
+  then verify `git ls-remote` == HEAD.
+- After a batch's §5 audit passes, delete its `tmp/` scratch
+  (`rm -rf <outdir>/tmp` — regenerable; keeps EBS from filling and
+  pushes tiny). NEVER delete runs.jsonl/summary.json/env.json.
+- If anything looks unstable (disk errors, instance trouble),
+  checkpoint immediately — partial results pushed beat complete
+  results lost. Check `tmux ls` shows `ckpt` alive at every poll;
+  relaunch it if it died.
 
 ## 7. STATUS.md template
 
 ```markdown
 # Rental STATUS (live)
-T0 (rental available): <ISO+tz>  T_setup_complete: <ISO+tz>  T_measurement_start: <ISO+tz>
-Start commit: <full sha>  Current: <full sha>  Remote: <full sha>
+T0 (rental available): <ISO+tz>  T0_EPOCH: <epoch>  T_setup_complete: <ISO+tz>  T_measurement_start: <ISO+tz>
+Start commit: <full sha>  Current: <full sha>  Remote: <full sha>  Last push: <ISO+tz/sha>
 Branch: WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
+Instance: <id> <type> (spot; termination watcher: <tmux ckpt alive|PREEMPTED>)
 Host: <hostname>  CPU: <model>  Sockets/cores/threads: <..>  RAM: <..>
 Physical NUMA nodes: <n> (NPS: <1|2|4|unknown>)  Distances: <summary>
+Chosen logical nodes (spot test): dpl=@<n> legacy=@<n> (medians in Batch log)
 THP primary: enabled=<..> shmem=<..>  Substrate: <native|apt|prebuilt|container> (<verify result>)
-Manifest: <path> sha256=<..> phys_nodes=<..> cores=<..>
+Manifest: <path> sha256=<..> phys_nodes=<..> cores=<..> rate_scale=<..> target_s=<..>
+Active batch: <outdir, cells done/total, seed>  Next: <phase/batch>
 
 ## Phase log
-- [x] Phase 0 setup/preflight — done T+0.8h, notes: …
+- [x] Phase 0 setup/preflight — done <ISO>, notes: …
+- [ ] Phase 0.5 node spot test …
 - [ ] Phase 1 core …
 ## Batch log (per batch: outdir, cells, seed, rc, measured, failures, commit, remote)
 - …
@@ -637,11 +720,14 @@ Manifest: <path> sha256=<..> phys_nodes=<..> cores=<..>
 - <time, tmux/processes found, recovery decision>
 ```
 
-## 8. Recovery if your session dies
+## 8. Recovery (session death AND spot preemption)
 
-The box and its tmux sessions may outlive your opencode session. A
-replacement session must read this file + STATUS.md before acting.
+Two failure modes, one resume path — STATUS.md + pushed done-sets
+are the state; everything else is regenerable.
 
+**Session dies, box lives:** tmux sessions may outlive your opencode
+session. A replacement session must read this file + STATUS.md
+before acting.
 1. Inspect repo state (`git status`, `git log -5`, local vs remote
    SHA). Never reset/clean/rebase away uncommitted work; if local
    and remote differ, determine why first — never force-push.
@@ -652,14 +738,33 @@ replacement session must read this file + STATUS.md before acting.
    state → ask the operator, never kill by guesswork.
 3. For every completed-but-unpushed batch: integrity check (§5),
    STATUS update, commit, push, verify remote (§6) — before any
-   new work.
+   new work. Relaunch the checkpoint daemon if it died.
 4. Resume at the next eligible batch from STATUS.md + git log +
    outdirs + tmux state (all four), never from STATUS.md alone.
    Do not rerun cells merely because the previous session failed
    to record them; ambiguous completion → preserve outputs and
    ask the operator.
 
-## 9. Wrap-up (complete by T+10 h, measurement stops T+8 h)
+**Spot preemption (box dies):** the checkpoint daemon final-pushes
+from the termination notice (≤2 min). On the replacement instance:
+1. Clone full history, switch to the branch at STATUS.md's
+   `Current:` SHA (pushed state includes all outdirs' done-sets).
+2. Redo §2 setup fast paths only: THP verify, substrate build (§2.2),
+   venv (§2.3 — corpora in G8_MLBENCH_TMPDIR are LOST with the old
+   instance unless on a persistent EBS volume; re-run pregen, ~20 min,
+   or skip competitors if owner prefers), launch checkpoint daemon.
+3. Re-derive T0_EPOCH from STATUS.md (T0 does NOT reset — deadlines
+   stay anchored to the original rental start; note the gap in
+   STATUS). Resume the ACTIVE batch with its recorded outdir+seed:
+   the runner's done-set skips banked reps (tolerant loader handles
+   a torn final line from the kill). Fixtures regenerate on first
+   use (untimed but real minutes — targeted live-set may take a few
+   minutes to write; that's expected, not a hang).
+4. Continue in priority order (§4). If the owner declines relaunch,
+   wrap up from pushed results alone (§9) — they are complete by
+   construction for every pushed rep.
+
+## 9. Wrap-up (whenever the owner stops the campaign — no fixed clock)
 
 1. Generate `dev/supervisor/WO-NUMA-DPL-RENTAL-PREP-1/RENTAL_RESULTS.md`:
    medians table per (mode × placement × nodes) for discard ceilings

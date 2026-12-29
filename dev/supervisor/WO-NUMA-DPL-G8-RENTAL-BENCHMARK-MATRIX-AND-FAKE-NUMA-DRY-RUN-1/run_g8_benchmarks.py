@@ -1097,7 +1097,7 @@ def main():
     ap.add_argument("--section", choices=["production", "stage0", "all"],
                     default="all")
     ap.add_argument("--seed", type=int, default=20261210)
-    ap.add_argument("--cooldown-s", type=float, default=2.0,  # FULLDRY: 5s measured sleep-dominated (65-82% of wall in discard/sweep batches); 2s validated direction, hour-1 decay probe on rental confirms
+    ap.add_argument("--cooldown-s", type=float, default=1.0,  # FULLDRY: 5s sleep-dominated (65-82% wall); 2s A/B inside spread; C7a spot default 1s (discard-ceiling batches pass --cooldown-s 2; hour-1 decay probe confirms)
                     help="untimed sleep between runs (thermal recovery; 0=off)")
     ap.add_argument("--pipe-input", action="store_true",
                     help="feed fixtures via a real pipe (cat producer) instead of a regular file")
