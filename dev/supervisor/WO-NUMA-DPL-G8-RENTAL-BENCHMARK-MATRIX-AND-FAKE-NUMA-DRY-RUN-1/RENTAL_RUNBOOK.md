@@ -72,8 +72,8 @@ instance-id/type) and launch the checkpoint daemon (babysitter §1 step
 Rental prep (WO-NUMA-DPL-RENTAL-PREP-1 + WO2 resource hardening): run
 the scripted preflight first — it records
 identity/topology/memory+cgroup/40% fixture budget/set_mempolicy
-probe/RLIMIT_NOFILE budget/THP effective+writable/scratch+inode/quota
-visibility/toolchain/strategy in one pass:
+probe/RLIMIT_NOFILE budget/THP effective+writable/scratch+inode
+hard limits + advisory quota visibility/toolchain/strategy in one pass:
 
 ```sh
 bash dev/supervisor/WO-…-G8-…/rental_preflight.sh 2>&1 | tee preflight.log
@@ -98,7 +98,7 @@ authoritative implementation of the first-hour probes: topology/SMT/DMI
 effective+shmem+writable, governor, CPU steal), shared
 `resource_guard.environment_capture()` (available memory + cgroup,
 allowed CPU/mem lists, `RLIMIT_NOFILE`, `set_mempolicy` probe), disk
-free bytes/inodes/backing fs/best-effort quota per probe dir,
+free bytes/inodes/backing fs/advisory best-effort quota per probe dir,
 `copy_file_range`/`sendfile`/read+pwrite rung probes per filesystem,
 the placement-audit self-test (`diag/placement_audit.py`), and the
 memcpy STREAM ceiling (`diag/stream_ceiling.py`, skip with `--quick`).
@@ -258,7 +258,10 @@ content hash recorded per fixture in runs.jsonl + ARTIFACT_MANIFEST),
 ONLY for the selected cells. Before any fixture write, runner preflight
 checks: THP expected/effective gate; conservative FD budget; 40%
 fixture-memory budget (incl. cgroup); scratch outdir free bytes/inodes
-+ best-effort quota; and non-tmpfs placement dirs (`G8_FIXTURE_DIR_BLOCK`)
++ advisory best-effort quota (quota(1) output is recorded with
+`quota_enforced=false`/`quota_policy=advisory_best_effort_only` and does
+NOT make the hard ok decision; actual write EDQUOT aborts loudly with
+path/resource diagnostic); and non-tmpfs placement dirs (`G8_FIXTURE_DIR_BLOCK`)
 storage. A write failure (EDQUOT/ENOSPC/EMFILE) aborts loudly naming
 the path and resource instead of leaving a partial batch:
 
@@ -282,8 +285,8 @@ sha256 speeds; measured in the FULLDRY dry run, 2026-12-26).
 
 `env.json` captures the preflight evidence: THP
 requested/effective/writable, memory available + 40% budget + cgroup,
-FD preflight requirement, scratch/fixture storage free/inodes/quota,
-`set_mempolicy` probe, allowed CPU/mem lists, `RLIMIT_NOFILE`, and
+FD preflight requirement, scratch/fixture/ML storage free/inodes +
+advisory quota metadata (not enforced), `set_mempolicy` probe, allowed CPU/mem lists, `RLIMIT_NOFILE`, and
 `G8_MLBENCH_TMPDIR` free space/quota when set. The same runner
 preflight checks the ML corpus directory (shared `G8_MLBENCH_TMPDIR` or
 `outdir/tmp/mlbench`) for enough free bytes/inodes for every requested
@@ -397,8 +400,9 @@ NOT implement checkpoint/resume or restart-attach; the shared
 attach; do not expect cleanroom cells to attach/resume.
 
 **Placement attestation (fail-closed):** aware DPL evidence requires
-positive, complete attestation: a `dpl_report` object with
-`placement_degraded` explicitly false, `num_nodes`/`executor_count`
+positive, complete attestation: a `dpl_report` object with required
+schema keys `mode="distributed-pwrite-lazy"`, `num_nodes`,
+`executor_count`, `placement_degraded` explicitly false, counts
 consistent with the expected executors (`selected_nodes`, else
 `global_nodes`), and a complete `nodes[]` record for every expected
 executor with matching node ids, `started=1`, `affinity_ok=1`, and

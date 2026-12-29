@@ -702,9 +702,11 @@ def _pin_pidfd(pid, starttime):
 def _signal_pinned_process(pid, starttime, pidfd, sig):
     """Signal only the pinned process instance.
 
-    Prefers signal.pidfd_send_signal (immune to PID reuse). Falls back
-    to os.kill only when /proc starttime still matches the snapshot;
-    refuses to signal when no identity is available.
+    Preferred path: signal.pidfd_send_signal on a pidfd opened before
+    the process exited (immune to PID reuse). Fallback when pidfd is
+    unavailable: starttime check followed by os.kill — VERIFIED
+    BEST-EFFORT, not atomic (a tiny PID-reuse race remains between the
+    check and kill). Refuses to signal when no identity is available.
     """
     import signal as _signal
     if pidfd is not None:
@@ -735,8 +737,10 @@ def _run_timed(argv, env, timeout_s, stderr_fh, capture_stdout=False):
     tail, pin process identities with pidfd/starttime, SIGINT the driver
     (forkrun's own signal handling publishes the abort and unwinds the
     pipeline), grace 10 s, then SIGKILL exact pinned process identities
-    still alive. Never kills a process group; never signals a bare PID
-    that may have been reused. Returns (rc, evidence, stdout_text)."""
+    still alive. Never kills a process group. Preferred cleanup uses
+    pidfd+pidfd_send_signal; when pidfd is unavailable the fallback is
+    starttime-verified best-effort (tiny check/kill race acknowledged).
+    Returns (rc, evidence, stdout_text)."""
     import signal as _signal
     proc = subprocess.Popen(
         argv, env=env,

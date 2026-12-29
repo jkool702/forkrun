@@ -288,9 +288,12 @@ mkdir `results-preflight/` first if needed; commit+push the log.
   tier; sysfs writability determines whether the optional no-THP tier
   is available (non-writable = WARN, record and skip that tier).
 - **storage/quota:** preflight prints tmpfs and configured fixture/ML
-  dirs free bytes/inodes + best-effort quota visibility. Runner checks
-  selected scratch and block-fixture dirs before writing; EDQUOT/
-  ENOSPC/EMFILE abort loudly with path/resource.
+  dirs free bytes/inodes + advisory best-effort quota visibility.
+  Free bytes/inodes are HARD gates for selected scratch, block-fixture
+  and ML-corpus dirs; quota(1) output is advisory metadata only
+  (`quota_enforced=false`, `quota_policy=advisory_best_effort_only`) and
+  does not make the ok decision. Actual write EDQUOT/ENOSPC/EMFILE
+  aborts loudly with path/resource diagnostic.
 Check the topology section: C7a.metal-48xl is dual-socket Zen 4
 (192 threads); diag reports the physical node count its NPS
 configuration exposes (2 sockets × NPS1/2/4 → 2, 4, or 8 nodes).
@@ -335,10 +338,10 @@ about 71 GiB on the committed targeted rental manifest — and runner
 preflight checks the 40% available-memory budget). Before writing,
 runner validates THP
 expected/effective, FD budget, fixture memory budget, scratch free
-bytes/inodes+quota, block-fixture dirs, and (for `mlbench` cells) the
-ML corpus directory (`G8_MLBENCH_TMPDIR` or `outdir/tmp/mlbench`)
-against the estimated `ml_*` corpus bytes/inodes. Run one fast cell per
-section as a smoke gate:
+bytes/inodes (quota is advisory metadata, not a hard gate), block-fixture
+dirs, and (for `mlbench` cells) the ML corpus directory
+(`G8_MLBENCH_TMPDIR` or `outdir/tmp/mlbench`) against the estimated
+`ml_*` corpus bytes/inodes. Run one fast cell per section as a smoke gate:
 
 ```sh
 G8=dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1
@@ -736,9 +739,11 @@ correct — report it, don’t median it into aware numbers (the analyzer
 enforces this and prints reasons). Pin-only (`mempolicy_ok=0` by
 construction) and blind rows remain exempt contrasts. The same audit
 must check `timeout_snapshot`/`timeout_stderr_tail` on timeout rows
-(actionable stuck-state evidence; descendant cleanup is pidfd/
-starttime-pinned, never a bare reused PID) and report failed
-`cache_drop` rows separately.
+(actionable stuck-state evidence; descendant cleanup prefers
+pidfd+`pidfd_send_signal`, with starttime-verified best-effort fallback
+when pidfd is unavailable — a tiny non-atomic check/kill race remains
+only on that fallback path) and report failed `cache_drop` rows
+separately.
 
 **Interpretation rules (apply to every rental claim):**
 - **File vs pipe zero-copy:** file ZC uses `copy_file_range → splice →
@@ -757,11 +762,12 @@ starttime-pinned, never a bare reused PID) and report failed
   implemented in the launcher. In-process Python/Bash retain attach.
   Never expect cleanroom cells to resume/attach.
 - **Stalled scanner/timeouts:** runner timeout captures descendant
-  snapshot (incl. starttime) + stderr tail, pins identities via
-  pidfd/starttime, SIGINT-unwinds for protocol abort, then SIGKILLs
-  only the pinned process identities after grace (never a bare
-  possibly-reused PID). Inspect those fields and audit orphan `frun`
-  PIDs; never broad-kill.
+  snapshot (incl. starttime) + stderr tail, prefers pidfd pinning +
+  `pidfd_send_signal`, SIGINT-unwinds for protocol abort, then SIGKILLs
+  pinned identities after grace. If pidfd is unavailable the fallback
+  is starttime-verified `os.kill` best-effort (non-atomic; tiny PID-
+  reuse race acknowledged). Inspect those fields and audit orphan
+  `frun` PIDs; never broad-kill.
 - **Placement:** aware rows need complete positive attestation
   (explicit `placement_degraded=false`, all expected executor node
   records with `started/affinity_ok/mempolicy_ok=1`, matching node
@@ -772,9 +778,10 @@ starttime-pinned, never a bare reused PID) and report failed
 - **THP:** tier is only valid when effective enabled+shmem match the
   expected value (runner gate); written but unverified flips are not
   evidence; non-writable sysfs means no-THP tier is skipped.
-- **Resources:** 40% memory budget (cgroup-aware), scratch/block
-  storage free bytes/inodes/quota, and FD budget are hard preflight
-  gates; write EDQUOT/ENOSPC/EMFILE failures abort with path+resource.
+- **Resources:** 40% memory budget (cgroup-aware), scratch/block/ML
+  storage free bytes/inodes, and FD budget are hard preflight gates;
+  quota(1) output is advisory metadata only (`quota_enforced=false`).
+  Actual write EDQUOT/ENOSPC/EMFILE failures abort with path+resource.
 - **DPL overcommit:** fixed in `8071a0f4` (capacity slack per logical
   executor); @8-over-4 now passes both frontends (`test_dpl_overcommit.py`,
   14/14). Old "always fails integrity" notes are superseded.
@@ -912,7 +919,7 @@ from the termination notice (≤2 min). On the replacement instance:
 | DPL cells rc=1, stderr shows `set_mempolicy … EPERM` | Docker-like seccomp (unexpected on bare metal) | Aware rows are AFFINITY-ONLY (`mempolicy_ok=0`, invalid aware evidence; analyzer excludes). Fix seccomp or stop/escalate; blind/pinonly only on owner re-scope |
 | `forkrun: RLIMIT_NOFILE ...` before workers start | fd guard preflight refused | Raise soft `ulimit -n 65536` in this AND tmux/launch shells; hard limit needs external fix. Never bypass; check `fd_preflight` in env.json |
 | Preflight/fixture "exceeds 40% of available memory" | fixture live set over budget | Regenerate manifest with suggested `--target-s` (or lower `--rate-scale`); never resize/raise limits silently. Cgroup limit may be the binding constraint |
-| ENOSPC/EDQUOT during fixture/evidence write | scratch/quota exhausted | Runner aborts naming path+resource (`io_error_diagnostic`). Free space or redirect outdir/fixture dir; quota visibility is best-effort — mid-write error is authoritative |
+| ENOSPC/EDQUOT during fixture/evidence write | scratch/quota exhausted | Runner aborts naming path+resource (`io_error_diagnostic`). Free space or redirect outdir/fixture dir; quota visibility is advisory only (`quota_enforced=false`) — mid-write error is authoritative |
 | THP flip permission denied / `--thp-expected` refuses | no sudo or wrong tier | Record actual effective/writable in STATUS; primary requires always/always; skip no-THP tier rather than fake; env.json captures state |
 | Runner killed/orphans after timeout | cell timeout fired | Normal: recorded failure with `timeout_snapshot`/`timeout_stderr_tail`/`unwind`; inspect them. Check `pgrep -f frun` between cells; kill exact PIDs only |
 | `/dev/shm` full | fixtures + outputs exceed tmpfs | Move `G8_FIXTURE_DIR` to disk path (reselect; preflight memory budget applies to manifest fixtures; reruns regenerate, hashes must match manifest) |

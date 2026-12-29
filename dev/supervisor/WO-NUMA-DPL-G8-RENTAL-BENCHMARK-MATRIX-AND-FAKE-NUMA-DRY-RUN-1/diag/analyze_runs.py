@@ -62,8 +62,8 @@ def _aware_attestation_invalid_reason(r):
     rep = ev.get("dpl_report")
     if not isinstance(rep, dict):
         return "missing dpl_report"
-    if "mode" in rep and rep.get("mode") != "distributed-pwrite-lazy":
-        reasons.append("dpl_report.mode is not distributed-pwrite-lazy")
+    if rep.get("mode") != "distributed-pwrite-lazy":
+        reasons.append("dpl_report.mode missing or not distributed-pwrite-lazy")
     if rep.get("placement_degraded") is not False:
         reasons.append("placement_degraded not explicitly false")
     # Expected executor set: record selected_nodes/global_nodes first,
@@ -92,11 +92,13 @@ def _aware_attestation_invalid_reason(r):
                 reasons.append("missing expected executor count")
     if exp_n is not None:
         for key in ("num_nodes", "executor_count"):
-            if key in rep:
-                val = rep.get(key)
-                if (not isinstance(val, int) or isinstance(val, bool)
-                        or val != exp_n):
-                    reasons.append(f"{key} does not match expected {exp_n}")
+            if key not in rep:
+                reasons.append(f"{key} missing")
+                continue
+            val = rep.get(key)
+            if (not isinstance(val, int) or isinstance(val, bool)
+                    or val != exp_n):
+                reasons.append(f"{key} does not match expected {exp_n}")
         nodes = rep.get("nodes")
         if not isinstance(nodes, list) or len(nodes) != exp_n:
             nlen = len(nodes) if isinstance(nodes, list) else "missing"

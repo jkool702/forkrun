@@ -102,6 +102,29 @@ with mock.patch.object(rg, "disk_stats", return_value=fake_fs), \
     b_bad = rg.check_fixture_disk("/block", cells)
 assert not b_bad["ok"] and "fixture budget insufficient" in b_bad["message"], b_bad
 
+# Quota visibility is advisory metadata, not part of the hard gate:
+# an abundant filesystem with a restrictive reported quota still passes
+# preflight, with explicit quota_enforced=false/policy recorded (actual
+# write EDQUOT aborts the batch instead of being silently accepted).
+with mock.patch.object(rg, "disk_stats", return_value=big_fs), \
+        mock.patch.object(rg, "quota_best_effort",
+                          return_value={"discoverable": True,
+                                        "raw": "space quota 1K limit 1K",
+                                        "reason": None}):
+    _qa = rg.check_scratch("/tmp/out", cells)
+assert _qa["ok"], _qa
+assert _qa["quota_enforced"] is False, _qa
+assert _qa["quota_policy"] == "advisory_best_effort_only", _qa
+assert "EDQUOT" in _qa["quota_note"], _qa
+assert _qa["quota"]["discoverable"] is True, _qa
+with mock.patch.object(rg, "disk_stats", return_value=fake_fs), \
+        mock.patch.object(rg, "quota_best_effort",
+                          return_value={"discoverable": True,
+                                        "raw": "space quota 1K limit 1K",
+                                        "reason": None}):
+    _qb = rg.check_scratch("/tmp/out", cells)
+assert not _qb["ok"] and _qb["quota_enforced"] is False, _qb
+
 e_q = rg.io_error_diagnostic("runs.jsonl", OSError(errno.EDQUOT, "quota"))
 e_s = rg.io_error_diagnostic("runs.jsonl", OSError(errno.ENOSPC, "full"))
 assert "quota" in e_q and "runs.jsonl" in e_q, e_q

@@ -656,3 +656,25 @@ smaller issues; all closed in the focused follow-up:
    `shmem_enabled` writable (individual flags recorded); `_fdguard`
    docstring arithmetic corrected (~1,280+open @ w192, ~2,432+open @
    w384, 8 nodes); `g8-protocol.yml` also runs on feature-branch pushes.
+
+## 18. Addendum — WO4 quota disposition + schema/fallback qualifications (2026-12-29)
+
+External review accepted WO3 with one P2 qualification (quota was
+reported but not enforced) and two small hardening notes:
+
+1. **Quota disposition made explicit:** `_space_report` now records
+   `quota_enforced=false`, `quota_policy="advisory_best_effort_only"`,
+   and a `quota_note` explaining the hard gates are statvfs bytes/inodes
+   while actual write `EDQUOT` aborts via the IO diagnostic path. Runbook
+   and babysitter state this explicitly; regression test covers an
+   abundant filesystem with a restrictive reported quota (preflight
+   passes, advisory fields recorded) and a low-space filesystem (still
+   refuses) so quota is never silently treated as a hard gate.
+2. **Analyzer schema keys mandatory:** aware DPL reports must now
+   include `mode`, `num_nodes`, and `executor_count` (not merely match
+   them when present), matching the current C report producer; tests
+   cover missing mode/num_nodes/executor_count.
+3. **Pidfd fallback qualified:** docstrings/docs state preferred
+   `pidfd_send_signal` is process-identity-safe; the starttime +
+   `os.kill` fallback used only when pidfd is unavailable is verified
+   best-effort with a tiny non-atomic check/kill race acknowledged.

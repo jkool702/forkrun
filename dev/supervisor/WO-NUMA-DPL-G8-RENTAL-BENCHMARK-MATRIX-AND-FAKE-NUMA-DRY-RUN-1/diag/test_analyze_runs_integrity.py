@@ -162,6 +162,16 @@ _bad_rows = [
     # report count mismatch
     _aware_row("bad-count", 1, 1e9,
                report=_report(selected=(0, 1), num_nodes=3)),
+    # required report schema keys missing
+    _aware_row("bad-missing-mode", 1, 1e9,
+               report={k: v for k, v in _report(selected=(0, 1)).items()
+                       if k != "mode"}),
+    _aware_row("bad-missing-num-nodes", 1, 1e9,
+               report={k: v for k, v in _report(selected=(0, 1)).items()
+                       if k != "num_nodes"}),
+    _aware_row("bad-missing-executor-count", 1, 1e9,
+               report={k: v for k, v in _report(selected=(0, 1)).items()
+                       if k != "executor_count"}),
 ]
 for r in _bad_rows:
     tbl = mod.cell_table([r])

@@ -354,6 +354,16 @@ def _space_report(path, required, req_inodes, what, shown_path):
         "required_gib": round(required / 2**30, 2),
         "required_inodes": req_inodes,
         "quota": quota,
+        # quota(1) availability is filesystem/format dependent; its
+        # output is recorded for operator visibility only and is NOT
+        # part of the hard ok decision.  Hard gate on statvfs bytes/
+        # inodes here; actual write EDQUOT aborts loudly via the IO
+        # error path instead of being silently accepted.
+        "quota_enforced": False,
+        "quota_policy": "advisory_best_effort_only",
+        "quota_note": ("quota(1) output is advisory metadata, not a "
+                       "hard preflight limit; actual write EDQUOT aborts "
+                       "the batch with path/resource diagnostic"),
         **stats,
     }
     if shown_path is not None:
@@ -384,7 +394,8 @@ def check_scratch(outdir, cells, margin_fraction=0.25,
     Scratch holds one cell output at a time (out.bin overwritten),
     drivers, reports, and logs; estimate is max input/output size plus
     max(256 MiB, 25%) safety.  Refuses before cells run if free space
-    or inodes are insufficient; quota visibility is reported.
+    or inodes are insufficient; quota visibility is reported as
+    advisory metadata (quota_enforced=false), not a hard gate.
     """
     max_out = 0
     for c in cells:
@@ -408,7 +419,7 @@ def check_fixture_disk(fixdir, cells, margin_fraction=0.10,
     Required bytes = distinct fixture live set for these cells + max(128
     MiB, 10%) safety; inode requirement covers one file per distinct
     fixture plus hash sidecars/temp blocks.  Reuses the same free-space
-    / inode / quota decision as scratch.
+    / inode hard decision as scratch; quota remains advisory metadata.
     """
     live, detail = fixture_live_bytes(cells)
     required = live + max(int(min_overhead), int(live * margin_fraction))
