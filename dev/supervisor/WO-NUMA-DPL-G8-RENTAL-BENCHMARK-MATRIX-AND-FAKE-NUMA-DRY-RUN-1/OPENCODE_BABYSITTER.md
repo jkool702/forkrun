@@ -247,6 +247,14 @@ bash dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN
   2>&1 | tee results-preflight.log
 ```
 mkdir `results-preflight/` first if needed; commit+push the log.
+**fd limit check (192-worker scale):** the reactor parent holds
+several fds per worker (death pipes, output memfds, spawn/escrow) —
+w192 needs ~1–2k fds, w384-wscale cells ~2–3k. If `ulimit -n` < 8192
+(common soft limit in ssh/tmux on Ubuntu images; the dev host had
+524288), raise it in EVERY launch shell incl. tmux sessions:
+`ulimit -n 65536` (and record the value in STATUS.md). A mid-batch
+EMFILE failure looks like worker deaths, not an fd error — check
+this first if w192+ batches fail mysteriously.
 Check the topology section: C7a.metal-48xl is dual-socket Zen 4
 (192 threads); diag reports the physical node count its NPS
 configuration exposes (2 sockets × NPS1/2/4 → 2, 4, or 8 nodes).
