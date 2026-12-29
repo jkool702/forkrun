@@ -202,7 +202,7 @@ def _validate(payload: Any, source: Any, *, mode: str, sink: Any,
     # so run/map/stream all fail eagerly on bad specs.
     try:
         from forkrun._numa import build_numa_map as _build_map
-        _build_map(nodes)
+        _, _num_nodes, _ = _build_map(nodes)
     except ValueError as exc:
         raise ValueError(f"nodes: {exc}")
     if sink is not None and not callable(sink):
@@ -248,6 +248,11 @@ def _validate(payload: Any, source: Any, *, mode: str, sink: Any,
     hazard, message = check_cuda_hazard()
     if hazard:
         raise RuntimeError(message)
+    # G8 resource preflight: fail before engine init/forking/workers.
+    # Runs after argument shape validation so bad arguments still report
+    # their normal errors; raising limits is never attempted here.
+    from forkrun._fdguard import check_fd_budget as _check_fd_budget
+    _check_fd_budget(workers, _num_nodes)
     # W-REL6-3.5: mode/order/on_error were validated against their
     # literal sets above -- cast (not re-check) into RunConfig.
     return RunConfig(payload=payload, source=source,

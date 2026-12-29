@@ -25,9 +25,13 @@ future separately-authorized rental.**
   done-set, and lower tiers are owner-optional fill. The owner may
   stop the instance after any phase; wrap-up (§7) is executable
   from pushed results at any point.
-- Repo checked out at the dry-run commit (record `git rev-parse HEAD`
-  in ARTIFACT_MANIFEST; any newer commit requires re-dry-running
-  affected cells and recording the delta).
+- Repo checked out at the rental-start commit (record `git rev-parse
+  HEAD` in ARTIFACT_MANIFEST; any newer commit requires re-dry-running
+  affected cells and recording the delta). The commit MUST include
+  **`8071a0f4`** (WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1:
+  DPL claim-capacity fix for L logical shards over P physical nodes;
+  `python/tests/test_dpl_overcommit.py` passes 14/14 including Python
+  and Bash @8-over-4) and the G8 resource-safety guards in this tree.
 - Stage0 tree is present at this commit (`stage0/` subtree verified
   byte-identical to `acdfa285` — FULLDRY review correction; earlier
   text saying "absent, separate WO" was stale). Build it per §3. If a
@@ -48,16 +52,28 @@ git rev-parse HEAD; sha256sum frun.bash python/forkrun/libforkrun_python.so
 bash ring_loadables/verify_x86_blobs.bash   # embedded==libs (x86 host)
 ```
 
-Stop if: 0 online nodes; available memory < 8× the largest fixture;
-swap pressure sustained; load from unrelated tenants that cannot be
-excluded (record it, proceed only if load < 2). On a bare-metal Nitro
-host there are no co-tenants; steal-time from diag still recorded.
-Record instance identity (IMDSv2 instance-id/type) and launch the
-checkpoint daemon (babysitter §1 step 5) before any measurement.
+Stop/go-no-go from preflight: 0 online nodes; `set_mempolicy` probe
+not `ok` (EPERM/seccomp makes aware DPL cells affinity-only —
+`mempolicy_ok=0` — and therefore NOT valid NUMA-aware evidence; stop
+and escalate unless the owner explicitly re-scopes to blind/pinonly);
+`RLIMIT_NOFILE` below the runtime guard budget for the planned workers
+(conservative `open + 6*workers + 8*nodes + 64`; preflight prints exact
+w192/w384 requirements — the guard fails before forking and never
+auto-raises); available memory or cgroup limit yields a 40% fixture
+budget below the selected manifest live set; scratch/fixture storage
+free bytes or inodes below preflight estimate; THP effective state does
+not match the tier being claimed; swap pressure sustained; load from
+unrelated tenants that cannot be excluded (record it, proceed only if
+load < 2). On a bare-metal Nitro host there are no co-tenants;
+steal-time from diag still recorded. Record instance identity (IMDSv2
+instance-id/type) and launch the checkpoint daemon (babysitter §1 step
+5) before any measurement.
 
-Rental prep (WO-NUMA-DPL-RENTAL-PREP-1): run the scripted preflight
-first — it records identity/topology/THP/toolchain/strategy in one
-pass:
+Rental prep (WO-NUMA-DPL-RENTAL-PREP-1 + WO2 resource hardening): run
+the scripted preflight first — it records
+identity/topology/memory+cgroup/40% fixture budget/set_mempolicy
+probe/RLIMIT_NOFILE budget/THP effective+writable/scratch+inode/quota
+visibility/toolchain/strategy in one pass:
 
 ```sh
 bash dev/supervisor/WO-…-G8-…/rental_preflight.sh 2>&1 | tee preflight.log
@@ -66,17 +82,28 @@ bash dev/supervisor/WO-…-G8-…/rental_preflight.sh 2>&1 | tee preflight.log
 **THP first:** enable `enabled=always` and `shmem_enabled=always`
 before preflight/diag (babysitter §2 Step 0) — the STREAM ceiling
 and every memfd-backed cell are measured under the final THP
-state, never re-measured after a flip.
+state, never re-measured after a flip. The runner enforces
+`--thp-expected <always|madvise|never>` (or `G8_THP_EXPECTED`):
+both `enabled` and `shmem_enabled` effective values must match, and a
+mismatch refuses before fixture generation/outdir creation. env.json
+records requested/effective/writable; a no-THP tier must pass
+`--thp-expected madvise`/`never` and cannot be faked. If sysfs is not
+writable, record that and skip the optional no-THP tier (do not flip
+silently).
 
-Tier-0 diagnostic pack (`diag/rental_diag.py`, WO-NUMA-DPL-RENTAL-PREP-2)
-runs immediately after preflight and is the single authoritative
-implementation of the first-hour probes: topology/SMT/DMI/VM
-detection, kernel confounders (`numa_balancing`, THP, governor, CPU
-steal), `copy_file_range`/`sendfile`/read+pwrite rung probes per
-filesystem, the placement-audit self-test (`diag/placement_audit.py`),
-and the memcpy STREAM ceiling (`diag/stream_ceiling.py`, skip with
-`--quick`). `rental_preflight.sh` delegates to it; do not re-implement
-any probe inline in the babysitter session.
+Tier-0 diagnostic pack (`diag/rental_diag.py`, WO-NUMA-DPL-RENTAL-PREP-2
++ WO2) runs immediately after preflight and is the single
+authoritative implementation of the first-hour probes: topology/SMT/DMI
+/VM detection, kernel confounders (`numa_balancing`, THP
+effective+shmem+writable, governor, CPU steal), shared
+`resource_guard.environment_capture()` (available memory + cgroup,
+allowed CPU/mem lists, `RLIMIT_NOFILE`, `set_mempolicy` probe), disk
+free bytes/inodes/backing fs/best-effort quota per probe dir,
+`copy_file_range`/`sendfile`/read+pwrite rung probes per filesystem,
+the placement-audit self-test (`diag/placement_audit.py`), and the
+memcpy STREAM ceiling (`diag/stream_ceiling.py`, skip with `--quick`).
+`rental_preflight.sh` delegates to it; do not re-implement any probe
+inline in the babysitter session.
 
 ```sh
 python3 dev/supervisor/WO-…-G8-…/diag/rental_diag.py \
@@ -85,14 +112,18 @@ python3 dev/supervisor/WO-…-G8-…/diag/rental_diag.py \
 ```
 
 Branch decisions from diag.json (recorded before any cell runs):
-NPS node count → manifest `--phys-nodes`; `numa_balancing=1` →
-placement claims need the audit (pages may migrate mid-run; if the
-babysitter disables balancing, that is a deliberate recorded tuning
-change, applied once before all cells, never mid-campaign); CFR
-rung result → whether zero-copy cells exercise the top rung on this
-filesystem or the splice fallback (both honestly attested in-cell);
-VM/steal evidence → vCPU placement caveat on every physical-NUMA
-statement in the report.
+NPS node count → manifest `--phys-nodes`; `set_mempolicy_probe`
+must be `status=ok` for aware DPL (otherwise stop — aware rows become
+affinity-only, see runbook §0/§1; blind/pinonly would be a re-scoped
+campaign only); `numa_balancing=1` → placement claims need the audit
+(pages may migrate mid-run; if the babysitter disables balancing, that
+is a deliberate recorded tuning change, applied once before all cells,
+never mid-campaign); CFR rung result → whether file-input zero-copy
+cells exercise `copy_file_range` or fall back to splice (both honestly
+attested in-cell; pipe input is always splice-served by construction —
+never report a pipe cell as `copy_file_range`); THP
+effective+shmem must match the primary tier; VM/steal evidence → vCPU
+placement caveat on every physical-NUMA statement in the report.
 
 ## 1b. Topology: physical presentation + empirical logical selection
 
@@ -114,12 +145,18 @@ and record the yyjson delta. Blind pairs with aware at the chosen
 DPL count in the main suite. The final manifest is regenerated
 with `--dpl-nodes`/`--legacy-nodes` set to the winners (§2/§3) and
 both choices recorded in STATUS.md with the spot medians.
-**Integrity disqualification (measured FULLDRY):** DPL with logical
-nodes > physical nodes fails integrity (all workers die; both
-frontends; legacy unaffected). Spot counts with integrity failures
-are disqualified for that mode. If @8 fails at physical==8
-(identity), or all counts fail for a mode, stop and escalate before
-Phase 2 — engine issue, not topology.
+**Integrity disqualification (updated after WO1 fix `8071a0f4`):**
+the earlier FULLDRY observation that DPL with logical nodes > physical
+nodes fails integrity was fixed in `8071a0f4` (`distributed_pwrite_lazy.c`
+sized claim capacity for the terminal out-of-range allocation of each
+logical executor; `test_dpl_overcommit.py` proves @8-over-4 on both
+frontends, 14/14). Logical-over-physical overcommit is therefore
+EXPECTED to pass; a spot cell that fails integrity is disqualified for
+that mode and is a regression signal to record and escalate (never
+select it on throughput). If @8 fails at physical==8 (identity) or all
+counts fail for a mode, stop and escalate before Phase 2. Counts above
+physical remain logical/executor-granularity configurations, not
+additional locality domains (label them as such).
 
 **Interpretation caveats (state in every claim):** (a) logical
 counts above the physical count measure executor/threading effects,
@@ -148,11 +185,16 @@ From preflight `online` parse node list `NODES` (never assume 0..k):
   47.23 dev> --target-s 5`); diff against the committed manifest,
   record diff + sha256 + chosen counts in STATUS.md. Workload
   definitions, reps, and validation do not change.
-- Fixture live-set guard: regen prints the distinct-fixture live
-  set. If >40% of RAM, regenerate with `--target-s 2.5` (record
-  which). At 192 cores the STREAM ratio overstates cell scaling
-  (FULLDRY Finding 6 class); the hour-1 smoke verifies rep times
-  land in 2–10 s, adjust `--rate-scale` once if off by >2×.
+- Fixture live-set guard: `gen_manifest.py --rental/--spot-test` and
+  `run_g8_benchmarks.py` enforce a **40% of available memory** budget
+  (min of `/proc/meminfo` MemAvailable and cgroup limit-current). Over
+  budget is a hard refusal before writing a manifest or generating
+  fixtures, with a suggested `--target-s`; it never resizes silently
+  and never auto-raises limits. If it refuses, regenerate with the
+  suggested smaller target (or lower `--rate-scale`) and record which.
+  At 192 cores the STREAM ratio overstates cell scaling (FULLDRY
+  Finding 6 class); the hour-1 smoke verifies rep times land in 2–10 s,
+  adjust `--rate-scale` once if off by >2×.
 
 ## 3. Build & artifact verification
 
@@ -210,7 +252,13 @@ python3 dev/supervisor/WO-…-G8-…/gen_manifest.py   # default: 148-cell base,
 ## 4. Fixtures
 
 The runner generates deterministic fixtures (block-repeat pattern,
-sha256 recorded per fixture in runs.jsonl + ARTIFACT_MANIFEST):
+content hash recorded per fixture in runs.jsonl + ARTIFACT_MANIFEST),
+ONLY for the selected cells. Before any fixture write, runner preflight
+checks: THP expected/effective gate; conservative FD budget; 40%
+fixture-memory budget (incl. cgroup); scratch outdir free bytes/inodes
++ best-effort quota; and non-tmpfs placement dirs (`G8_FIXTURE_DIR_BLOCK`)
+storage. A write failure (EDQUOT/ENOSPC/EMFILE) aborts loudly naming
+the path and resource instead of leaving a partial batch:
 
 ```sh
 G8_FIXTURE_DIR=$PWD/g8-fixtures python3 \
@@ -219,16 +267,24 @@ G8_FIXTURE_DIR=$PWD/g8-fixtures python3 \
   --outdir results-rental --section production --cells <one fast cell>
 ```
 
-(fixture generation happens on first use per workload/size; verify
-printed hash prefixes against ARTIFACT_MANIFEST.json from the dry
-run before measuring). Content hashes are xxh3_128 (py-xxhash or
-`xxhsum -H3`; sha256 fallback) — recorded values are only comparable
-within one algorithm (`hash_alg` in env.json). Fixture hashes are
-sidecar-cached by stat identity and spot-recomputed after
-`G8_HASH_SPOTCHECK_S` (default 3600 s) or on stat mismatch;
-`G8_FIXTURE_REHASH=1` forces full recomputation. Do NOT revert to
-re-hashing all fixtures per invocation (~2 min/batch at sha256
-speeds; measured in the FULLDRY dry run, 2026-12-26).
+(fixture generation happens on first use per selected
+workload/size; verify printed hash prefixes against
+ARTIFACT_MANIFEST.json from the dry run before measuring). Content
+hashes are xxh3_128 (py-xxhash or `xxhsum -H3`; sha256 fallback) —
+recorded values are only comparable within one algorithm (`hash_alg`
+in env.json). Fixture hashes are sidecar-cached by stat identity and
+spot-recomputed after `G8_HASH_SPOTCHECK_S` (default 3600 s) or on
+stat mismatch; `G8_FIXTURE_REHASH=1` forces full recomputation. Do NOT
+revert to re-hashing all fixtures per invocation (~2 min/batch at
+sha256 speeds; measured in the FULLDRY dry run, 2026-12-26).
+
+`env.json` captures the preflight evidence: THP
+requested/effective/writable, memory available + 40% budget + cgroup,
+FD preflight requirement, scratch/fixture storage free/inodes/quota,
+`set_mempolicy` probe, allowed CPU/mem lists, `RLIMIT_NOFILE`, and
+`G8_MLBENCH_TMPDIR` free space/quota when set. The shared helpers live
+in `resource_guard.py` (single implementation used by gen_manifest,
+runner, rental_diag, preflight).
 
 ## 5. Execution (exact order)
 
@@ -236,11 +292,14 @@ speeds; measured in the FULLDRY dry run, 2026-12-26).
 (`enabled=always`, `shmem_enabled=always` — record both in env.json),
 including the plugin/discard ceiling cells where THP matters most
 (memfd PMD backing; dry-run reference: `frun -s :` ceiling roughly
-2.8 → 4.2 GB/s with THP on). Run any no-THP (`madvise`/`never`)
-repetitions **last**, only if rental time remains — never let a
-no-THP rerun consume time needed for the THP tier. Never flip THP
-mid-batch: env.json is per-outdir, so a mid-batch flip would
-silently mix tiers in one results file. Flip only between outdirs.
+2.8 → 4.2 GB/s with THP on). Pass `--thp-expected always` on primary
+batches so a mislabeled/mid-flip environment fails closed; no-THP
+runs pass `--thp-expected madvise` or `never`. Run any no-THP tier
+**last**, only if rental time remains — never let a no-THP rerun
+consume time needed for the THP tier. Never flip THP mid-batch:
+env.json is per-outdir, so a mid-batch flip would silently mix tiers
+in one results file (the `--thp-expected` gate also refuses the
+mismatch). Flip only between outdirs and restore under a trap.
 
 Run sections sequentially (runner shuffles cells within a section by
 seed; never concurrent). **Spot economics replace the clock:** AWS
@@ -283,7 +342,19 @@ cooldown defaults to 1 s (discard-ceiling batches pass
 conclusions come from targeted cells; cells measuring <2 s/rep
 (e.g. discard at the bucket cap on a fast box) are labelled
 startup-dominated canaries in the report (babysitter §5 audit
-flags them from `elapsed_ns`), never headline conclusions. The
+flags them from `elapsed_ns`), never headline conclusions.
+**Timing envelope:** DPL cross-process waits (scanner/executor/
+input-turn) poll in bounded **50 ms slices** so external aborts and
+cross-process condvars are observed (the Bash reactor teardown has
+the same ~50 ms quantum). On sub-second cells this appears as ~50 ms
+steps; at runtime-targeted ≥2 s (ideally ~5 s) reps it is <2% and not
+a defect to "fix" by blind wait changes. Any timing claim from a
+<2 s cell must say so; do not infer a regression or scaling law from
+one. A stalled cell is bounded by timeout: the runner records
+`timeout_snapshot` (descendant state/cmdline/threads/fds) and
+`timeout_stderr_tail`, sends SIGINT for protocol-unwind, then SIGKILLs
+only exact descendant PIDs after grace — inspect those keys before
+suspecting a hang. The
 STREAM-ceiling clamp (`clamp(5s × ceil, 10GiB, 25% RAM)`) is
 retired as a sizing mechanism — FULLDRY showed it demands
 31–64 GiB fixtures because cell rates run ~10× below the ceiling;
@@ -300,6 +371,43 @@ runs.jsonl, never discarded. Repeatability gate (§35 of WO):
 re-execute a representative subset (≥6 cells across modes) in a
 second batch with a different seed into `results-rental-repeat/`
 and compare schemas/checksums/variance before accepting.
+
+**Transfer / zero-copy interpretation:** file-input ZC attempts the
+ladder `copy_file_range → double-splice → pread/pwrite`; CFR into a
+memfd can return EXDEV/EOPNOTSUPP (observed locally on tmpfs/ZFS), in
+which case chunks honestly fall through and `transfer` +
+`zc_fallbacks` attest the rung that actually served. Pipe input is
+always serialized splice, never CFR. Do not force CFR, do not assume
+"zc" means CFR, and do not label a splice-served run as
+`copy_file_range` — read the report's `transfer`/fallback counters.
+
+**Cleanroom fresh-only:** the cleanroom launcher's DPL v1 is
+fresh-runs-only with an identity logical→physical map (0..N-1). It does
+NOT implement checkpoint/resume or restart-attach; the shared
+`_cleanroom_eligible` envelope declines `resume`/`checkpoint_file`
+(warn + in-process fallback; pinned by
+`test_cleanroom_routes.py::test_resume_never_launches` and
+`test_cleanroom_selector.py`). In-process paths (Python/Bash) retain
+attach; do not expect cleanroom cells to attach/resume.
+
+**Placement attestation:** an aware DPL row with any executor
+`mempolicy_ok=0` (or `placement_degraded=true`) is affinity-only, NOT
+valid NUMA-aware evidence. `analyze_runs.py` excludes it from medians/
+S10 scoring and lists it under `Placement condition exclusions`; the
+babysitter §5 audit reports the same (`aware-degraded`). Pin-only rows
+are EXPECTED to show `mempolicy_ok=0` by construction and are scored
+only as the affinity-only contrast. Physical placement ground truth is
+the live audit (`placement_audit.py`), never inferred from fake NUMA.
+
+**Protocol regression gate:** any change touching protocol machinery
+(`gen_manifest.py`, `run_g8_benchmarks.py`, `run_ml_bench_tier.py`,
+`analyze_runs.py`, `resource_guard.py`, soak/checkpoint scripts,
+selectors, evidence schema, or these operating docs) MUST run
+`bash $G8/diag/run_protocol_tests.sh` and record its output in the
+change report; the wrapper is `set -euo pipefail` and any failure
+propagates (never append `|| true`). Tests cover selectors, JSONL
+recovery, analyzer integrity/condition filtering, resource guards,
+timeout snapshots, and ML-corpus repair.
 
 **NUMA-blind DPL arm (Track 3, WO-NUMA-DPL-PRE-RENTAL-…-1):** the
 manifest carries paired blind twins of four aware DPL cells
@@ -340,10 +448,18 @@ frontend/runner teardown — verify with `pgrep -f frun` between cells).
 ## 7. Reporting
 
 Runner emits `runs.jsonl`, `summary.json` (median/min/max/MAD),
-`env.json`. The analyzer (`diag/analyze_runs.py`, prep-2) turns
-those into the per-cell tables and scores the §10 criteria as
-written — run it at wrap-up and paste its output into the report
-skeleton (`diag/REPORT_SKELETON.md`); never hand-edit numbers.
+`env.json` (incl. THP expected/effective/writable, memory+cgroup,
+FD/scratch/fixture preflight, mempolicy probe, allowed lists). The
+analyzer (`diag/analyze_runs.py`, prep-2 + WO2) turns those into the
+per-cell tables, excludes aware DPL rows with failed mempolicy and
+lists them explicitly, and scores the §10 criteria as written — run
+it at wrap-up and paste its output into the report skeleton
+(`diag/REPORT_SKELETON.md`); never hand-edit numbers. Before
+committing any protocol/doc change, run the validation wrapper:
+
+```sh
+bash dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/run_protocol_tests.sh
+```
 Reports to write from those (never hand-edited numbers):
 DRY_RUN_REPORT-equivalent rental tables split into production vs
 Stage0, ingest-side vs end-to-end (DPL report totals where present),
@@ -358,7 +474,14 @@ dry-run results in this repo are not.
 - Legacy: `--nodes=@N` without `FORKRUN_NUMA_INGEST`; Python
   `dpl=False`. No DPL report file.
 - DPL: Bash report JSON present with attested Q == cell Q;
-  Python pidfile present (DPL ident captured).
+  Python pidfile present (DPL ident captured); on aware rows every
+  executor `mempolicy_ok=1` and `placement_degraded=false` (otherwise
+  excluded as affinity-only); `transfer`+`zc_fallbacks` label the
+  actual rung (CFR vs splice vs pread).
+- Environment: per-outdir `env.json` records THP
+  expected/effective/writable, memory+cgroup, fd/scratch/fixture
+  preflight, mempolicy probe, allowed lists; a timeout record carries
+  `timeout_snapshot`/`timeout_stderr_tail`/`unwind`.
 - Stage0: binary path + variant fields in every record
   (`stage0_source_commit`).
 - ML tier (`mlbench` mode): bench CSV rows preserved in evidence

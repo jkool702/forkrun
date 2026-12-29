@@ -78,6 +78,104 @@ def _input_hash(path):
     return h.hexdigest(), alg
 
 
+_CORPUS_MARKER = ".ml_corpus_manifest.json"
+
+
+def _line_count(path):
+    n = 0
+    last = b""
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            n += chunk.count(b"\n")
+            last = chunk[-1:]
+    if last and last != b"\n":
+        n += 1
+    return n
+
+
+def _validate_or_repair_corpora(tmpdir, variants, records):
+    """Ensure requested ML corpora are complete before the bench runs.
+
+    Returns (rc, error_message_or_None, needed_regeneration). An
+    interrupted generate_data() leaves a truncated ml_*.jsonl with no
+    marker; size/line-count validation detects it and regenerates
+    instead of silently benchmarking a short corpus. Marker writes are
+    atomic (tmp + fsync + os.replace).
+    """
+    marker_path = os.path.join(tmpdir, _CORPUS_MARKER)
+    marker = {"version": 1, "variants": {}}
+    try:
+        loaded = json.load(open(marker_path))
+        if isinstance(loaded, dict) and isinstance(loaded.get("variants"), dict):
+            marker = {"version": 1, "variants": dict(loaded["variants"])}
+    except (OSError, ValueError):
+        pass
+    dirty = False
+    need = []
+    for v in variants:
+        p = os.path.join(tmpdir, "ml_%s.jsonl" % v)
+        info = marker["variants"].get(v)
+        try:
+            st = os.stat(p)
+        except OSError:
+            st = None
+        valid = False
+        if st is not None and st.st_size > 0:
+            if (isinstance(info, dict) and info.get("records") == records
+                    and info.get("size") == st.st_size):
+                valid = True
+            else:
+                try:
+                    valid = (_line_count(p) == records)
+                except OSError:
+                    valid = False
+        if valid:
+            new = {"records": records, "size": st.st_size}
+            if info != new:
+                marker["variants"][v] = new
+                dirty = True
+        else:
+            if st is not None:
+                try:
+                    os.unlink(p)
+                except OSError:
+                    pass
+            marker["variants"].pop(v, None)
+            dirty = True
+            need.append(v)
+    if need:
+        pre = subprocess.run(
+            [sys.executable, BENCH, "--only-system", "__pregen__",
+             "--records", str(records),
+             "--variants", ",".join(need)],
+            capture_output=True, text=True,
+            env=dict(os.environ, FORKRUN_PREGEN_DIR=tmpdir))
+        sys.stderr.write(pre.stdout or "")
+        if pre.returncode != 0:
+            return 1, "pregen rc=%d stderr=%s" % (
+                pre.returncode, (pre.stderr or "")[-500:]), need
+        for v in need:
+            p = os.path.join(tmpdir, "ml_%s.jsonl" % v)
+            try:
+                st = os.stat(p)
+                got = _line_count(p)
+            except OSError as e:
+                return 1, "pregen missing ml_%s.jsonl: %s" % (v, e), need
+            if got != records:
+                return 1, ("pregen incomplete for %s: lines=%d expected=%d"
+                           % (v, got, records)), need
+            marker["variants"][v] = {"records": records,
+                                     "size": st.st_size}
+    if dirty or not os.path.exists(marker_path):
+        tmp = marker_path + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(marker, fh, indent=1, sort_keys=True)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, marker_path)
+    return 0, None, need
+
+
 def _variant_of(name):
     # forkrun-plugin-light-28w / forkrun-yyjson-medium-28w
     parts = name.split("-")
@@ -136,19 +234,12 @@ def main():
     # own throwaway process so no measuring process pays for it.
     corpora = {v: os.path.join(args.tmpdir, "ml_%s.jsonl" % v)
                for v in variants}
-    if not all(os.path.exists(p) for p in corpora.values()):
-        pre = subprocess.run(
-            [sys.executable, BENCH, "--only-system", "__pregen__",
-             "--records", str(args.records),
-             "--variants", ",".join(variants)],
-            capture_output=True, text=True,
-            env=dict(os.environ, FORKRUN_PREGEN_DIR=args.tmpdir))
-        sys.stderr.write(pre.stdout or "")
-        if pre.returncode != 0:
-            print("MLTIER_JSON " + json.dumps(
-                {"error": "pregen rc=%d" % pre.returncode,
-                 "stderr_tail": (pre.stderr or "")[-500:]}))
-            return 1
+    prc, perr, _need = _validate_or_repair_corpora(
+        args.tmpdir, variants, args.records)
+    if prc != 0:
+        print("MLTIER_JSON " + json.dumps(
+            {"error": "pregen rc=%d" % prc, "stderr_tail": perr}))
+        return prc
 
     bench_args = cli + ["--csv", args.csv]
     if args.mode == "aware":

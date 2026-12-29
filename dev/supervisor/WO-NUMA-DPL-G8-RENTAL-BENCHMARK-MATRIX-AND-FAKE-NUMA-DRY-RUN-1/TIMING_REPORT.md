@@ -551,3 +551,63 @@ for spot; no engine changes):
    owner-gated fill (medium/no-THP/soak). Owner may stop after any
    tier; soak stop anchored to T0_EPOCH remains available for the
    optional soak. Babysitter execution order matches.
+
+## 16. Addendum — WO1 overcommit fix + WO2 rental-safety hardening (2026-12-29)
+
+1. **WO1 (`8071a0f4`) — DPL logical-shard overcommit fixed.** The
+   §15 limitation "DPL logical nodes > physical fails integrity" was
+   root-caused to one terminal out-of-range claim allocation per
+   executor overflowing the reorder-buffer capacity
+   (`ceil(total/Q)+4`); `fr_dist_capacity_compute` now adds
+   `num_executors` slack (plus a TSan-visible atomic publish counter
+   fix). Regression suite `python/tests/test_dpl_overcommit.py`
+   (14 tests: mapping, Python+Bash @8-over-4, sparse/legacy controls)
+   passes normal/ASan/TSan; embedded x86 Bash blobs rebuilt. Old
+   "overcommit always fails" notes in runbook/babysitter are
+   superseded; any current integrity failure at L>P is a regression
+   to escalate, not an expected limitation.
+2. **WO2 — resource/env guards (shared `resource_guard.py`):**
+   * Fixture live set must fit **40% of available memory** (min of
+     `/proc/meminfo` MemAvailable and cgroup limit-current) for both
+     `gen_manifest` (rental/spot) and selected cells in
+     `run_g8_benchmarks`; over-budget is a hard refusal with suggested
+     `--target-s`, no silent resize. Runner now generates only
+     selected cells' fixtures (previously all manifest combos).
+   * Runner preflight checks scratch free bytes/inodes/quota, block
+     fixture dir storage, FD budget (Python authoritative estimator
+     `python/forkrun/_fdguard.py` reused), and THP expected/effective
+     (`--thp-expected`/`G8_THP_EXPECTED`, both enabled+shmem must
+     match; refusal occurs before outdir/fixture work). Write failures
+     (EDQUOT/ENOSPC/EMFILE) abort with explicit path+resource
+     diagnostics.
+   * `env.json` now captures full environment (memory+cgroup, THP
+     effective/writable, mempolicy probe, allowed CPU/mem lists,
+     rlimits, backing fs/free/inodes/quota, preflight budgets,
+     optional `G8_MLBENCH_TMPDIR` stats).
+   * `diag/rental_diag.py`/`rental_preflight.sh` expose the same
+     probes (incl. mempolicy go/no-go, fd w192/w384 budget, scratch,
+     THP writability).
+3. **FRONTENDS FD guard:** Python (`_api.py` -> `_fdguard.py`) and
+   Bash (`frun.bash`, preserving caller soft/hard limits across the
+   cleanroom soft-raise) refuse before worker creation when
+   `open_fds + 6*workers + 8*nodes + 64` exceeds RLIMIT_NOFILE,
+   distinguishing soft vs hard insuffiency and never auto-raising.
+   New `python/tests/test_fd_limit_guard.py` (8 tests) covers decision,
+   Python and Bash frontends with no payload side effects on refusal.
+4. **Protocol/data safety:** ML pregen now validates marker+exact line
+   count and atomically repairs/refuses partial corpora
+   (`run_ml_bench_tier.py`; ML block generation is temp+replace).
+   `analyze_runs.py` excludes aware DPL rows whose attestation has
+   `mempolicy_ok=0`/`placement_degraded=true` (pin-only exempt) and
+   lists them under "Placement condition exclusions". Timeout evidence
+   now includes descendant `/proc` snapshot + stderr tail; cleanup
+   still exact-PID only. New `diag/run_protocol_tests.sh` wrapper runs
+   selectors, JSONL recovery, analyzer integrity, and resource-guard
+   tests (4/4 pass); protocol-machinery rule added to runbook and
+   babysitter. Cleanroom DPL remains fresh-only (no restart-attach;
+   existing envelope tests pin resume refusal).
+5. **Docs:** runbook/babysitter updated for preflight go/no-go,
+   first-hour probes, 40% budget/fd/THP gates, CFR-vs-pipe-ZC labels,
+   50 ms poll quantization / <2 s canaries, cleanroom fresh-only,
+   timeout diagnostics, `mempolicy_ok=0` exclusion, optional
+   persistent-EBS `G8_MLBENCH_TMPDIR`, and WO1 commit status.

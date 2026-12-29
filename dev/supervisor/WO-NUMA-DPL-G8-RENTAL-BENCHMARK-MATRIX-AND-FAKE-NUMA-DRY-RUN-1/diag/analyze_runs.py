@@ -38,10 +38,28 @@ def load_runs(paths):
     return rows
 
 
+def _mempolicy_failed(r):
+    """True when an aware DPL rep's attestation records failed memory
+    policy (per-executor mempolicy_ok=0 or top-level degraded). Such a
+    run is affinity-only, NOT valid NUMA-aware placement evidence."""
+    if r.get("mode") != "dpl" or r.get("placement", "aware") != "aware":
+        return False
+    rep = (r.get("evidence") or {}).get("dpl_report")
+    if not isinstance(rep, dict):
+        return False
+    if rep.get("placement_degraded") is True:
+        return True
+    nodes = rep.get("nodes") or []
+    return any(isinstance(nd, dict) and nd.get("mempolicy_ok") == 0
+               for nd in nodes)
+
+
 def _condition_ok(r):
     # Output integrity AND experimental-condition validity are
     # separate gates (FULLDRY review fix): a cold-cache rep whose
-    # cache drop failed is byte-exact but NOT cold evidence.
+    # cache drop failed is byte-exact but NOT cold evidence. An aware
+    # DPL rep whose mempolicy failed is affinity-only and cannot be
+    # scored as NUMA-aware placement evidence.
     if r.get("integrity_status") is not True:
         return False
     ev = r.get("evidence") or {}
@@ -51,6 +69,8 @@ def _condition_ok(r):
         cd = ev.get("cache_drop")
         if cd is not None and cd != "ok":
             return False
+    if _mempolicy_failed(r):
+        return False
     return True
 
 
@@ -156,6 +176,13 @@ def score_criteria(table, cells, diag, rows):
                        f"{cid} (n={table[cid].get('n', 0)}/"
                        f"{by_id.get(cid, {}).get('reps', '?')})"
                        for cid in _incomplete) + "\n")
+    _mempol_bad = sorted({r.get("benchmark_id") for r in rows
+                          if r.get("warmup_or_measured") == "measured"
+                          and _mempolicy_failed(r)})
+    if _mempol_bad:
+        out.append("## Placement condition exclusions\n- mempolicy_ok=0 "
+                   "(affinity-only, NOT valid NUMA-aware placement): "
+                   + ", ".join(_mempol_bad) + "\n")
 
     def delta(a, b):
         if a and b:

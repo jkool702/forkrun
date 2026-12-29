@@ -23,7 +23,23 @@ RATES = os.path.join(G8, "fulldry_cell_rates.json")
 
 
 def gen(args, out):
-    subprocess.run([sys.executable, GEN, "--out", out] + args,
+    # This test pins selector membership, not host RAM. Provide a large
+    # synthetic available-memory budget so the manifest generator's new
+    # fixture live-set budget gate does not depend on the runner host
+    # (the gate itself is covered by diag/test_resource_guards.py).
+    harness = (
+        "import sys, os\n"
+        "G8 = sys.argv[1]\n"
+        "sys.path.insert(0, G8)\n"
+        "import resource_guard as rg\n"
+        "rg.available_memory_bytes = lambda: {"
+        "'available_bytes': 1 << 50, 'available_gib': 1024.0, "
+        "'available_source': 'test-override'}\n"
+        "import gen_manifest\n"
+        "sys.argv = [os.path.join(G8, 'gen_manifest.py')] + sys.argv[2:]\n"
+        "gen_manifest.main()\n"
+    )
+    subprocess.run([sys.executable, "-c", harness, G8, "--out", out] + args,
                    check=True, capture_output=True, text=True)
     return json.load(open(out))
 

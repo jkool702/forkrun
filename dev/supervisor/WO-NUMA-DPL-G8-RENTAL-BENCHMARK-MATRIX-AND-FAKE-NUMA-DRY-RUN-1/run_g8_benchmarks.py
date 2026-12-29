@@ -15,6 +15,7 @@ copy).  $G8_STAGE0_SRC overrides; the legacy extracted-tree default
 """
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import random
@@ -25,6 +26,17 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def _load_resource_guard():
+    _spec = importlib.util.spec_from_file_location(
+        "_g8_resource_guard", os.path.join(HERE, "resource_guard.py"))
+    _mod = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(_mod)
+    return _mod
+
+
+_rg = _load_resource_guard()
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
 FRUN = os.path.join(REPO, "frun.bash")
 BURNWRAP = os.path.join(HERE, "payloads", "burnwrap")
@@ -257,7 +269,12 @@ def _ml_block_bytes(variant, fixdir=None):
     from ml_data_gen import generate_data
     block_path = os.path.join(fixdir or FIXDIR, f".block-{variant}.jsonl")
     if not (os.path.exists(block_path) and os.path.getsize(block_path) > 0):
-        generate_data(block_path, 65536, variant=variant)
+        # Generate to a private temp then atomically replace: an
+        # interrupted generate_data() must not leave a partial block
+        # that later looks complete (size>0).
+        tmp = f"{block_path}.tmp.{os.getpid()}"
+        generate_data(tmp, 65536, variant=variant)
+        os.replace(tmp, block_path)
     return open(block_path, "rb").read()
 
 
@@ -622,13 +639,40 @@ def _descendants(root):
     return out
 
 
+def _proc_snapshot(pid):
+    """Read-only /proc snapshot for a timed-out worker/helper process."""
+    snap = {"pid": pid}
+    try:
+        stat = open(f"/proc/{pid}/stat").read().rsplit(") ", 1)[-1].split()
+        snap["state"] = stat[0]
+        snap["ppid"] = int(stat[1])
+        snap["threads"] = int(stat[19])
+    except Exception:
+        pass
+    for key, path in (("comm", f"/proc/{pid}/comm"),
+                      ("wchan", f"/proc/{pid}/wchan"),
+                      ("cmdline", f"/proc/{pid}/cmdline")):
+        try:
+            raw = open(path, "rb").read()
+            snap[key] = (raw.replace(b"\x00", b" ").decode(
+                "utf-8", "replace").strip() if key == "cmdline"
+                else raw.decode("utf-8", "replace").strip())
+        except Exception:
+            pass
+    try:
+        snap["fd_count"] = len(os.listdir(f"/proc/{pid}/fd"))
+    except Exception:
+        pass
+    return snap
+
+
 def _run_timed(argv, env, timeout_s, stderr_fh, capture_stdout=False):
     """Run one cell subprocess with protocol-principle unwind on timeout
     (EOF_PROTOCOL §2: abort blast wakes every waiter). On timeout:
-    snapshot descendants, SIGINT the driver (forkrun's own signal
-    handling publishes the abort and unwinds the pipeline), grace
-    10 s, then SIGKILL the driver and any exact descendant PIDs
-    still alive. Never kills a process group.
+    snapshot descendants (state/cmdline/threads/fds) + stderr tail,
+    SIGINT the driver (forkrun's own signal handling publishes the abort
+    and unwinds the pipeline), grace 10 s, then SIGKILL the driver and
+    any exact descendant PIDs still alive. Never kills a process group.
     Returns (rc, evidence, stdout_text)."""
     import signal as _signal
     proc = subprocess.Popen(
@@ -643,6 +687,20 @@ def _run_timed(argv, env, timeout_s, stderr_fh, capture_stdout=False):
         pass
     desc = _descendants(proc.pid)
     ev["timeout_descendants"] = desc
+    ev["timeout_snapshot"] = ([_proc_snapshot(proc.pid)]
+                              + [_proc_snapshot(p) for p in desc[:64]])
+    stderr_name = getattr(stderr_fh, "name", None)
+    try:
+        if stderr_name:
+            stderr_fh.flush()
+            with open(stderr_name, "rb") as _ef:
+                _ef.seek(0, os.SEEK_END)
+                _sz = _ef.tell()
+                _ef.seek(max(0, _sz - 8000))
+                ev["timeout_stderr_tail"] = _ef.read().decode(
+                    "utf-8", "replace")
+    except Exception:
+        pass
     try:
         proc.send_signal(_signal.SIGINT)
     except OSError:
@@ -819,9 +877,12 @@ def run_one(cell, rep_kind, rep_idx, ctx):
         argv, env = bash_command(cell, inp, out_path, report_path, pidf,
                                  ctx.get("plugins"),
                                  pipe_input=ctx.get("pipe_input", False))
-        argv = ["timeout", "-s", "KILL", str(cell["timeout_s"])] + argv
+        # _run_timed owns the deadline (cell timeout): snapshot +
+        # stderr tail, SIGINT protocol unwind, grace, exact-PID SIGKILL.
+        # A separate `timeout -s KILL` wrapper used to fire first and
+        # destroyed both the diagnostic evidence and containment.
         with open(os.path.join(ctx["tmp"], "stderr.log"), "wb") as se:
-            rc, ev_extra, _ = _run_timed(argv, env, cell["timeout_s"] + 30, se)
+            rc, ev_extra, _ = _run_timed(argv, env, cell["timeout_s"], se)
             evidence.update(ev_extra)
         evidence["dpl_report_present"] = os.path.exists(report_path)
         if evidence["dpl_report_present"]:
@@ -1090,6 +1151,35 @@ def _load_runs_summary(runs_path):
     return summary
 
 
+def _runner_fd_preflight(cells):
+    """Fail-fast FD budget check for the worst selected cell (same
+    authoritative estimator as the Python frontend's _fdguard)."""
+    path = os.path.join(REPO, "python", "forkrun", "_fdguard.py")
+    try:
+        spec = importlib.util.spec_from_file_location("_g8_fdguard", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+    except Exception as e:
+        return {"ok": False,
+                "message": f"G8 runner fd preflight unavailable ({path}): {e}"}
+    if not cells:
+        return {"ok": True, "required": 0}
+    def _nodes(c):
+        return c.get("global_nodes") or 1
+    worst = max(cells, key=lambda c: mod.estimate_required_fds(
+        c.get("workers"), _nodes(c)))
+    try:
+        req = mod.check_fd_budget(worst.get("workers"), _nodes(worst),
+                                  label="G8 runner")
+    except RuntimeError as e:
+        return {"ok": False, "message": str(e),
+                "cell": worst.get("benchmark_id")}
+    return {"ok": True, "required": req,
+            "workers": worst.get("workers"),
+            "nodes": _nodes(worst),
+            "cell": worst.get("benchmark_id")}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", required=True)
@@ -1103,34 +1193,82 @@ def main():
                     help="feed fixtures via a real pipe (cat producer) instead of a regular file")
     ap.add_argument("--cells", default=None,
                     help="comma-separated benchmark_id filter (repeatability reruns)")
+    ap.add_argument("--thp-expected", choices=["always", "madvise", "never"],
+                    default=os.environ.get("G8_THP_EXPECTED") or None,
+                    help="require this effective THP state (both enabled "
+                         "and shmem_enabled) before running; refuse a "
+                         "mislabeled tier if it does not match")
     args = ap.parse_args()
     manifest = json.load(open(args.manifest))
     SIZES.update(manifest["sizes"])
     # Fail-closed selection check BEFORE fixture generation (round-4
     # review fix): an explicit --cells resolving to zero cells must
     # die here in seconds, never fall through to an unfiltered run.
+    cells = [c for c in manifest["cells"]
+             if args.section == "all"
+             or (args.section == "stage0") == (c["mode"] == "stage0")]
     if args.cells is not None:
-        _want = {w for w in args.cells.split(",") if w}
-        _sel = [c for c in manifest["cells"]
-                if (args.section == "all"
-                    or (args.section == "stage0") == (c["mode"] == "stage0"))
-                and c["benchmark_id"] in _want]
-        if not _sel:
+        want = {w for w in args.cells.split(",") if w}
+        cells = [c for c in cells if c["benchmark_id"] in want]
+        if not cells:
             raise SystemExit(
                 "FATAL: --cells selected no cells (empty or unmatched "
                 "selection would run the whole section unfiltered); "
                 "check the selector against the manifest")
-    os.makedirs(args.outdir, exist_ok=True)
-    tmp = os.path.join(args.outdir, "tmp")
-    drivers = os.path.join(args.outdir, "drivers")
-    for d in (tmp, drivers):
-        os.makedirs(d, exist_ok=True)
-    # fixtures + expected hashes
+    # --- preflight BEFORE fixture generation / any batch output ---
+    thp = _rg.thp_state(args.thp_expected)
+    if not thp["ok"]:
+        raise SystemExit("FATAL: " + thp["message"])
+    fd_pre = _runner_fd_preflight(cells)
+    if not fd_pre["ok"]:
+        raise SystemExit("FATAL: " + fd_pre["message"])
+    _target_s = ((manifest.get("rental") or {})
+                 .get("runtime_targeted") or {}).get("target_s")
+    _mem_cells = list(cells)
+    if any(c["mode"] == "stage0" for c in cells):
+        # stage0 runs also materialize the legacy W1-medium fixture.
+        _mem_cells.append({"mode": "dpl", "workload": "W1",
+                           "size_class": "medium",
+                           "input_bytes": SIZES.get("medium", 0)})
+    fixture_chk = _rg.check_fixture_memory(_mem_cells, target_s=_target_s)
+    if not fixture_chk["ok"]:
+        raise SystemExit("FATAL: " + fixture_chk["message"])
+    scratch_chk = _rg.check_scratch(args.outdir, cells)
+    if not scratch_chk["ok"]:
+        raise SystemExit("FATAL: " + scratch_chk.get("message", "scratch preflight failed"))
+    # Non-tmpfs input placements materialize a second copy of the
+    # selected fixtures in FIXDIRS[placement]; check that storage too.
+    fixture_disk = {}
+    for placement in sorted({c.get("input_placement", "tmpfs")
+                             for c in cells}):
+        if placement == "tmpfs":
+            continue
+        pdir = FIXDIRS[placement]
+        pcells = [c for c in cells
+                  if c.get("input_placement", "tmpfs") == placement]
+        chk = _rg.check_fixture_disk(pdir, pcells)
+        fixture_disk[placement] = chk
+        if not chk["ok"]:
+            raise SystemExit("FATAL: " + chk["message"])
+    env_cap = _rg.environment_capture()
+    try:
+        os.makedirs(args.outdir, exist_ok=True)
+        tmp = os.path.join(args.outdir, "tmp")
+        drivers = os.path.join(args.outdir, "drivers")
+        for d in (tmp, drivers):
+            os.makedirs(d, exist_ok=True)
+    except OSError as e:
+        raise SystemExit(_rg.io_error_diagnostic(args.outdir, e))
+    # fixtures + expected hashes (ONLY selected cells' fixtures: avoids
+    # silently generating/holding an unselected manifest's whole live set)
     fixtures, hashes, expected = {}, {}, {}
-    combos = sorted({(c["workload"], c["size_class"]) for c in manifest["cells"]
-                     if c["mode"] != "stage0"})
+    combos = sorted({(c["workload"], c["size_class"]) for c in cells})
     for w, sz in combos:
-        fixtures[(w, sz)] = fixture_path(w, sz)
+        try:
+            fixtures[(w, sz)] = fixture_path(w, sz)
+        except OSError as e:
+            raise SystemExit(_rg.io_error_diagnostic(
+                f"fixture {w}-{sz} in {FIXDIR}", e))
         fixtures[(w, sz, "tmpfs")] = fixtures[(w, sz)]
         ih, uh = fixture_hashes(w, sz)
         hashes[(w, sz)] = (ih, uh)
@@ -1142,24 +1280,59 @@ def main():
     # Content identity vs the tmpfs fixture is asserted (ML fixtures
     # are file-hashed; W-pattern fixtures are analytic).
     _placements = sorted({c.get("input_placement", "tmpfs")
-                           for c in manifest["cells"]})
+                           for c in cells})
     for placement in _placements:
         if placement == "tmpfs":
             continue
         fixdir = FIXDIRS[placement]
-        for w, sz in combos:
-            p = fixture_path(w, sz, fixdir)
+        _pcombos = sorted({
+            (c["workload"], c["size_class"]) for c in cells
+            if c.get("input_placement", "tmpfs") == placement})
+        for w, sz in _pcombos:
+            try:
+                p = fixture_path(w, sz, fixdir)
+            except OSError as e:
+                raise SystemExit(_rg.io_error_diagnostic(
+                    f"fixture[{placement}] {w}-{sz} in {fixdir}", e))
             fixtures[(w, sz, placement)] = p
             if w.startswith("ML-"):
                 assert hash_file_cached(p) == hashes[(w, sz)][0], \
                     f"block fixture {w}-{sz} content drift vs tmpfs"
             print(f"fixture[{placement}] {w}-{sz} -> {p}", flush=True)
-    # stage0 fixture: W1 medium bytes
-    fixtures[("W1", "medium")] = fixture_path("W1", "medium")
-    hashes[("W1", "medium")] = fixture_hashes("W1", "medium")
+    # stage0 fixture: W1 medium bytes (only when a stage0 cell is run)
+    if any(c["mode"] == "stage0" for c in cells):
+        fixtures[("W1", "medium")] = fixture_path("W1", "medium")
+        hashes[("W1", "medium")] = fixture_hashes("W1", "medium")
     env_snap = env_snapshot()
-    with open(os.path.join(args.outdir, "env.json"), "w") as f:
-        json.dump(env_snap, f, indent=1)
+    _mltmp = os.environ.get("G8_MLBENCH_TMPDIR")
+    if _mltmp:
+        env_snap["mlbench_tmpdir"] = {
+            **_rg.disk_stats(_mltmp),
+            "quota": _rg.quota_best_effort(_mltmp),
+        }
+    env_snap.update({
+        "thp_effective": thp["thp_effective"],
+        "thp_shmem_effective": thp["thp_shmem_effective"],
+        "thp_expected": thp["thp_expected"],
+        "thp_match": thp["thp_match"],
+        "thp_writable": thp["thp_writable"],
+        "fixture_budget": fixture_chk,
+        "fixture_disk_preflight": fixture_disk,
+        "scratch_preflight": scratch_chk,
+        "fd_preflight": fd_pre,
+        "mempolicy_probe": env_cap["set_mempolicy_probe"],
+        "cpus_allowed_list": env_cap["cpus_allowed_list"],
+        "mems_allowed_list": env_cap["mems_allowed_list"],
+        "rlimit_nofile": env_cap["rlimit_nofile"],
+        "memory_available": env_cap["memory"],
+        "environment": env_cap,
+    })
+    env_path = os.path.join(args.outdir, "env.json")
+    try:
+        with open(env_path, "w") as f:
+            json.dump(env_snap, f, indent=1)
+    except OSError as e:
+        raise SystemExit(_rg.io_error_diagnostic(env_path, e))
     artifact_hash = hash_file(FRUN)[:16]
     ctx = {"tmp": tmp, "drivers": drivers, "fixtures": fixtures,
            "pipe_input": args.pipe_input,
@@ -1167,22 +1340,6 @@ def main():
            "source_commit": manifest["source_commit"],
            "stage0_commit": manifest["stage0_source_commit"],
            "artifact_hash": artifact_hash}
-    cells = [c for c in manifest["cells"]
-             if args.section == "all"
-             or (args.section == "stage0") == (c["mode"] == "stage0")]
-    if args.cells is not None:
-        # Fail closed (FULLDRY round-4 review fix): an explicitly
-        # supplied --cells that resolves to NOTHING (empty string from
-        # a broken selector, or typo'd ids) previously fell through
-        # `if args.cells:` as falsy and ran the ENTIRE section
-        # unfiltered. Refuse loudly instead.
-        want = {w for w in args.cells.split(",") if w}
-        cells = [c for c in cells if c["benchmark_id"] in want]
-        if not cells:
-            raise SystemExit(
-                "FATAL: --cells selected no cells (empty or unmatched "
-                "selection would run the whole section unfiltered); "
-                "check the selector against the manifest")
     ctx["plugins"] = build_plugins(cells, args.outdir)
     if any(c.get("pin_only") for c in cells):
         global EPERM_SHIM
@@ -1213,8 +1370,12 @@ def main():
                                "exit_status": "timeout",
                                "integrity_status": False, "elapsed_ns": None,
                                "bytes_per_second": None}
-                    jf.write(json.dumps(rec) + "\n")
-                    jf.flush()
+                    try:
+                        jf.write(json.dumps(rec) + "\n")
+                        jf.flush()
+                    except OSError as e:
+                        raise SystemExit(_rg.io_error_diagnostic(
+                            runs_path, e))
                     summary.setdefault(cell["benchmark_id"], []).append(rec)
                     print(f"{cell['benchmark_id']} {kind}#{rep} "
                           f"rc={rec.get('exit_status')} "
@@ -1230,8 +1391,12 @@ def main():
                                    if r.get("warmup_or_measured") == "measured"),
             "stats": stats(meas),
         }
-    with open(os.path.join(args.outdir, "summary.json"), "w") as f:
-        json.dump(out_summary, f, indent=1)
+    try:
+        with open(os.path.join(args.outdir, "summary.json"), "w") as f:
+            json.dump(out_summary, f, indent=1)
+    except OSError as e:
+        raise SystemExit(_rg.io_error_diagnostic(
+            os.path.join(args.outdir, "summary.json"), e))
     print(f"SUMMARY cells={len(out_summary)} -> {args.outdir}/summary.json")
 
 

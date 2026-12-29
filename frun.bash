@@ -189,7 +189,15 @@ frun() {
         FORKRUN_EXTRA_VARS+=" FORKRUN_EXTRA_VARS ${FORKRUN_EXTRA_FUNCS:+FORKRUN_EXTRA_FUNCS} ${FORKRUN_EXTRA_SETUP:+FORKRUN_EXTRA_SETUP} ${FORKRUN_RETRY_LIMIT:+FORKRUN_RETRY_LIMIT} ${FORKRUN_PREEMPT_MODE:+FORKRUN_PREEMPT_MODE} ${FORKRUN_SWEEP_ARGS:+FORKRUN_SWEEP_ARGS} ${FORKRUN_TRUST_RESUME:+FORKRUN_TRUST_RESUME} ${FORKRUN_DEBUG:+FORKRUN_DEBUG} ${FORKRUN_TEST_FALLOW_PIDFILE:+FORKRUN_TEST_FALLOW_PIDFILE} ${FORKRUN_TEST_INDEXER_PIDFILE:+FORKRUN_TEST_INDEXER_PIDFILE} ${FORKRUN_TEST_INGEST_PIDFILE:+FORKRUN_TEST_INGEST_PIDFILE} ${FORKRUN_TEST_DPL_FRONTIER_OUTFILE:+FORKRUN_TEST_DPL_FRONTIER_OUTFILE} ${FORKRUN_TEST_DPL_CLASSIFY_TRACE:+FORKRUN_TEST_DPL_CLASSIFY_TRACE} ${FORKRUN_TEST_CLEANROOM_PIDFILE:+FORKRUN_TEST_CLEANROOM_PIDFILE} ${FORKRUN_C_STDIN:+FORKRUN_C_STDIN} ${FORKRUN_NUMA_INGEST:+FORKRUN_NUMA_INGEST} ${FORKRUN_NUMA_INGEST_NODES:+FORKRUN_NUMA_INGEST_NODES} ${FORKRUN_NUMA_INGEST_CLAIM:+FORKRUN_NUMA_INGEST_CLAIM} ${FORKRUN_NUMA_INGEST_REPORT:+FORKRUN_NUMA_INGEST_REPORT} ${FORKRUN_NUMA_BLIND:+FORKRUN_NUMA_BLIND} ${FORKRUN_NUMA_INGEST_ZC:+FORKRUN_NUMA_INGEST_ZC} "
 
 
+        # Preserve the caller's ORIGINAL soft/hard NOFILE limits for the
+        # G8 resource preflight guard inside the clean shell; the
+        # cleanroom raises soft to hard for engine operation, which
+        # would otherwise hide an insufficient caller soft limit.
+        local _fr_orig_fd_soft="$(ulimit -Sn 2>/dev/null || echo unknown)"
+        local _fr_orig_fd_hard="$(ulimit -Hn 2>/dev/null || echo unknown)"
         local FORKRUN_FRUN_SRC="ulimit -n $(ulimit -Hn)"$'\n'
+        FORKRUN_FRUN_SRC+="FORKRUN_ORIG_FD_SOFT='${_fr_orig_fd_soft}'"$'\n'
+        FORKRUN_FRUN_SRC+="FORKRUN_ORIG_FD_HARD='${_fr_orig_fd_hard}'"$'\n'
         FORKRUN_FRUN_SRC+=$'\n'"$(declare -f -- frun ${FORKRUN_EXTRA_FUNCS:-} 2>/dev/null; declare -p -- ${FORKRUN_EXTRA_VARS} 2>/dev/null)"
         [[ -n "${FORKRUN_EXTRA_SETUP}" ]] && FORKRUN_FRUN_SRC+=$'\n'"${FORKRUN_EXTRA_SETUP}"
 
@@ -1473,6 +1481,31 @@ EOF
             _forkrun_build_numa_map "$nWorkersMax"
         else
             nWorkersMax=$FORKRUN_NUM_NODES
+        fi
+    fi
+
+    # --- G8 RESOURCE PREFLIGHT: RLIMIT_NOFILE (fail before ring_init/forks) ---
+    # Mirrors python/forkrun/_fdguard.py (per-worker 6, per-node 8, +64
+    # safety over current open descriptors). Never raises limits; reports
+    # soft vs hard insufficiency explicitly so partial worker creation /
+    # mysterious EMFILE deaths cannot happen.
+    if (( nWorkersMax > 0 )); then
+        local -a _fr_fd_entries=(/proc/self/fd/*)
+        local _fr_base_fds=${#_fr_fd_entries[@]}
+        local _fr_req_fds=$(( _fr_base_fds + 6 * nWorkersMax + 8 * FORKRUN_NUM_NODES + 64 ))
+        local _fr_soft_fds _fr_hard_fds
+        _fr_soft_fds="${FORKRUN_ORIG_FD_SOFT:-$(ulimit -Sn 2>/dev/null)}"
+        _fr_hard_fds="${FORKRUN_ORIG_FD_HARD:-$(ulimit -Hn 2>/dev/null)}"
+        [[ "$_fr_soft_fds" == "unlimited" ]] && _fr_soft_fds=999999999
+        [[ "$_fr_hard_fds" == "unlimited" ]] && _fr_hard_fds=999999999
+        if [[ "$_fr_soft_fds" =~ ^[0-9]+$ ]] && (( _fr_soft_fds < _fr_req_fds )); then
+            if [[ "$_fr_hard_fds" =~ ^[0-9]+$ ]] && (( _fr_hard_fds < _fr_req_fds )); then
+                echo "forkrun [FATAL]: RLIMIT_NOFILE hard limit ${_fr_hard_fds} is below the required ${_fr_req_fds} descriptors for workers=${nWorkersMax} nodes=${FORKRUN_NUM_NODES} (soft=${_fr_soft_fds}); this limit cannot be raised by the process — lower workers/nodes or raise the hard limit externally before running." >&2
+            else
+                echo "forkrun [FATAL]: RLIMIT_NOFILE soft limit ${_fr_soft_fds} is below the required ${_fr_req_fds} descriptors for workers=${nWorkersMax} nodes=${FORKRUN_NUM_NODES} (hard limit ${_fr_hard_fds}); raise the soft limit in this shell (e.g. 'ulimit -n ${_fr_req_fds}' or higher); refusing to start workers." >&2
+            fi
+            NORMAL_EXIT_FLAG=true
+            return 1
         fi
     fi
 

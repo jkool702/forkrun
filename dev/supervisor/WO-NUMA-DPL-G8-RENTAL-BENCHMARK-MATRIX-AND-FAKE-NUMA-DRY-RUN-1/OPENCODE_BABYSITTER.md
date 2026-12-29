@@ -66,6 +66,14 @@ Companion documents in this repo (read them):
 7. **Integrity failures are data, not disasters:** they are recorded
    in `runs.jsonl`, never discarded or retried silently. Continue
    with other cells; diagnose between phases.
+8. **Protocol regression gate:** any change to protocol machinery
+   (manifest/runner/analyzer/resource_guard/ML wrapper/soak/checkpoint
+   scripts, selectors, evidence schema, or these operating docs) must
+   run `bash $G8/diag/run_protocol_tests.sh`. It is `set -euo pipefail`;
+   failures propagate (never append `|| true`) and its output goes in
+   the change report/STATUS. Do not edit protocol files on the rental
+   box mid-campaign unless the owner explicitly authorises it and the
+   wrapper passes; the campaign is frozen for comparability.
 
 ## 1. Access and clone (do first, ~15 min)
 
@@ -145,10 +153,14 @@ cat /sys/kernel/mm/transparent_hugepage/enabled
 cat /sys/kernel/mm/transparent_hugepage/shmem_enabled
 ```
 Both must read `[always]`. If sudo is unavailable or a write is
-denied, record actual values as a qualification and proceed —
-env.json captures THP state per outdir either way — but never
-skip attempting it, and never flip THP later except per §4
-Phase 6 (between outdirs, trap-guarded restore).
+denied, record actual values as a qualification; record
+`thp_writable=false` and skip the optional no-THP tier. Primary
+batches pass `--thp-expected always` (or `--thp-expected <effective>`
+when the owner explicitly accepts a qualified non-always tier) so the
+runner REFUSES a mislabeled tier before fixture work; env.json captures
+requested/effective/writable per outdir either way. Never skip
+attempting it, never pretend a flip happened, and never flip THP
+later except per §4 Phase 6 (between outdirs, trap-guarded restore).
 
 ```sh
 sudo apt-get update
@@ -219,13 +231,22 @@ python -c "import datasets, ray, polars, duckdb; print('competitor imports ok')"
 # all three variants at 5M records, measured) is paid ONCE here and
 # reused by the smoke gate and every competitor batch. Without
 # G8_MLBENCH_TMPDIR each outdir pays it again from its own tmp/.
-export G8_MLBENCH_TMPDIR="$PWD/.g8-mlbench-tmp"
+# Optional persistent EBS: mount the volume and point G8_MLBENCH_TMPDIR
+# at it so pregen survives spot preemption. On ephemeral disk use a
+# path outside outdir/tmp; if you choose tmpfs, verify free space first
+# (the 40% fixture-memory budget covers manifest fixtures, not these
+# 5M-record ML corpora).
+export G8_MLBENCH_TMPDIR="${G8_MLBENCH_TMPDIR:-$PWD/.g8-mlbench-tmp}"
 mkdir -p "$G8_MLBENCH_TMPDIR"
 FORKRUN_PREGEN_DIR="$G8_MLBENCH_TMPDIR" python \
   python/benchmarks/ml/bench_ml_pipeline.py --only-system __pregen__ \
   --records 5000000 --variants light,medium,heavy --workers 28 \
   --tmpdir "$G8_MLBENCH_TMPDIR"
 ls -la "$G8_MLBENCH_TMPDIR"   # ml_light/medium/heavy.jsonl must exist
+# The wrapper validates every needed corpus (marker + exact line count,
+# atomic marker write) and regenerates/refuses on a truncated or partial
+# pregen instead of silently benchmarking a short corpus. A shared dir
+# without a marker is line-count validated once and marked.
 ```
 **tmux env note:** batches launched via tmux (§4) do NOT inherit this
 shell's exports reliably — pass it explicitly:
@@ -247,14 +268,29 @@ bash dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN
   2>&1 | tee results-preflight.log
 ```
 mkdir `results-preflight/` first if needed; commit+push the log.
-**fd limit check (192-worker scale):** the reactor parent holds
-several fds per worker (death pipes, output memfds, spawn/escrow) —
-w192 needs ~1–2k fds, w384-wscale cells ~2–3k. If `ulimit -n` < 8192
-(common soft limit in ssh/tmux on Ubuntu images; the dev host had
-524288), raise it in EVERY launch shell incl. tmux sessions:
-`ulimit -n 65536` (and record the value in STATUS.md). A mid-batch
-EMFILE failure looks like worker deaths, not an fd error — check
-this first if w192+ batches fail mysteriously.
+**Go/no-go from preflight (all are hard `[FAIL]` unless noted):**
+- `set_mempolicy probe ok` — EPERM/error means aware DPL cells are
+  affinity-only (`mempolicy_ok=0`) and invalid as aware placement
+  evidence; fix container/seccomp or stop and escalate. (blind/pinonly
+  only if the owner explicitly re-scopes.)
+- **fd model (runtime guard now enforces):** Python and Bash
+  frontends estimate `open_fds + 6*workers + 8*nodes + 64` and fail
+  BEFORE forking/ring_init if RLIMIT_NOFILE is below it; they
+  distinguish soft (raise `ulimit -n`) vs hard (external) and never
+  auto-raise. Typical: w192 ≈ 1.3k, w384 ≈ 2.4k (preflight prints exact
+  numbers). Raise soft limit in EVERY launch shell/tmux session:
+  `ulimit -n 65536` (record in STATUS). Preflight warns if below w192.
+- **memory budget:** preflight prints available memory (MemAvailable
+  and cgroup limit, whichever is lower) and the 40% fixture budget.
+  Generator/runner REFUSE over-budget fixtures with a suggested
+  `--target-s`; never resize silently.
+- **THP:** effective enabled+shmem must be `[always]` for the primary
+  tier; sysfs writability determines whether the optional no-THP tier
+  is available (non-writable = WARN, record and skip that tier).
+- **storage/quota:** preflight prints tmpfs and configured fixture/ML
+  dirs free bytes/inodes + best-effort quota visibility. Runner checks
+  selected scratch and block-fixture dirs before writing; EDQUOT/
+  ENOSPC/EMFILE abort loudly with path/resource.
 Check the topology section: C7a.metal-48xl is dual-socket Zen 4
 (192 threads); diag reports the physical node count its NPS
 configuration exposes (2 sockets × NPS1/2/4 → 2, 4, or 8 nodes).
@@ -268,15 +304,18 @@ manifest (`--cores 192 --phys-nodes <diag physical>
 --rates $G8/fulldry_cell_rates.json --rate-scale <scale>
 --target-s 5`; record diff + sha256 in STATUS.md; runbook
 §1b/§2/§3). Runtime-targeting sizes each cell for a ~5 s rep;
-verify the printed fixture live-set is <40% of RAM — if larger,
-regenerate with `--target-s 2.5` (record which). Never change
-BIOS/NPS mid-rental (impossible on spot anyway; record diag's).
+generator/runner enforce fixture live-set <=40% of available memory
+(cgroup-aware) and REFUSE with a suggested `--target-s` if over —
+take the suggestion (record which) rather than bypassing. Never
+change BIOS/NPS mid-rental (impossible on spot anyway; record diag's).
 
 Immediately after preflight, run the Tier-0 diag pack in full
 (preflight runs only its `--quick` delegation): rung probes decide
-whether zero-copy cells exercise CFR or the splice fallback on this
-filesystem, `numa_balancing` state gates placement claims, and the
-STREAM ceiling is the denominator for runbook §10 criterion 2.
+whether FILE-input zero-copy cells exercise CFR or the splice fallback
+on this filesystem (pipe input is always splice-served, never CFR),
+`numa_balancing` state gates placement claims, the
+`set_mempolicy` probe gates aware evidence, and the STREAM ceiling is
+the denominator for runbook §10 criterion 2.
 **Score the §10 pre-registered criteria as written** — do not move
 thresholds after seeing data. Diag tools live in `$G8/diag/`
 (`rental_diag.py`, `placement_audit.py`, `stream_ceiling.py`,
@@ -289,9 +328,15 @@ evidence.
 
 ## 3. Fixtures and smoke gate (before any long phase)
 
-The runner generates fixtures itself on first use (tmpfs
-`/dev/shm/g8-bench-inputs`, ~20 GiB live set — fine on 256 GB).
-Run one fast cell per section as a smoke gate:
+The runner generates fixtures itself on first use for ONLY the
+selected cells (tmpfs `/dev/shm/g8-bench-inputs` by default; the
+manifest's distinct-fixture live set is printed by `gen_manifest` —
+about 71 GiB on the committed targeted rental manifest — and runner
+preflight checks the 40% available-memory budget). Before writing,
+runner validates THP
+expected/effective, FD budget, fixture memory budget, scratch free
+bytes/inodes+quota, and block-fixture dirs. Run one fast cell per
+section as a smoke gate:
 
 ```sh
 G8=dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1
@@ -366,17 +411,19 @@ aware at the chosen DPL count in Phase 2. Then regenerate the final
 manifest (§2.4) with `--dpl-nodes`/`--legacy-nodes` = winners and
 commit+push STATUS + spot results immediately.
 
-**Integrity disqualification (measured on dev host, FULLDRY):**
-DPL at logical nodes > physical nodes FAILS (all workers die,
-both frontends; legacy @8-over-4 works). A count whose spot cells
-show integrity failures is DISQUALIFIED for that mode — never
-select it on throughput. If physical == 8 (identity mapping) and
-@8 DPL still fails integrity, STOP: that is an engine bug, not a
-topology artifact — record evidence, push diagnostics, and ask the
-operator before Phase 2. If ALL counts fail for a mode, likewise
-stop and escalate. If physical < 8 and @8 DPL fails while @2/@4
-pass: expected known limitation — select best passing count and
-record it prominently in STATUS (candidate engine follow-up).
+**Integrity disqualification (updated after WO1 fix `8071a0f4`):**
+the earlier FULLDRY limitation "DPL at logical nodes > physical FAILS
+(all workers die)" is FIXED in `8071a0f4`: DPL claim capacity now
+includes the terminal out-of-range allocation per logical executor,
+and `test_dpl_overcommit.py` passes 14/14 including Python+Bash
+@8-over-4. Logical > physical is EXPECTED to pass — do NOT avoid it
+pre-emptively. Any spot cell that still fails integrity is
+DISQUALIFIED for that mode (never select on throughput) AND is a
+regression signal: record evidence, push diagnostics, and escalate.
+If @8 fails at physical==8 (identity) or all counts fail for a mode,
+stop and escalate before Phase 2. Counts above physical are
+logical/executor-granularity configurations, not extra locality
+domains — label physical vs logical in every claim.
 
 ### Phase 1 — Stage0 tests [PRIORITY 1]
 Fast, bounded, prerequisite evidence — done first, in full
@@ -457,6 +504,13 @@ and page-error fraction ≤50% (fallow holes legitimately error);
 should concentrate on their executor nodes, blind cells should not.
 Feed files to analyze_runs.py with `--audit` at wrap-up (S10-7).
 Before Phase 1, run `--self-test` once and record `mbind_ok`.
+Also check each aware DPL cell's `dpl_report.nodes[*].mempolicy_ok`;
+any 0 (or `placement_degraded=true`) means affinity-only — NOT valid
+aware evidence. analyze_runs excludes those rows and lists them under
+`Placement condition exclusions`; never median them into aware results.
+Pin-only rows are expected `mempolicy_ok=0` by design (affinity
+contrast only, not aware). Fake-NUMA results are never physical
+evidence; the live audit is the page-level ground truth.
 
 **Minimum-work rule (owner direction):** no toy inputs. Every
 decision-grade cell must have ≥3 s of real work per measured rep
@@ -577,13 +631,19 @@ python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
    echo madvise | sudo tee /sys/kernel/mm/transparent_hugepage/shmem_enabled >/dev/null
    cat /sys/kernel/mm/transparent_hugepage/enabled \
        /sys/kernel/mm/transparent_hugepage/shmem_enabled  # must show [madvise]
-   # … run cells … then: trap - EXIT INT TERM; restore_primary_thp
+   # Pass --thp-expected madvise (or never) so a mislabeled tier refuses:
+   python3 $G8/run_g8_benchmarks.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+     --outdir results-rental-nothp --section production \
+     --thp-expected madvise --cells <headline aware/blind pairs>
+   # … then: trap - EXIT INT TERM; restore_primary_thp
    cat /sys/kernel/mm/transparent_hugepage/enabled \
        /sys/kernel/mm/transparent_hugepage/shmem_enabled  # must show [always]
    ```
-   FULLDRY note: the dev-host attempt was permission-denied (root-owned
-   sysfs, no sudo path exercised) — this tier is protocol-ready but
-   locally unexercised; its first real execution is on the rental.
+   FULLDRY/WO2 note: the dev-host attempt was permission-denied
+   (root-owned sysfs, no sudo path exercised) — this tier is
+   protocol-ready but locally unexercised; runtime gate test covers
+   refusal. Its first real execution is on the rental. If sysfs is not
+   writable, record that and skip (do not fake).
 3. **Multi-hour soak:** loop the headline trio (discard aware,
    discard blind, yyjson aware at phys nodes) with the parameterized
    loop script — each iteration is a fresh outdir+seed so reps never
@@ -665,7 +725,44 @@ PY
 ```
 A record with any executor `mempolicy_ok=0` is **not** valid
 NUMA-aware evidence even if its bytes are correct — report it,
-don’t median it into aware numbers.
+don’t median it into aware numbers (the analyzer enforces this). The
+same audit must check `timeout_snapshot`/`timeout_stderr_tail` on
+timeout rows (actionable stuck-state evidence) and report failed
+`cache_drop` rows separately.
+
+**Interpretation rules (apply to every rental claim):**
+- **File vs pipe zero-copy:** file ZC uses `copy_file_range → splice →
+  pread/pwrite`; CFR→memfd may return EXDEV/EOPNOTSUPP, falling back
+  honestly (`transfer`, `zc_fallbacks`). Pipe ZC is always splice.
+  Never call a splice-served or pipe run `copy_file_range`; inspect
+  those fields before any ZC comparison.
+- **Timing/quantization:** DPL cross-process waits poll in 50 ms
+  slices (Bash reactor teardown same ~50 ms quantum); sub-2 s reps
+  can show discrete steps. Runtime-targeted ~5 s reps make that <2%.
+  Cells <2 s are startup-dominated canaries, never headline/scaling
+  evidence. Do not "fix" 50 ms polling blindly.
+- **Cleanroom fresh-only:** cleanroom DPL v1 is fresh runs with
+  identity map only; resume/checkpoint is declined by the shared
+  envelope (in-process fallback, warning) and restart-attach is not
+  implemented in the launcher. In-process Python/Bash retain attach.
+  Never expect cleanroom cells to resume/attach.
+- **Stalled scanner/timeouts:** runner timeout captures descendant
+  snapshot + stderr tail, SIGINT-unwinds for protocol abort, then
+  SIGKILLs only exact descendant PIDs after grace. Inspect those
+  fields and audit orphan `frun` PIDs; never broad-kill.
+- **Placement:** `mempolicy_ok=0` aware rows are affinity-only and
+  excluded; pin-only is expected degraded; physical page ground truth
+  is the live audit. Fake NUMA (all CPUs on all nodes) is never
+  physical-NUMA evidence.
+- **THP:** tier is only valid when effective enabled+shmem match the
+  expected value (runner gate); written but unverified flips are not
+  evidence; non-writable sysfs means no-THP tier is skipped.
+- **Resources:** 40% memory budget (cgroup-aware), scratch/block
+  storage free bytes/inodes/quota, and FD budget are hard preflight
+  gates; write EDQUOT/ENOSPC/EMFILE failures abort with path+resource.
+- **DPL overcommit:** fixed in `8071a0f4` (capacity slack per logical
+  executor); @8-over-4 now passes both frontends (`test_dpl_overcommit.py`,
+  14/14). Old "always fails integrity" notes are superseded.
 ≥3 integrity failures with the same signature in one phase → pause,
 write diagnosis into STATUS.md, commit+push diagnostics, then
 continue with the next phase (do not burn hours debugging unless the
@@ -708,7 +805,10 @@ Instance: <id> <type> (spot; termination watcher: <tmux ckpt alive|PREEMPTED>)
 Host: <hostname>  CPU: <model>  Sockets/cores/threads: <..>  RAM: <..>
 Physical NUMA nodes: <n> (NPS: <1|2|4|unknown>)  Distances: <summary>
 Chosen logical nodes (spot test): dpl=@<n> legacy=@<n> (medians in Batch log)
-THP primary: enabled=<..> shmem=<..>  Substrate: <native|apt|prebuilt|container> (<verify result>)
+THP primary: enabled=<..> shmem=<..> effective=<enabled/shmem> writable=<true|false>  Substrate: <native|apt|prebuilt|container> (<verify result>)
+Preflight: mempolicy_probe=<ok|eperm|error> fd_soft=<..> fd_hard=<..> fd_req_w192=<..> fd_req_w384=<..> mem_avail_GiB=<..> fixture_budget_40pct_GiB=<..>
+Storage: G8_FIXTURE_DIR free=<..> inodes=<..> quota=<..>; G8_MLBENCH_TMPDIR=<path/persistent EBS?> free=<..>
+Protocol tests: bash $G8/diag/run_protocol_tests.sh -> <PASSED 4/4 | failure summary>
 Manifest: <path> sha256=<..> phys_nodes=<..> cores=<..> rate_scale=<..> target_s=<..>
 Active batch: <outdir, cells done/total, seed>  Next: <phase/batch>
 
@@ -757,17 +857,22 @@ before acting.
 from the termination notice (≤2 min). On the replacement instance:
 1. Clone full history, switch to the branch at STATUS.md's
    `Current:` SHA (pushed state includes all outdirs' done-sets).
-2. Redo §2 setup fast paths only: THP verify, substrate build (§2.2),
-   venv (§2.3 — corpora in G8_MLBENCH_TMPDIR are LOST with the old
-   instance unless on a persistent EBS volume; re-run pregen, ~20 min,
-   or skip competitors if owner prefers), launch checkpoint daemon.
+2. Redo §2 setup fast paths only: THP verify (`--thp-expected` will
+   also gate it), substrate build (§2.2), venv (§2.3 — corpora in
+   G8_MLBENCH_TMPDIR survive only if that path is a re-attached
+   persistent EBS volume; otherwise re-run pregen ~20 min or skip
+   competitors if owner prefers; the wrapper validates/repairs partial
+   corpora with marker+line count), launch checkpoint daemon.
 3. Re-derive T0_EPOCH from STATUS.md (T0 does NOT reset — deadlines
    stay anchored to the original rental start; note the gap in
    STATUS). Resume the ACTIVE batch with its recorded outdir+seed:
    the runner's done-set skips banked reps (tolerant loader handles
-   a torn final line from the kill). Fixtures regenerate on first
-   use (untimed but real minutes — targeted live-set may take a few
-   minutes to write; that's expected, not a hang).
+   a torn final line from the kill; resource preflight re-runs).
+   Fixtures regenerate on first use for selected cells only (untimed
+   but real minutes — targeted live-set may take a few minutes to
+   write; that's expected, not a hang). Cleanroom DPL v1 is fresh-only
+   (no restart-attach; resume/checkpoint declines to in-process with a
+   warning) — never expect a cleanroom cell to attach to a dead run.
 4. Continue in priority order (§4). If the owner declines relaunch,
    wrap up from pushed results alone (§9) — they are complete by
    construction for every pushed rep.
@@ -789,9 +894,14 @@ from the termination notice (≤2 min). On the replacement instance:
 |---|---|---|
 | `import forkrun` fails | substrate missing | §2.2 decision tree |
 | `config.h: No such file` | bash headers absent | §2.2 branches 2–4 |
-| DPL cells rc=1, stderr shows `set_mempolicy … EPERM` | Docker-like seccomp (unexpected on bare metal) | Degradation is automatic; cells still valid — check report `mempolicy_ok=0` and note it |
-| THP flip permission denied | no sudo | Record actual THP in STATUS; proceed (env.json captures it) |
-| Runner killed/orphans after timeout | cell timeout fired | Normal: recorded failure. Check `pgrep -f frun` between cells; kill exact PIDs only |
-| `/dev/shm` full | fixtures + outputs exceed tmpfs | Move `G8_FIXTURE_DIR` to disk path (reruns regenerate; hashes must match manifest) |
-| ray cell hangs | ray startup/pathology | Runner timeout (1800 s) contains it; recorded fail is acceptable |
-| ZC cells slower than twins | copy_file_range generic-copy path on this kernel/fs (measured −12…−20% on the dev host) | Expected measurement, not a failure. Confirm report `transfer`/`zc_fallbacks` before concluding; never "fix" by editing code (frozen campaign) |
+| DPL cells rc=1, stderr shows `set_mempolicy … EPERM` | Docker-like seccomp (unexpected on bare metal) | Aware rows are AFFINITY-ONLY (`mempolicy_ok=0`, invalid aware evidence; analyzer excludes). Fix seccomp or stop/escalate; blind/pinonly only on owner re-scope |
+| `forkrun: RLIMIT_NOFILE ...` before workers start | fd guard preflight refused | Raise soft `ulimit -n 65536` in this AND tmux/launch shells; hard limit needs external fix. Never bypass; check `fd_preflight` in env.json |
+| Preflight/fixture "exceeds 40% of available memory" | fixture live set over budget | Regenerate manifest with suggested `--target-s` (or lower `--rate-scale`); never resize/raise limits silently. Cgroup limit may be the binding constraint |
+| ENOSPC/EDQUOT during fixture/evidence write | scratch/quota exhausted | Runner aborts naming path+resource (`io_error_diagnostic`). Free space or redirect outdir/fixture dir; quota visibility is best-effort — mid-write error is authoritative |
+| THP flip permission denied / `--thp-expected` refuses | no sudo or wrong tier | Record actual effective/writable in STATUS; primary requires always/always; skip no-THP tier rather than fake; env.json captures state |
+| Runner killed/orphans after timeout | cell timeout fired | Normal: recorded failure with `timeout_snapshot`/`timeout_stderr_tail`/`unwind`; inspect them. Check `pgrep -f frun` between cells; kill exact PIDs only |
+| `/dev/shm` full | fixtures + outputs exceed tmpfs | Move `G8_FIXTURE_DIR` to disk path (reselect; preflight memory budget applies to manifest fixtures; reruns regenerate, hashes must match manifest) |
+| `G8_MLBENCH_TMPDIR` corpus rejected/regenerated | partial/truncated pregen | Wrapper verifies marker+line count and atomically repairs; ensure persistent EBS mounted if reuse across spot preemption is wanted |
+| ray cell hangs | ray startup/pathology | Runner timeout contains it; inspect timeout snapshot; recorded fail is acceptable |
+| ZC cells slower than twins / CFR absent | CFR EXDEV/EOPNOTSUPP on this fs, or transfer field shows splice/pread | Expected if attested: read `transfer`+`zc_fallbacks`; pipe input is always splice (never CFR). Never "fix" by editing code (frozen campaign) or forcing CFR |
+| Cleanroom resume/checkpoint request | cleanroom DPL v1 fresh-only | Shared envelope declines (warn + in-process fallback); restart-attach is not implemented in launcher. In-process paths retain attach |

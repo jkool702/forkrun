@@ -22,6 +22,8 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import resource_guard as _rg  # noqa: E402
 
 
 def _read(p):
@@ -72,10 +74,16 @@ def kernel_confounders():
             f = line.split()
             steal = int(f[8])  # steal jiffies (field 9 overall)
             break
+    thp = _rg.thp_state()
+    nb = _read("/proc/sys/kernel/numa_balancing")
     return {
-        "numa_balancing": _read("/proc/sys/kernel/numa_balancing"),
+        "numa_balancing": nb,
+        "numa_balancing_enabled": nb == "1",
         "thp_enabled": _read("/sys/kernel/mm/transparent_hugepage/enabled"),
         "thp_shmem": _read("/sys/kernel/mm/transparent_hugepage/shmem_enabled"),
+        "thp_effective": thp["thp_effective"],
+        "thp_shmem_effective": thp["thp_shmem_effective"],
+        "thp_writable": thp["thp_writable"],
         "governor_cpu0": _read("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"),
         # THP on shmem (single-file review): pwrite-allocated memfd
         # pages only get huge folios under shmem_enabled=always/
@@ -181,10 +189,17 @@ def main(argv=None):
                     help="skip STREAM ceiling (rung probes + placement self-test still run)")
     ap.add_argument("--json-out")
     args = ap.parse_args(argv)
+    probe_dirs = [d for d in args.probe_dirs.split(",") if d]
     out = {
         "topology": topology(),
         "kernel_confounders": kernel_confounders(),
-        "rung_probes": [rung_probe(d) for d in args.probe_dirs.split(",") if d],
+        "environment": _rg.environment_capture(),
+        "probe_dirs": [
+            {**_rg.disk_stats(d),
+             "quota": _rg.quota_best_effort(d),
+             "backing_fs": _rg.backing_fs(d)}
+            for d in probe_dirs],
+        "rung_probes": [rung_probe(d) for d in probe_dirs],
         "placement_self_test": _run_json(
             [os.path.join(HERE, "placement_audit.py"), "--self-test"], 120),
     }
@@ -197,8 +212,12 @@ def main(argv=None):
             json.dump(out, f, indent=1, sort_keys=True)
     # Headline lines for the babysitter log
     nc = out["kernel_confounders"]
-    print(f"DIAG numa_balancing={nc['numa_balancing']} thp={nc['thp_enabled']} "
-          f"governor={nc['governor_cpu0']} steal_jiffies={nc['cpu_steal_jiffies']}",
+    print(f"DIAG numa_balancing={nc['numa_balancing']} "
+          f"thp_effective={nc.get('thp_effective')} "
+          f"thp_shmem_effective={nc.get('thp_shmem_effective')} "
+          f"thp_writable={nc.get('thp_writable')} "
+          f"governor={nc['governor_cpu0']} steal_jiffies={nc['cpu_steal_jiffies']} "
+          f"mempolicy_probe={out['environment'].get('set_mempolicy_probe')}",
           file=sys.stderr)
     for r in out["rung_probes"]:
         c = r.get("cfr_file_to_memfd") or {}

@@ -7,6 +7,9 @@ no handwritten command lists elsewhere (runbook references cell ids).
 """
 import json
 import os
+import sys
+
+import resource_guard as _rg
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                    "BENCHMARK_MANIFEST.json")
@@ -856,14 +859,6 @@ def build_rental(cores=128, phys_nodes=2, runtime_target=False,
     if runtime_target and rates:
         sizes_used = _apply_runtime_target(cells, rates, rate_scale,
                                            target_s)
-        _live = {}
-        for _c in cells.values():
-            if _c["mode"] not in ("stage0", "mlbench"):
-                _live[(_c["workload"], _c["size_class"])] = \
-                    _c["input_bytes"]
-        print(f"runtime-targeted fixture live set: {len(_live)} fixtures, "
-              f"~{sum(_live.values()) / 2**30:.1f} GiB — ensure "
-              f"G8_FIXTURE_DIR has room (tmpfs or disk)")
     out = dict(base)
     if sizes_used:
         out["sizes"] = dict(base["sizes"])
@@ -947,6 +942,23 @@ def main(argv=None):
     else:
         m = build()
         out_path = args.out or OUT
+    # Rental/spot manifests carry fixture sizes that must fit the 40%
+    # live-set memory budget; refuse before any expensive generation
+    # (base deterministic manifest generation stays host-independent).
+    if args.rental or args.spot_test:
+        _chk = _rg.check_fixture_memory(
+            m["cells"],
+            target_s=(args.target_s
+                      if (args.runtime_target or args.spot_test) else None))
+        _live, _detail = _rg.fixture_live_bytes(m["cells"])
+        print(f"fixture live set: {len(_detail)} fixtures, "
+              f"~{_chk['live_gib']} GiB; available memory "
+              f"{_chk['available_gib']} GiB ({_chk['available_source']}), "
+              f"40% limit {_chk['limit_gib']} GiB -> "
+              f"{'OK' if _chk['ok'] else 'OVER BUDGET'}")
+        if not _chk["ok"]:
+            print("FATAL: " + _chk["message"], file=sys.stderr)
+            raise SystemExit(2)
     with open(out_path, "w") as f:
         json.dump(m, f, indent=1)
         f.write("\n")

@@ -77,4 +77,31 @@ assert "ghost (n=3/?)" in _out, _out[:800]
 assert "best cell ghost" not in _out, _out[:800]
 assert "best cell aware" in _out, _out[:800]
 
+# --- G8: aware DPL with failed memory policy is NOT NUMA-aware evidence ---
+def _aware_row(cid, rep, bps, mp_ok, placement="aware", mode="dpl"):
+    return {"warmup_or_measured": "measured", "benchmark_id": cid,
+            "repetition": rep, "bytes_per_second": bps,
+            "integrity_status": True, "mode": mode, "placement": placement,
+            "evidence": {"dpl_report": {
+                "placement_degraded": mp_ok == 0,
+                "nodes": [{"node": n, "mempolicy_ok": mp_ok}
+                          for n in range(2)]}}}
+
+_rows = [dict(_aware_row("aware", r, 1000e6, 0),
+              warmup_or_measured="measured") for r in (1, 2, 3)]
+_t = mod.cell_table(_rows)
+assert _t["aware"]["n"] == 0, _t
+_out = mod.score_criteria(_t, [_cells[0]], _diag, _rows)
+assert "Placement condition exclusions" in _out, _out[:800]
+assert "mempolicy_ok=0" in _out, _out[:800]
+# Pin-only and healthy-aware reps remain usable.
+_rows2 = [_aware_row("aware", 1, 1000e6, 1),
+          _aware_row("pin", 1, 900e6, 0, placement="pinonly")]
+assert mod.cell_table(_rows2)["aware"]["n"] == 1
+assert mod.cell_table(_rows2)["pin"]["n"] == 1
+_rows3 = [dict(_aware_row("aware", r, 1000e6, 0),
+               warmup_or_measured="measured") for r in (1, 2, 3)]
+assert "INCOMPLETE" in mod.score_criteria(
+    mod.cell_table(_rows3), [_cells[0]], _diag, _rows3)
+
 print("analyze_runs integrity-filter regression test PASSED")

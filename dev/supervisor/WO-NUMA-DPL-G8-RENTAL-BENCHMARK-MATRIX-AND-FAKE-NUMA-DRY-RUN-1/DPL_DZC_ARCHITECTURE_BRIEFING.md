@@ -67,8 +67,10 @@ Per-run context `fr_dist_ctx` (`distributed_pwrite_lazy.c:58`):
 - `input_turn` — ordered-acquisition ticket for the serialized read
   path (see §5).
 - Reorder buffer: `claim_off[]`, `claim_len[]`, `claim_node[]`,
-  `claim_done[]` (capacity = `ceil(total/Q)+4` for known-size
-  sources, finite cap otherwise), `next_publish`, `last_target`.
+  `claim_done[]` (capacity = `ceil(total/Q)+4+num_executors` for
+  known-size sources — WO1 commit `8071a0f4` added slack for each
+  logical executor's terminal out-of-range allocation; finite cap
+  otherwise), `next_publish`, `last_target`.
 - `total_known` — `fstat` size for regular files, `~0` for pipes.
 - Cancellation: `cancelled`/`failed` flags + a private wake pipe so
   a blocked reader wakes promptly on abort/failure. (A 50ms timed
@@ -470,7 +472,10 @@ none of that — no prefault, no madvise, no mmap destination.
    no offsets). DZC removes the second copy but not the turn.
 5. **Cleanroom DPL v1 limits:** fresh runs only, identity map
    only. Non-identity subsets and restart-attach exist
-   in-process but decline in the launcher envelope.
+   in-process but decline in the launcher envelope. Overcommit
+   (logical nodes > physical) is NOT a limitation: WO1 `8071a0f4`
+   fixed claim-capacity sizing, and @8-over-4 is verified on both
+   frontends (`python/tests/test_dpl_overcommit.py`, 14 tests).
 6. **Frozen-file sensitivity:** `forkrun_ring.c` is treated as
    frozen except the minimal blind gates; reviewers should diff
    those hunks specifically (lines 1485, 2428, 3731, 4308, 8025)

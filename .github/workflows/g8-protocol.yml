@@ -1,0 +1,36 @@
+name: g8-protocol-tests
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/**"
+      - "python/forkrun/_fdguard.py"
+      - "python/forkrun/_api.py"
+      - "python/tests/test_fd_limit_guard.py"
+      - "frun.bash"
+      - ".github/workflows/g8-protocol.yml"
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/**"
+      - "python/forkrun/_fdguard.py"
+      - "python/forkrun/_api.py"
+      - "python/tests/test_fd_limit_guard.py"
+      - "frun.bash"
+      - ".github/workflows/g8-protocol.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  g8-protocol:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v3
+        with:
+          fetch-depth: 0
+      - name: Run G8 protocol + resource-guard regression wrapper
+        run: |
+          bash dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/run_protocol_tests.sh
