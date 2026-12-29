@@ -485,3 +485,22 @@ duration itself, skew/hugetlb cells (not in manifest).
    scoring (medians map is complete-only). Verified on synthetic
    incomplete pairs. Full-campaign re-analysis is unaffected
    (all dry-run cells complete).
+
+## 14. Addendum — code-review round 9 fixes (2026-12-28, review of c04516fb)
+
+Both remaining completeness gaps confirmed and closed:
+
+1. **Soak coverage now true set equality:** unexpected measured
+   identities (set(actual) − expected) count as failures alongside
+   missing, duplicates, and integrity failures. Exercised with a
+   fake runner emitting one extra unrequested cell record on top of
+   complete clean coverage: integrity_fails=1 per iteration, exit 1.
+2. **Analyzer identity-based completeness:** _identity_complete()
+   requires valid measured repetition identities == {1..reps} with
+   no duplicates (count equality alone passed [1,2,3,4,4] for
+   reps=5); when a manifest is supplied, unmanifested result IDs
+   are excluded from scoring entirely (including S10-2 best-cell).
+   Table rows carry the same INCOMPLETE tag. Regression cases added
+   to diag/test_analyze_runs_integrity.py: duplicate-plus-missing
+   pair is not scored; a 20 GB/s unmanifested ghost cell does not
+   become best cell over a complete 1 GB/s manifest cell. Both pass.

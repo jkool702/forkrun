@@ -38,26 +38,53 @@ def load_runs(paths):
     return rows
 
 
+def _condition_ok(r):
+    # Output integrity AND experimental-condition validity are
+    # separate gates (FULLDRY review fix): a cold-cache rep whose
+    # cache drop failed is byte-exact but NOT cold evidence.
+    if r.get("integrity_status") is not True:
+        return False
+    ev = r.get("evidence") or {}
+    if ev.get("cache_mode") == "cold":
+        if ev.get("cache_drop_ok") is False:
+            return False
+        cd = ev.get("cache_drop")
+        if cd is not None and cd != "ok":
+            return False
+    return True
+
+
+def _valid_identities(rows):
+    """cid -> [repetition,...] for measured, condition-valid reps."""
+    out = defaultdict(list)
+    for r in rows:
+        if r.get("warmup_or_measured") == "measured" and _condition_ok(r):
+            out[r["benchmark_id"]].append(r.get("repetition"))
+    return dict(out)
+
+
+def _identity_complete(cid, valid_ids, by_id):
+    """Exact repetition-identity coverage (round-9 review fix):
+    count==reps is not enough — [1,2,3,4,4] for reps=5 passes a
+    count check while missing rep 5. Require set equality with
+    1..reps and no duplicates. Unmanifested IDs are incomplete
+    whenever a manifest is supplied."""
+    if not by_id:
+        return len(valid_ids.get(cid, [])) > 0
+    c = by_id.get(cid)
+    if c is None:
+        return False
+    reps = c.get("reps", 0)
+    got = valid_ids.get(cid, [])
+    return len(got) == reps and set(got) == set(range(1, reps + 1))
+
+
 def cell_table(rows):
     by = defaultdict(list)
     for r in rows:
         if r.get("warmup_or_measured") == "measured":
             by[r["benchmark_id"]].append(r)
     table = {}
-    def _condition_ok(r):
-        # Output integrity AND experimental-condition validity are
-        # separate gates (FULLDRY review fix): a cold-cache rep whose
-        # cache drop failed is byte-exact but NOT cold evidence.
-        if r.get("integrity_status") is not True:
-            return False
-        ev = r.get("evidence") or {}
-        if ev.get("cache_mode") == "cold":
-            if ev.get("cache_drop_ok") is False:
-                return False
-            cd = ev.get("cache_drop")
-            if cd is not None and cd != "ok":
-                return False
-        return True
 
     for cid, rs in sorted(by.items()):
         # Decision-grade throughput ONLY from integrity-passing reps
@@ -108,16 +135,17 @@ def score_criteria(table, cells, diag, rows):
     out = []
     by_id = {c["benchmark_id"]: c for c in cells} if cells else {}
 
-    # Completeness gate (round-8 review fix): a cell is decision-grade
-    # only when its valid measured count equals the manifest's reps.
-    # Incomplete cells (missing reps, integrity/condition failures
-    # reducing n) are EXCLUDED from every S10 comparison and listed
-    # explicitly — never silently scored on a partial sample.
+    # Completeness gate (round-8/9 review fixes): a cell is
+    # decision-grade only with EXACT repetition-identity coverage
+    # (valid measured identities == {1..reps}, no duplicates);
+    # count equality alone passes [1,2,3,4,4] for reps=5. When a
+    # manifest is supplied, unmanifested result IDs are excluded
+    # from scoring entirely. Incomplete cells are EXCLUDED from
+    # every S10 comparison and listed explicitly.
+    _valid_ids = _valid_identities(rows)
+
     def _complete(cid):
-        c = by_id.get(cid)
-        if c is None:
-            return table.get(cid, {}).get("n", 0) > 0
-        return table.get(cid, {}).get("n", 0) == c.get("reps", 0)
+        return _identity_complete(cid, _valid_ids, by_id)
 
     _incomplete = sorted(cid for cid in table if not _complete(cid))
     med = {cid: v.get("median_Bps") for cid, v in table.items()
@@ -301,10 +329,12 @@ def main(argv=None):
              "| cell | n | median MB/s | min | max | MAD | integrity_fail |",
              "|---|---|---|---|---|---|---|"]
     _exp = {c["benchmark_id"]: c.get("reps", 0) for c in cells}
+    _by_id = {c["benchmark_id"]: c for c in cells}
+    _vids = _valid_identities(rows)
     for cid, v in sorted(table.items()):
         _tag = ""
-        if cid in _exp and v["n"] != _exp[cid]:
-            _tag = f" (INCOMPLETE n={v['n']}/{_exp[cid]})"
+        if _exp and not _identity_complete(cid, _vids, _by_id):
+            _tag = f" (INCOMPLETE n={v['n']}/{_exp.get(cid, '?')})"
         if v["n"]:
             lines.append(f"| {cid}{_tag} | {v['n']} | {v['median_Bps']/1e6:.0f} | "
                          f"{v['min_Bps']/1e6:.0f} | {v['max_Bps']/1e6:.0f} | "

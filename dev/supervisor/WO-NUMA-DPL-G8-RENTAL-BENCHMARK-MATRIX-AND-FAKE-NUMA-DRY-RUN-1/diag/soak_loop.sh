@@ -148,8 +148,9 @@ meas = [r for r in rows if r.get("warmup_or_measured") == "measured"]
 bad = sum(1 for r in meas if r.get("integrity_status") is not True)
 actual = [(r.get("benchmark_id"), r.get("repetition")) for r in meas]
 missing = len(expected - set(actual))
+unexpected = len(set(actual) - expected)
 dup = len(actual) - len(set(actual))
-print(bad + missing + dup)
+print(bad + missing + unexpected + dup)
 ' "$_out/runs.jsonl" "$MANIFEST" "$CELLS" 2>/dev/null || echo -1)
   case "$_integ_fails" in
     ''|*[!0-9-]*) _integ_fails=-1 ;;

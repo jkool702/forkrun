@@ -43,4 +43,38 @@ t2 = mod.cell_table(rows2)
 assert t2["c1"]["n"] == 0 and t2["c1"]["integrity_failures"] == 2, t2
 assert "median_Bps" not in t2["c1"], t2
 
+# --- Round-9: identity-based completeness ---------------------------------
+def _mkrows(cid, reps_list, bps):
+    return [{"warmup_or_measured": "measured", "benchmark_id": cid,
+             "repetition": r, "bytes_per_second": bps,
+             "integrity_status": True, "evidence": {}} for r in reps_list]
+
+
+_base = {"mode": "dpl", "frontend": "python-locked", "workload": "W1",
+         "size_class": "large", "workers": 28, "global_nodes": 4,
+         "q_bytes": 2097152, "payload_kind": "discard", "plugin_fn": None,
+         "input_placement": "tmpfs", "cache_mode": "warm", "reps": 5}
+_cells = []
+for _cid, _pl in (("aware", "aware"), ("blind", "blind")):
+    _c = dict(_base); _c["benchmark_id"] = _cid; _c["placement"] = _pl
+    _cells.append(_c)
+_diag = {"stream_ceiling": {"parallel": {"payload_GBps_sum": 47.23}}}
+
+# Duplicate+missing: blind has reps [1,2,3,4,4] — count==5 passes a
+# count gate, identity coverage must reject it (rep 5 missing).
+_rows = _mkrows("aware", [1, 2, 3, 4, 5], 6600e6) + \
+    _mkrows("blind", [1, 2, 3, 4, 4], 6000e6)
+_out = mod.score_criteria(mod.cell_table(_rows), _cells, _diag, _rows)
+assert "blind (n=5/5)" in _out and "INCOMPLETE" in _out, _out[:800]
+assert "aware delta" not in _out, _out[:800]
+
+# Unmanifested ghost with huge throughput must not enter scoring
+# (in particular not S10-2 best-cell) when a manifest is supplied.
+_rows = _mkrows("aware", [1, 2, 3, 4, 5], 1000e6) + \
+    _mkrows("ghost", [1, 2, 3], 20e9)
+_out = mod.score_criteria(mod.cell_table(_rows), [_cells[0]], _diag, _rows)
+assert "ghost (n=3/?)" in _out, _out[:800]
+assert "best cell ghost" not in _out, _out[:800]
+assert "best cell aware" in _out, _out[:800]
+
 print("analyze_runs integrity-filter regression test PASSED")
