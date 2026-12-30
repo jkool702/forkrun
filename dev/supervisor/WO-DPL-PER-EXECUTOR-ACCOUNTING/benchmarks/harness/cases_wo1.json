@@ -1,0 +1,38 @@
+[
+  {
+    "name": "discard-high-n8-q64K",
+    "workload": "discard",
+    "src": "W1-large.bin",
+    "nodes": "@8",
+    "workers": 28,
+    "q": "65536",
+    "order": "index"
+  },
+  {
+    "name": "discard-high-n8-q2M",
+    "workload": "discard",
+    "src": "W1-large.bin",
+    "nodes": "@8",
+    "workers": 28,
+    "q": "2097152",
+    "order": "index"
+  },
+  {
+    "name": "discard-low-n2-q2M",
+    "workload": "discard",
+    "src": "W1-large.bin",
+    "nodes": "@2",
+    "workers": 28,
+    "q": "2097152",
+    "order": "index"
+  },
+  {
+    "name": "json-scan-n4-q2M",
+    "workload": "json",
+    "src": "ML-LIGHT-p2g.bin",
+    "nodes": "@4",
+    "workers": 28,
+    "q": "2097152",
+    "order": "index"
+  }
+]

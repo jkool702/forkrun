@@ -1,0 +1,15 @@
+[fixture] /dev/shm/g8-bench-inputs/ML-LIGHT-p2g.bin xxh3_128=159712659f19b08de5ee8b4824888e55 complete_lines_bytes=2147483648
+[warmup] json-scan-n4-q2M baseline ok=True 6375.5ms ver=True
+[warmup] json-scan-n4-q2M candidate ok=True 6372.4ms ver=True
+[run] json-scan-n4-q2M baseline r0 ok=True 6350.1ms wall=6.64s ver=True []
+[run] json-scan-n4-q2M candidate r0 ok=True 6312.5ms wall=6.61s ver=True []
+[run] json-scan-n4-q2M candidate r1 ok=True 6266.3ms wall=6.55s ver=True []
+[run] json-scan-n4-q2M baseline r1 ok=True 6299.5ms wall=6.58s ver=True []
+[run] json-scan-n4-q2M baseline r2 ok=True 6322.9ms wall=6.62s ver=True []
+[run] json-scan-n4-q2M candidate r2 ok=True 6343.1ms wall=6.65s ver=True []
+[run] json-scan-n4-q2M candidate r3 ok=True 6307.8ms wall=6.59s ver=True []
+[run] json-scan-n4-q2M baseline r3 ok=True 6344.6ms wall=6.65s ver=True []
+[run] json-scan-n4-q2M baseline r4 ok=True 6285.9ms wall=6.57s ver=True []
+[run] json-scan-n4-q2M candidate r4 ok=True 6319.6ms wall=6.62s ver=True []
+[summary] json-scan-n4-q2M: {"json-scan-n4-q2M": {"baseline": {"n": 5, "runs_ms": [6350.092, 6299.536, 6322.862, 6344.632, 6285.925], "median_ms": 6322.862, "min_ms": 6285.925, "max_ms": 6350.092, "spread_pct": 1.015, "stdev_ms": 24.894}, "candidate": {"n": 5, "runs_ms": [6312.506, 6266.316, 6343.13, 6307.753, 6319.627], "median_ms": 6312.506, "min_ms": 6266.316, "max_ms": 6343.13, "spread_pct": 1.217, "stdev_ms": 24.939, "ratio_vs_baseline": 0.9984, "delta_pct_vs_baseline": -0.164}}}
+[done] raw=results/wo1-json/raw.jsonl summary=results/wo1-json/summary.json

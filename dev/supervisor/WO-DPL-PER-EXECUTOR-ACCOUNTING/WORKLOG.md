@@ -4,11 +4,12 @@
   (`fix(g8): make quota advisory explicit; require full DPL report schema`)
 - **Branch:** `WO-DPL-PER-EXECUTOR-ACCOUNTING`
 - **Worktree:** `/tmp/opencode/worktrees/WO-DPL-PER-EXECUTOR-ACCOUNTING`
-- **Disposition:** implemented; audit established semantic equivalence.
-- **Benchmark results:** pending coordinator serial run (no benchmark or
-  timing comparison run by this implementation agent, per dispatch
-  instructions).
-- **Push:** intentionally deferred to the coordinator after review.
+- **Disposition:** implemented; audit established semantic equivalence;
+  coordinator benchmark result neutral (no reproducible benefit).
+- **Implementation commit:** `4b68c3d1`
+- **Benchmark results:** coordinator serial campaign completed — see §7
+  and `benchmarks/`.
+- **Push:** coordinator pushes this branch after report finalization (see §7).
 
 ## 1. Scope of change
 
@@ -343,6 +344,43 @@ On temporary copies of `distributed_pwrite_lazy.c`:
   executor exact cutoff prefix and, for multi-executor, verifies the
   join clamp via independently derived published metadata/EOF index
   rather than assuming a fixed claim count.
-- Benchmark protocol (§7 of WO1) and any candidate-vs-baseline numbers
-  are pending the coordinator's serial benchmark run; no benchmark
-  result is claimed here.
+- Benchmark protocol (§7 of WO1) was run by the coordinator after this
+  implementation; see §7 below. The initial implementation agent ran no
+  timing comparisons.
+
+## 7. Coordinator serial benchmark results
+
+- **Baseline SHA:** `04c912ded9fbb6184e5acac4d1110b293c6a30aa`
+- **Candidate implementation commit:** `4b68c3d1`
+- **Raw data / harness / exact commands:** `benchmarks/` (`raw.jsonl`,
+  `wo1-summary.json`, `wo1-summary.md`, `commands.md`, `harness/`,
+  `logs/`, `excluded/`).
+- **Method:** paired interleaved A/B, 1 discarded warmup + 5 measured reps
+  per arm per case, arm order alternates each rep; fresh driver process
+  per run; `forkrun.map(..., dpl=True, order="index")` timed from call
+  through output consumption (`perf_counter_ns`). Same fixture, Q,
+  workers, nodes, and machine for both arms. Host i9-7940X 28t single
+  socket fake NUMA 4 nodes (`numa=fake=4`); Python 3.14.10. Fixtures
+  read-only in `/dev/shm/g8-bench-inputs`: `W1-large.bin` (10 GiB),
+  `ML-LIGHT-p2g.bin` (2 GiB). All included runs verified (discard report
+  totals == file size; JSON full-output byte count + xxh3_128 digest).
+
+| case | baseline median ms | candidate median ms | delta | baseline range | candidate range |
+|---|---:|---:|---:|---:|---:|
+| discard-high-n8-q64K | 3558.78 | 3580.09 | +0.60% | 3556.99–3676.31 | 3574.62–3654.84 |
+| discard-high-n8-q2M | 1663.34 | 1655.04 | −0.50% | 1641.95–1705.71 | 1648.94–1708.90 |
+| discard-low-n2-q2M | 1886.64 | 1872.34 | −0.76% | 1865.75–1909.36 | 1847.32–1908.73 |
+| json-scan-n4-q2M | 6322.86 | 6312.51 | −0.16% | 6285.93–6350.09 | 6266.32–6343.13 |
+
+- **Conclusion:** the two per-claim global RMWs were not a measurable
+  bottleneck on this host. Deltas are mixed-sign and within run-to-run
+  spread; no reproducible improvement. The implementation is semantically
+  equivalent and correct, but the performance hypothesis is **not
+  supported**. Per WO1, do **not** merge automatically; keep the branch
+  isolated with this neutral result.
+- **Notable exclusions:** `benchmarks/excluded/` retains the initial
+  pilot (harness digest bug) and superseded JSON runs (fixture's truncated
+  final line triggered payload retry/poison before the tolerant payload
+  was used); details in `benchmarks/commands.md`.
+- **Push:** this branch (including benchmark report commit) is pushed to
+  `origin/WO-DPL-PER-EXECUTOR-ACCOUNTING` by the coordinator; no merge.

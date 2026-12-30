@@ -1,0 +1,54 @@
+[fixture] /dev/shm/g8-bench-inputs/ML-LIGHT-p2g.bin xxh3_128=af23a12809663442179aed1fd692a06e complete_lines_bytes=2147483558
+[warmup] discard-high-n8-q64K baseline ok=True 3648.6ms ver=True
+[warmup] discard-high-n8-q64K candidate ok=True 3575.2ms ver=True
+[run] discard-high-n8-q64K baseline r0 ok=True 3557.5ms wall=3.63s ver=True []
+[run] discard-high-n8-q64K candidate r0 ok=True 3614.8ms wall=3.69s ver=True []
+[run] discard-high-n8-q64K candidate r1 ok=True 3580.1ms wall=3.66s ver=True []
+[run] discard-high-n8-q64K baseline r1 ok=True 3591.5ms wall=3.67s ver=True []
+[run] discard-high-n8-q64K baseline r2 ok=True 3676.3ms wall=3.75s ver=True []
+[run] discard-high-n8-q64K candidate r2 ok=True 3579.5ms wall=3.65s ver=True []
+[run] discard-high-n8-q64K candidate r3 ok=True 3654.8ms wall=3.73s ver=True []
+[run] discard-high-n8-q64K baseline r3 ok=True 3557.0ms wall=3.64s ver=True []
+[run] discard-high-n8-q64K baseline r4 ok=True 3558.8ms wall=3.63s ver=True []
+[run] discard-high-n8-q64K candidate r4 ok=True 3574.6ms wall=3.65s ver=True []
+[summary] discard-high-n8-q64K: {"discard-high-n8-q64K": {"baseline": {"n": 5, "runs_ms": [3557.476, 3591.473, 3676.306, 3556.987, 3558.782], "median_ms": 3558.782, "min_ms": 3556.987, "max_ms": 3676.306, "spread_pct": 3.353, "stdev_ms": 45.95}, "candidate": {"n": 5, "runs_ms": [3614.77, 3580.091, 3579.48, 3654.842, 3574.624], "median_ms": 3580.091, "min_ms": 3574.624, "max_ms": 3654.842, "spread_pct": 2.241, "stdev_ms": 30.608, "ratio_vs_baseline": 1.006, "delta_pct_vs_baseline": 0.599}}}
+[warmup] discard-high-n8-q2M baseline ok=True 1716.6ms ver=True
+[warmup] discard-high-n8-q2M candidate ok=True 1682.7ms ver=True
+[run] discard-high-n8-q2M baseline r0 ok=True 1675.9ms wall=1.75s ver=True []
+[run] discard-high-n8-q2M candidate r0 ok=True 1655.0ms wall=1.73s ver=True []
+[run] discard-high-n8-q2M candidate r1 ok=True 1671.5ms wall=1.74s ver=True []
+[run] discard-high-n8-q2M baseline r1 ok=True 1657.6ms wall=1.73s ver=True []
+[run] discard-high-n8-q2M baseline r2 ok=True 1641.9ms wall=1.72s ver=True []
+[run] discard-high-n8-q2M candidate r2 ok=True 1654.7ms wall=1.73s ver=True []
+[run] discard-high-n8-q2M candidate r3 ok=True 1648.9ms wall=1.72s ver=True []
+[run] discard-high-n8-q2M baseline r3 ok=True 1663.3ms wall=1.73s ver=True []
+[run] discard-high-n8-q2M baseline r4 ok=True 1705.7ms wall=1.80s ver=True []
+[run] discard-high-n8-q2M candidate r4 ok=True 1708.9ms wall=1.79s ver=True []
+[summary] discard-high-n8-q2M: {"discard-high-n8-q2M": {"baseline": {"n": 5, "runs_ms": [1675.944, 1657.555, 1641.947, 1663.344, 1705.707], "median_ms": 1663.344, "min_ms": 1641.947, "max_ms": 1705.707, "spread_pct": 3.833, "stdev_ms": 21.403}, "candidate": {"n": 5, "runs_ms": [1655.043, 1671.512, 1654.738, 1648.94, 1708.902], "median_ms": 1655.043, "min_ms": 1648.94, "max_ms": 1708.902, "spread_pct": 3.623, "stdev_ms": 21.873, "ratio_vs_baseline": 0.995, "delta_pct_vs_baseline": -0.499}}}
+[warmup] discard-low-n2-q2M baseline ok=True 1892.7ms ver=True
+[warmup] discard-low-n2-q2M candidate ok=True 1829.9ms ver=True
+[run] discard-low-n2-q2M baseline r0 ok=True 1865.7ms wall=1.94s ver=True []
+[run] discard-low-n2-q2M candidate r0 ok=True 1908.7ms wall=1.98s ver=True []
+[run] discard-low-n2-q2M candidate r1 ok=True 1847.3ms wall=1.92s ver=True []
+[run] discard-low-n2-q2M baseline r1 ok=True 1906.2ms wall=1.97s ver=True []
+[run] discard-low-n2-q2M baseline r2 ok=True 1876.0ms wall=1.95s ver=True []
+[run] discard-low-n2-q2M candidate r2 ok=True 1908.6ms wall=1.98s ver=True []
+[run] discard-low-n2-q2M candidate r3 ok=True 1858.8ms wall=1.93s ver=True []
+[run] discard-low-n2-q2M baseline r3 ok=True 1909.4ms wall=1.98s ver=True []
+[run] discard-low-n2-q2M baseline r4 ok=True 1886.6ms wall=1.96s ver=True []
+[run] discard-low-n2-q2M candidate r4 ok=True 1872.3ms wall=1.94s ver=True []
+[summary] discard-low-n2-q2M: {"discard-low-n2-q2M": {"baseline": {"n": 5, "runs_ms": [1865.749, 1906.165, 1875.951, 1909.357, 1886.638], "median_ms": 1886.638, "min_ms": 1865.749, "max_ms": 1909.357, "spread_pct": 2.311, "stdev_ms": 16.883}, "candidate": {"n": 5, "runs_ms": [1908.732, 1847.323, 1908.578, 1858.808, 1872.338], "median_ms": 1872.338, "min_ms": 1847.323, "max_ms": 1908.732, "spread_pct": 3.28, "stdev_ms": 25.355, "ratio_vs_baseline": 0.9924, "delta_pct_vs_baseline": -0.758}}}
+[warmup] json-scan-n4-q2M baseline ok=True 6292.0ms ver=True
+[warmup] json-scan-n4-q2M candidate ok=True 6418.0ms ver=True
+[run] json-scan-n4-q2M baseline r0 ok=True 6337.9ms wall=6.62s ver=True []
+[run] json-scan-n4-q2M candidate r0 ok=True 6232.7ms wall=6.51s ver=True []
+[run] json-scan-n4-q2M candidate r1 ok=True 6316.5ms wall=6.60s ver=True []
+[run] json-scan-n4-q2M baseline r1 ok=True 6188.4ms wall=6.47s ver=True []
+[run] json-scan-n4-q2M baseline r2 ok=True 6368.3ms wall=6.67s ver=True []
+[run] json-scan-n4-q2M candidate r2 ok=True 6370.0ms wall=6.67s ver=True []
+[run] json-scan-n4-q2M candidate r3 ok=True 6448.0ms wall=6.76s ver=True []
+[run] json-scan-n4-q2M baseline r3 ok=True 6328.5ms wall=6.62s ver=True []
+[run] json-scan-n4-q2M baseline r4 ok=True 6515.4ms wall=6.82s ver=True []
+[run] json-scan-n4-q2M candidate r4 ok=True 6296.0ms wall=6.62s ver=True []
+[summary] json-scan-n4-q2M: {"json-scan-n4-q2M": {"baseline": {"n": 5, "runs_ms": [6337.87, 6188.405, 6368.331, 6328.538, 6515.382], "median_ms": 6337.87, "min_ms": 6188.405, "max_ms": 6515.382, "spread_pct": 5.159, "stdev_ms": 104.29}, "candidate": {"n": 5, "runs_ms": [6232.748, 6316.533, 6370.036, 6447.968, 6296.024], "median_ms": 6316.533, "min_ms": 6232.748, "max_ms": 6447.968, "spread_pct": 3.407, "stdev_ms": 72.495, "ratio_vs_baseline": 0.9966, "delta_pct_vs_baseline": -0.337}}}
+[done] raw=results/wo1/raw.jsonl summary=results/wo1/summary.json
