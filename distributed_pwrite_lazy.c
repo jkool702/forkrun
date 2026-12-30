@@ -2061,7 +2061,9 @@ static void *fr_dist_executor(void *arg) {
         pthread_mutex_unlock(&c->mu);
 
         st->claims_acquired++; st->bytes_acquired += len; st->input_ns += (t1 - t0);
-        __atomic_fetch_add(&c->total_acquired, len, __ATOMIC_SEQ_CST);
+        /* WO-DPL-PER-EXECUTOR-ACCOUNTING: no per-claim global accounting
+         * RMW here. bytes_acquired is the executor-local authoritative
+         * increment; totals are reconstructed once after join. */
         /* `total_claims` already set to i+1 under c->mu; no unconditional fetch_add. */
 
         (void)fr_dist_crash_at(4);   /* test-only: descriptor committed, before pwrite */
@@ -2085,7 +2087,9 @@ static void *fr_dist_executor(void *arg) {
         }
         unsigned long t3 = fr_dist_now_ns();
         st->bytes_materialized += len; st->materialize_ns += (t3 - t2);
-        __atomic_fetch_add(&c->total_materialized, len, __ATOMIC_SEQ_CST);
+        /* WO-DPL-PER-EXECUTOR-ACCOUNTING: no per-claim global accounting
+         * RMW here; bytes_materialized is executor-local, aggregated once
+         * after join (same condition/byte count as the old atomic add). */
 
         /* no hole-punch here; production ring_fallow reclaims after consume+reclaim */
         (void)fr_dist_crash_at(6);   /* test-only: pwrite complete, before claim_done */
@@ -2652,6 +2656,25 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
 
     /* join all persistent executors (they finish on EOF or cancellation) */
     for (int i = 0; i < num_nodes; i++) pthread_join(threads[i], NULL);
+
+    /* WO-DPL-PER-EXECUTOR-ACCOUNTING: post-join aggregation of the
+     * existing executor-local byte counters. Each stats[i] is written
+     * only by executor i and its increment conditions/byte counts match
+     * the removed global RMWs exactly (acquired at descriptor commit,
+     * materialized after successful materialization). pthread_join makes
+     * them visible here. total_acquired/total_materialized were seeded
+     * at init with the attach baseline att_B (0 on fresh runs), so add
+     * the generation-local executor sums exactly once. No pre-join
+     * consumer of either total exists. */
+    {
+        unsigned long acquired_sum = 0, materialized_sum = 0;
+        for (int i = 0; i < num_nodes; i++) {
+            acquired_sum += c.stats[i].bytes_acquired;
+            materialized_sum += c.stats[i].bytes_materialized;
+        }
+        c.total_acquired += acquired_sum;
+        c.total_materialized += materialized_sum;
+    }
 
     /* M4: joined; close admission (eof); drain admitted; `next_publish==total_claims`; reconcile ordered publication. */
     int failed = __atomic_load_n(&c.failed, __ATOMIC_SEQ_CST) ||
