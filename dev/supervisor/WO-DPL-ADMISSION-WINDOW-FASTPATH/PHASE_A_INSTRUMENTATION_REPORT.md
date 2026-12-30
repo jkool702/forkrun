@@ -1,11 +1,12 @@
 # WO3 Phase A — DPL admission-window instrumentation report
 
-**Work order:** `WO3-DPL-Admission-Window-Investigation.md` (Phase A only)  
-**Branch:** `WO-DPL-ADMISSION-WINDOW-FASTPATH`  
-**Baseline SHA:** `04c912ded9fbb6184e5acac4d1110b293c6a30aa`  
-**Outcome:** Instrumentation-only Phase A delivered; no unlocked fast path
-implemented. Phase B benchmark results: pending coordinator serial run;
-Phase C fast path not yet evaluated.
+**Work order:** `WO3-DPL-Admission-Window-Investigation.md` (Phase A only)
+**Branch:** `WO-DPL-ADMISSION-WINDOW-FASTPATH`
+**Baseline SHA:** `04c912ded9fbb6184e5acac4d1110b293c6a30aa`
+**Implementation commit:** `32bc4580`
+**Status:** Phase A instrumentation delivered; Phase B was subsequently run by
+the coordinator — see `PHASE_B_AND_FINAL_REPORT.md`. Outcome A
+(instrumentation-only); no fast path implemented.
 
 ## 1. Current admission path and effective window
 
@@ -258,7 +259,8 @@ branch; the coordinator runs the serial benchmark campaign.
 
 ## 5. Phase status
 
-**Phase B benchmark results: pending coordinator serial run; Phase C fast
-path not yet evaluated.** No unlocked admission fast path, reservation
-protocol, lock-scope change, or memory-ordering change was implemented in
-this branch.
+**Phase B benchmark results: completed by coordinator — see
+`PHASE_B_AND_FINAL_REPORT.md`.** Outcome A (instrumentation-only): the
+measured admission-mutex cost is immaterial and Phase C/D fast path was not
+implemented. No unlocked admission fast path, reservation protocol,
+lock-scope change, or memory-ordering change was implemented in this branch.

@@ -1,0 +1,111 @@
+[fixture] /dev/shm/g8-bench-inputs/ML-LIGHT-p2g.bin xxh3_128=159712659f19b08de5ee8b4824888e55 complete_lines_bytes=2147483648
+[fixture] /dev/shm/g8-bench-inputs/ML-LIGHT-p2g.bin xxh3_128=159712659f19b08de5ee8b4824888e55 complete_lines_bytes=2147483648
+[warmup] discard-low-n2-q2M baseline ok=True 1805.2ms ver=True
+[warmup] discard-low-n2-q2M inst_off ok=True 1795.2ms ver=True
+[warmup] discard-low-n2-q2M inst_on ok=True 1903.0ms ver=True
+[run] discard-low-n2-q2M baseline r0 ok=True 1849.1ms wall=1.92s ver=True []
+[run] discard-low-n2-q2M inst_off r0 ok=True 1863.7ms wall=1.94s ver=True []
+[run] discard-low-n2-q2M inst_on r0 ok=True 1868.2ms wall=1.94s ver=True []
+[run] discard-low-n2-q2M inst_off r1 ok=True 1943.3ms wall=2.02s ver=True []
+[run] discard-low-n2-q2M inst_on r1 ok=True 1824.9ms wall=1.90s ver=True []
+[run] discard-low-n2-q2M baseline r1 ok=True 1886.0ms wall=1.96s ver=True []
+[run] discard-low-n2-q2M inst_on r2 ok=True 1835.7ms wall=1.91s ver=True []
+[run] discard-low-n2-q2M baseline r2 ok=True 1826.0ms wall=1.90s ver=True []
+[run] discard-low-n2-q2M inst_off r2 ok=True 1846.1ms wall=1.92s ver=True []
+[run] discard-low-n2-q2M baseline r3 ok=True 1877.3ms wall=1.95s ver=True []
+[run] discard-low-n2-q2M inst_off r3 ok=True 1893.4ms wall=1.96s ver=True []
+[run] discard-low-n2-q2M inst_on r3 ok=True 1904.2ms wall=1.98s ver=True []
+[run] discard-low-n2-q2M inst_off r4 ok=True 1858.0ms wall=1.93s ver=True []
+[run] discard-low-n2-q2M inst_on r4 ok=True 1894.5ms wall=1.96s ver=True []
+[run] discard-low-n2-q2M baseline r4 ok=True 1820.9ms wall=1.89s ver=True []
+[summary] discard-low-n2-q2M: {"discard-low-n2-q2M": {"baseline": {"n": 5, "runs_ms": [1849.055, 1886.049, 1825.969, 1877.321, 1820.908], "median_ms": 1849.055, "min_ms": 1820.908, "max_ms": 1886.049, "spread_pct": 3.523, "stdev_ms": 26.281}, "inst_off": {"n": 5, "runs_ms": [1863.745, 1943.253, 1846.126, 1893.38, 1858.002], "median_ms": 1863.745, "min_ms": 1846.126, "max_ms": 1943.253, "spread_pct": 5.211, "stdev_ms": 34.847, "ratio_vs_baseline": 1.0079, "delta_pct_vs_baseline": 0.794}, "inst_on": {"n": 5, "runs_ms": [1868.194, 1824.852, 1835.745, 1904.208, 1894.469], "median_ms": 1868.194, "min_ms": 1824.852, "max_ms": 1904.208, "spread_pct": 4.248, "stdev_ms": 31.249, "ratio_vs_baseline": 1.0104, "delta_pct_vs_baseline": 1.035}}}
+[warmup] discard-med-n4-q2M baseline ok=True 1646.3ms ver=True
+[warmup] discard-med-n4-q2M inst_off ok=True 1611.7ms ver=True
+[warmup] discard-med-n4-q2M inst_on ok=True 1639.3ms ver=True
+[run] discard-med-n4-q2M baseline r0 ok=True 1646.9ms wall=1.72s ver=True []
+[run] discard-med-n4-q2M inst_off r0 ok=True 1641.2ms wall=1.71s ver=True []
+[run] discard-med-n4-q2M inst_on r0 ok=True 1634.3ms wall=1.71s ver=True []
+[run] discard-med-n4-q2M inst_off r1 ok=True 1665.4ms wall=1.74s ver=True []
+[run] discard-med-n4-q2M inst_on r1 ok=True 1650.8ms wall=1.72s ver=True []
+[run] discard-med-n4-q2M baseline r1 ok=True 1661.4ms wall=1.73s ver=True []
+[run] discard-med-n4-q2M inst_on r2 ok=True 1644.5ms wall=1.72s ver=True []
+[run] discard-med-n4-q2M baseline r2 ok=True 1635.8ms wall=1.71s ver=True []
+[run] discard-med-n4-q2M inst_off r2 ok=True 1640.4ms wall=1.71s ver=True []
+[run] discard-med-n4-q2M baseline r3 ok=True 1627.0ms wall=1.70s ver=True []
+[run] discard-med-n4-q2M inst_off r3 ok=True 1656.4ms wall=1.73s ver=True []
+[run] discard-med-n4-q2M inst_on r3 ok=True 1655.3ms wall=1.72s ver=True []
+[run] discard-med-n4-q2M inst_off r4 ok=True 1633.4ms wall=1.71s ver=True []
+[run] discard-med-n4-q2M inst_on r4 ok=True 1669.0ms wall=1.74s ver=True []
+[run] discard-med-n4-q2M baseline r4 ok=True 1662.5ms wall=1.73s ver=True []
+[summary] discard-med-n4-q2M: {"discard-med-n4-q2M": {"baseline": {"n": 5, "runs_ms": [1646.921, 1661.426, 1635.801, 1626.997, 1662.508], "median_ms": 1646.921, "min_ms": 1626.997, "max_ms": 1662.508, "spread_pct": 2.156, "stdev_ms": 13.956}, "inst_off": {"n": 5, "runs_ms": [1641.159, 1665.367, 1640.425, 1656.389, 1633.371], "median_ms": 1641.159, "min_ms": 1633.371, "max_ms": 1665.367, "spread_pct": 1.95, "stdev_ms": 11.73, "ratio_vs_baseline": 0.9965, "delta_pct_vs_baseline": -0.35}, "inst_on": {"n": 5, "runs_ms": [1634.345, 1650.847, 1644.499, 1655.274, 1669.024], "median_ms": 1650.847, "min_ms": 1634.345, "max_ms": 1669.024, "spread_pct": 2.101, "stdev_ms": 11.512, "ratio_vs_baseline": 1.0024, "delta_pct_vs_baseline": 0.238}}}
+[warmup] discard-high-n8-q2M baseline ok=True 1639.2ms ver=True
+[warmup] discard-high-n8-q2M inst_off ok=True 1645.0ms ver=True
+[warmup] discard-high-n8-q2M inst_on ok=True 1652.1ms ver=True
+[run] discard-high-n8-q2M baseline r0 ok=True 1655.3ms wall=1.73s ver=True []
+[run] discard-high-n8-q2M inst_off r0 ok=True 1655.4ms wall=1.73s ver=True []
+[run] discard-high-n8-q2M inst_on r0 ok=True 1659.7ms wall=1.73s ver=True []
+[run] discard-high-n8-q2M inst_off r1 ok=True 1671.7ms wall=1.74s ver=True []
+[run] discard-high-n8-q2M inst_on r1 ok=True 1689.9ms wall=1.76s ver=True []
+[run] discard-high-n8-q2M baseline r1 ok=True 1675.1ms wall=1.75s ver=True []
+[run] discard-high-n8-q2M inst_on r2 ok=True 1667.3ms wall=1.74s ver=True []
+[run] discard-high-n8-q2M baseline r2 ok=True 1646.9ms wall=1.72s ver=True []
+[run] discard-high-n8-q2M inst_off r2 ok=True 1671.7ms wall=1.74s ver=True []
+[run] discard-high-n8-q2M baseline r3 ok=True 1644.1ms wall=1.71s ver=True []
+[run] discard-high-n8-q2M inst_off r3 ok=True 1663.9ms wall=1.74s ver=True []
+[run] discard-high-n8-q2M inst_on r3 ok=True 1669.9ms wall=1.74s ver=True []
+[run] discard-high-n8-q2M inst_off r4 ok=True 1645.7ms wall=1.72s ver=True []
+[run] discard-high-n8-q2M inst_on r4 ok=True 1651.5ms wall=1.72s ver=True []
+[run] discard-high-n8-q2M baseline r4 ok=True 1672.8ms wall=1.75s ver=True []
+[summary] discard-high-n8-q2M: {"discard-high-n8-q2M": {"baseline": {"n": 5, "runs_ms": [1655.259, 1675.105, 1646.943, 1644.113, 1672.772], "median_ms": 1655.259, "min_ms": 1644.113, "max_ms": 1675.105, "spread_pct": 1.872, "stdev_ms": 12.883}, "inst_off": {"n": 5, "runs_ms": [1655.437, 1671.722, 1671.666, 1663.926, 1645.71], "median_ms": 1663.926, "min_ms": 1645.71, "max_ms": 1671.722, "spread_pct": 1.563, "stdev_ms": 9.996, "ratio_vs_baseline": 1.0052, "delta_pct_vs_baseline": 0.524}, "inst_on": {"n": 5, "runs_ms": [1659.72, 1689.897, 1667.296, 1669.898, 1651.548], "median_ms": 1667.296, "min_ms": 1651.548, "max_ms": 1689.897, "spread_pct": 2.3, "stdev_ms": 12.824, "ratio_vs_baseline": 1.0073, "delta_pct_vs_baseline": 0.727}}}
+[warmup] discard-high-n8-q64K baseline ok=True 3520.1ms ver=True
+[warmup] discard-high-n8-q64K inst_off ok=True 3492.0ms ver=True
+[warmup] discard-high-n8-q64K inst_on ok=True 3518.0ms ver=True
+[run] discard-high-n8-q64K baseline r0 ok=True 3506.6ms wall=3.58s ver=True []
+[run] discard-high-n8-q64K inst_off r0 ok=True 3488.4ms wall=3.56s ver=True []
+[run] discard-high-n8-q64K inst_on r0 ok=True 3546.6ms wall=3.62s ver=True []
+[run] discard-high-n8-q64K inst_off r1 ok=True 3493.8ms wall=3.57s ver=True []
+[run] discard-high-n8-q64K inst_on r1 ok=True 3494.8ms wall=3.57s ver=True []
+[run] discard-high-n8-q64K baseline r1 ok=True 3539.7ms wall=3.62s ver=True []
+[run] discard-high-n8-q64K inst_on r2 ok=True 3527.0ms wall=3.60s ver=True []
+[run] discard-high-n8-q64K baseline r2 ok=True 3523.9ms wall=3.60s ver=True []
+[run] discard-high-n8-q64K inst_off r2 ok=True 3492.6ms wall=3.57s ver=True []
+[run] discard-high-n8-q64K baseline r3 ok=True 3516.6ms wall=3.59s ver=True []
+[run] discard-high-n8-q64K inst_off r3 ok=True 3515.4ms wall=3.59s ver=True []
+[run] discard-high-n8-q64K inst_on r3 ok=True 3525.7ms wall=3.61s ver=True []
+[run] discard-high-n8-q64K inst_off r4 ok=True 3505.3ms wall=3.58s ver=True []
+[run] discard-high-n8-q64K inst_on r4 ok=True 3521.2ms wall=3.60s ver=True []
+[run] discard-high-n8-q64K baseline r4 ok=True 3519.2ms wall=3.59s ver=True []
+[summary] discard-high-n8-q64K: {"discard-high-n8-q64K": {"baseline": {"n": 5, "runs_ms": [3506.613, 3539.658, 3523.904, 3516.59, 3519.231], "median_ms": 3519.231, "min_ms": 3506.613, "max_ms": 3539.658, "spread_pct": 0.939, "stdev_ms": 10.825}, "inst_off": {"n": 5, "runs_ms": [3488.36, 3493.834, 3492.64, 3515.364, 3505.337], "median_ms": 3493.834, "min_ms": 3488.36, "max_ms": 3515.364, "spread_pct": 0.773, "stdev_ms": 9.882, "ratio_vs_baseline": 0.9928, "delta_pct_vs_baseline": -0.722}, "inst_on": {"n": 5, "runs_ms": [3546.64, 3494.78, 3526.994, 3525.673, 3521.243], "median_ms": 3525.673, "min_ms": 3494.78, "max_ms": 3546.64, "spread_pct": 1.471, "stdev_ms": 16.621, "ratio_vs_baseline": 1.0018, "delta_pct_vs_baseline": 0.183}}}
+[warmup] json-scan-n4-q2M baseline ok=True 6270.3ms ver=True
+[warmup] json-scan-n4-q2M inst_off ok=True 6390.4ms ver=True
+[warmup] json-scan-n4-q2M inst_on ok=True 6337.3ms ver=True
+[run] json-scan-n4-q2M baseline r0 ok=True 6328.9ms wall=6.64s ver=True []
+[run] json-scan-n4-q2M inst_off r0 ok=True 6284.8ms wall=6.57s ver=True []
+[run] json-scan-n4-q2M inst_on r0 ok=True 6389.2ms wall=6.69s ver=True []
+[run] json-scan-n4-q2M inst_off r1 ok=True 6427.3ms wall=6.73s ver=True []
+[run] json-scan-n4-q2M inst_on r1 ok=True 6216.5ms wall=6.50s ver=True []
+[run] json-scan-n4-q2M baseline r1 ok=True 6299.0ms wall=6.58s ver=True []
+[run] json-scan-n4-q2M inst_on r2 ok=True 6241.4ms wall=6.52s ver=True []
+[run] json-scan-n4-q2M baseline r2 ok=True 6347.6ms wall=6.63s ver=True []
+[run] json-scan-n4-q2M inst_off r2 ok=True 6306.1ms wall=6.60s ver=True []
+[run] json-scan-n4-q2M baseline r3 ok=True 6280.2ms wall=6.57s ver=True []
+[run] json-scan-n4-q2M inst_off r3 ok=True 6347.6ms wall=6.65s ver=True []
+[run] json-scan-n4-q2M inst_on r3 ok=True 6376.4ms wall=6.71s ver=True []
+[run] json-scan-n4-q2M inst_off r4 ok=True 6264.8ms wall=6.55s ver=True []
+[run] json-scan-n4-q2M inst_on r4 ok=True 6400.2ms wall=6.70s ver=True []
+[run] json-scan-n4-q2M baseline r4 ok=True 6234.5ms wall=6.52s ver=True []
+[summary] json-scan-n4-q2M: {"json-scan-n4-q2M": {"baseline": {"n": 5, "runs_ms": [6328.925, 6299.025, 6347.646, 6280.218, 6234.474], "median_ms": 6299.025, "min_ms": 6234.474, "max_ms": 6347.646, "spread_pct": 1.797, "stdev_ms": 39.43}, "inst_off": {"n": 5, "runs_ms": [6284.813, 6427.329, 6306.069, 6347.583, 6264.795], "median_ms": 6306.069, "min_ms": 6264.795, "max_ms": 6427.329, "spread_pct": 2.577, "stdev_ms": 57.573, "ratio_vs_baseline": 1.0011, "delta_pct_vs_baseline": 0.112}, "inst_on": {"n": 5, "runs_ms": [6389.217, 6216.544, 6241.41, 6376.431, 6400.203], "median_ms": 6376.431, "min_ms": 6216.544, "max_ms": 6400.203, "spread_pct": 2.88, "stdev_ms": 78.961, "ratio_vs_baseline": 1.0123, "delta_pct_vs_baseline": 1.229}}}
+[warmup] json-backpressure-n4-w8-q2M baseline ok=True 9610.7ms ver=True
+[warmup] json-backpressure-n4-w8-q2M inst_off ok=True 9603.4ms ver=True
+[warmup] json-backpressure-n4-w8-q2M inst_on ok=True 9524.6ms ver=True
+[run] json-backpressure-n4-w8-q2M baseline r0 ok=True 9635.5ms wall=9.94s ver=True []
+[run] json-backpressure-n4-w8-q2M inst_off r0 ok=True 9694.5ms wall=10.01s ver=True []
+[run] json-backpressure-n4-w8-q2M inst_on r0 ok=True 9646.3ms wall=9.95s ver=True []
+[run] json-backpressure-n4-w8-q2M inst_off r1 ok=True 9681.4ms wall=9.97s ver=True []
+[run] json-backpressure-n4-w8-q2M inst_on r1 ok=True 9638.1ms wall=9.95s ver=True []
+[run] json-backpressure-n4-w8-q2M baseline r1 ok=True 9738.9ms wall=10.04s ver=True []
+[run] json-backpressure-n4-w8-q2M inst_on r2 ok=True 9524.2ms wall=9.81s ver=True []
+[run] json-backpressure-n4-w8-q2M baseline r2 ok=True 9558.0ms wall=9.85s ver=True []
+[run] json-backpressure-n4-w8-q2M inst_off r2 ok=True 9690.0ms wall=9.99s ver=True []
+[summary] json-backpressure-n4-w8-q2M: {"json-backpressure-n4-w8-q2M": {"baseline": {"n": 3, "runs_ms": [9635.512, 9738.912, 9557.98], "median_ms": 9635.512, "min_ms": 9557.98, "max_ms": 9738.912, "spread_pct": 1.878, "stdev_ms": 74.116}, "inst_off": {"n": 3, "runs_ms": [9694.475, 9681.428, 9689.97], "median_ms": 9689.97, "min_ms": 9681.428, "max_ms": 9694.475, "spread_pct": 0.135, "stdev_ms": 5.411, "ratio_vs_baseline": 1.0057, "delta_pct_vs_baseline": 0.565}, "inst_on": {"n": 3, "runs_ms": [9646.286, 9638.098, 9524.24], "median_ms": 9638.098, "min_ms": 9524.24, "max_ms": 9646.286, "spread_pct": 1.266, "stdev_ms": 55.704, "ratio_vs_baseline": 1.0003, "delta_pct_vs_baseline": 0.027}}}
+[done] raw=results/wo3/raw.jsonl summary=results/wo3/summary.json
