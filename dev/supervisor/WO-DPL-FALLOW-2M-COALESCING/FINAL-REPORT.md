@@ -65,11 +65,12 @@ preserve alignment). This is an opt-in experiment on branch
 - Phase A unmodified baseline worktree:
   `/tmp/opencode/worktrees/dpl-bench-baseline` at `04c912de…` (normal build
   `.so`; profiling build `.so` has byte-identical `.text`, see §2.3).
-- Final commit: recorded by `git log -1` on the pushed branch and in the
-  delivery note accompanying this report; the implementation/test/report
-  commit is on `WO-DPL-FALLOW-2M-COALESCING` and `origin/WO-DPL-FALLOW-2M-COALESCING`
-  was verified to equal local `HEAD` after explicit push. The branch was not
-  merged.
+- Implementation/tests/artifacts commit: `d1cf70f909363bd7825494b3b423ed6193f16301` (contains the
+  `forkrun_ring.c` change, focused tests/probe, harness, raw results,
+  summaries, SVGs, perf reports, manifest, and this report). A report-only
+  metadata addendum commit follows to record this SHA; the branch tip
+  `HEAD == origin/WO-DPL-FALLOW-2M-COALESCING` was verified after explicit
+  push. The branch was not merged.
 
 ### 2.2 Host, compiler, kernel, page/THP settings (`host.json`)
 
