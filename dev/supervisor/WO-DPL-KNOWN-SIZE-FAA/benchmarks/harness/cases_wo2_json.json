@@ -1,0 +1,11 @@
+[
+  {
+    "name": "json-scan-n4-q2M",
+    "workload": "json",
+    "src": "ML-LIGHT-p2g.bin",
+    "nodes": "@4",
+    "workers": 28,
+    "q": "2097152",
+    "order": "index"
+  }
+]

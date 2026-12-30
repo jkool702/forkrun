@@ -1,0 +1,11 @@
+[
+  {
+    "name": "discard-low-n2-q64K",
+    "workload": "discard",
+    "src": "W1-large.bin",
+    "nodes": "@2",
+    "workers": 28,
+    "q": "65536",
+    "order": "index"
+  }
+]

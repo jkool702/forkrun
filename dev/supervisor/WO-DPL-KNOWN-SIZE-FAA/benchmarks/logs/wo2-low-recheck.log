@@ -1,0 +1,22 @@
+[warmup] discard-low-n2-q64K baseline ok=True 4924.3ms ver=True
+[warmup] discard-low-n2-q64K candidate ok=True 5005.1ms ver=True
+[run] discard-low-n2-q64K baseline r0 ok=True 4875.1ms wall=4.95s ver=True []
+[run] discard-low-n2-q64K candidate r0 ok=True 4600.3ms wall=4.68s ver=True []
+[run] discard-low-n2-q64K candidate r1 ok=True 4941.5ms wall=5.02s ver=True []
+[run] discard-low-n2-q64K baseline r1 ok=True 4857.5ms wall=4.92s ver=True []
+[run] discard-low-n2-q64K baseline r2 ok=True 4981.9ms wall=5.05s ver=True []
+[run] discard-low-n2-q64K candidate r2 ok=True 5280.9ms wall=5.35s ver=True []
+[run] discard-low-n2-q64K candidate r3 ok=True 4884.8ms wall=4.96s ver=True []
+[run] discard-low-n2-q64K baseline r3 ok=True 4939.0ms wall=5.01s ver=True []
+[run] discard-low-n2-q64K baseline r4 ok=True 4965.3ms wall=5.04s ver=True []
+[run] discard-low-n2-q64K candidate r4 ok=True 4946.6ms wall=5.03s ver=True []
+[run] discard-low-n2-q64K candidate r5 ok=True 4877.9ms wall=4.94s ver=True []
+[run] discard-low-n2-q64K baseline r5 ok=True 5004.5ms wall=5.08s ver=True []
+[run] discard-low-n2-q64K baseline r6 ok=True 4995.5ms wall=5.07s ver=True []
+[run] discard-low-n2-q64K candidate r6 ok=True 4914.5ms wall=4.99s ver=True []
+[run] discard-low-n2-q64K candidate r7 ok=True 4867.6ms wall=4.94s ver=True []
+[run] discard-low-n2-q64K baseline r7 ok=True 4767.0ms wall=4.84s ver=True []
+[run] discard-low-n2-q64K baseline r8 ok=True 4806.0ms wall=4.88s ver=True []
+[run] discard-low-n2-q64K candidate r8 ok=True 4834.0ms wall=4.91s ver=True []
+[summary] discard-low-n2-q64K: {"discard-low-n2-q64K": {"baseline": {"n": 9, "runs_ms": [4875.095, 4857.465, 4981.926, 4939.002, 4965.294, 5004.495, 4995.509, 4766.967, 4805.975], "median_ms": 4939.002, "min_ms": 4766.967, "max_ms": 5004.495, "spread_pct": 4.809, "stdev_ms": 82.037}, "candidate": {"n": 9, "runs_ms": [4600.309, 4941.505, 5280.888, 4884.814, 4946.636, 4877.895, 4914.5, 4867.613, 4834.004], "median_ms": 4884.814, "min_ms": 4600.309, "max_ms": 5280.888, "spread_pct": 13.933, "stdev_ms": 164.946, "ratio_vs_baseline": 0.989, "delta_pct_vs_baseline": -1.097}}}
+[done] raw=results/wo2-low-recheck/raw.jsonl summary=results/wo2-low-recheck/summary.json

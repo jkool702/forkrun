@@ -14,8 +14,11 @@
 - **Protected files:** `forkrun_ring.c`, `forkrun_ring.h`,
   `forkrun_substrate.h`, `substratestubs.c`, `stage0/dist_ingest/dist_ingest.*`,
   `frun.bash`, and `ring_loadables/*` were **not modified**.
-- **Benchmark results:** pending coordinator serial run (no performance
-  benchmarks or timing comparisons were run by this agent).
+- **Implementation commit:** `edbc1428`
+- **Benchmark results:** coordinator serial campaign completed — see
+  "Coordinator benchmark results" below and `benchmarks/` (neutral; no
+  reproducible benefit).
+- **Push:** coordinator pushes this branch after report finalization.
 
 ## Source audit (fresh against baseline source)
 
@@ -378,3 +381,43 @@ Substrate built with `make -f Makefile.substrate python-substrate`.
 - No changes to unknown-size stream allocator/window reuse, publication
   ordering, queue design, scheduling, output ordering, chunk sizing, or
   DPL/DZC transfer selection.
+
+## Coordinator benchmark results
+
+- **Baseline SHA:** `04c912ded9fbb6184e5acac4d1110b293c6a30aa`
+- **Candidate implementation commit:** `edbc1428`
+- **Raw data / harness / exact commands:** `benchmarks/` (`raw.jsonl`,
+  `wo2-summary.json/md`, `recheck-low-n2-q64K-raw.jsonl`,
+  `recheck-summary.*`, `commands.md`, `harness/`, `logs/`, `excluded/`).
+- **Method:** paired interleaved baseline vs candidate, 1 discarded
+  warmup + 5 measured reps per arm per case (9 reps for the follow-up
+  low-concurrency recheck), arm order alternates each rep; fresh driver
+  process per run; `forkrun.map(..., dpl=True, order="index")` timed
+  through output consumption (`perf_counter_ns`); identical fixtures/settings
+  both arms. Host i9-7940X 28t single socket fake NUMA 4 nodes
+  (`numa=fake=4`), Python 3.14.10. Fixtures: `W1-large.bin` (10 GiB),
+  `ML-LIGHT-p2g.bin` (2 GiB). All included runs verified.
+
+| case | baseline median ms | candidate median ms | delta | baseline range | candidate range |
+|---|---:|---:|---:|---:|---:|
+| discard-low-n2-q64K | 4887.45 | 4748.00 | −2.85% | 4741.64–4991.09 | 4725.79–4870.11 |
+| discard-med-n4-q64K | 3544.92 | 3540.65 | −0.12% | 3524.48–3553.52 | 3531.17–3557.05 |
+| discard-high-n8-q64K | 3506.76 | 3512.45 | +0.16% | 3494.03–3533.12 | 3501.33–3517.36 |
+| discard-high-n8-q2M | 1657.06 | 1652.61 | −0.27% | 1610.92–1684.18 | 1636.67–1668.30 |
+| json-scan-n4-q2M | 6349.80 | 6383.76 | +0.54% | 6251.11–6410.54 | 6264.60–6498.05 |
+
+- **Anomaly and recheck:** the low-concurrency `discard-low-n2-q64K`
+  showed −2.85% in the primary 5-rep suite. A pre-declared follow-up
+  9-rep paired recheck gave baseline median 4939.00 ms vs candidate
+  4884.81 ms (−1.10%), with overlapping ranges and higher candidate
+  spread (candidate 4600.31–5280.89 ms, spread 13.9%; baseline
+  4766.97–5004.49 ms, spread 4.8%). It did not reproduce as a clear win.
+- **Conclusion:** FAA vs CAS in known-size mode is neutral; no
+  reproducible end-to-end benefit beyond noise. The allocator proof and
+  fail-closed guard are sound, but the performance hypothesis is **not
+  supported**. Per WO2, do **not** merge automatically; keep isolated.
+- **Exclusions:** superseded JSON runs (truncated final fixture line
+  caused payload retry/poison before tolerant-payload rerun) retained in
+  `benchmarks/excluded/` and documented in `benchmarks/commands.md`.
+- **Push:** this branch (including benchmark report commit) is pushed to
+  `origin/WO-DPL-KNOWN-SIZE-FAA` by the coordinator; no merge.
