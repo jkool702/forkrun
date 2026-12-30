@@ -412,8 +412,9 @@ static int fr_dist_capacity_compute(unsigned long total, unsigned long Q,
     }
     {
         unsigned long full = total / Q, rem = total % Q;
-        claims = full + (rem ? 1ul : 0ul);          /* ceil(total/Q) */
-        if (full > ULONG_MAX - (rem ? 1ul : 0ul)) return 0;
+        unsigned long extra = rem ? 1ul : 0ul;
+        if (full > ULONG_MAX - extra) return 0;     /* ceil(total/Q) overflow */
+        claims = full + extra;                      /* ceil(total/Q) */
     }
     if (num_executors < 0) return 0;
     if ((unsigned long)num_executors > ULONG_MAX - slack) return 0;
@@ -428,9 +429,34 @@ static int fr_dist_capacity_compute(unsigned long total, unsigned long Q,
     return 1;
 }
 
-/* bounded FAA-equivalent claim allocation on existing `next_claim`. No wrap. No array touch. */
+/* Finite known-size regular-file mode selection for the claim allocator.
+ * Both fields are set together by the only production initializer (fstat
+ * S_ISREG && st_size >= 0), and claim_window is 0 only for that mode.
+ * Attach/restart is included: it keeps total_known finite, claim_window 0,
+ * and starts next_claim at the validated absolute frontier att_P < capacity.
+ * Unknown-size streams retain claim_window != 0 and the bounded CAS loop. */
+static inline int fr_dist_known_size_regular(const struct fr_dist_ctx *c) {
+    return c->src_is_regular && c->total_known != ~0ul && !c->claim_window;
+}
+
+/* bounded claim allocation on `next_claim`. No array touch. */
 #define FR_DIST_CLAIM_NONE (~0ul)
 static unsigned long fr_dist_alloc_claim(struct fr_dist_ctx *c) {
+    if (fr_dist_known_size_regular(c)) {
+        /* Finite known-size ticket space: every executor issues at most one
+         * terminal ticket (the first raw_off >= total breaks), so fresh
+         * tickets are 0..ceil(total/Q)+num_executors-1 and attach tickets
+         * are att_P..ceil(total/Q)+num_executors-1. capacity =
+         * ceil(total/Q)+4+num_executors covers every one plus slack.
+         * SC FAA preserves the CAS path's sequential-consistency ordering.
+         * Guard AFTER obtaining the ticket and BEFORE any metadata indexing:
+         * an impossible ticket is an internal failure (caller maps NONE to
+         * fr_dist_fail), never an ordinary known-size EOF break. */
+        unsigned long ticket = __atomic_fetch_add(&c->next_claim, 1ul,
+                                                  __ATOMIC_SEQ_CST);
+        if (ticket >= c->capacity) return FR_DIST_CLAIM_NONE;
+        return ticket;
+    }
     unsigned long old = __atomic_load_n(&c->next_claim, __ATOMIC_SEQ_CST);
     for (;;) {
         if (c->claim_window) {
