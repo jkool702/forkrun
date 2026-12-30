@@ -257,6 +257,17 @@ A background GC process:
 * Observes the minimum active offset
 * Punches holes behind it using `fallocate(PUNCH_HOLE)`
 
+Physical-Fallow reclamation is coalesced to an **8 MiB** binary-aligned quantum by
+default (the safe frontier is floored to a multiple of the quantum; a punch
+still covers the whole newly reclaimable contiguous interval from the previous
+successful punch, and `last_punched` advances only on a successful punch). The
+quantum can be overridden per process with `FORKRUN_FALLOW_QUANTUM=4K|2M|4M|8M`;
+invalid/empty values are rejected at Fallow startup, and the selected quantum
+must be a positive multiple of the runtime base page size. The 8 MiB default is
+a provisional engineering choice pending physical multi-socket validation.
+Reclamation is bounded by the contiguous consumed prefix plus the selected
+quantum residual (`< Q`); legacy sub-page tails are never flushed at EOF.
+
 This:
 
 * Preserves offsets

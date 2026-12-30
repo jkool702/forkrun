@@ -1,0 +1,20 @@
+test_bash_default_and_all_explicit_overrides (test_fallow_quantum.TestFallowBashFrontend.test_bash_default_and_all_explicit_overrides) ... ok
+test_bash_invalid_quantum_rejected (test_fallow_quantum.TestFallowBashFrontend.test_bash_invalid_quantum_rejected) ... ok
+test_policy_exactness_and_telemetry (test_fallow_quantum.TestFallowEndToEnd.test_policy_exactness_and_telemetry) ... forkrun: warning: this process holds 0.6 GiB resident before forking 1 worker (8.6 ms of fork, 8.6 ms per worker). fork() copies page tables, so its cost scales with OUR memory, not with what the workers read -- the workers will not use these pages. Call forkrun before the memory-heavy phase, or from a fresh process, if fan-out latency matters. Suppress with FORKRUN_RSS_WARN_KB=0.
+ok
+test_base_page_validation_and_default_on_non_4k_page (test_fallow_quantum.TestFallowQuantum.test_base_page_validation_and_default_on_non_4k_page) ... ok
+test_boundary_alignment_and_thresholds (test_fallow_quantum.TestFallowQuantum.test_boundary_alignment_and_thresholds) ... ok
+test_data_safety_residual_tail_and_backing_drop (test_fallow_quantum.TestFallowQuantum.test_data_safety_residual_tail_and_backing_drop) ... ok
+test_default_and_valid_policy_tokens (test_fallow_quantum.TestFallowQuantum.test_default_and_valid_policy_tokens) ... ok
+test_failed_punch_retry_and_no_skip (test_fallow_quantum.TestFallowQuantum.test_failed_punch_retry_and_no_skip) ... ok
+test_gap_never_closed_at_eof_no_unsafe_punch (test_fallow_quantum.TestFallowQuantum.test_gap_never_closed_at_eof_no_unsafe_punch) ... ok
+test_invalid_quantum_rejected_clearly (test_fallow_quantum.TestFallowQuantum.test_invalid_quantum_rejected_clearly) ... ok
+test_malformed_packet_fails_closed (test_fallow_quantum.TestFallowQuantum.test_malformed_packet_fails_closed) ... ok
+test_multi_packet_threshold_and_coalescing (test_fallow_quantum.TestFallowQuantum.test_multi_packet_threshold_and_coalescing) ... ok
+test_out_of_order_overlap_duplicate_and_gap_close (test_fallow_quantum.TestFallowQuantum.test_out_of_order_overlap_duplicate_and_gap_close) ... ok
+test_telemetry_off_creates_no_file (test_fallow_quantum.TestFallowQuantum.test_telemetry_off_creates_no_file) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 18.666s
+
+OK

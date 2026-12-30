@@ -1,0 +1,5 @@
+policy=unset exact=True quantum=8388608 final_limit=1608890 final_last_punched=0 residual=1608890 exit_clean=1
+policy=4K exact=True quantum=4096 final_limit=1608890 final_last_punched=1605632 residual=3258 exit_clean=1
+policy=2M exact=True quantum=2097152 final_limit=1608890 final_last_punched=0 residual=1608890 exit_clean=1
+policy=4M exact=True quantum=4194304 final_limit=1608890 final_last_punched=0 residual=1608890 exit_clean=1
+policy=8M exact=True quantum=8388608 final_limit=1608890 final_last_punched=0 residual=1608890 exit_clean=1

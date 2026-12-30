@@ -4916,6 +4916,17 @@ A background GC process:
 * Observes the minimum active offset
 * Punches holes behind it using `fallocate(PUNCH_HOLE)`
 
+Physical-Fallow reclamation is coalesced to an **8 MiB** binary-aligned quantum by
+default (the safe frontier is floored to a multiple of the quantum; a punch
+still covers the whole newly reclaimable contiguous interval from the previous
+successful punch, and `last_punched` advances only on a successful punch). The
+quantum can be overridden per process with `FORKRUN_FALLOW_QUANTUM=4K|2M|4M|8M`;
+invalid/empty values are rejected at Fallow startup, and the selected quantum
+must be a positive multiple of the runtime base page size. The 8 MiB default is
+a provisional engineering choice pending physical multi-socket validation.
+Reclamation is bounded by the contiguous consumed prefix plus the selected
+quantum residual (`< Q`); legacy sub-page tails are never flushed at EOF.
+
 This:
 
 * Preserves offsets
@@ -5420,6 +5431,8 @@ machinery (§§1–5) and the F-NUMA1 meta-lifetime bound
   - `0` / `false`: Disable preemption handling entirely.
   - `1` / `true`: Force-enable preemption handling. When enabled, forkrun catches `SIGTERM` (scancel/preemption) and `SIGUSR1` (SLURM `--signal=B:USR1@<time>`) to instantly freeze the pipeline and generate a checkpoint for perfect resume capability.
 - `FORKRUN_DEBUG`: Engine diagnostics flag (read by the C substrate; forwarded into the cleanroom). Off by default.
+- `FORKRUN_FALLOW_QUANTUM`: Physical-Fallow reclamation quantum in binary units: `4K`, `2M`, `4M`, or `8M`. **Default `8M` (8 MiB)**, honored by both the Bash and Python frontends (forwarded into the Bash cleanroom). The selected quantum must be a positive multiple of the runtime base page size; malformed, empty, zero, overflowing, or unsupported values are rejected clearly at Fallow startup. Legacy `ring_fallow` (non-physical) is unaffected.
+- `FORKRUN_FALLOW_TELEMETRY`: Optional path for one JSON telemetry record (`forkrun_fallow_phys_telemetry_v1`) written once by the physical Fallow process at exit: selected quantum/base page, acknowledgment packets, `fallocate` call/success/failure/retry counts, bytes and min/mean/max punch lengths, total/max punch duration, maximum observed frontier gap and Q residual, final limit/last-punched/residual tail, and exit status. Disabled by default (unset or empty creates no file and adds no counters/timing).
 - `FORKRUN_TRUST_RESUME`: `=1` bypasses the interactive resume consent gate for unattended resumption (see `--resume` above). Prefer confirming.
 - `FORKRUN_C_STDIN`: Internal ambient mode flag for `-C` with `-s`/`-b` (plugin reads its batch from fd 0). Managed by the wrapper.
 - `FORKRUN_SWEEP_ARGS`: Internal sweep plumbing (serialized sweep dimensions). Managed by the wrapper.
@@ -6651,7 +6664,7 @@ Traditional tools like GNU Parallel use heavy regex parsing and IPC dispatch loo
 1. **Ingest (Born-Local NUMA):** Data is `splice()`'d from stdin into a shared memfd. This is **PFS-friendly** (avoids Lustre/NFS metadata storms). On multi-socket systems, `set_mempolicy(MPOL_BIND)` places each chunk's pages on a target NUMA node *before any worker touches them*. This placement is driven by real-time backpressure from the per-node indexers, making NUMA distribution completely self-load-balancing.
 2. **Index:** Per-node indexers (pinned to their socket) find record boundaries using AVX2/NEON SIMD scanning at memory bandwidth. They dynamically batch based on runtime conditions, then publish offset markers into a per-node lock-free ring buffer.
 3. **Claim (contention-free *(no userspace locks or CAS retry loops on the fast path — two amortized atomic RMWs per batch (`read_idx` + `total_lines_consumed`), sharded per NUMA node)*):** Workers claim batches via a single `atomic_fetch_add` — no CAS retry loops, no locks, no contention. If a worker process crashes, its transaction is safely rolled back and deposited into an escrow pipe for idle workers to steal.
-4. **Reclaim:** A background fallow thread punches holes behind completed work via `fallocate(PUNCH_HOLE)`, bounding memory usage without breaking the offset coordinate system.
+4. **Reclaim:** A background fallow thread punches holes behind completed work via `fallocate(PUNCH_HOLE)`, bounded by the contiguous acknowledged frontier. Physical-Fallow reclamation defaults to an **8 MiB** aligned quantum (reclaiming at 8 MiB boundaries, preserving offsets and file size) and can be overridden per process with `FORKRUN_FALLOW_QUANTUM=4K|2M|4M|8M` on both the Bash and Python frontends; the default is a provisional engineering choice pending physical multi-socket validation.
 
 **Adaptive tuning** is fully automatic. A Pre-Flight AVX2/NEON SIMD popcount computes the globally optimal batch size during fork latency, instantly entering PID steady-state. If a worker spawns before the scan completes, a geometric fallback converges in O(log L) steps. Either way the worker fast-path is a single `atomic_fetch_add` with no user `-n` or `-j` configuration required.
 

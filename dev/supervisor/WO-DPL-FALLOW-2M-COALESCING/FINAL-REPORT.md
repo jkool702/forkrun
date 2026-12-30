@@ -1,5 +1,17 @@
 # WO-DPL-FALLOW-2M-COALESCING — Final report
 
+> **Integration addendum (later work order):** This branch was subsequently
+> integrated into `WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1`,
+> and the default physical-Fallow quantum was changed from 4 KiB to **8 MiB**
+> (with `FORKRUN_FALLOW_QUANTUM=4K|2M|4M|8M` retained as the per-process
+> override). Statements below that “the default remains 4 KiB” and that the
+> branch is “not merged” describe the original isolated experiment at the time
+> of this report; see `INTEGRATION-8M-DEFAULT.md` in this directory for the
+> superseding integration/default record. The benchmark data below was measured
+> with 4 KiB as the then-baseline and is not a performance claim for the new
+> 8 MiB default.
+
+
 ## 1. Outcome
 
 **WIN for coalesced physical-Fallow reclamation (2 MiB / 4 MiB / 8 MiB), with
@@ -43,10 +55,11 @@ Why this is a real win rather than fewer syscalls alone:
   consumed-but-unpunched data; it is reported as measured, not assumed as a
   guarantee.
 
-The default remains **4 KiB** when `FORKRUN_FALLOW_QUANTUM` is unset (except a
-non-4K-base-page host where the default falls back to the actual base page to
-preserve alignment). This is an opt-in experiment on branch
-`WO-DPL-FALLOW-2M-COALESCING`; **not merged** and not cherry-picked elsewhere.
+At the time of this isolated experiment the default remained **4 KiB** when
+`FORKRUN_FALLOW_QUANTUM` is unset (except a non-4K-base-page host where the
+default fell back to the actual base page to preserve alignment). That default
+was changed to **8 MiB** by the subsequent integration WO; see the addendum
+above and `INTEGRATION-8M-DEFAULT.md`.
 
 ---
 
@@ -848,8 +861,9 @@ baseline `.so` copies are at `candidate/libforkrun_python.candidate.so` and
   4M/8M give no further wall-time gain on primary (1433/1432 ms vs 1438 ms
   2M) or secondary (1502/1510 vs 1508 ms 2M), while retaining up to 4/8 MiB
   extra consumed prefix and cutting calls further; 2M is therefore the
-  preferred opt-in policy if adopted. The default remains legacy 4 KiB and
-  this branch is not merged.
+  preferred opt-in policy if adopted. At the time of this isolated WO the
+  default remained legacy 4 KiB and this branch was not merged; the later
+  integration WO changed the default to 8 MiB and merged it (see addendum).
 - **Memory:** hard extra-retention bound `< Q` (relative to 4K baseline at
   most `Q−4096` B); measured peak backing was lower for Q policies on these
   workloads, with the explicit caveat that the memfd samples are 20 ms

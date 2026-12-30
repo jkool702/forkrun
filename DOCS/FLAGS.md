@@ -132,6 +132,8 @@
   - `0` / `false`: Disable preemption handling entirely.
   - `1` / `true`: Force-enable preemption handling. When enabled, forkrun catches `SIGTERM` (scancel/preemption) and `SIGUSR1` (SLURM `--signal=B:USR1@<time>`) to instantly freeze the pipeline and generate a checkpoint for perfect resume capability.
 - `FORKRUN_DEBUG`: Engine diagnostics flag (read by the C substrate; forwarded into the cleanroom). Off by default.
+- `FORKRUN_FALLOW_QUANTUM`: Physical-Fallow reclamation quantum in binary units: `4K`, `2M`, `4M`, or `8M`. **Default `8M` (8 MiB)**, honored by both the Bash and Python frontends (forwarded into the Bash cleanroom). The selected quantum must be a positive multiple of the runtime base page size; malformed, empty, zero, overflowing, or unsupported values are rejected clearly at Fallow startup. Legacy `ring_fallow` (non-physical) is unaffected.
+- `FORKRUN_FALLOW_TELEMETRY`: Optional path for one JSON telemetry record (`forkrun_fallow_phys_telemetry_v1`) written once by the physical Fallow process at exit: selected quantum/base page, acknowledgment packets, `fallocate` call/success/failure/retry counts, bytes and min/mean/max punch lengths, total/max punch duration, maximum observed frontier gap and Q residual, final limit/last-punched/residual tail, and exit status. Disabled by default (unset or empty creates no file and adds no counters/timing).
 - `FORKRUN_TRUST_RESUME`: `=1` bypasses the interactive resume consent gate for unattended resumption (see `--resume` above). Prefer confirming.
 - `FORKRUN_C_STDIN`: Internal ambient mode flag for `-C` with `-s`/`-b` (plugin reads its batch from fd 0). Managed by the wrapper.
 - `FORKRUN_SWEEP_ARGS`: Internal sweep plumbing (serialized sweep dimensions). Managed by the wrapper.

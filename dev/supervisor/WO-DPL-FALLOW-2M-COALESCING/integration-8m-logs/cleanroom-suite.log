@@ -1,0 +1,270 @@
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/forkrun/run.py:5558: UserWarning: forkrun: cleanroom launcher failed (exit 1 (runtime worker/helper failure)): forkrun-cleanroom: fatal -- terminated the pipeline (workers and helpers signalled, all children reaped); the input source may have been left partially read — NOT falling back
+  lambda: _execute_cleanroom(
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:693: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp7pk_w24l/side_effects.txt' mode='r' encoding='UTF-8'>
+  seen = (open(marker).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/forkrun/run.py:5558: UserWarning: forkrun: cleanroom launcher failed (exit 1 (runtime worker/helper failure)): forkrun-cleanroom: fatal -- terminated the pipeline (workers and helpers signalled, all children reaped); the input source may have been left partially read — NOT falling back
+  lambda: _execute_cleanroom(
+forkrun [WARN]: Skipping poisoned batch 0 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 1 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 8 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 9 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 10 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 11 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 12 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 13 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 14 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 15 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 16 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 17 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 18 (killed 1 times).
+forkrun [WARN]: 19 poisoned batch(es) skipped (retry limit reached).
+forkrun [WARN]: Skipping poisoned batch 0 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 1 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 8 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 9 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 10 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 11 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 12 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 13 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 14 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 15 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 16 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 17 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 18 (killed 1 times).
+forkrun [WARN]: 19 poisoned batch(es) skipped (retry limit reached).
+forkrun [WARN]: Skipping poisoned batch 0 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 1 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 8 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 9 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 10 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 11 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 12 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 13 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 14 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 15 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 16 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 17 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 18 (killed 3 times).
+forkrun [WARN]: 19 poisoned batch(es) skipped (retry limit reached).
+forkrun [WARN]: Skipping poisoned batch 0 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 1 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 8 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 9 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 10 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 11 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 12 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 13 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 14 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 15 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 16 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 17 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 18 (killed 1 times).
+forkrun [WARN]: 19 poisoned batch(es) skipped (retry limit reached).
+
+=================================================================
+forkrun [ERROR]: POISONED BATCH SUMMARY
+=================================================================
+The pipeline completed, but 19 batch(es) failed repeatedly
+and were permanently skipped:
+  - Batch Index 0 (failed 1 times)
+  - Batch Index 1 (failed 1 times)
+  - Batch Index 2 (failed 1 times)
+  - Batch Index 3 (failed 1 times)
+  - Batch Index 4 (failed 1 times)
+  - Batch Index 5 (failed 1 times)
+  - Batch Index 6 (failed 1 times)
+  - Batch Index 7 (failed 1 times)
+  - Batch Index 8 (failed 1 times)
+  - Batch Index 9 (failed 1 times)
+  - Batch Index 10 (failed 1 times)
+  - Batch Index 11 (failed 1 times)
+  - Batch Index 12 (failed 1 times)
+  - Batch Index 13 (failed 1 times)
+  - Batch Index 14 (failed 1 times)
+  - Batch Index 15 (failed 1 times)
+  - Batch Index 16 (failed 1 times)
+  - Batch Index 17 (failed 1 times)
+  - Batch Index 18 (failed 1 times)
+=================================================================
+forkrun [WARN]: Skipping poisoned batch 0 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 1 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 8 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 9 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 10 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 11 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 12 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 13 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 14 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 15 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 16 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 17 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 18 (killed 1 times).
+forkrun [WARN]: 19 poisoned batch(es) skipped (retry limit reached).
+
+=================================================================
+forkrun [ERROR]: POISONED BATCH SUMMARY
+=================================================================
+The pipeline completed, but 19 batch(es) failed repeatedly
+and were permanently skipped:
+  - Batch Index 0 (failed 1 times)
+  - Batch Index 1 (failed 1 times)
+  - Batch Index 2 (failed 1 times)
+  - Batch Index 3 (failed 1 times)
+  - Batch Index 4 (failed 1 times)
+  - Batch Index 5 (failed 1 times)
+  - Batch Index 6 (failed 1 times)
+  - Batch Index 7 (failed 1 times)
+  - Batch Index 8 (failed 1 times)
+  - Batch Index 9 (failed 1 times)
+  - Batch Index 10 (failed 1 times)
+  - Batch Index 11 (failed 1 times)
+  - Batch Index 12 (failed 1 times)
+  - Batch Index 13 (failed 1 times)
+  - Batch Index 14 (failed 1 times)
+  - Batch Index 15 (failed 1 times)
+  - Batch Index 16 (failed 1 times)
+  - Batch Index 17 (failed 1 times)
+  - Batch Index 18 (failed 1 times)
+=================================================================
+forkrun [WARN]: Skipping poisoned batch 0 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 1 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 8 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 9 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 10 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 11 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 12 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 13 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 14 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 15 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 16 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 17 (killed 1 times).
+forkrun [WARN]: Skipping poisoned batch 18 (killed 1 times).
+forkrun [WARN]: 19 poisoned batch(es) skipped (retry limit reached).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:817: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpv03xmfc6.jsonl' mode='r' encoding='UTF-8'>
+  got = forkrun.map(_spec(), make_source(), workers=2, nodes=1,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:820: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpv03xmfc6.jsonl' mode='r' encoding='UTF-8'>
+  % (type(make_source()),))
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:822: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpv03xmfc6.jsonl' mode='r' encoding='UTF-8'>
+  ref = forkrun.map(_spec(), make_source(), workers=2, nodes=1,
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+forkrun [WARN]: Skipping poisoned batch 1 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 0 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 3 times).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:2728: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/../forkrun/run.py' mode='r' encoding='UTF-8'>
+  "run.py")).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+forkrun [WARN]: Skipping poisoned batch 0 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 1 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 2 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 3 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 4 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 5 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 6 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 7 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 8 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 9 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 11 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 10 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 12 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 14 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 13 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 15 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 16 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 17 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 19 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 18 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 20 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 21 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 22 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 23 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 24 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 25 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 26 (killed 3 times).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:2692: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/../forkrun/run.py' mode='r' encoding='UTF-8'>
+  os.pardir, "forkrun", "run.py")).read()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/forkrun/run.py:5992: RuntimeWarning: forkrun: running in a multi-threaded Python process (2 threads). forkrun forks 21 times and its children run Python before exec/_exit, so a lock held by another thread at fork time can deadlock the child. This is a known hazard, not a bug in your code. If this run hangs, that is the likely cause. Set FORKRUN_REQUIRE_SINGLE_THREADED=1 to refuse instead.
+  with _RUN_LOCK:
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881042/task/1881042/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881051/task/1881051/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881050/task/1881050/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881049/task/1881049/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881048/task/1881048/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881047/task/1881047/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881046/task/1881046/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881045/task/1881045/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:192: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881044/task/1881044/children' mode='r' encoding='UTF-8'>
+  kids = [int(x) for x in open(d).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/usr/lib64/python3.14/unittest/case.py:615: UserWarning: forkrun: requested cleanroom ignored for this stream() call (stream(order='index') is not served; the stream path has no collect step to sort with) — using the in-process path.
+  result = method()
+forkrun-cleanroom: plugin /tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/plugins/test_plugin.so exports no forkrun_use_ctx (dialect v1/v2 ctx protocol); it would be driven via the legacy stdout route, whose output the launcher cannot collect. Refusing rather than returning an empty result set -- use the in-process path for this plugin.
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:1829: ResourceWarning: unclosed file <_io.TextIOWrapper name='/proc/1881139/task/1881139/children' mode='r' encoding='UTF-8'>
+  kids = open(d).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_cleanroom.py:2838: UserWarning: forkrun: FORKRUN_CLEANROOM=1 but the launcher binary is missing (expected _forkrun_cleanroom beside the substrate .so); build it with 'make -f Makefile.substrate python-substrate' — using the in-process path.
+  return real(*a, **k)
+----------------------------------------------------------------------
+Ran 79 tests in 13.601s
+
+OK

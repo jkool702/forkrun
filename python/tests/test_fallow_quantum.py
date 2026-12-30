@@ -1,4 +1,4 @@
-"""WO-DPL-FALLOW-2M-COALESCING: physical Fallow quantum/telemetry tests.
+"""Physical Fallow quantum/telemetry tests (default 8 MiB).
 
 Exercises the real `fr_py_fallow_phys` -> `ring_fallow_phys_main` path via
 a fresh Python child (no ring_init; state==NULL) with a real pipe carrying
@@ -6,11 +6,14 @@ PhysPackets and a real memfd.  An LD_PRELOAD probe (plugins/fallow_probe.c)
 logs every actual fallocate64/fallocate PUNCH_HOLE call and can inject
 ENOSPC failures, so alignment, continuity, frontier, retry, and fail-closed
 behavior are asserted against the real syscall call sites, not a mock.
+The Bash frontend is exercised independently through frun.bash (same
+startup env parsing and embedded physical-Fallow loadable).
 """
 
 import ctypes
 import json
 import os
+import shlex
 import shutil
 import struct
 import subprocess
@@ -24,10 +27,12 @@ REPO = HERE.parents[1]
 SUBSTRATE = Path(os.environ.get("FORKRUN_LIB") or
                  (REPO / "python" / "forkrun" / "libforkrun_python.so"))
 PROBE_SRC = HERE / "plugins" / "fallow_probe.c"
+FRUN = REPO / "frun.bash"
 PAGE = os.sysconf("SC_PAGE_SIZE")
 POLICIES = ("4K", "2M", "4M", "8M")
 TOKEN_BYTES = {"4K": 4096, "2M": 2 * 1024 * 1024,
                "4M": 4 * 1024 * 1024, "8M": 8 * 1024 * 1024}
+DEFAULT_BYTES = TOKEN_BYTES["8M"]
 
 _FALLOW_CHILD = r'''
 import ctypes, sys
@@ -152,7 +157,7 @@ class TestFallowQuantum(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_default_and_valid_policy_tokens(self):
-        for policy, expect_q in [(None, 4096), ("4K", 4096),
+        for policy, expect_q in [(None, DEFAULT_BYTES), ("4K", 4096),
                                  ("2M", 2 << 20), ("4M", 4 << 20),
                                  ("8M", 8 << 20)]:
             with self.subTest(policy=policy):
@@ -410,15 +415,16 @@ class TestFallowQuantum(unittest.TestCase):
                          [(0, Q)])
         self.assertEqual(res["telemetry"]["quantum"], Q)
         self.assertEqual(res["telemetry"]["base_page_size"], fake)
-        # Unset default preserves 4 KiB where valid; where 4096 is not a
-        # positive multiple of the base page it falls back to base page.
-        res = self._run_fallow(policy=None, packets=[(0, 4 * fake)],
-                               size=4 * fake, telemetry=True, env_extra=extra)
+        # Unset default is 8 MiB; 8 MiB is a positive multiple of the fake
+        # 64 KiB base page, so it stays 8 MiB and punches one full quantum.
+        res = self._run_fallow(policy=None, packets=[(0, DEFAULT_BYTES)],
+                               size=DEFAULT_BYTES, telemetry=True,
+                               env_extra=extra)
         self.assertEqual(res["rc"], 0, res["stderr"])
-        self.assertEqual(res["telemetry"]["quantum"], fake)
+        self.assertEqual(res["telemetry"]["quantum"], DEFAULT_BYTES)
         self.assertEqual(res["telemetry"]["base_page_size"], fake)
         self.assertEqual([(c["off"], c["len"]) for c in res["calls"]],
-                         [(0, 4 * fake)])
+                         [(0, DEFAULT_BYTES)])
 
     def test_malformed_packet_fails_closed(self):
         Q = TOKEN_BYTES["2M"]
@@ -474,18 +480,22 @@ class TestFallowEndToEnd(unittest.TestCase):
                 "FORKRUN_FALLOW_QUANTUM", "FORKRUN_FALLOW_TELEMETRY",
                 "FORKRUN_NUMA_INGEST_REPORT")}
             try:
-                for policy in POLICIES:
-                    Q = TOKEN_BYTES[policy]
-                    tel = os.path.join(tmp, f"tel-{policy}.json")
-                    rep = os.path.join(tmp, f"rep-{policy}.json")
-                    os.environ["FORKRUN_FALLOW_QUANTUM"] = policy
+                for policy in (None,) + POLICIES:
+                    label = "unset" if policy is None else policy
+                    Q = DEFAULT_BYTES if policy is None else TOKEN_BYTES[policy]
+                    tel = os.path.join(tmp, f"tel-{label}.json")
+                    rep = os.path.join(tmp, f"rep-{label}.json")
+                    if policy is None:
+                        os.environ.pop("FORKRUN_FALLOW_QUANTUM", None)
+                    else:
+                        os.environ["FORKRUN_FALLOW_QUANTUM"] = policy
                     os.environ["FORKRUN_FALLOW_TELEMETRY"] = tel
                     os.environ["FORKRUN_NUMA_INGEST_REPORT"] = rep
                     out = forkrun.map(
                         lambda b: bytes(b.data), src, nodes="@2", workers=4,
                         order="index", dpl=True, dpl_q="2097152")
                     got = b"".join(bytes(x) for x in out)
-                    with self.subTest(policy=policy):
+                    with self.subTest(policy=label):
                         self.assertEqual(got, data)
                         with open(rep) as rf:
                             report = json.load(rf)
@@ -512,6 +522,104 @@ class TestFallowEndToEnd(unittest.TestCase):
                         os.environ.pop(k, None)
                     else:
                         os.environ[k] = v
+
+
+@unittest.skipUnless(SUBSTRATE.exists() and FRUN.exists(),
+                     "substrate/frun.bash not present")
+class TestFallowBashFrontend(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.mkdtemp(prefix="fallow-bash-")
+        line = b"line-%010d\n" % 0
+        n = (DEFAULT_BYTES + 3 * PAGE) // len(line) + 1
+        cls.data = b"".join(b"line-%010d\n" % i for i in range(n))
+        assert len(cls.data) > DEFAULT_BYTES
+        cls.src = os.path.join(cls.tmp, "in.bin")
+        with open(cls.src, "wb") as fh:
+            fh.write(cls.data)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def _run_bash(self, policy):
+        label = "unset" if policy is None else policy
+        report = os.path.join(self.tmp, f"report-{label}.json")
+        tel = os.path.join(self.tmp, f"telemetry-{label}.json")
+        for path in (report, tel):
+            try:
+                os.unlink(path)
+            except OSError:
+                pass
+        env = dict(os.environ)
+        for key in ("FORKRUN_FALLOW_QUANTUM", "FORKRUN_FALLOW_TELEMETRY",
+                    "FORKRUN_NUMA_BLIND"):
+            env.pop(key, None)
+        env["FORKRUN_NUMA_INGEST"] = "distributed-pwrite-lazy"
+        env["FORKRUN_NUMA_INGEST_CLAIM"] = "2097152"
+        env["FORKRUN_NUMA_INGEST_REPORT"] = report
+        env["FORKRUN_FALLOW_TELEMETRY"] = tel
+        if policy is not None:
+            env["FORKRUN_FALLOW_QUANTUM"] = policy
+        chk = os.path.join(self.tmp, f"checkpoint-{label}")
+        cmd = (". ./frun.bash; "
+               f"frun --checkpoint-file {shlex.quote(chk)} "
+               f"--nodes=@2 -k -j 4 -s cat < {shlex.quote(self.src)}")
+        proc = subprocess.Popen(
+            ["bash", "-c", cmd], cwd=str(REPO), env=env,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            start_new_session=True)
+        try:
+            out, err = proc.communicate(timeout=180)
+        except subprocess.TimeoutExpired:
+            os.killpg(proc.pid, 9)
+            proc.communicate()
+            self.fail(f"Bash fallow run timed out: {cmd}")
+        rep = None
+        if os.path.exists(report):
+            with open(report) as fh:
+                rep = json.load(fh)
+        td = None
+        if os.path.exists(tel):
+            with open(tel) as fh:
+                td = json.load(fh)
+        return proc.returncode, out, err, rep, td
+
+    def test_bash_default_and_all_explicit_overrides(self):
+        for policy in (None, "4K", "2M", "4M", "8M"):
+            label = "unset" if policy is None else policy
+            Q = DEFAULT_BYTES if policy is None else TOKEN_BYTES[policy]
+            with self.subTest(policy=label):
+                rc, out, err, rep, td = self._run_bash(policy)
+                self.assertEqual(
+                    rc, 0,
+                    "stderr tail: " + err[-2000:].decode("utf-8", "replace"))
+                self.assertEqual(out, self.data)
+                self.assertIsNotNone(rep, "DPL report missing")
+                self.assertEqual(rep["failed"], 0)
+                self.assertEqual(rep["total_materialized"], len(self.data))
+                self.assertIsNotNone(td, "Fallow telemetry missing")
+                self.assertEqual(td["schema"],
+                                 "forkrun_fallow_phys_telemetry_v1")
+                self.assertEqual(td["quantum"], Q)
+                self.assertEqual(td["base_page_size"], PAGE)
+                self.assertEqual(td["punch_failures"], 0)
+                self.assertEqual(td["exit_clean"], 1)
+                self.assertGreater(td["punch_success"], 0)
+                self.assertEqual(td["final_limit"], len(self.data))
+                self.assertEqual(td["final_last_punched"],
+                                 (len(self.data) // Q) * Q)
+                self.assertEqual(td["final_residual_tail"],
+                                 len(self.data) % Q)
+                self.assertEqual(td["bytes_punched"],
+                                 (len(self.data) // Q) * Q)
+
+    def test_bash_invalid_quantum_rejected(self):
+        rc, out, err, rep, td = self._run_bash("2MB")
+        self.assertNotEqual(rc, 0)
+        self.assertEqual(out, b"")
+        self.assertIn(b"invalid FORKRUN_FALLOW_QUANTUM=2MB", err)
+        self.assertIsNone(td)
 
 
 if __name__ == "__main__":

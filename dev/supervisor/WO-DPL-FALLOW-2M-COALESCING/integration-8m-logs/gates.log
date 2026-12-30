@@ -1,0 +1,40 @@
+canary artifact: libforkrun.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, not stripped
+# ARCH ASSERTION uses the compiler's own TARGET TRIPLE, not its NAME:
+# pattern-matching on cc false-REDs on a native aarch64 host running
+# plain `gcc` (the old *gcc* arm grepped for x86-64 and failed a correct
+# artifact). `cc -dumpmachine` is the correct identity source.
+# Arches with no mapping below (ppc64le / s390x / riscv64) get the link
+# check only: on those the canary's job is -Wl,--no-undefined, not an
+# ELF-machine assertion.
+canary compiler: cc -> x86_64-redhat-linux (expecting ELF machine: x86-64)
+canary OK: libforkrun.so links with no undefined symbols
+note: also checking local build python/forkrun/libforkrun_python.so
+OK ring_loadables/forkrun-libs/forkrun_ring.aarch64.so (127 undefined, 11 stub-matched)
+OK ring_loadables/forkrun-libs/forkrun_ring.ppc64le.so (127 undefined, 11 stub-matched)
+OK ring_loadables/forkrun-libs/forkrun_ring.riscv64.so (125 undefined, 11 stub-matched)
+OK ring_loadables/forkrun-libs/forkrun_ring.s390x.so (124 undefined, 11 stub-matched)
+OK ring_loadables/forkrun-libs/forkrun_ring.x86-64-v2.so (127 undefined, 11 stub-matched)
+OK ring_loadables/forkrun-libs/forkrun_ring.x86-64-v3.so (127 undefined, 11 stub-matched)
+OK ring_loadables/forkrun-libs/forkrun_ring.x86-64-v4.so (127 undefined, 11 stub-matched)
+OK python/forkrun/libforkrun_python.so (123 undefined, 0 stub-matched)
+CANARY-VERSIONS green: floor 4.4 over 8 artifact(s)
+forkrun_ring.x86-64-v2.so                arch=x86-64    max=GLIBC_2.28 floor=2.28 OK
+forkrun_ring.x86-64-v3.so                arch=x86-64    max=GLIBC_2.28 floor=2.28 OK
+forkrun_ring.x86-64-v4.so                arch=x86-64    max=GLIBC_2.28 floor=2.28 OK
+forkrun_ring.aarch64.so                  arch=aarch64   max=GLIBC_2.28 floor=2.28 OK
+forkrun_ring.ppc64le.so                  arch=ppc64le   max=GLIBC_2.28 floor=2.28 OK
+forkrun_ring.s390x.so                    arch=s390x     max=GLIBC_2.28 floor=2.28 OK
+forkrun_ring.riscv64.so                  arch=riscv64   max=GLIBC_2.38 floor=2.38 OK
+GLIBC-VERSIONS green: 7 artifact(s) checked
+VERIFY-OK: b64[x86_64_v2] decodes to ring_loadables/forkrun-libs/forkrun_ring.x86-64-v2.so
+VERIFY-OK: b64[x86_64_v3] decodes to ring_loadables/forkrun-libs/forkrun_ring.x86-64-v3.so
+VERIFY-OK: b64[x86_64_v4] decodes to ring_loadables/forkrun-libs/forkrun_ring.x86-64-v4.so
+VERIFY-OK: b64[x86_64_v2] decodes to ring_loadables/forkrun-libs/forkrun_ring.x86-64-v2.so
+VERIFY-OK: b64[x86_64_v3] decodes to ring_loadables/forkrun-libs/forkrun_ring.x86-64-v3.so
+VERIFY-OK: b64[x86_64_v4] decodes to ring_loadables/forkrun-libs/forkrun_ring.x86-64-v4.so
+VERIFY-OK: b64[aarch64] decodes to ring_loadables/forkrun-libs/forkrun_ring.aarch64.so
+VERIFY-OK: b64[ppc64le] decodes to ring_loadables/forkrun-libs/forkrun_ring.ppc64le.so
+VERIFY-OK: b64[s390x] decodes to ring_loadables/forkrun-libs/forkrun_ring.s390x.so
+VERIFY-OK: b64[riscv64] decodes to ring_loadables/forkrun-libs/forkrun_ring.riscv64.so
+DOCS_ALL.md is current (17 documents)
+twin-ok

@@ -7950,13 +7950,15 @@ static int ring_order_main(int argc, char **argv) {
 /* WO-DPL-FALLOW-2M-COALESCING: physical-Fallow-only reclamation quantum
  * selection and opt-in per-process telemetry.  Both selectors are resolved
  * once at Fallow startup (never getenv in the packet loop).  The default
- * quantum preserves legacy behavior (4096 bytes on 4 KiB-base-page hosts);
- * on a host whose base page does not divide 4096, the default uses the base
- * page size so the base-page alignment invariant still holds. */
+ * quantum is 8 MiB (binary) and can be overridden per process with
+ * FORKRUN_FALLOW_QUANTUM=4K|2M|4M|8M.  On a host whose base page does not
+ * divide 8 MiB, the default uses the base page size so the base-page
+ * alignment invariant still holds. */
 #define FR_FALLOW_PHYS_QUANTUM_LEGACY 4096UL
 #define FR_FALLOW_PHYS_QUANTUM_2M (2UL * 1024UL * 1024UL)
 #define FR_FALLOW_PHYS_QUANTUM_4M (4UL * 1024UL * 1024UL)
 #define FR_FALLOW_PHYS_QUANTUM_8M (8UL * 1024UL * 1024UL)
+#define FR_FALLOW_PHYS_QUANTUM_DEFAULT FR_FALLOW_PHYS_QUANTUM_8M
 
 struct fr_fallow_phys_telemetry {
   int enabled;
@@ -8004,9 +8006,9 @@ static int fr_fallow_phys_select_quantum(const char *raw,
   unsigned long q;
   if (!out || base_page_size == 0) return -1;
   if (raw == NULL) {
-    q = FR_FALLOW_PHYS_QUANTUM_LEGACY;
+    q = FR_FALLOW_PHYS_QUANTUM_DEFAULT;
     if (q < base_page_size || (q % base_page_size) != 0)
-      q = base_page_size; /* preserve base-page alignment on non-4K hosts */
+      q = base_page_size; /* preserve base-page alignment on odd page sizes */
   } else if (raw[0] == '\0') {
     fprintf(stderr,
             "forkrun [ERROR]: ring_fallow_phys: invalid empty "
