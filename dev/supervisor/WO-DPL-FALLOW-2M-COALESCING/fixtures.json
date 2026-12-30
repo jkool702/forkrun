@@ -1,0 +1,16 @@
+{
+ "/dev/shm/g8-bench-inputs/W1-large.bin": {
+  "size_bytes": 10737418240,
+  "xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+  "expected_xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+  "matches": true,
+  "sha256": "083420ae7ddbe730a6b5da0423d6395176fc4098e9c0c2a59f7100cc3e29b2d6"
+ },
+ "/dev/shm/g8-bench-inputs/ML-LIGHT-p2g.bin": {
+  "size_bytes": 2147483648,
+  "xxh3_128": "159712659f19b08de5ee8b4824888e55",
+  "expected_xxh3_128": "159712659f19b08de5ee8b4824888e55",
+  "matches": true,
+  "sha256": "c42170acdadd67fe862b69ee7e1fb3e6375bc7e7956f1a48548fd8c6fef7ee2d"
+ }
+}

@@ -1,0 +1,20 @@
+[record] primary-discard-n4-w14 baseline r0 valid=True wall=4.16s map_ms=[1645.1] data=24272260B []
+[record] primary-discard-n4-w14 baseline r1 valid=True wall=3.30s map_ms=[1644.9] data=24327364B []
+[record] primary-discard-n4-w14 baseline r2 valid=True wall=3.28s map_ms=[1651.2] data=23552956B []
+[aggregate] primary-discard-n4-w14 baseline -> dev/supervisor/WO-DPL-FALLOW-2M-COALESCING/svgs-phaseC/primary-discard-n4-w14-baseline.cpu.svg
+[record] primary-discard-n4-w14 4K r0 valid=True wall=3.26s map_ms=[1653.7] data=23142476B []
+[record] primary-discard-n4-w14 4K r1 valid=True wall=4.29s map_ms=[1742.6] data=29466316B []
+[record] primary-discard-n4-w14 4K r2 valid=True wall=3.34s map_ms=[1687.5] data=23743572B []
+[aggregate] primary-discard-n4-w14 4K -> dev/supervisor/WO-DPL-FALLOW-2M-COALESCING/svgs-phaseC/primary-discard-n4-w14-4K.cpu.svg
+[record] primary-discard-n4-w14 2M r0 valid=True wall=3.10s map_ms=[1441.9] data=21846252B []
+[record] primary-discard-n4-w14 2M r1 valid=True wall=3.11s map_ms=[1450.7] data=22522732B []
+[record] primary-discard-n4-w14 2M r2 valid=True wall=3.94s map_ms=[1429.9] data=21769444B []
+[aggregate] primary-discard-n4-w14 2M -> dev/supervisor/WO-DPL-FALLOW-2M-COALESCING/svgs-phaseC/primary-discard-n4-w14-2M.cpu.svg
+[record] primary-discard-n4-w14 4M r0 valid=True wall=3.12s map_ms=[1458.2] data=22104868B []
+[record] primary-discard-n4-w14 4M r1 valid=True wall=3.99s map_ms=[1466.1] data=21379956B []
+[record] primary-discard-n4-w14 4M r2 valid=True wall=3.08s map_ms=[1443.9] data=21275492B []
+[aggregate] primary-discard-n4-w14 4M -> dev/supervisor/WO-DPL-FALLOW-2M-COALESCING/svgs-phaseC/primary-discard-n4-w14-4M.cpu.svg
+[record] primary-discard-n4-w14 8M r0 valid=True wall=3.15s map_ms=[1475.5] data=20435332B []
+[record] primary-discard-n4-w14 8M r1 valid=True wall=3.21s map_ms=[1485.4] data=22488820B []
+[record] primary-discard-n4-w14 8M r2 valid=True wall=3.20s map_ms=[1447.3] data=21320516B []
+[aggregate] primary-discard-n4-w14 8M -> dev/supervisor/WO-DPL-FALLOW-2M-COALESCING/svgs-phaseC/primary-discard-n4-w14-8M.cpu.svg

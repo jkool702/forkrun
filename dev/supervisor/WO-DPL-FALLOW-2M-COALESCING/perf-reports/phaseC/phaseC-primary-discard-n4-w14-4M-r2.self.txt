@@ -1,0 +1,647 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cycles'
+# Event count (approx.): 33623772430
+#
+# Overhead  Command      Pid:Command  Shared Object                            Symbol                                                        IPC   [IPC Coverage]
+# ........  .......  ...............  .......................................  ............................................................  ....................
+#
+     4.90%  python3  1701920:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               |          
+               |--2.66%--_copy_to_iter
+               |          copy_page_to_iter
+               |          shmem_file_read_iter
+               |          vfs_read
+               |          ksys_read
+               |          do_syscall_64
+               |          entry_SYSCALL_64_after_hwframe
+               |          __syscall_cancel_arch_end
+               |          __internal_syscall_cancel
+               |          __syscall_cancel
+               |          read
+               |          fr_dist_read_claim
+               |          fr_dist_executor
+               |          start_thread
+               |          __GI___clone3
+               |          
+                --2.24%--copy_folio_from_iter_atomic
+                          generic_perform_write
+                          shmem_file_write_iter
+                          vfs_write
+                          __x64_sys_pwrite64
+                          do_syscall_64
+                          entry_SYSCALL_64_after_hwframe
+                          __syscall_cancel_arch_end
+                          __internal_syscall_cancel
+                          __syscall_cancel
+                          __libc_pwrite
+                          fr_dist_pwrite_full_ctx (inlined)
+                          fr_dist_executor
+                          start_thread
+                          __GI___clone3
+
+     4.71%  python3  1701922:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               |          
+               |--2.59%--_copy_to_iter
+               |          copy_page_to_iter
+               |          shmem_file_read_iter
+               |          vfs_read
+               |          ksys_read
+               |          do_syscall_64
+               |          entry_SYSCALL_64_after_hwframe
+               |          __syscall_cancel_arch_end
+               |          __internal_syscall_cancel
+               |          __syscall_cancel
+               |          read
+               |          fr_dist_read_claim
+               |          fr_dist_executor
+               |          start_thread
+               |          __GI___clone3
+               |          
+                --2.12%--copy_folio_from_iter_atomic
+                          generic_perform_write
+                          shmem_file_write_iter
+                          vfs_write
+                          __x64_sys_pwrite64
+                          do_syscall_64
+                          entry_SYSCALL_64_after_hwframe
+                          __syscall_cancel_arch_end
+                          __internal_syscall_cancel
+                          __syscall_cancel
+                          __libc_pwrite
+                          fr_dist_pwrite_full_ctx (inlined)
+                          fr_dist_executor
+                          start_thread
+                          __GI___clone3
+
+     4.40%  python3  1701904:python3  [kernel.kallsyms]                        [k] rwsem_spin_on_owner                                       -      -            
+            |
+            ---rwsem_spin_on_owner
+               rwsem_down_write_slowpath
+               down_write
+               shmem_fallocate
+               vfs_fallocate
+               __x64_sys_fallocate
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __internal_syscall_cancel
+               __syscall_cancel
+               fallocate64
+               fallocate_punch_checked (inlined)
+               ring_fallow_phys_main
+               fr_py_fallow_phys
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     4.32%  python3  1701917:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               |          
+               |--2.68%--copy_folio_from_iter_atomic
+               |          generic_perform_write
+               |          shmem_file_write_iter
+               |          vfs_write
+               |          __x64_sys_pwrite64
+               |          do_syscall_64
+               |          entry_SYSCALL_64_after_hwframe
+               |          __syscall_cancel_arch_end
+               |          __internal_syscall_cancel
+               |          __syscall_cancel
+               |          __libc_pwrite
+               |          fr_dist_pwrite_full_ctx (inlined)
+               |          fr_dist_executor
+               |          start_thread
+               |          __GI___clone3
+               |          
+                --1.64%--_copy_to_iter
+                          copy_page_to_iter
+                          shmem_file_read_iter
+                          vfs_read
+                          ksys_read
+                          do_syscall_64
+                          entry_SYSCALL_64_after_hwframe
+                          __syscall_cancel_arch_end
+                          __internal_syscall_cancel
+                          __syscall_cancel
+                          read
+                          fr_dist_read_claim
+                          fr_dist_executor
+                          start_thread
+                          __GI___clone3
+
+     3.90%  python3  1701919:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               |          
+               |--1.99%--copy_folio_from_iter_atomic
+               |          generic_perform_write
+               |          shmem_file_write_iter
+               |          vfs_write
+               |          __x64_sys_pwrite64
+               |          do_syscall_64
+               |          entry_SYSCALL_64_after_hwframe
+               |          __syscall_cancel_arch_end
+               |          __internal_syscall_cancel
+               |          __syscall_cancel
+               |          __libc_pwrite
+               |          fr_dist_pwrite_full_ctx (inlined)
+               |          fr_dist_executor
+               |          start_thread
+               |          __GI___clone3
+               |          
+                --1.91%--_copy_to_iter
+                          copy_page_to_iter
+                          shmem_file_read_iter
+                          vfs_read
+                          ksys_read
+                          do_syscall_64
+                          entry_SYSCALL_64_after_hwframe
+                          __syscall_cancel_arch_end
+                          __internal_syscall_cancel
+                          __syscall_cancel
+                          read
+                          fr_dist_read_claim
+                          fr_dist_executor
+                          start_thread
+                          __GI___clone3
+
+     2.30%  python3  1701904:python3  [kernel.kallsyms]                        [k] osq_lock                                                  -      -            
+            |
+            ---osq_lock
+               rwsem_down_write_slowpath
+               down_write
+               shmem_fallocate
+               vfs_fallocate
+               __x64_sys_fallocate
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __internal_syscall_cancel
+               __syscall_cancel
+               fallocate64
+               fallocate_punch_checked (inlined)
+               ring_fallow_phys_main
+               fr_py_fallow_phys
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     2.28%  python3  1701919:python3  [kernel.kallsyms]                        [k] kernel_init_pages                                         -      -            
+            |
+            ---kernel_init_pages
+               post_alloc_hook
+               get_page_from_freelist
+               __alloc_frozen_pages_noprof
+               alloc_pages_mpol
+               folio_alloc_mpol_noprof
+               shmem_alloc_folio
+               shmem_alloc_and_add_folio
+               shmem_get_folio_gfp
+               shmem_write_begin
+               generic_perform_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     2.25%  python3  1701910:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               _copy_to_iter
+               copy_page_to_iter
+               shmem_file_read_iter
+               vfs_read
+               __x64_sys_pread64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pread
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     2.21%  python3  1701912:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               _copy_to_iter
+               copy_page_to_iter
+               shmem_file_read_iter
+               vfs_read
+               __x64_sys_pread64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pread
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     2.09%  python3  1701911:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               _copy_to_iter
+               copy_page_to_iter
+               shmem_file_read_iter
+               vfs_read
+               __x64_sys_pread64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pread
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     2.02%  python3  1701917:python3  [kernel.kallsyms]                        [k] osq_lock                                                  -      -            
+            |
+            ---osq_lock
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     1.96%  python3  1701922:python3  [kernel.kallsyms]                        [k] osq_lock                                                  -      -            
+            |
+            ---osq_lock
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     1.90%  python3  1701910:python3  libforkrun_python.so                     [.] scan_batch_avx2                                           -      -            
+            |
+            ---scan_batch_avx2
+               try_simd_scan (inlined)
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     1.87%  python3  1701909:python3  [kernel.kallsyms]                        [k] rep_movs_alternative                                      -      -            
+            |
+            ---rep_movs_alternative
+               _copy_to_iter
+               copy_page_to_iter
+               shmem_file_read_iter
+               vfs_read
+               __x64_sys_pread64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pread
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     1.82%  python3  1701911:python3  libforkrun_python.so                     [.] scan_batch_avx2                                           -      -            
+            |
+            ---scan_batch_avx2
+               try_simd_scan (inlined)
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     1.80%  python3  1701919:python3  [kernel.kallsyms]                        [k] osq_lock                                                  -      -            
+            |
+            ---osq_lock
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     1.79%  python3  1701922:python3  [kernel.kallsyms]                        [k] kernel_init_pages                                         -      -            
+            |
+            ---kernel_init_pages
+               post_alloc_hook
+               get_page_from_freelist
+               __alloc_frozen_pages_noprof
+               alloc_pages_mpol
+               folio_alloc_mpol_noprof
+               shmem_alloc_folio
+               shmem_alloc_and_add_folio
+               shmem_get_folio_gfp
+               shmem_write_begin
+               generic_perform_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     1.65%  python3  1701909:python3  libforkrun_python.so                     [.] scan_batch_avx2                                           -      -            
+            |
+            ---scan_batch_avx2
+               try_simd_scan (inlined)
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     1.45%  python3  1701920:python3  [kernel.kallsyms]                        [k] rwsem_spin_on_owner                                       -      -            
+            |
+            ---rwsem_spin_on_owner
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     1.43%  python3  1701917:python3  [kernel.kallsyms]                        [k] kernel_init_pages                                         -      -            
+            |
+            ---kernel_init_pages
+               post_alloc_hook
+               get_page_from_freelist
+               __alloc_frozen_pages_noprof
+               alloc_pages_mpol
+               folio_alloc_mpol_noprof
+               shmem_alloc_folio
+               shmem_alloc_and_add_folio
+               shmem_get_folio_gfp
+               shmem_write_begin
+               generic_perform_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     1.38%  python3  1701920:python3  [kernel.kallsyms]                        [k] osq_lock                                                  -      -            
+            |
+            ---osq_lock
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     1.38%  python3  1701912:python3  libforkrun_python.so                     [.] ring_numa_scanner_main                                    -      -            
+            |
+            ---core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     1.19%  python3  1701920:python3  [kernel.kallsyms]                        [k] kernel_init_pages                                         -      -            
+            |
+            ---kernel_init_pages
+               post_alloc_hook
+               get_page_from_freelist
+               __alloc_frozen_pages_noprof
+               alloc_pages_mpol
+               folio_alloc_mpol_noprof
+               shmem_alloc_folio
+               shmem_alloc_and_add_folio
+               shmem_get_folio_gfp
+               shmem_write_begin
+               generic_perform_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     0.79%  python3  1701909:python3  libforkrun_python.so                     [.] ring_numa_scanner_main                                    -      -            
+            |
+            ---core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     0.77%  python3  1701917:python3  [kernel.kallsyms]                        [k] filemap_get_entry                                         -      -            
+            |
+            ---filemap_get_entry
+               shmem_get_folio_gfp
+               shmem_file_read_iter
+               vfs_read
+               ksys_read
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               read
+               fr_dist_read_claim
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     0.76%  python3  1701912:python3  libforkrun_python.so                     [.] scan_batch_avx2                                           -      -            
+            |
+            ---scan_batch_avx2
+               try_simd_scan (inlined)
+               core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+     0.75%  python3  1701919:python3  [kernel.kallsyms]                        [k] rwsem_spin_on_owner                                       -      -            
+            |
+            ---rwsem_spin_on_owner
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     0.74%  python3  1701917:python3  [kernel.kallsyms]                        [k] rwsem_spin_on_owner                                       -      -            
+            |
+            ---rwsem_spin_on_owner
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     0.74%  python3  1701922:python3  [kernel.kallsyms]                        [k] rwsem_spin_on_owner                                       -      -            
+            |
+            ---rwsem_spin_on_owner
+               rwsem_down_write_slowpath
+               down_write
+               shmem_file_write_iter
+               vfs_write
+               __x64_sys_pwrite64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               __libc_pwrite
+               fr_dist_pwrite_full_ctx (inlined)
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     0.72%  python3  1701917:python3  [kernel.kallsyms]                        [k] shmem_file_read_iter                                      -      -            
+            |
+            ---shmem_file_read_iter
+               vfs_read
+               ksys_read
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               __syscall_cancel_arch_end
+               __internal_syscall_cancel
+               __syscall_cancel
+               read
+               fr_dist_read_claim
+               fr_dist_executor
+               start_thread
+               __GI___clone3
+
+     0.64%  python3  1701911:python3  libforkrun_python.so                     [.] ring_numa_scanner_main                                    -      -            
+            |
+            ---core_scanner_loop (inlined)
+               ring_numa_scanner_main
+
+
+
+#
+# (Tip: Skip collecting build-id when recording: perf record -B)
+#
