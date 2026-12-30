@@ -57,6 +57,48 @@ struct fr_dist_node_stat {
     int set_mempolicy_calls;
     int node;
     int started;
+    /* Phase A admission-window diagnostics (FORKRUN_DPL_ADMISSION_STATS).
+       Written only by the owning executor thread; aggregated after join in
+       fr_dist_report. Zero when the switch is off. This attributes ONLY
+       fr_dist_wait_window's admission-mutex lock usage, never the later
+       descriptor-commit/publication c->mu critical sections. */
+    unsigned long adm_attempts;
+    unsigned long adm_immediate_proceed;
+    unsigned long adm_proceed_after_wait;
+    unsigned long adm_terminal_stop;
+    unsigned long adm_window_full_attempts;
+    unsigned long adm_window_full_observations;
+    unsigned long adm_cv_waits;
+    unsigned long adm_cv_timeouts;
+    unsigned long adm_cv_wakeups;
+    unsigned long adm_cv_errors;
+    unsigned long adm_mutex_wait_ns;
+    unsigned long adm_mutex_hold_ns;
+    unsigned long adm_cv_wait_ns;
+    unsigned long adm_wake_to_admit_count;
+    unsigned long adm_wake_to_admit_ns;
+    unsigned long adm_window_min;
+    unsigned long adm_window_max;
+};
+
+struct fr_dist_adm_totals {
+    unsigned long attempts;
+    unsigned long immediate_proceed;
+    unsigned long proceed_after_wait;
+    unsigned long terminal_stop;
+    unsigned long window_full_attempts;
+    unsigned long window_full_observations;
+    unsigned long cv_waits;
+    unsigned long cv_timeouts;
+    unsigned long cv_wakeups;
+    unsigned long cv_errors;
+    unsigned long mutex_wait_ns;
+    unsigned long mutex_hold_ns;
+    unsigned long cv_wait_ns;
+    unsigned long wake_to_admit_count;
+    unsigned long wake_to_admit_ns;
+    unsigned long window_min;
+    unsigned long window_max;
 };
 
 struct fr_dist_ctx {
@@ -153,6 +195,9 @@ struct fr_dist_ctx {
     int no_copy_range;              /* latched on first EXDEV/EOPNOTSUPP */
     int no_splice;                  /* latched on first splice refusal */
     unsigned long max_read_ahead;   /* atomic: peak (next_claim-next_publish) */
+    /* Phase A admission-window diagnostics switch, resolved once at entry
+       from FORKRUN_DPL_ADMISSION_STATS. 0 = disabled (no timing/capture). */
+    int adm_stats;
     unsigned long zc_cfr_bytes;     /* atomic: bytes served by CFR rung */
     unsigned long zc_splice_bytes;  /* atomic: bytes served by file double-splice */
     unsigned long zc_pipe_data_bytes; /* atomic: bytes served by pipe rungs */
@@ -1744,8 +1789,49 @@ static long fr_dist_transfer_pipe_chunk(struct fr_dist_ctx *c,
  * 50ms slice bounds observation of cross-process aborts that
  * cannot broadcast this process-private condvar.
  * Returns 1 = proceed to allocate, 0 = stop (terminal). */
-static int fr_dist_wait_window(struct fr_dist_ctx *c) {
+/* Single authoritative computation of the effective H1 admission window:
+ *     W = global_nodes*(L+2) + 2*executors + 4, capped by claim_window.
+ * Used by the admission decision itself and by the admission diagnostic
+ * report so the reported window cannot drift from the enforced one. */
+static inline uint64_t fr_dist_admission_window(const struct fr_dist_ctx *c, uint32_t *L_out) {
+    uint32_t L = __atomic_load_n(&state[0].chunk_buffer_limit, __ATOMIC_RELAXED);
+    if (L < 4) L = 4;
+    uint64_t W = (uint64_t)(c->global_num_nodes > 0 ? c->global_num_nodes : 1) * (L + 2)
+               + 2ull * (uint64_t)(c->num_nodes > 0 ? c->num_nodes : 1) + 4;
+    /* Window-full is backpressure, never failure: the effective threshold
+     * is min(H1 bound, claim window). With the default 4096 window the H1
+     * bound dominates; under the test seam (tiny W) the window wait parks
+     * here on cv_publish with the same terminal-state escapes. */
+    if (c->claim_window && W > c->claim_window) W = c->claim_window;
+    if (L_out) *L_out = L;
+    return W;
+}
+
+/* Phase A runtime switch: FORKRUN_DPL_ADMISSION_STATS (unset/""/0/off/false/no
+ * = disabled). Resolved once per run in main, never read on admission path. */
+static int fr_dist_adm_stats_enabled(void) {
+    const char *p = get_string_value("FORKRUN_DPL_ADMISSION_STATS");
+    if (!p || !p[0]) p = getenv("FORKRUN_DPL_ADMISSION_STATS");
+    if (!p || !p[0]) return 0;
+    if (!strcmp(p, "0") || !strcmp(p, "false") || !strcmp(p, "off") || !strcmp(p, "no"))
+        return 0;
+    return 1;
+}
+
+static int fr_dist_wait_window(struct fr_dist_ctx *c, struct fr_dist_node_stat *st) {
+    int adm = c->adm_stats;
+    unsigned long adm_lock_start_ns = 0;
+    unsigned long adm_locked_at_ns = 0;
+    unsigned long adm_waits_this = 0;
+    unsigned long adm_full_this = 0;
+    unsigned long adm_cv_ns_this = 0;
+    unsigned long adm_last_wake_ns = 0;
+    if (adm) adm_lock_start_ns = fr_dist_now_ns();
     pthread_mutex_lock(&c->mu);
+    if (adm) {
+        adm_locked_at_ns = fr_dist_now_ns();
+        st->adm_mutex_wait_ns += adm_locked_at_ns - adm_lock_start_ns;
+    }
     for (;;) {
         if (__atomic_load_n(&c->cancelled, __ATOMIC_SEQ_CST) ||
             __atomic_load_n(&c->failed, __ATOMIC_SEQ_CST) ||
@@ -1754,24 +1840,41 @@ static int fr_dist_wait_window(struct fr_dist_ctx *c) {
             fr_dist_limit_reached(c)) break;
         if (__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
             __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul) break;
-        uint32_t L = __atomic_load_n(&state[0].chunk_buffer_limit, __ATOMIC_RELAXED);
-        if (L < 4) L = 4;
-        uint64_t W = (uint64_t)(c->global_num_nodes > 0 ? c->global_num_nodes : 1) * (L + 2)
-                   + 2ull * (uint64_t)(c->num_nodes > 0 ? c->num_nodes : 1) + 4;
-        /* Window-full is backpressure, never failure: the effective
-         * threshold is min(H1 bound, claim window). With the default
-         * 4096 window the H1 bound dominates; under the test seam
-         * (tiny W) the window wait parks here on cv_publish with the
-         * same terminal-state escapes as every other wait. */
-        if (c->claim_window && W > c->claim_window) W = c->claim_window;
+        uint64_t W = fr_dist_admission_window(c, NULL);
+        if (adm) {
+            /* Observed window range across predicate evaluations in this run. */
+            if (st->adm_window_min == 0 || (unsigned long)W < st->adm_window_min)
+                st->adm_window_min = (unsigned long)W;
+            if ((unsigned long)W > st->adm_window_max)
+                st->adm_window_max = (unsigned long)W;
+        }
         uint64_t nc = __atomic_load_n(&c->next_claim, __ATOMIC_SEQ_CST);
         uint64_t np = (uint64_t)c->next_publish;
         if (nc < np || nc - np < W) break;   /* room: proceed */
         struct timespec _ts;
         clock_gettime(CLOCK_MONOTONIC, &_ts);
+        unsigned long _adm_wait_enter_ns = 0;
+        if (adm) {
+            _adm_wait_enter_ns = (unsigned long)_ts.tv_sec * 1000000000ul
+                               + (unsigned long)_ts.tv_nsec;
+            st->adm_window_full_observations++;
+            st->adm_cv_waits++;
+            adm_full_this++;
+            adm_waits_this++;
+        }
         _ts.tv_nsec += 50000000L;
         if (_ts.tv_nsec >= 1000000000L) { _ts.tv_nsec -= 1000000000L; _ts.tv_sec++; }
         int _wrc = pthread_cond_timedwait(&c->cv_publish, &c->mu, &_ts);
+        if (adm) {
+            unsigned long _adm_wait_ret_ns = fr_dist_now_ns();
+            unsigned long _adm_cv_ns = _adm_wait_ret_ns - _adm_wait_enter_ns;
+            st->adm_cv_wait_ns += _adm_cv_ns;
+            adm_cv_ns_this += _adm_cv_ns;
+            if (_wrc == ETIMEDOUT) st->adm_cv_timeouts++;
+            else if (_wrc == 0) st->adm_cv_wakeups++;
+            else st->adm_cv_errors++;
+            adm_last_wake_ns = _adm_wait_ret_ns;
+        }
         if (_wrc != 0 && _wrc != ETIMEDOUT) {
             __atomic_store_n(&c->cancelled, 1, __ATOMIC_SEQ_CST);
             break;
@@ -1784,6 +1887,30 @@ static int fr_dist_wait_window(struct fr_dist_ctx *c) {
                     fr_dist_limit_reached(c) ||
                     (__atomic_load_n(&c->eof_seen, __ATOMIC_SEQ_CST) &&
                      __atomic_load_n(&c->eof_claim, __ATOMIC_SEQ_CST) != ~0ul));
+    if (adm) {
+        unsigned long _adm_now_ns = fr_dist_now_ns();
+        /* Hold time = lock-acquired..pre-unlock elapsed minus time spent
+         * inside pthread_cond_timedwait (which releases the mutex). */
+        unsigned long _adm_elapsed_ns = _adm_now_ns - adm_locked_at_ns;
+        st->adm_mutex_hold_ns += _adm_elapsed_ns >= adm_cv_ns_this
+                               ? _adm_elapsed_ns - adm_cv_ns_this : 0;
+        st->adm_attempts++;
+        if (adm_full_this > 0) st->adm_window_full_attempts++;
+        if (proceed) {
+            if (adm_waits_this == 0) {
+                st->adm_immediate_proceed++;
+            } else {
+                st->adm_proceed_after_wait++;
+                if (adm_last_wake_ns != 0) {
+                    st->adm_wake_to_admit_ns += _adm_now_ns >= adm_last_wake_ns
+                                              ? _adm_now_ns - adm_last_wake_ns : 0;
+                    st->adm_wake_to_admit_count++;
+                }
+            }
+        } else {
+            st->adm_terminal_stop++;
+        }
+    }
     pthread_mutex_unlock(&c->mu);
     return proceed;
 }
@@ -1854,7 +1981,7 @@ static void *fr_dist_executor(void *arg) {
         /* H1: bound read-ahead BEFORE allocating (see
          * fr_dist_wait_window). Terminal stop breaks cleanly --
          * the join/EOF path owns completion from here. */
-        if (!fr_dist_wait_window(c)) break;
+        if (!fr_dist_wait_window(c, st)) break;
 
         /* bounded claim allocation on existing `next_claim`; i < capacity; no wrap; no OOB. */
         unsigned long i = fr_dist_alloc_claim(c);
@@ -2196,8 +2323,82 @@ static void fr_dist_report(struct fr_dist_ctx *c, const char *out_env) {
                    s->set_mempolicy_calls, s->claims_acquired, s->bytes_acquired,
                    s->bytes_materialized, s->write_failures, s->input_ns, s->materialize_ns);
     }
-    fprintf(f, "],\"placement_note\":\"requested!=established!=observed; move_pages diagnostic "
-               "outside hot path; fake-NUMA not physical locality\"}\n");
+    if (c->adm_stats) {
+        uint32_t adm_L = 0;
+        uint64_t adm_W = fr_dist_admission_window(c, &adm_L);
+        struct fr_dist_adm_totals agg;
+        memset(&agg, 0, sizeof(agg));
+        for (int i = 0; i < c->num_nodes; i++) {
+            struct fr_dist_node_stat *s = &c->stats[i];
+            agg.attempts += s->adm_attempts;
+            agg.immediate_proceed += s->adm_immediate_proceed;
+            agg.proceed_after_wait += s->adm_proceed_after_wait;
+            agg.terminal_stop += s->adm_terminal_stop;
+            agg.window_full_attempts += s->adm_window_full_attempts;
+            agg.window_full_observations += s->adm_window_full_observations;
+            agg.cv_waits += s->adm_cv_waits;
+            agg.cv_timeouts += s->adm_cv_timeouts;
+            agg.cv_wakeups += s->adm_cv_wakeups;
+            agg.cv_errors += s->adm_cv_errors;
+            agg.mutex_wait_ns += s->adm_mutex_wait_ns;
+            agg.mutex_hold_ns += s->adm_mutex_hold_ns;
+            agg.cv_wait_ns += s->adm_cv_wait_ns;
+            agg.wake_to_admit_count += s->adm_wake_to_admit_count;
+            agg.wake_to_admit_ns += s->adm_wake_to_admit_ns;
+            if (s->adm_window_min &&
+                (agg.window_min == 0 || s->adm_window_min < agg.window_min))
+                agg.window_min = s->adm_window_min;
+            if (s->adm_window_max > agg.window_max)
+                agg.window_max = s->adm_window_max;
+        }
+        fprintf(f, "],\"admission_window_stats\":{\"schema\":\"dpl_admission_window_stats_v1\","
+                   "\"executor_count\":%d,\"shard_count\":%d,"
+                   "\"effective_admission_window_size\":%lu,\"claim_window\":%lu,"
+                   "\"chunk_buffer_limit_effective\":%u,\"totals\":{"
+                   "\"attempts\":%lu,\"immediate_proceed\":%lu,\"proceed_after_wait\":%lu,"
+                   "\"terminal_stop\":%lu,\"window_full_attempts\":%lu,"
+                   "\"window_full_observations\":%lu,\"cv_waits\":%lu,\"cv_timeouts\":%lu,"
+                   "\"cv_wakeups\":%lu,\"cv_errors\":%lu,\"mutex_wait_ns\":%lu,"
+                   "\"mutex_hold_ns\":%lu,\"cv_wait_ns\":%lu,"
+                   "\"wake_to_admit_count\":%lu,\"wake_to_admit_ns\":%lu,"
+                   "\"window_size_min\":%lu,\"window_size_max\":%lu},\"per_executor\":[",
+                c->num_nodes, c->global_num_nodes,
+                (unsigned long)adm_W, c->claim_window, (unsigned)adm_L,
+                agg.attempts, agg.immediate_proceed, agg.proceed_after_wait,
+                agg.terminal_stop, agg.window_full_attempts,
+                agg.window_full_observations, agg.cv_waits, agg.cv_timeouts,
+                agg.cv_wakeups, agg.cv_errors, agg.mutex_wait_ns,
+                agg.mutex_hold_ns, agg.cv_wait_ns, agg.wake_to_admit_count,
+                agg.wake_to_admit_ns, agg.window_min, agg.window_max);
+        for (int i = 0; i < c->num_nodes; i++) {
+            struct fr_dist_node_stat *s = &c->stats[i];
+            fprintf(f, "%s{\"index\":%d,\"node\":%d,\"started\":%d,"
+                       "\"attempts\":%lu,\"immediate_proceed\":%lu,"
+                       "\"proceed_after_wait\":%lu,\"terminal_stop\":%lu,"
+                       "\"window_full_attempts\":%lu,\"window_full_observations\":%lu,"
+                       "\"cv_waits\":%lu,\"cv_timeouts\":%lu,\"cv_wakeups\":%lu,"
+                       "\"cv_errors\":%lu,\"mutex_wait_ns\":%lu,\"mutex_hold_ns\":%lu,"
+                       "\"cv_wait_ns\":%lu,\"wake_to_admit_count\":%lu,"
+                       "\"wake_to_admit_ns\":%lu,\"window_size_min\":%lu,"
+                       "\"window_size_max\":%lu}",
+                       i ? "," : "", i, s->node, s->started,
+                       s->adm_attempts, s->adm_immediate_proceed,
+                       s->adm_proceed_after_wait, s->adm_terminal_stop,
+                       s->adm_window_full_attempts, s->adm_window_full_observations,
+                       s->adm_cv_waits, s->adm_cv_timeouts, s->adm_cv_wakeups,
+                       s->adm_cv_errors, s->adm_mutex_wait_ns, s->adm_mutex_hold_ns,
+                       s->adm_cv_wait_ns, s->adm_wake_to_admit_count,
+                       s->adm_wake_to_admit_ns, s->adm_window_min, s->adm_window_max);
+        }
+        fprintf(f, "]}");
+    }
+    if (c->adm_stats) {
+        fprintf(f, ",\"placement_note\":\"requested!=established!=observed; move_pages diagnostic "
+                   "outside hot path; fake-NUMA not physical locality\"}\n");
+    } else {
+        fprintf(f, "],\"placement_note\":\"requested!=established!=observed; move_pages diagnostic "
+                   "outside hot path; fake-NUMA not physical locality\"}\n");
+    }
     fclose(f);
 }
 
@@ -2474,6 +2675,7 @@ static int ring_numa_ingest_distributed_pwrite_lazy_main(int argc, char **argv) 
 
     if (attach_mode && (total == ~0ul || att_P >= capacity)) return EXECUTION_FAILURE;
     struct fr_dist_ctx c; memset(&c, 0, sizeof(c));
+    c.adm_stats = fr_dist_adm_stats_enabled();
     c.infd = infd; c.outfd = outfd; c.num_nodes = num_nodes; c.global_num_nodes = global_num_nodes; c.Q = Q; c.total_known = total;
     c.eof_claim = ~0ul;
     c.cancelled = 0; c.failed = 0; c.capacity = capacity;
