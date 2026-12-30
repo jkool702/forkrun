@@ -1,0 +1,185 @@
+{
+  "schema": "wo-native-perf-profiling-cases/1",
+  "baseline_commit": "04c912ded9fbb6184e5acac4d1110b293c6a30aa",
+  "g8_dir": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1",
+  "fixture_dir": "/dev/shm/g8-bench-inputs",
+  "cases": [
+    {
+      "name": "dpl-discard-n4-w14",
+      "phase": "Case 1a — DPL regular-file discard (4 logical nodes, 14 workers)",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "discard-pylocked-w1-large-dpl-n4-w14-q2M",
+      "fixture": "W1-large.bin",
+      "fixture_xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+      "pipe_input": false,
+      "expected": {
+        "output_bytes": 0,
+        "output_xxh3_128": "99aa06d3014798d86001c324468d497f",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 10737418240,
+          "total_materialized": 10737418240,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": false,
+          "transfer": "read_pwrite",
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        }
+      },
+      "existing_g8_baseline": "results-fulldry-core01/runs.jsonl median 6612.7 MB/s (n=5); results-fulldry-repeat 6296.3 MB/s; results-fulldry-cd2 6492.7 MB/s (fake-NUMA G8 dry-run evidence)"
+    },
+    {
+      "name": "dpl-discard-n4-w28",
+      "phase": "Case 1b — DPL regular-file discard, higher worker count (4 logical nodes, 28 workers)",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "wscale-pylocked-discard-dpl-n4-w28",
+      "fixture": "W1-large.bin",
+      "fixture_xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+      "pipe_input": false,
+      "expected": {
+        "output_bytes": 0,
+        "output_xxh3_128": "99aa06d3014798d86001c324468d497f",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 10737418240,
+          "total_materialized": 10737418240,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": false,
+          "transfer": "read_pwrite",
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        }
+      },
+      "existing_g8_baseline": "results-fulldry-wscale/runs.jsonl median 6227.6 MB/s (n=3); results-m1-postr5clean 3725.9 MB/s (see G8 report context)"
+    },
+    {
+      "name": "dpl-discard-n2-w14",
+      "phase": "Case 1c — DPL regular-file discard, fewer logical shards (2 logical nodes, 14 workers)",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_RENTAL.json",
+      "benchmark_id": "discard-pylocked-w1-large-dpl-n2-w14-q2M",
+      "fixture": "W1-large.bin",
+      "fixture_xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+      "fixture_note": "RENTAL cell uses size_class t10g (10737418240 B, W1 analytic pattern); existing W1-large.bin is the same bytes (same size and xxh3 hash)",
+      "pipe_input": false,
+      "expected": {
+        "output_bytes": 0,
+        "output_xxh3_128": "99aa06d3014798d86001c324468d497f",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 2,
+          "total_acquired": 10737418240,
+          "total_materialized": 10737418240,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": false,
+          "transfer": "read_pwrite",
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        }
+      },
+      "existing_g8_baseline": "No matching 2-node dry-run row archived in results-*; the production-relevant baseline for this contrast is the paired unprofiled run in this WO"
+    },
+    {
+      "name": "dpl-real-plugin-n4-w14",
+      "phase": "Case 2 — DPL regular-file real workload (ML-LIGHT 2 GiB, C plugin, 4 logical nodes, 14 workers)",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M",
+      "fixture": "ML-LIGHT-p2g.bin",
+      "fixture_xxh3_128": "159712659f19b08de5ee8b4824888e55",
+      "pipe_input": false,
+      "expected": {
+        "output_bytes": 1417026827,
+        "output_xxh3_128": "8456a29e4b856fc9c69d4d9f501b7fb6",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 2147483648,
+          "total_materialized": 2147483648,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": false,
+          "transfer": "read_pwrite",
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        }
+      },
+      "existing_g8_baseline": "results-fulldry-core01/runs.jsonl median 745.4 MB/s (n=5); results-m1-postr5clean 754.8 MB/s"
+    },
+    {
+      "name": "dzc-pipe-discard-n4-w28",
+      "phase": "Case 3 — DZC pipe discard (W1 10 GiB via real pipe, 4 logical nodes, 28 workers)",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "discard-pylocked-w1-large-dpl-zc-n4-w28-q2M",
+      "fixture": "W1-large.bin",
+      "fixture_xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+      "pipe_input": true,
+      "expected": {
+        "output_bytes": 0,
+        "output_xxh3_128": "99aa06d3014798d86001c324468d497f",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 10737418240,
+          "total_materialized": 10737418240,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": true,
+          "transfer": "splice",
+          "zc_fallbacks": 0,
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        },
+        "report_min": {
+          "zc_pipe_chunks": 1
+        }
+      },
+      "existing_g8_baseline": "results-fulldry-pipe/runs.jsonl median 3845.0 MB/s (n=5, --pipe-input); results-fulldry-core01 file-input zc 5135.7 MB/s (different topology/condition)"
+    },
+    {
+      "name": "dzc-pipe-real-plugin-n4-w14",
+      "phase": "Case 4 — DZC pipe real workload (ML-LIGHT 2 GiB via real pipe, C plugin, 4 logical nodes, 14 workers)",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M",
+      "fixture": "ML-LIGHT-p2g.bin",
+      "fixture_xxh3_128": "159712659f19b08de5ee8b4824888e55",
+      "pipe_input": true,
+      "expected": {
+        "output_bytes": 1417026827,
+        "output_xxh3_128": "8456a29e4b856fc9c69d4d9f501b7fb6",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 2147483648,
+          "total_materialized": 2147483648,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": true,
+          "transfer": "splice",
+          "zc_fallbacks": 0,
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        },
+        "report_min": {
+          "zc_pipe_chunks": 1
+        }
+      },
+      "existing_g8_baseline": "results-fulldry-core01/runs.jsonl file-input zc 736.1 MB/s; results-fulldry-pipe2 706.7 MB/s (pipe-input context)"
+    }
+  ]
+}

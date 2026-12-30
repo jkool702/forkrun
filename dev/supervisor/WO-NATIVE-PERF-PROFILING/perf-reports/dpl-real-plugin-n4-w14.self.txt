@@ -1,0 +1,2075 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 2K of event 'cycles'
+# Event count (approx.): 104372293722
+#
+# Overhead  Command      Pid:Command  Shared Object                            Symbol                                            IPC   [IPC Coverage]
+# ........  .......  ...............  .......................................  ................................................  ....................
+#
+     1.85%  python3  1670830:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.83%  python3  1670829:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.78%  python3  1670834:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.70%  python3  1670832:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.67%  python3  1670825:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.65%  python3  1670836:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.62%  python3  1670835:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.59%  python3  1670833:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.48%  python3  1670826:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.43%  python3  1670837:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.42%  python3  1670820:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.42%  python3  1670831:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.41%  python3  1670828:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.34%  python3  1670827:python3  ml_plugin_light.so                       [.] find_field                                    -      -            
+            |
+            ---find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.33%  python3  1670836:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.26%  python3  1670826:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.15%  python3  1670808:python3  [kernel.kallsyms]                        [k] asm_exc_page_fault                            -      -            
+            |
+            ---asm_exc_page_fault
+               __memmove_evex_unaligned_erms
+               memcpy (inlined)
+               |          
+               |--0.60%--stringlib_bytes_join_lock_held
+               |          stringlib_bytes_join.lto_priv.0
+               |          _PyObject_VectorcallTstate (inlined)
+               |          PyObject_Vectorcall (inlined)
+               |          _PyEval_EvalFrameDefault.cold
+               |          _PyEval_EvalFrame (inlined)
+               |          _PyEval_Vector.constprop.0
+               |          PyEval_EvalCode
+               |          run_mod.lto_priv.0
+               |          _PyRun_File.lto_priv.0
+               |          _PyRun_SimpleFile
+               |          _PyRun_AnyFile
+               |          pymain_run_file_obj (inlined)
+               |          pymain_run_file (inlined)
+               |          pymain_run_python (inlined)
+               |          Py_RunMain
+               |          Py_BytesMain
+               |          __libc_start_call_main
+               |          __libc_start_main@@GLIBC_2.34
+               |          _start
+               |          
+                --0.55%--PyBuffer_ToContiguous.constprop.0
+                          _PyBytes_FromBuffer.lto_priv.0
+                          bytes_new_impl (inlined)
+                          bytes_new.lto_priv.0
+                          type_call (inlined)
+                          _PyObject_MakeTpCall.constprop.0
+                          _PyObject_VectorcallTstate (inlined)
+                          _PyObject_VectorcallTstate (inlined)
+                          PyObject_Vectorcall (inlined)
+                          _PyEval_EvalFrameDefault.cold
+                          _PyEval_EvalFrame (inlined)
+                          gen_send_ex2 (inlined)
+                          gen_iternext.lto_priv.0
+                          list_extend_iter_lock_held (inlined)
+                          _list_extend.lto_priv.0
+                          list_extend_impl (inlined)
+                          list_extend (inlined)
+                          _PyList_Extend (inlined)
+                          PySequence_List
+                          PySequence_Fast.constprop.1
+                          stringlib_bytes_join.lto_priv.0
+                          _PyObject_VectorcallTstate (inlined)
+                          PyObject_Vectorcall (inlined)
+                          _PyEval_EvalFrameDefault.cold
+                          _PyEval_EvalFrame (inlined)
+                          _PyEval_Vector.constprop.0
+                          PyEval_EvalCode
+                          run_mod.lto_priv.0
+                          _PyRun_File.lto_priv.0
+                          _PyRun_SimpleFile
+                          _PyRun_AnyFile
+                          pymain_run_file_obj (inlined)
+                          pymain_run_file (inlined)
+                          pymain_run_python (inlined)
+                          Py_RunMain
+                          Py_BytesMain
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     1.10%  python3  1670835:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |
+            ---__printf_buffer
+               __vsnprintf_internal
+               snprintf
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.07%  python3  1670830:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.05%  python3  1670820:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.04%  python3  1670837:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     1.02%  python3  1670808:python3  [kernel.kallsyms]                        [k] kernel_init_pages                             -      -            
+            |
+            ---kernel_init_pages
+               post_alloc_hook
+               get_page_from_freelist
+               __alloc_frozen_pages_noprof
+               alloc_pages_mpol
+               |          
+                --0.60%--vma_alloc_folio_noprof
+                          alloc_anon_folio
+                          do_anonymous_page
+                          __handle_mm_fault
+                          handle_mm_fault
+                          do_user_addr_fault
+                          exc_page_fault
+                          asm_exc_page_fault
+                          |          
+                           --0.55%--__memmove_evex_unaligned_erms
+                                     memcpy (inlined)
+
+     0.97%  python3  1670829:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.97%  python3  1670833:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.93%  python3  1670831:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.92%  python3  1670808:python3  libc.so.6                                [.] __memmove_evex_unaligned_erms                 -      -            
+            |
+            ---__memmove_evex_unaligned_erms
+               memcpy (inlined)
+               |          
+                --0.54%--PyBuffer_ToContiguous.constprop.0
+                          _PyBytes_FromBuffer.lto_priv.0
+                          bytes_new_impl (inlined)
+                          bytes_new.lto_priv.0
+                          type_call (inlined)
+                          _PyObject_MakeTpCall.constprop.0
+                          _PyObject_VectorcallTstate (inlined)
+                          _PyObject_VectorcallTstate (inlined)
+                          PyObject_Vectorcall (inlined)
+                          _PyEval_EvalFrameDefault.cold
+                          _PyEval_EvalFrame (inlined)
+                          gen_send_ex2 (inlined)
+                          gen_iternext.lto_priv.0
+                          list_extend_iter_lock_held (inlined)
+                          _list_extend.lto_priv.0
+                          list_extend_impl (inlined)
+                          list_extend (inlined)
+                          _PyList_Extend (inlined)
+                          PySequence_List
+                          PySequence_Fast.constprop.1
+                          stringlib_bytes_join.lto_priv.0
+                          _PyObject_VectorcallTstate (inlined)
+                          PyObject_Vectorcall (inlined)
+                          _PyEval_EvalFrameDefault.cold
+                          _PyEval_EvalFrame (inlined)
+                          _PyEval_Vector.constprop.0
+                          PyEval_EvalCode
+                          run_mod.lto_priv.0
+                          _PyRun_File.lto_priv.0
+                          _PyRun_SimpleFile
+                          _PyRun_AnyFile
+                          pymain_run_file_obj (inlined)
+                          pymain_run_file (inlined)
+                          pymain_run_python (inlined)
+                          Py_RunMain
+                          Py_BytesMain
+                          __libc_start_call_main
+                          __libc_start_main@@GLIBC_2.34
+                          _start
+
+     0.89%  python3  1670827:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.85%  python3  1670820:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |          
+             --0.81%--__printf_buffer
+                       __vsnprintf_internal
+                       snprintf
+                       emit_light
+                       process_once
+                       ml_process_light
+                       fr_py_plugin_invoke
+                       fr_py_plugin_call
+                       ffi_call_unix64
+                       ffi_call_int.lto_priv.0
+                       ffi_call
+                       _call_function_pointer (inlined)
+                       _ctypes_callproc
+                       PyCFuncPtr_call
+                       _PyObject_MakeTpCall.constprop.0
+                       _PyObject_VectorcallTstate (inlined)
+                       _PyObject_VectorcallTstate (inlined)
+                       PyObject_Vectorcall (inlined)
+                       _PyEval_EvalFrameDefault.cold
+                       _PyEval_EvalFrame (inlined)
+                       _PyEval_Vector.constprop.0
+                       PyEval_EvalCode
+                       run_mod.lto_priv.0
+                       _PyRun_File.lto_priv.0
+                       _PyRun_SimpleFile
+                       _PyRun_AnyFile
+                       pymain_run_file_obj (inlined)
+                       pymain_run_file (inlined)
+                       pymain_run_python (inlined)
+                       Py_RunMain
+                       Py_BytesMain
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     0.84%  python3  1670833:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |          
+             --0.81%--__printf_buffer
+                       __vsnprintf_internal
+                       snprintf
+                       emit_light
+                       process_once
+                       ml_process_light
+                       fr_py_plugin_invoke
+                       fr_py_plugin_call
+                       ffi_call_unix64
+                       ffi_call_int.lto_priv.0
+                       ffi_call
+                       _call_function_pointer (inlined)
+                       _ctypes_callproc
+                       PyCFuncPtr_call
+                       _PyObject_MakeTpCall.constprop.0
+                       _PyObject_VectorcallTstate (inlined)
+                       _PyObject_VectorcallTstate (inlined)
+                       PyObject_Vectorcall (inlined)
+                       _PyEval_EvalFrameDefault.cold
+                       _PyEval_EvalFrame (inlined)
+                       _PyEval_Vector.constprop.0
+                       PyEval_EvalCode
+                       run_mod.lto_priv.0
+                       _PyRun_File.lto_priv.0
+                       _PyRun_SimpleFile
+                       _PyRun_AnyFile
+                       pymain_run_file_obj (inlined)
+                       pymain_run_file (inlined)
+                       pymain_run_python (inlined)
+                       Py_RunMain
+                       Py_BytesMain
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     0.83%  python3  1670832:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.81%  python3  1670827:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |          
+             --0.77%--__printf_buffer
+                       __vsnprintf_internal
+                       snprintf
+                       emit_light
+                       process_once
+                       ml_process_light
+                       fr_py_plugin_invoke
+                       fr_py_plugin_call
+                       ffi_call_unix64
+                       ffi_call_int.lto_priv.0
+                       ffi_call
+                       _call_function_pointer (inlined)
+                       _ctypes_callproc
+                       PyCFuncPtr_call
+                       _PyObject_MakeTpCall.constprop.0
+                       _PyObject_VectorcallTstate (inlined)
+                       _PyObject_VectorcallTstate (inlined)
+                       PyObject_Vectorcall (inlined)
+                       _PyEval_EvalFrameDefault.cold
+                       _PyEval_EvalFrame (inlined)
+                       _PyEval_Vector.constprop.0
+                       PyEval_EvalCode
+                       run_mod.lto_priv.0
+                       _PyRun_File.lto_priv.0
+                       _PyRun_SimpleFile
+                       _PyRun_AnyFile
+                       pymain_run_file_obj (inlined)
+                       pymain_run_file (inlined)
+                       pymain_run_python (inlined)
+                       Py_RunMain
+                       Py_BytesMain
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     0.77%  python3  1670831:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |          
+             --0.69%--__printf_buffer
+                       __vsnprintf_internal
+                       snprintf
+                       emit_light
+                       process_once
+                       ml_process_light
+                       fr_py_plugin_invoke
+                       fr_py_plugin_call
+                       ffi_call_unix64
+                       ffi_call_int.lto_priv.0
+                       ffi_call
+                       _call_function_pointer (inlined)
+                       _ctypes_callproc
+                       PyCFuncPtr_call
+                       _PyObject_MakeTpCall.constprop.0
+                       _PyObject_VectorcallTstate (inlined)
+                       _PyObject_VectorcallTstate (inlined)
+                       PyObject_Vectorcall (inlined)
+                       _PyEval_EvalFrameDefault.cold
+                       _PyEval_EvalFrame (inlined)
+                       _PyEval_Vector.constprop.0
+                       PyEval_EvalCode
+                       run_mod.lto_priv.0
+                       _PyRun_File.lto_priv.0
+                       _PyRun_SimpleFile
+                       _PyRun_AnyFile
+                       pymain_run_file_obj (inlined)
+                       pymain_run_file (inlined)
+                       pymain_run_python (inlined)
+                       Py_RunMain
+                       Py_BytesMain
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     0.75%  python3  1670830:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.75%  python3  1670808:python3  [kernel.kallsyms]                        [k] __irqentry_text_end                           -      -            
+            |
+            ---__irqentry_text_end
+               |          
+                --0.73%--__memmove_evex_unaligned_erms
+                          memcpy (inlined)
+
+     0.74%  python3  1670830:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |          
+             --0.54%--__printf_buffer
+                       __vsnprintf_internal
+                       snprintf
+                       emit_light
+                       process_once
+                       ml_process_light
+                       fr_py_plugin_invoke
+                       fr_py_plugin_call
+                       ffi_call_unix64
+                       ffi_call_int.lto_priv.0
+                       ffi_call
+                       _call_function_pointer (inlined)
+                       _ctypes_callproc
+                       PyCFuncPtr_call
+                       _PyObject_MakeTpCall.constprop.0
+                       _PyObject_VectorcallTstate (inlined)
+                       _PyObject_VectorcallTstate (inlined)
+                       PyObject_Vectorcall (inlined)
+                       _PyEval_EvalFrameDefault.cold
+                       _PyEval_EvalFrame (inlined)
+                       _PyEval_Vector.constprop.0
+                       PyEval_EvalCode
+                       run_mod.lto_priv.0
+                       _PyRun_File.lto_priv.0
+                       _PyRun_SimpleFile
+                       _PyRun_AnyFile
+                       pymain_run_file_obj (inlined)
+                       pymain_run_file (inlined)
+                       pymain_run_python (inlined)
+                       Py_RunMain
+                       Py_BytesMain
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     0.73%  python3  1670825:python3  libc.so.6                                [.] __GI_____strtoll_l_internal                   -      -            
+            |
+            ---__GI_____strtoll_l_internal
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.73%  python3  1670829:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |
+            ---__printf_buffer
+               __vsnprintf_internal
+               snprintf
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.73%  python3  1670832:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.73%  python3  1670833:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.73%  python3  1670834:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.72%  python3  1670828:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.70%  python3  1670837:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |
+            ---__printf_buffer
+               __vsnprintf_internal
+               snprintf
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.67%  python3  1670825:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.65%  python3  1670831:python3  libc.so.6                                [.] __printf_buffer_write                         -      -            
+            |          
+             --0.61%--__printf_buffer_write
+                       __printf_buffer
+                       __vsnprintf_internal
+                       snprintf
+                       emit_light
+                       process_once
+                       ml_process_light
+                       fr_py_plugin_invoke
+                       fr_py_plugin_call
+                       ffi_call_unix64
+                       ffi_call_int.lto_priv.0
+                       ffi_call
+                       _call_function_pointer (inlined)
+                       _ctypes_callproc
+                       PyCFuncPtr_call
+                       _PyObject_MakeTpCall.constprop.0
+                       _PyObject_VectorcallTstate (inlined)
+                       _PyObject_VectorcallTstate (inlined)
+                       PyObject_Vectorcall (inlined)
+                       _PyEval_EvalFrameDefault.cold
+                       _PyEval_EvalFrame (inlined)
+                       _PyEval_Vector.constprop.0
+                       PyEval_EvalCode
+                       run_mod.lto_priv.0
+                       _PyRun_File.lto_priv.0
+                       _PyRun_SimpleFile
+                       _PyRun_AnyFile
+                       pymain_run_file_obj (inlined)
+                       pymain_run_file (inlined)
+                       pymain_run_python (inlined)
+                       Py_RunMain
+                       Py_BytesMain
+                       __libc_start_call_main
+                       __libc_start_main@@GLIBC_2.34
+                       _start
+
+     0.65%  python3  1670827:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.62%  python3  1670828:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |
+            ---__printf_buffer
+               __vsnprintf_internal
+               snprintf
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.61%  python3  1670829:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.60%  python3  1670835:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.59%  python3  1670809:python3  [kernel.kallsyms]                        [k] memcpy_orig                                   -      -            
+            |
+            ---memcpy_orig
+               copy_folio_from_iter_atomic
+               generic_perform_write
+               shmem_file_write_iter
+               iter_file_splice_write
+               direct_splice_actor
+               splice_direct_to_actor
+               do_splice_direct
+               do_sendfile
+               __x64_sys_sendfile64
+               do_syscall_64
+               entry_SYSCALL_64_after_hwframe
+               sendfile64
+               forkrun_emit_with_fallback
+               ring_order_main
+               fr_py_orderer
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.58%  python3  1670835:python3  libc.so.6                                [.] __memcmp_evex_movbe                           -      -            
+            |
+            ---__memcmp_evex_movbe
+               find_field
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.57%  python3  1670828:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.57%  python3  1670827:python3  libc.so.6                                [.] __GI_____strtoll_l_internal                   -      -            
+            |
+            ---__GI_____strtoll_l_internal
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.57%  python3  1670834:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.56%  python3  1670836:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.55%  python3  1670825:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+            |
+            ---__printf_buffer
+               __vsnprintf_internal
+               snprintf
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.53%  python3  1670826:python3  libc.so.6                                [.] __strchrnul_evex                              -      -            
+            |
+            ---__strchrnul_evex
+               __find_specmb (inlined)
+               __printf_buffer
+               __vsnprintf_internal
+               snprintf
+               emit_light
+               process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.53%  python3  1670826:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+     0.51%  python3  1670834:python3  libc.so.6                                [.] __printf_buffer                               -      -            
+     0.50%  python3  1670837:python3  ml_plugin_light.so                       [.] process_once                                  -      -            
+            |
+            ---process_once
+               ml_process_light
+               fr_py_plugin_invoke
+               fr_py_plugin_call
+               ffi_call_unix64
+               ffi_call_int.lto_priv.0
+               ffi_call
+               _call_function_pointer (inlined)
+               _ctypes_callproc
+               PyCFuncPtr_call
+               _PyObject_MakeTpCall.constprop.0
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               PyObject_Vectorcall (inlined)
+               _PyEval_EvalFrameDefault.cold
+               _PyEval_EvalFrame (inlined)
+               _PyEval_Vector.constprop.0
+               PyEval_EvalCode
+               run_mod.lto_priv.0
+               _PyRun_File.lto_priv.0
+               _PyRun_SimpleFile
+               _PyRun_AnyFile
+               pymain_run_file_obj (inlined)
+               pymain_run_file (inlined)
+               pymain_run_python (inlined)
+               Py_RunMain
+               Py_BytesMain
+               __libc_start_call_main
+               __libc_start_main@@GLIBC_2.34
+               _start
+
+
+
+#
+# (Tip: Boolean options have negative forms, e.g.: perf report --no-children)
+#

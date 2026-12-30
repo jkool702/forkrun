@@ -1,0 +1,16 @@
+
+ Performance counter stats for '/usr/bin/python3 /home/anthony/forkrun-perf-artifacts/04c912de/dpl-discard-n4-w28/drivers/wscale-pylocked-discard-dpl-n4-w28.py' (5 runs):
+
+           269,243      context-switches                 #  20095.8 cs/sec  cs_per_second       ( +-  1.43% )
+            17,628      cpu-migrations                   #   1315.7 migrations/sec  migrations_per_second  ( +-  2.95% )
+            29,354      page-faults                      #   2190.9 faults/sec  page_faults_per_second  ( +-  2.60% )
+         13,397.96 msec task-clock                       #      nan CPUs  CPUs_utilized         ( +-  0.65% )
+     1,807,912,812      L1-dcache-load-misses            #     34.1 %  l1d_miss_rate            ( +-  0.35% )  (37.49%)
+       291,130,446      LLC-loads                        #     61.8 %  llc_miss_rate            ( +-  0.86% )  (24.96%)
+        35,347,961      branch-misses                    #      0.7 %  branch_miss_rate         ( +-  1.00% )  (25.21%)
+     4,896,166,143      branches                         #    365.4 M/sec  branch_frequency     ( +-  0.31% )  (25.06%)
+    47,997,059,138      cpu-cycles                       #      3.6 GHz  cycles_frequency       ( +-  0.58% )  (37.77%)
+    22,619,306,218      instructions                     #      0.5 instructions  insn_per_cycle  ( +-  0.21% )  (37.65%)
+
+       1.712307691 +- 0.002244204 seconds time elapsed  ( +-  0.13% )
+

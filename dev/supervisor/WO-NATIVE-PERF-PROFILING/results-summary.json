@@ -1,0 +1,6153 @@
+{
+  "metadata": {
+    "schema": "wo-native-perf-campaign/1",
+    "baseline_commit": "04c912ded9fbb6184e5acac4d1110b293c6a30aa",
+    "current_head": "04c912ded9fbb6184e5acac4d1110b293c6a30aa",
+    "branch": "WO-NATIVE-PERF-PROFILING",
+    "perf_version": "perf version 7.3.8-200.fc44.x86_64",
+    "flamegraph_head": "41fee1f99f9276008b7cd112fca19dc3ea84ac32",
+    "flamegraph_dir": "/mnt/ramdisk/FlameGraph",
+    "profiling_substrate": "/tmp/opencode/worktrees/WO-NATIVE-PERF-PROFILING/python/forkrun/libforkrun_python.so",
+    "profiling_substrate_sha256": "2db1df20aba3215d81507316359624386e35374486bdeee81f2dd40c487801f4",
+    "g8_runner_repo": "/tmp/opencode/worktrees/WO-NATIVE-PERF-PROFILING",
+    "python": "3.14.10 (main, Nov  9 2026, 00:00:00) [GCC 16.2.1 20261029 (Red Hat 16.2.1-3)]",
+    "kernel": "7.1.10-200.numa_emu.fc44.x86_64"
+  },
+  "cases": {
+    "dpl-discard-n4-w14": {
+      "samples": 1307,
+      "self_by_dso_category": {
+        "kernel": {
+          "samples": 930,
+          "pct": 71.16
+        },
+        "python_runtime": {
+          "samples": 167,
+          "pct": 12.78
+        },
+        "forkrun_engine": {
+          "samples": 114,
+          "pct": 8.72
+        },
+        "ctypes_bridge": {
+          "samples": 51,
+          "pct": 3.9
+        },
+        "libc": {
+          "samples": 39,
+          "pct": 2.98
+        },
+        "dynamic_linker": {
+          "samples": 6,
+          "pct": 0.46
+        }
+      },
+      "roles": {
+        "worker": {
+          "samples": 419,
+          "pct": 32.06
+        },
+        "dpl_ingest": {
+          "samples": 392,
+          "pct": 29.99
+        },
+        "scanner": {
+          "samples": 238,
+          "pct": 18.21
+        },
+        "fallow": {
+          "samples": 171,
+          "pct": 13.08
+        },
+        "orderer": {
+          "samples": 42,
+          "pct": 3.21
+        },
+        "indexer": {
+          "samples": 31,
+          "pct": 2.37
+        },
+        "parent": {
+          "samples": 14,
+          "pct": 1.07
+        }
+      },
+      "role_dso_categories": {
+        "parent": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 5,
+          "libc": 0,
+          "python_runtime": 9
+        },
+        "scanner": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 87,
+          "kernel": 143,
+          "libc": 8,
+          "python_runtime": 0
+        },
+        "worker": {
+          "ctypes_bridge": 51,
+          "dynamic_linker": 6,
+          "forkrun_engine": 15,
+          "kernel": 160,
+          "libc": 29,
+          "python_runtime": 158
+        },
+        "dpl_ingest": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 390,
+          "libc": 2,
+          "python_runtime": 0
+        },
+        "fallow": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 2,
+          "kernel": 169,
+          "libc": 0,
+          "python_runtime": 0
+        },
+        "orderer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 3,
+          "kernel": 39,
+          "libc": 0,
+          "python_runtime": 0
+        },
+        "indexer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 7,
+          "kernel": 24,
+          "libc": 0,
+          "python_runtime": 0
+        }
+      },
+      "role_top_self": {
+        "parent": {
+          "do_lookup": 1,
+          "kernel_init_pages": 1,
+          "slotptr": 1,
+          "_PyFreeList_Push": 1,
+          "_PyDict_GetItemRef_KnownHash": 1,
+          "_PyGCHead_SET_PREV": 1,
+          "lookup_tp_dict": 1,
+          "prep_compound_page": 1
+        },
+        "scanner": {
+          "rep_movs_alternative": 105,
+          "scan_batch_avx2": 73,
+          "core_scanner_loop": 14,
+          "_copy_to_iter": 9,
+          "__memchr_evex": 7,
+          "isolate_migratepages": 2,
+          "copy_page_to_iter": 2,
+          "entry_SYSCALL_64": 2
+        },
+        "worker": {
+          "_PyEval_EvalFrameDefault.cold": 24,
+          "entry_SYSRETQ_unsafe_stack": 24,
+          "syscall_return_via_sysret": 18,
+          "_PyStackRef_FromPyObjectNew": 12,
+          "native_queued_spin_lock_slowpath": 11,
+          "_PyType_LookupStackRefAndVersion": 10,
+          "entry_SYSCALL_64": 10,
+          "getenv": 9
+        },
+        "dpl_ingest": {
+          "rep_movs_alternative": 217,
+          "kernel_init_pages": 58,
+          "osq_lock": 35,
+          "shmem_file_read_iter": 18,
+          "rwsem_spin_on_owner": 15,
+          "filemap_get_entry": 14,
+          "copy_page_to_iter": 3,
+          "folio_unlock": 3
+        },
+        "fallow": {
+          "rwsem_spin_on_owner": 115,
+          "memset_orig": 17,
+          "osq_lock": 10,
+          "entry_SYSRETQ_unsafe_stack": 3,
+          "__memcg_slab_post_alloc_hook": 2,
+          "truncate_inode_folio": 2,
+          "_raw_spin_lock_irq": 2,
+          "__free_one_page": 2
+        },
+        "orderer": {
+          "entry_SYSRETQ_unsafe_stack": 5,
+          "update_curr": 4,
+          "ring_order_main": 3,
+          "switch_fpu_return": 3,
+          "syscall_return_via_sysret": 3,
+          "psi_task_switch": 2,
+          "dequeue_entities": 2,
+          "anon_pipe_read": 2
+        },
+        "indexer": {
+          "ring_indexer_numa_main": 7,
+          "rep_movs_alternative": 7,
+          "do_poll.constprop.0": 2,
+          "fdget": 2,
+          "psi_account_irqtime": 2,
+          "entry_SYSCALL_64": 2,
+          "bpf_lsm_file_permission": 1,
+          "_raw_spin_lock_irq": 1
+        }
+      },
+      "top_self": [
+        {
+          "symbol": "rep_movs_alternative",
+          "samples": 334,
+          "pct": 25.55
+        },
+        {
+          "symbol": "rwsem_spin_on_owner",
+          "samples": 130,
+          "pct": 9.95
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 73,
+          "pct": 5.59
+        },
+        {
+          "symbol": "kernel_init_pages",
+          "samples": 61,
+          "pct": 4.67
+        },
+        {
+          "symbol": "osq_lock",
+          "samples": 45,
+          "pct": 3.44
+        },
+        {
+          "symbol": "entry_SYSRETQ_unsafe_stack",
+          "samples": 34,
+          "pct": 2.6
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 24,
+          "pct": 1.84
+        },
+        {
+          "symbol": "syscall_return_via_sysret",
+          "samples": 22,
+          "pct": 1.68
+        },
+        {
+          "symbol": "memset_orig",
+          "samples": 18,
+          "pct": 1.38
+        },
+        {
+          "symbol": "shmem_file_read_iter",
+          "samples": 18,
+          "pct": 1.38
+        },
+        {
+          "symbol": "entry_SYSCALL_64",
+          "samples": 16,
+          "pct": 1.22
+        },
+        {
+          "symbol": "filemap_get_entry",
+          "samples": 15,
+          "pct": 1.15
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 14,
+          "pct": 1.07
+        },
+        {
+          "symbol": "native_queued_spin_lock_slowpath",
+          "samples": 12,
+          "pct": 0.92
+        },
+        {
+          "symbol": "_PyStackRef_FromPyObjectNew",
+          "samples": 12,
+          "pct": 0.92
+        },
+        {
+          "symbol": "_copy_to_iter",
+          "samples": 11,
+          "pct": 0.84
+        },
+        {
+          "symbol": "_PyType_LookupStackRefAndVersion",
+          "samples": 10,
+          "pct": 0.77
+        },
+        {
+          "symbol": "getenv",
+          "samples": 9,
+          "pct": 0.69
+        },
+        {
+          "symbol": "pymalloc_alloc",
+          "samples": 9,
+          "pct": 0.69
+        },
+        {
+          "symbol": "fdget_pos",
+          "samples": 8,
+          "pct": 0.61
+        },
+        {
+          "symbol": "__memchr_evex",
+          "samples": 7,
+          "pct": 0.54
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 7,
+          "pct": 0.54
+        },
+        {
+          "symbol": "_stginfo_from_type.isra.0",
+          "samples": 7,
+          "pct": 0.54
+        },
+        {
+          "symbol": "_raw_spin_lock_irq",
+          "samples": 6,
+          "pct": 0.46
+        },
+        {
+          "symbol": "_dl_tlsdesc_return",
+          "samples": 6,
+          "pct": 0.46
+        }
+      ],
+      "top_inclusive": [
+        {
+          "symbol": "__internal_syscall_cancel",
+          "samples": 852,
+          "pct": 65.19
+        },
+        {
+          "symbol": "__syscall_cancel",
+          "samples": 843,
+          "pct": 64.5
+        },
+        {
+          "symbol": "entry_SYSCALL_64_after_hwframe",
+          "samples": 837,
+          "pct": 64.04
+        },
+        {
+          "symbol": "do_syscall_64",
+          "samples": 835,
+          "pct": 63.89
+        },
+        {
+          "symbol": "__libc_start_main@@GLIBC_2.34",
+          "samples": 637,
+          "pct": 48.74
+        },
+        {
+          "symbol": "Py_BytesMain",
+          "samples": 637,
+          "pct": 48.74
+        },
+        {
+          "symbol": "_start",
+          "samples": 637,
+          "pct": 48.74
+        },
+        {
+          "symbol": "__libc_start_call_main",
+          "samples": 637,
+          "pct": 48.74
+        },
+        {
+          "symbol": "Py_RunMain",
+          "samples": 634,
+          "pct": 48.51
+        },
+        {
+          "symbol": "PyEval_EvalCode",
+          "samples": 633,
+          "pct": 48.43
+        },
+        {
+          "symbol": "_PyEval_Vector.constprop.0",
+          "samples": 633,
+          "pct": 48.43
+        },
+        {
+          "symbol": "_PyEval_EvalFrame",
+          "samples": 633,
+          "pct": 48.43
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 633,
+          "pct": 48.43
+        },
+        {
+          "symbol": "pymain_run_python",
+          "samples": 631,
+          "pct": 48.28
+        },
+        {
+          "symbol": "pymain_run_file",
+          "samples": 630,
+          "pct": 48.2
+        },
+        {
+          "symbol": "pymain_run_file_obj",
+          "samples": 630,
+          "pct": 48.2
+        },
+        {
+          "symbol": "_PyRun_File.lto_priv.0",
+          "samples": 630,
+          "pct": 48.2
+        },
+        {
+          "symbol": "_PyRun_AnyFile",
+          "samples": 630,
+          "pct": 48.2
+        },
+        {
+          "symbol": "run_mod.lto_priv.0",
+          "samples": 630,
+          "pct": 48.2
+        },
+        {
+          "symbol": "_PyRun_SimpleFile",
+          "samples": 630,
+          "pct": 48.2
+        },
+        {
+          "symbol": "_PyObject_VectorcallTstate",
+          "samples": 504,
+          "pct": 38.56
+        },
+        {
+          "symbol": "PyObject_Vectorcall",
+          "samples": 498,
+          "pct": 38.1
+        },
+        {
+          "symbol": "_PyObject_MakeTpCall.constprop.0",
+          "samples": 494,
+          "pct": 37.8
+        },
+        {
+          "symbol": "PyCFuncPtr_call",
+          "samples": 485,
+          "pct": 37.11
+        },
+        {
+          "symbol": "_ctypes_callproc",
+          "samples": 469,
+          "pct": 35.88
+        }
+      ],
+      "engine_self": [
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 73,
+          "pct": 5.59
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 14,
+          "pct": 1.07
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 7,
+          "pct": 0.54
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 5,
+          "pct": 0.38
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 4,
+          "pct": 0.31
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 3,
+          "pct": 0.23
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 2,
+          "pct": 0.15
+        },
+        {
+          "symbol": "interval_heap_pop",
+          "samples": 2,
+          "pct": 0.15
+        },
+        {
+          "symbol": "worker_txn_abort_claim",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "__popcountdi2",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "fr_py_emit",
+          "samples": 1,
+          "pct": 0.08
+        }
+      ],
+      "engine_inclusive": [
+        {
+          "symbol": "fr_dist_executor",
+          "samples": 392,
+          "pct": 29.99
+        },
+        {
+          "symbol": "ring_numa_scanner_main",
+          "samples": 237,
+          "pct": 18.13
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 237,
+          "pct": 18.13
+        },
+        {
+          "symbol": "fr_dist_pwrite_full_ctx",
+          "samples": 206,
+          "pct": 15.76
+        },
+        {
+          "symbol": "fr_dist_read_claim",
+          "samples": 177,
+          "pct": 13.54
+        },
+        {
+          "symbol": "fr_py_fallow_phys",
+          "samples": 171,
+          "pct": 13.08
+        },
+        {
+          "symbol": "ring_fallow_phys_main",
+          "samples": 171,
+          "pct": 13.08
+        },
+        {
+          "symbol": "fallocate_punch_checked",
+          "samples": 168,
+          "pct": 12.85
+        },
+        {
+          "symbol": "fr_py_complete",
+          "samples": 98,
+          "pct": 7.5
+        },
+        {
+          "symbol": "fr_py_ack_direct",
+          "samples": 95,
+          "pct": 7.27
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 95,
+          "pct": 7.27
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 74,
+          "pct": 5.66
+        },
+        {
+          "symbol": "try_simd_scan",
+          "samples": 74,
+          "pct": 5.66
+        },
+        {
+          "symbol": "fr_py_claim",
+          "samples": 71,
+          "pct": 5.43
+        },
+        {
+          "symbol": "fr_py_claim_wait_poll",
+          "samples": 49,
+          "pct": 3.75
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 44,
+          "pct": 3.37
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 42,
+          "pct": 3.21
+        },
+        {
+          "symbol": "fr_py_orderer",
+          "samples": 42,
+          "pct": 3.21
+        },
+        {
+          "symbol": "robust_pipe_read",
+          "samples": 40,
+          "pct": 3.06
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 31,
+          "pct": 2.37
+        },
+        {
+          "symbol": "sys_read",
+          "samples": 21,
+          "pct": 1.61
+        },
+        {
+          "symbol": "sys_write",
+          "samples": 8,
+          "pct": 0.61
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 6,
+          "pct": 0.46
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 6,
+          "pct": 0.46
+        },
+        {
+          "symbol": "get_logical_cores",
+          "samples": 5,
+          "pct": 0.38
+        }
+      ],
+      "copy_and_rwsem": {
+        "rep_movs_total": 334,
+        "rep_movs_by_caller": {
+          "fr_dist_read_claim": 128,
+          "core_scanner_loop": 105,
+          "fr_dist_pwrite_full_ctx": 89,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_indexer_numa_main": 7,
+          "main": 0,
+          "ring_order_main": 0
+        },
+        "memcpy_orig_total": 0,
+        "memcpy_by_caller": {
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_order_main": 0,
+          "fr_py_plugin_invoke": 0,
+          "fr_dist_pwrite_full_ctx": 0
+        },
+        "kernel_init_pages_total": 61,
+        "kernel_init_pages_by_caller": {
+          "fr_dist_pwrite_full_ctx": 58,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "main": 0,
+          "fr_py_plugin_invoke": 0
+        },
+        "rwsem_spin_total": 130,
+        "rwsem_spin_fallocate": 115,
+        "rwsem_spin_pwrite": 15,
+        "osq_lock_total": 45,
+        "osq_lock_fallocate": 10,
+        "osq_lock_pwrite": 35,
+        "fallocate_inclusive": 168,
+        "getenv_total": 9,
+        "getenv_in_claim": 6,
+        "getenv_in_ack": 1,
+        "getenv_in_notify": 2
+      },
+      "top_leaf_callers": {
+        "rep_movs_alternative": [
+          {
+            "caller": "fr_dist_read_claim",
+            "samples": 128,
+            "pct": 9.79
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 105,
+            "pct": 8.03
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 89,
+            "pct": 6.81
+          },
+          {
+            "caller": "ring_indexer_numa_main",
+            "samples": 7,
+            "pct": 0.54
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 4,
+            "pct": 0.31
+          }
+        ],
+        "rwsem_spin_on_owner": [
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 115,
+            "pct": 8.8
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 15,
+            "pct": 1.15
+          }
+        ],
+        "scan_batch_avx2": [
+          {
+            "caller": "core_scanner_loop",
+            "samples": 73,
+            "pct": 5.59
+          }
+        ],
+        "kernel_init_pages": [
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 58,
+            "pct": 4.44
+          },
+          {
+            "caller": "(other)",
+            "samples": 2,
+            "pct": 0.15
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ],
+        "osq_lock": [
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 35,
+            "pct": 2.68
+          },
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 10,
+            "pct": 0.77
+          }
+        ],
+        "entry_SYSRETQ_unsafe_stack": [
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 20,
+            "pct": 1.53
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 5,
+            "pct": 0.38
+          },
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 3,
+            "pct": 0.23
+          },
+          {
+            "caller": "(other)",
+            "samples": 2,
+            "pct": 0.15
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 2,
+            "pct": 0.15
+          }
+        ],
+        "_PyEval_EvalFrameDefault.cold": [
+          {
+            "caller": "(other)",
+            "samples": 24,
+            "pct": 1.84
+          }
+        ],
+        "syscall_return_via_sysret": [
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 14,
+            "pct": 1.07
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 3,
+            "pct": 0.23
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 3,
+            "pct": 0.23
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 1,
+            "pct": 0.08
+          },
+          {
+            "caller": "(other)",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ],
+        "memset_orig": [
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 17,
+            "pct": 1.3
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ],
+        "shmem_file_read_iter": [
+          {
+            "caller": "fr_dist_read_claim",
+            "samples": 18,
+            "pct": 1.38
+          }
+        ],
+        "entry_SYSCALL_64": [
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 8,
+            "pct": 0.61
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 2,
+            "pct": 0.15
+          },
+          {
+            "caller": "ring_indexer_numa_main",
+            "samples": 2,
+            "pct": 0.15
+          },
+          {
+            "caller": "(other)",
+            "samples": 1,
+            "pct": 0.08
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ],
+        "filemap_get_entry": [
+          {
+            "caller": "fr_dist_read_claim",
+            "samples": 14,
+            "pct": 1.07
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ]
+      },
+      "timing": {
+        "unprofiled_map_ms": [
+          1658.897609,
+          1662.749644,
+          1652.80342
+        ],
+        "unprofiled_median_ms": 1658.897609,
+        "unprofiled_min_ms": 1652.80342,
+        "unprofiled_max_ms": 1662.749644,
+        "unprofiled_wall_s": [
+          1.716485,
+          1.72363,
+          1.716494
+        ],
+        "stat_d_map_ms": [
+          1637.89,
+          1698.999,
+          1639.979,
+          1634.995,
+          1653.347
+        ],
+        "stat_d_median_ms": 1639.979153,
+        "stat_selected_map_ms": [
+          1634.51,
+          1617.178,
+          1670.01,
+          1657.332,
+          1632.45
+        ],
+        "stat_selected_median_ms": 1634.509942,
+        "record_map_ms": 1628.875,
+        "record_wall_s": 3.254676,
+        "record_map_delta_pct": -1.81,
+        "stat_selected_map_delta_pct": -1.47
+      },
+      "perf_stat_d": {
+        "context-switches": {
+          "raw": "143,839      context-switches                 #  14275.4 cs/sec  cs_per_second       ( +-  1.83% )",
+          "value": 143839,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "795      cpu-migrations                   #     78.9 migrations/sec  migrations_per_second  ( +-  3.15% )",
+          "value": 795,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "22,065      page-faults                      #   2189.9 faults/sec  page_faults_per_second  ( +-  2.06% )",
+          "value": 22065,
+          "enabled_pct": null
+        },
+        "L1-dcache-load-misses": {
+          "raw": "1,675,041,660      L1-dcache-load-misses            #     36.4 %  l1d_miss_rate            ( +-  0.31% )  (37.52%)",
+          "value": 1675041660,
+          "enabled_pct": 37.52
+        },
+        "LLC-loads": {
+          "raw": "268,946,784      LLC-loads                        #     62.8 %  llc_miss_rate            ( +-  0.27% )  (25.26%)",
+          "value": 268946784,
+          "enabled_pct": 25.26
+        },
+        "branch-misses": {
+          "raw": "20,158,318      branch-misses                    #      0.5 %  branch_miss_rate         ( +-  0.95% )  (25.58%)",
+          "value": 20158318,
+          "enabled_pct": 25.58
+        },
+        "branches": {
+          "raw": "4,339,077,821      branches                         #    430.6 M/sec  branch_frequency     ( +-  0.13% )  (25.00%)",
+          "value": 4339077821,
+          "enabled_pct": 25.0
+        },
+        "cpu-cycles": {
+          "raw": "37,117,666,939      cpu-cycles                       #      3.7 GHz  cycles_frequency       ( +-  0.80% )  (37.79%)",
+          "value": 37117666939,
+          "enabled_pct": 37.79
+        },
+        "instructions": {
+          "raw": "20,123,159,844      instructions                     #      0.5 instructions  insn_per_cycle  ( +-  0.23% )  (37.30%)",
+          "value": 20123159844,
+          "enabled_pct": 37.3
+        },
+        "task_clock_ms": 10075.99,
+        "_elapsed_s": 1.715354208,
+        "_elapsed_pm_s": 0.011711522
+      },
+      "perf_stat_selected": {
+        "cycles": {
+          "raw": "37,067,466,474      cycles                                                                  ( +-  1.05% )  (66.69%)",
+          "value": 37067466474,
+          "enabled_pct": 66.69
+        },
+        "instructions": {
+          "raw": "20,147,706,679      instructions                                                            ( +-  0.58% )  (83.33%)",
+          "value": 20147706679,
+          "enabled_pct": 83.33
+        },
+        "branches": {
+          "raw": "4,383,905,003      branches                                                                ( +-  0.50% )  (83.15%)",
+          "value": 4383905003,
+          "enabled_pct": 83.15
+        },
+        "branch-misses": {
+          "raw": "20,122,472      branch-misses                                                           ( +-  1.17% )  (83.76%)",
+          "value": 20122472,
+          "enabled_pct": 83.76
+        },
+        "cache-references": {
+          "raw": "896,395,638      cache-references                                                        ( +-  0.17% )  (83.03%)",
+          "value": 896395638,
+          "enabled_pct": 83.03
+        },
+        "cache-misses": {
+          "raw": "444,946,843      cache-misses                                                            ( +-  0.33% )  (83.41%)",
+          "value": 444946843,
+          "enabled_pct": 83.41
+        },
+        "context-switches": {
+          "raw": "144,355      context-switches                                                        ( +-  3.27% )",
+          "value": 144355,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "760      cpu-migrations                                                          ( +-  6.33% )",
+          "value": 760,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "20,889      page-faults                                                             ( +-  1.14% )",
+          "value": 20889,
+          "enabled_pct": null
+        },
+        "task_clock_ms": 10016.71,
+        "_elapsed_s": 1.704715045,
+        "_elapsed_pm_s": 0.01012268
+      }
+    },
+    "dpl-discard-n4-w28": {
+      "samples": 3127,
+      "self_by_dso_category": {
+        "kernel": {
+          "samples": 2305,
+          "pct": 73.71
+        },
+        "python_runtime": {
+          "samples": 408,
+          "pct": 13.05
+        },
+        "forkrun_engine": {
+          "samples": 205,
+          "pct": 6.56
+        },
+        "libc": {
+          "samples": 120,
+          "pct": 3.84
+        },
+        "ctypes_bridge": {
+          "samples": 76,
+          "pct": 2.43
+        },
+        "dynamic_linker": {
+          "samples": 11,
+          "pct": 0.35
+        },
+        "other:mmap.cpython-314-x86_64-linux-gnu.so": {
+          "samples": 1,
+          "pct": 0.03
+        },
+        "other:[nvidia]": {
+          "samples": 1,
+          "pct": 0.03
+        }
+      },
+      "roles": {
+        "worker": {
+          "samples": 1697,
+          "pct": 54.27
+        },
+        "dpl_ingest": {
+          "samples": 726,
+          "pct": 23.22
+        },
+        "scanner": {
+          "samples": 388,
+          "pct": 12.41
+        },
+        "fallow": {
+          "samples": 182,
+          "pct": 5.82
+        },
+        "orderer": {
+          "samples": 80,
+          "pct": 2.56
+        },
+        "indexer": {
+          "samples": 41,
+          "pct": 1.31
+        },
+        "parent": {
+          "samples": 13,
+          "pct": 0.42
+        }
+      },
+      "role_dso_categories": {
+        "parent": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 1,
+          "forkrun_engine": 0,
+          "kernel": 6,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 6
+        },
+        "scanner": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 130,
+          "kernel": 248,
+          "libc": 10,
+          "other:[nvidia]": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "worker": {
+          "ctypes_bridge": 76,
+          "dynamic_linker": 10,
+          "forkrun_engine": 56,
+          "kernel": 1045,
+          "libc": 106,
+          "other:[nvidia]": 1,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 1,
+          "python_runtime": 402
+        },
+        "dpl_ingest": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 2,
+          "kernel": 722,
+          "libc": 2,
+          "other:[nvidia]": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "fallow": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 1,
+          "kernel": 181,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "orderer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 5,
+          "kernel": 73,
+          "libc": 2,
+          "other:[nvidia]": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "indexer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 11,
+          "kernel": 30,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        }
+      },
+      "role_top_self": {
+        "parent": {
+          "__list_del_entry_valid_or_report": 1,
+          "PyStackRef_XCLOSE": 1,
+          "__irqentry_text_end": 1,
+          "lookup_tp_dict": 1,
+          "siphash13": 1,
+          "_PyEval_EvalFrameDefault.cold": 1,
+          "siphash13.lto_priv.0": 1,
+          "entry_SYSRETQ_unsafe_stack": 1
+        },
+        "scanner": {
+          "rep_movs_alternative": 162,
+          "scan_batch_avx2": 106,
+          "core_scanner_loop": 23,
+          "native_queued_spin_lock_slowpath": 10,
+          "_copy_to_iter": 9,
+          "__memchr_evex": 9,
+          "__raw_spin_lock_irqsave": 7,
+          "entry_SYSRETQ_unsafe_stack": 5
+        },
+        "worker": {
+          "native_queued_spin_lock_slowpath": 155,
+          "entry_SYSRETQ_unsafe_stack": 136,
+          "_PyEval_EvalFrameDefault.cold": 73,
+          "syscall_return_via_sysret": 65,
+          "entry_SYSCALL_64": 55,
+          "getenv": 45,
+          "__raw_spin_lock_irqsave": 33,
+          "fdget_pos": 24
+        },
+        "dpl_ingest": {
+          "rep_movs_alternative": 358,
+          "osq_lock": 104,
+          "kernel_init_pages": 99,
+          "rwsem_spin_on_owner": 45,
+          "filemap_get_entry": 24,
+          "shmem_file_read_iter": 23,
+          "xas_load": 8,
+          "_copy_to_iter": 6
+        },
+        "fallow": {
+          "rwsem_spin_on_owner": 127,
+          "osq_lock": 16,
+          "memset_orig": 11,
+          "__zap_vma_range": 3,
+          "folio_split_memcg_refs": 2,
+          "xas_load": 2,
+          "__mod_memcg_lruvec_state": 2,
+          "tlb_gather_mmu": 2
+        },
+        "orderer": {
+          "anon_pipe_read": 6,
+          "rep_movs_alternative": 5,
+          "entry_SYSRETQ_unsafe_stack": 5,
+          "psi_group_change": 4,
+          "vfs_read": 4,
+          "mutex_lock": 3,
+          "do_syscall_64": 3,
+          "heap_pop": 3
+        },
+        "indexer": {
+          "rep_movs_alternative": 16,
+          "ring_indexer_numa_main": 10,
+          "psi_account_irqtime": 1,
+          "__raw_spin_lock_irqsave": 1,
+          "vfs_read": 1,
+          "__perf_event_task_sched_out": 1,
+          "eventfd_poll": 1,
+          "shmem_file_read_iter": 1
+        }
+      },
+      "top_self": [
+        {
+          "symbol": "rep_movs_alternative",
+          "samples": 545,
+          "pct": 17.43
+        },
+        {
+          "symbol": "rwsem_spin_on_owner",
+          "samples": 172,
+          "pct": 5.5
+        },
+        {
+          "symbol": "native_queued_spin_lock_slowpath",
+          "samples": 165,
+          "pct": 5.28
+        },
+        {
+          "symbol": "entry_SYSRETQ_unsafe_stack",
+          "samples": 151,
+          "pct": 4.83
+        },
+        {
+          "symbol": "osq_lock",
+          "samples": 124,
+          "pct": 3.97
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 106,
+          "pct": 3.39
+        },
+        {
+          "symbol": "kernel_init_pages",
+          "samples": 102,
+          "pct": 3.26
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 74,
+          "pct": 2.37
+        },
+        {
+          "symbol": "syscall_return_via_sysret",
+          "samples": 72,
+          "pct": 2.3
+        },
+        {
+          "symbol": "entry_SYSCALL_64",
+          "samples": 61,
+          "pct": 1.95
+        },
+        {
+          "symbol": "getenv",
+          "samples": 45,
+          "pct": 1.44
+        },
+        {
+          "symbol": "__raw_spin_lock_irqsave",
+          "samples": 42,
+          "pct": 1.34
+        },
+        {
+          "symbol": "fdget_pos",
+          "samples": 26,
+          "pct": 0.83
+        },
+        {
+          "symbol": "filemap_get_entry",
+          "samples": 25,
+          "pct": 0.8
+        },
+        {
+          "symbol": "dequeue_entities",
+          "samples": 24,
+          "pct": 0.77
+        },
+        {
+          "symbol": "shmem_file_read_iter",
+          "samples": 24,
+          "pct": 0.77
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 23,
+          "pct": 0.74
+        },
+        {
+          "symbol": "eventfd_poll",
+          "samples": 23,
+          "pct": 0.74
+        },
+        {
+          "symbol": "_raw_spin_lock_irq",
+          "samples": 21,
+          "pct": 0.67
+        },
+        {
+          "symbol": "memset_orig",
+          "samples": 19,
+          "pct": 0.61
+        },
+        {
+          "symbol": "__internal_syscall_cancel",
+          "samples": 19,
+          "pct": 0.61
+        },
+        {
+          "symbol": "_copy_to_iter",
+          "samples": 18,
+          "pct": 0.58
+        },
+        {
+          "symbol": "mutex_lock",
+          "samples": 17,
+          "pct": 0.54
+        },
+        {
+          "symbol": "psi_group_change",
+          "samples": 16,
+          "pct": 0.51
+        },
+        {
+          "symbol": "_PyFreeList_PopNoStats",
+          "samples": 15,
+          "pct": 0.48
+        }
+      ],
+      "top_inclusive": [
+        {
+          "symbol": "__internal_syscall_cancel",
+          "samples": 2120,
+          "pct": 67.8
+        },
+        {
+          "symbol": "__syscall_cancel",
+          "samples": 2104,
+          "pct": 67.28
+        },
+        {
+          "symbol": "entry_SYSCALL_64_after_hwframe",
+          "samples": 1984,
+          "pct": 63.45
+        },
+        {
+          "symbol": "do_syscall_64",
+          "samples": 1976,
+          "pct": 63.19
+        },
+        {
+          "symbol": "__libc_start_main@@GLIBC_2.34",
+          "samples": 1925,
+          "pct": 61.56
+        },
+        {
+          "symbol": "Py_BytesMain",
+          "samples": 1925,
+          "pct": 61.56
+        },
+        {
+          "symbol": "_start",
+          "samples": 1925,
+          "pct": 61.56
+        },
+        {
+          "symbol": "__libc_start_call_main",
+          "samples": 1925,
+          "pct": 61.56
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 1924,
+          "pct": 61.53
+        },
+        {
+          "symbol": "PyEval_EvalCode",
+          "samples": 1923,
+          "pct": 61.5
+        },
+        {
+          "symbol": "_PyEval_Vector.constprop.0",
+          "samples": 1923,
+          "pct": 61.5
+        },
+        {
+          "symbol": "_PyEval_EvalFrame",
+          "samples": 1923,
+          "pct": 61.5
+        },
+        {
+          "symbol": "Py_RunMain",
+          "samples": 1922,
+          "pct": 61.46
+        },
+        {
+          "symbol": "run_mod.lto_priv.0",
+          "samples": 1921,
+          "pct": 61.43
+        },
+        {
+          "symbol": "pymain_run_python",
+          "samples": 1920,
+          "pct": 61.4
+        },
+        {
+          "symbol": "pymain_run_file",
+          "samples": 1920,
+          "pct": 61.4
+        },
+        {
+          "symbol": "pymain_run_file_obj",
+          "samples": 1920,
+          "pct": 61.4
+        },
+        {
+          "symbol": "_PyRun_File.lto_priv.0",
+          "samples": 1920,
+          "pct": 61.4
+        },
+        {
+          "symbol": "_PyRun_AnyFile",
+          "samples": 1920,
+          "pct": 61.4
+        },
+        {
+          "symbol": "_PyRun_SimpleFile",
+          "samples": 1920,
+          "pct": 61.4
+        },
+        {
+          "symbol": "_PyObject_VectorcallTstate",
+          "samples": 1534,
+          "pct": 49.06
+        },
+        {
+          "symbol": "PyObject_Vectorcall",
+          "samples": 1520,
+          "pct": 48.61
+        },
+        {
+          "symbol": "_PyObject_MakeTpCall.constprop.0",
+          "samples": 1515,
+          "pct": 48.45
+        },
+        {
+          "symbol": "PyCFuncPtr_call",
+          "samples": 1500,
+          "pct": 47.97
+        },
+        {
+          "symbol": "_ctypes_callproc",
+          "samples": 1479,
+          "pct": 47.3
+        }
+      ],
+      "engine_self": [
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 106,
+          "pct": 3.39
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 23,
+          "pct": 0.74
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 13,
+          "pct": 0.42
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 10,
+          "pct": 0.32
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 10,
+          "pct": 0.32
+        },
+        {
+          "symbol": "fr_py_claim",
+          "samples": 9,
+          "pct": 0.29
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 6,
+          "pct": 0.19
+        },
+        {
+          "symbol": "__popcountdi2",
+          "samples": 3,
+          "pct": 0.1
+        },
+        {
+          "symbol": "heap_pop",
+          "samples": 3,
+          "pct": 0.1
+        },
+        {
+          "symbol": "fr_py_claim_wait_poll",
+          "samples": 3,
+          "pct": 0.1
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 2,
+          "pct": 0.06
+        },
+        {
+          "symbol": "fr_py_complete",
+          "samples": 2,
+          "pct": 0.06
+        },
+        {
+          "symbol": "fast_count_delim_avx2",
+          "samples": 1,
+          "pct": 0.03
+        },
+        {
+          "symbol": "safe_hole_punch",
+          "samples": 1,
+          "pct": 0.03
+        },
+        {
+          "symbol": "fr_py_emit",
+          "samples": 1,
+          "pct": 0.03
+        },
+        {
+          "symbol": "fr_py_notify_committed",
+          "samples": 1,
+          "pct": 0.03
+        },
+        {
+          "symbol": "worker_txn_abort_claim",
+          "samples": 1,
+          "pct": 0.03
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 1,
+          "pct": 0.03
+        },
+        {
+          "symbol": "fr_dist_limit_reached",
+          "samples": 1,
+          "pct": 0.03
+        },
+        {
+          "symbol": "shim_waiter_register",
+          "samples": 1,
+          "pct": 0.03
+        }
+      ],
+      "engine_inclusive": [
+        {
+          "symbol": "fr_py_claim",
+          "samples": 840,
+          "pct": 26.86
+        },
+        {
+          "symbol": "fr_dist_executor",
+          "samples": 724,
+          "pct": 23.15
+        },
+        {
+          "symbol": "fr_py_claim_wait_poll",
+          "samples": 677,
+          "pct": 21.65
+        },
+        {
+          "symbol": "fr_dist_pwrite_full_ctx",
+          "samples": 402,
+          "pct": 12.86
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 388,
+          "pct": 12.41
+        },
+        {
+          "symbol": "ring_numa_scanner_main",
+          "samples": 388,
+          "pct": 12.41
+        },
+        {
+          "symbol": "fr_dist_read_claim",
+          "samples": 293,
+          "pct": 9.37
+        },
+        {
+          "symbol": "sys_read",
+          "samples": 231,
+          "pct": 7.39
+        },
+        {
+          "symbol": "fr_py_complete",
+          "samples": 213,
+          "pct": 6.81
+        },
+        {
+          "symbol": "fr_py_ack_direct",
+          "samples": 201,
+          "pct": 6.43
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 200,
+          "pct": 6.4
+        },
+        {
+          "symbol": "fr_py_fallow_phys",
+          "samples": 182,
+          "pct": 5.82
+        },
+        {
+          "symbol": "ring_fallow_phys_main",
+          "samples": 182,
+          "pct": 5.82
+        },
+        {
+          "symbol": "fallocate_punch_checked",
+          "samples": 181,
+          "pct": 5.79
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 115,
+          "pct": 3.68
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 108,
+          "pct": 3.45
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 108,
+          "pct": 3.45
+        },
+        {
+          "symbol": "try_simd_scan",
+          "samples": 108,
+          "pct": 3.45
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 79,
+          "pct": 2.53
+        },
+        {
+          "symbol": "fr_py_orderer",
+          "samples": 79,
+          "pct": 2.53
+        },
+        {
+          "symbol": "robust_pipe_read",
+          "samples": 74,
+          "pct": 2.37
+        },
+        {
+          "symbol": "sys_write",
+          "samples": 65,
+          "pct": 2.08
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 41,
+          "pct": 1.31
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 21,
+          "pct": 0.67
+        },
+        {
+          "symbol": "shim_waiter_release",
+          "samples": 12,
+          "pct": 0.38
+        }
+      ],
+      "copy_and_rwsem": {
+        "rep_movs_total": 545,
+        "rep_movs_by_caller": {
+          "fr_dist_read_claim": 214,
+          "core_scanner_loop": 162,
+          "fr_dist_pwrite_full_ctx": 144,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_indexer_numa_main": 16,
+          "main": 0,
+          "ring_order_main": 5
+        },
+        "memcpy_orig_total": 0,
+        "memcpy_by_caller": {
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_order_main": 0,
+          "fr_py_plugin_invoke": 0,
+          "fr_dist_pwrite_full_ctx": 0
+        },
+        "kernel_init_pages_total": 102,
+        "kernel_init_pages_by_caller": {
+          "fr_dist_pwrite_full_ctx": 99,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "main": 0,
+          "fr_py_plugin_invoke": 0
+        },
+        "rwsem_spin_total": 172,
+        "rwsem_spin_fallocate": 127,
+        "rwsem_spin_pwrite": 45,
+        "osq_lock_total": 124,
+        "osq_lock_fallocate": 16,
+        "osq_lock_pwrite": 104,
+        "fallocate_inclusive": 181,
+        "getenv_total": 45,
+        "getenv_in_claim": 27,
+        "getenv_in_ack": 11,
+        "getenv_in_notify": 7
+      },
+      "top_leaf_callers": {
+        "rep_movs_alternative": [
+          {
+            "caller": "fr_dist_read_claim",
+            "samples": 214,
+            "pct": 6.84
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 162,
+            "pct": 5.18
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 144,
+            "pct": 4.61
+          },
+          {
+            "caller": "ring_indexer_numa_main",
+            "samples": 16,
+            "pct": 0.51
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 5,
+            "pct": 0.16
+          }
+        ],
+        "rwsem_spin_on_owner": [
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 127,
+            "pct": 4.06
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 45,
+            "pct": 1.44
+          }
+        ],
+        "native_queued_spin_lock_slowpath": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 146,
+            "pct": 4.67
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 10,
+            "pct": 0.32
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 6,
+            "pct": 0.19
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 2,
+            "pct": 0.06
+          },
+          {
+            "caller": "(other)",
+            "samples": 1,
+            "pct": 0.03
+          }
+        ],
+        "entry_SYSRETQ_unsafe_stack": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 62,
+            "pct": 1.98
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 41,
+            "pct": 1.31
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 30,
+            "pct": 0.96
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 5,
+            "pct": 0.16
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 5,
+            "pct": 0.16
+          }
+        ],
+        "osq_lock": [
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 104,
+            "pct": 3.33
+          },
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 16,
+            "pct": 0.51
+          },
+          {
+            "caller": "(other)",
+            "samples": 2,
+            "pct": 0.06
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 1,
+            "pct": 0.03
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 1,
+            "pct": 0.03
+          }
+        ],
+        "scan_batch_avx2": [
+          {
+            "caller": "core_scanner_loop",
+            "samples": 106,
+            "pct": 3.39
+          }
+        ],
+        "kernel_init_pages": [
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 99,
+            "pct": 3.17
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 2,
+            "pct": 0.06
+          },
+          {
+            "caller": "(other)",
+            "samples": 1,
+            "pct": 0.03
+          }
+        ],
+        "_PyEval_EvalFrameDefault.cold": [
+          {
+            "caller": "(other)",
+            "samples": 74,
+            "pct": 2.37
+          }
+        ],
+        "syscall_return_via_sysret": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 42,
+            "pct": 1.34
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 13,
+            "pct": 0.42
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 7,
+            "pct": 0.22
+          },
+          {
+            "caller": "fr_dist_executor",
+            "samples": 3,
+            "pct": 0.1
+          },
+          {
+            "caller": "(other)",
+            "samples": 3,
+            "pct": 0.1
+          }
+        ],
+        "entry_SYSCALL_64": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 27,
+            "pct": 0.86
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 17,
+            "pct": 0.54
+          },
+          {
+            "caller": "(other)",
+            "samples": 12,
+            "pct": 0.38
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 2,
+            "pct": 0.06
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 1,
+            "pct": 0.03
+          }
+        ],
+        "getenv": [
+          {
+            "caller": "fr_py_claim",
+            "samples": 27,
+            "pct": 0.86
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 11,
+            "pct": 0.35
+          },
+          {
+            "caller": "fr_py_maybe_die_before_notify",
+            "samples": 7,
+            "pct": 0.22
+          }
+        ],
+        "__raw_spin_lock_irqsave": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 31,
+            "pct": 0.99
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 7,
+            "pct": 0.22
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 2,
+            "pct": 0.06
+          },
+          {
+            "caller": "ring_indexer_numa_main",
+            "samples": 1,
+            "pct": 0.03
+          },
+          {
+            "caller": "(other)",
+            "samples": 1,
+            "pct": 0.03
+          }
+        ]
+      },
+      "timing": {
+        "unprofiled_map_ms": [
+          1653.088861,
+          1636.874695,
+          1634.302263
+        ],
+        "unprofiled_median_ms": 1636.874695,
+        "unprofiled_min_ms": 1634.302263,
+        "unprofiled_max_ms": 1653.088861,
+        "unprofiled_wall_s": [
+          1.719993,
+          1.696014,
+          1.694689
+        ],
+        "stat_d_map_ms": [
+          1646.948,
+          1651.301,
+          1650.006,
+          1647.363,
+          1659.587
+        ],
+        "stat_d_median_ms": 1650.005566,
+        "stat_selected_map_ms": [
+          1636.966,
+          1645.246,
+          1616.167,
+          1661.03,
+          1661.203
+        ],
+        "stat_selected_median_ms": 1645.245932,
+        "record_map_ms": 1640.131,
+        "record_wall_s": 4.084628,
+        "record_map_delta_pct": 0.2,
+        "stat_selected_map_delta_pct": 0.51
+      },
+      "perf_stat_d": {
+        "context-switches": {
+          "raw": "269,243      context-switches                 #  20095.8 cs/sec  cs_per_second       ( +-  1.43% )",
+          "value": 269243,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "17,628      cpu-migrations                   #   1315.7 migrations/sec  migrations_per_second  ( +-  2.95% )",
+          "value": 17628,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "29,354      page-faults                      #   2190.9 faults/sec  page_faults_per_second  ( +-  2.60% )",
+          "value": 29354,
+          "enabled_pct": null
+        },
+        "L1-dcache-load-misses": {
+          "raw": "1,807,912,812      L1-dcache-load-misses            #     34.1 %  l1d_miss_rate            ( +-  0.35% )  (37.49%)",
+          "value": 1807912812,
+          "enabled_pct": 37.49
+        },
+        "LLC-loads": {
+          "raw": "291,130,446      LLC-loads                        #     61.8 %  llc_miss_rate            ( +-  0.86% )  (24.96%)",
+          "value": 291130446,
+          "enabled_pct": 24.96
+        },
+        "branch-misses": {
+          "raw": "35,347,961      branch-misses                    #      0.7 %  branch_miss_rate         ( +-  1.00% )  (25.21%)",
+          "value": 35347961,
+          "enabled_pct": 25.21
+        },
+        "branches": {
+          "raw": "4,896,166,143      branches                         #    365.4 M/sec  branch_frequency     ( +-  0.31% )  (25.06%)",
+          "value": 4896166143,
+          "enabled_pct": 25.06
+        },
+        "cpu-cycles": {
+          "raw": "47,997,059,138      cpu-cycles                       #      3.6 GHz  cycles_frequency       ( +-  0.58% )  (37.77%)",
+          "value": 47997059138,
+          "enabled_pct": 37.77
+        },
+        "instructions": {
+          "raw": "22,619,306,218      instructions                     #      0.5 instructions  insn_per_cycle  ( +-  0.21% )  (37.65%)",
+          "value": 22619306218,
+          "enabled_pct": 37.65
+        },
+        "task_clock_ms": 13397.96,
+        "_elapsed_s": 1.712307691,
+        "_elapsed_pm_s": 0.002244204
+      },
+      "perf_stat_selected": {
+        "cycles": {
+          "raw": "48,104,889,076      cycles                                                                  ( +-  0.29% )  (66.90%)",
+          "value": 48104889076,
+          "enabled_pct": 66.9
+        },
+        "instructions": {
+          "raw": "22,653,221,977      instructions                                                            ( +-  0.45% )  (83.33%)",
+          "value": 22653221977,
+          "enabled_pct": 83.33
+        },
+        "branches": {
+          "raw": "4,933,235,878      branches                                                                ( +-  0.43% )  (83.33%)",
+          "value": 4933235878,
+          "enabled_pct": 83.33
+        },
+        "branch-misses": {
+          "raw": "35,547,689      branch-misses                                                           ( +-  0.49% )  (83.16%)",
+          "value": 35547689,
+          "enabled_pct": 83.16
+        },
+        "cache-references": {
+          "raw": "969,291,707      cache-references                                                        ( +-  0.15% )  (83.21%)",
+          "value": 969291707,
+          "enabled_pct": 83.21
+        },
+        "cache-misses": {
+          "raw": "474,111,845      cache-misses                                                            ( +-  0.26% )  (83.45%)",
+          "value": 474111845,
+          "enabled_pct": 83.45
+        },
+        "context-switches": {
+          "raw": "266,621      context-switches                                                        ( +-  1.40% )",
+          "value": 266621,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "17,701      cpu-migrations                                                          ( +-  1.86% )",
+          "value": 17701,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "28,974      page-faults                                                             ( +-  0.90% )",
+          "value": 28974,
+          "enabled_pct": null
+        },
+        "task_clock_ms": 13397.61,
+        "_elapsed_s": 1.70699437,
+        "_elapsed_pm_s": 0.008031662
+      }
+    },
+    "dpl-discard-n2-w14": {
+      "samples": 1319,
+      "self_by_dso_category": {
+        "kernel": {
+          "samples": 979,
+          "pct": 74.22
+        },
+        "python_runtime": {
+          "samples": 144,
+          "pct": 10.92
+        },
+        "forkrun_engine": {
+          "samples": 112,
+          "pct": 8.49
+        },
+        "libc": {
+          "samples": 45,
+          "pct": 3.41
+        },
+        "ctypes_bridge": {
+          "samples": 36,
+          "pct": 2.73
+        },
+        "dynamic_linker": {
+          "samples": 2,
+          "pct": 0.15
+        },
+        "other:mmap.cpython-314-x86_64-linux-gnu.so": {
+          "samples": 1,
+          "pct": 0.08
+        }
+      },
+      "roles": {
+        "worker": {
+          "samples": 584,
+          "pct": 44.28
+        },
+        "dpl_ingest": {
+          "samples": 270,
+          "pct": 20.47
+        },
+        "scanner": {
+          "samples": 205,
+          "pct": 15.54
+        },
+        "fallow": {
+          "samples": 167,
+          "pct": 12.66
+        },
+        "orderer": {
+          "samples": 52,
+          "pct": 3.94
+        },
+        "indexer": {
+          "samples": 28,
+          "pct": 2.12
+        },
+        "parent": {
+          "samples": 13,
+          "pct": 0.99
+        }
+      },
+      "role_dso_categories": {
+        "parent": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 6,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 7
+        },
+        "dpl_ingest": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 1,
+          "kernel": 269,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "scanner": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 78,
+          "kernel": 120,
+          "libc": 7,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "worker": {
+          "ctypes_bridge": 36,
+          "dynamic_linker": 2,
+          "forkrun_engine": 18,
+          "kernel": 353,
+          "libc": 37,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 1,
+          "python_runtime": 137
+        },
+        "fallow": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 1,
+          "kernel": 166,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "orderer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 6,
+          "kernel": 45,
+          "libc": 1,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "indexer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 8,
+          "kernel": 20,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        }
+      },
+      "role_top_self": {
+        "parent": {
+          "__irqentry_text_end": 2,
+          "_PyEval_EvalFrameDefault.cold": 2,
+          "blk_cgroup_congested": 1,
+          "security_file_permission": 1,
+          "resolve_slotdups": 1,
+          "compare_unicode_unicode": 1,
+          "Py_DECREF_MORTAL": 1,
+          "vm_normal_page": 1
+        },
+        "dpl_ingest": {
+          "rep_movs_alternative": 164,
+          "kernel_init_pages": 53,
+          "filemap_get_entry": 10,
+          "shmem_file_read_iter": 8,
+          "shmem_get_folio_gfp": 5,
+          "_copy_to_iter": 4,
+          "rwsem_spin_on_owner": 4,
+          "xas_load": 3
+        },
+        "scanner": {
+          "rep_movs_alternative": 71,
+          "scan_batch_avx2": 59,
+          "core_scanner_loop": 19,
+          "native_queued_spin_lock_slowpath": 9,
+          "__memchr_evex": 7,
+          "__smp_call_single_queue": 6,
+          "_copy_to_iter": 5,
+          "entry_SYSRETQ_unsafe_stack": 4
+        },
+        "worker": {
+          "native_queued_spin_lock_slowpath": 50,
+          "entry_SYSRETQ_unsafe_stack": 46,
+          "syscall_return_via_sysret": 26,
+          "_PyEval_EvalFrameDefault.cold": 24,
+          "entry_SYSCALL_64": 24,
+          "getenv": 17,
+          "__pollwait": 8,
+          "__raw_spin_lock_irqsave": 8
+        },
+        "fallow": {
+          "rwsem_spin_on_owner": 125,
+          "memset_orig": 12,
+          "tlb_finish_mmu": 3,
+          "free_unref_folios": 2,
+          "xas_load": 2,
+          "folio_unlock": 2,
+          "entry_SYSRETQ_unsafe_stack": 2,
+          "__zap_vma_range": 2
+        },
+        "orderer": {
+          "entry_SYSRETQ_unsafe_stack": 7,
+          "anon_pipe_read": 6,
+          "dequeue_entity": 3,
+          "syscall_return_via_sysret": 2,
+          "entry_SYSCALL_64": 2,
+          "heap_push": 2,
+          "psi_group_change": 2,
+          "update_curr": 2
+        },
+        "indexer": {
+          "rep_movs_alternative": 10,
+          "ring_indexer_numa_main": 8,
+          "sched_balance_newidle": 1,
+          "syscall_return_via_sysret": 1,
+          "restore_fpregs_from_fpstate": 1,
+          "entry_SYSRETQ_unsafe_stack": 1,
+          "xas_load": 1,
+          "__list_add_valid_or_report": 1
+        }
+      },
+      "top_self": [
+        {
+          "symbol": "rep_movs_alternative",
+          "samples": 248,
+          "pct": 18.8
+        },
+        {
+          "symbol": "rwsem_spin_on_owner",
+          "samples": 129,
+          "pct": 9.78
+        },
+        {
+          "symbol": "entry_SYSRETQ_unsafe_stack",
+          "samples": 60,
+          "pct": 4.55
+        },
+        {
+          "symbol": "native_queued_spin_lock_slowpath",
+          "samples": 59,
+          "pct": 4.47
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 59,
+          "pct": 4.47
+        },
+        {
+          "symbol": "kernel_init_pages",
+          "samples": 53,
+          "pct": 4.02
+        },
+        {
+          "symbol": "syscall_return_via_sysret",
+          "samples": 30,
+          "pct": 2.27
+        },
+        {
+          "symbol": "entry_SYSCALL_64",
+          "samples": 29,
+          "pct": 2.2
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 26,
+          "pct": 1.97
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 19,
+          "pct": 1.44
+        },
+        {
+          "symbol": "getenv",
+          "samples": 17,
+          "pct": 1.29
+        },
+        {
+          "symbol": "memset_orig",
+          "samples": 14,
+          "pct": 1.06
+        },
+        {
+          "symbol": "filemap_get_entry",
+          "samples": 12,
+          "pct": 0.91
+        },
+        {
+          "symbol": "__raw_spin_lock_irqsave",
+          "samples": 11,
+          "pct": 0.83
+        },
+        {
+          "symbol": "_copy_to_iter",
+          "samples": 9,
+          "pct": 0.68
+        },
+        {
+          "symbol": "_raw_spin_lock_irq",
+          "samples": 8,
+          "pct": 0.61
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 8,
+          "pct": 0.61
+        },
+        {
+          "symbol": "__pollwait",
+          "samples": 8,
+          "pct": 0.61
+        },
+        {
+          "symbol": "shmem_file_read_iter",
+          "samples": 8,
+          "pct": 0.61
+        },
+        {
+          "symbol": "__memchr_evex",
+          "samples": 7,
+          "pct": 0.53
+        },
+        {
+          "symbol": "Py_DECREF_MORTAL",
+          "samples": 6,
+          "pct": 0.45
+        },
+        {
+          "symbol": "fdget_pos",
+          "samples": 6,
+          "pct": 0.45
+        },
+        {
+          "symbol": "__wake_up_common",
+          "samples": 6,
+          "pct": 0.45
+        },
+        {
+          "symbol": "xas_load",
+          "samples": 6,
+          "pct": 0.45
+        },
+        {
+          "symbol": "shmem_get_folio_gfp",
+          "samples": 6,
+          "pct": 0.45
+        }
+      ],
+      "top_inclusive": [
+        {
+          "symbol": "__internal_syscall_cancel",
+          "samples": 884,
+          "pct": 67.02
+        },
+        {
+          "symbol": "__syscall_cancel",
+          "samples": 882,
+          "pct": 66.87
+        },
+        {
+          "symbol": "do_syscall_64",
+          "samples": 846,
+          "pct": 64.14
+        },
+        {
+          "symbol": "entry_SYSCALL_64_after_hwframe",
+          "samples": 846,
+          "pct": 64.14
+        },
+        {
+          "symbol": "__libc_start_main@@GLIBC_2.34",
+          "samples": 802,
+          "pct": 60.8
+        },
+        {
+          "symbol": "Py_BytesMain",
+          "samples": 802,
+          "pct": 60.8
+        },
+        {
+          "symbol": "_start",
+          "samples": 802,
+          "pct": 60.8
+        },
+        {
+          "symbol": "__libc_start_call_main",
+          "samples": 802,
+          "pct": 60.8
+        },
+        {
+          "symbol": "PyEval_EvalCode",
+          "samples": 800,
+          "pct": 60.65
+        },
+        {
+          "symbol": "_PyEval_Vector.constprop.0",
+          "samples": 800,
+          "pct": 60.65
+        },
+        {
+          "symbol": "_PyEval_EvalFrame",
+          "samples": 800,
+          "pct": 60.65
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 800,
+          "pct": 60.65
+        },
+        {
+          "symbol": "Py_RunMain",
+          "samples": 799,
+          "pct": 60.58
+        },
+        {
+          "symbol": "pymain_run_python",
+          "samples": 797,
+          "pct": 60.42
+        },
+        {
+          "symbol": "pymain_run_file",
+          "samples": 797,
+          "pct": 60.42
+        },
+        {
+          "symbol": "pymain_run_file_obj",
+          "samples": 797,
+          "pct": 60.42
+        },
+        {
+          "symbol": "_PyRun_File.lto_priv.0",
+          "samples": 797,
+          "pct": 60.42
+        },
+        {
+          "symbol": "_PyRun_AnyFile",
+          "samples": 797,
+          "pct": 60.42
+        },
+        {
+          "symbol": "run_mod.lto_priv.0",
+          "samples": 797,
+          "pct": 60.42
+        },
+        {
+          "symbol": "_PyRun_SimpleFile",
+          "samples": 797,
+          "pct": 60.42
+        },
+        {
+          "symbol": "_PyObject_VectorcallTstate",
+          "samples": 645,
+          "pct": 48.9
+        },
+        {
+          "symbol": "PyObject_Vectorcall",
+          "samples": 641,
+          "pct": 48.6
+        },
+        {
+          "symbol": "_PyObject_MakeTpCall.constprop.0",
+          "samples": 632,
+          "pct": 47.92
+        },
+        {
+          "symbol": "PyCFuncPtr_call",
+          "samples": 624,
+          "pct": 47.31
+        },
+        {
+          "symbol": "_ctypes_callproc",
+          "samples": 614,
+          "pct": 46.55
+        }
+      ],
+      "engine_self": [
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 59,
+          "pct": 4.47
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 19,
+          "pct": 1.44
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 8,
+          "pct": 0.61
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 5,
+          "pct": 0.38
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 5,
+          "pct": 0.38
+        },
+        {
+          "symbol": "shim_waiter_register",
+          "samples": 2,
+          "pct": 0.15
+        },
+        {
+          "symbol": "__popcountdi2",
+          "samples": 2,
+          "pct": 0.15
+        },
+        {
+          "symbol": "heap_push",
+          "samples": 2,
+          "pct": 0.15
+        },
+        {
+          "symbol": "heap_pop",
+          "samples": 2,
+          "pct": 0.15
+        },
+        {
+          "symbol": "fr_py_emit",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "fr_dist_executor",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "fr_py_claim_wait_poll",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "sys_read",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "safe_hole_punch",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "fr_py_claim",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "ring_fallow_phys_main",
+          "samples": 1,
+          "pct": 0.08
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 1,
+          "pct": 0.08
+        }
+      ],
+      "engine_inclusive": [
+        {
+          "symbol": "fr_dist_executor",
+          "samples": 270,
+          "pct": 20.47
+        },
+        {
+          "symbol": "fr_py_claim",
+          "samples": 267,
+          "pct": 20.24
+        },
+        {
+          "symbol": "fr_py_claim_wait_poll",
+          "samples": 209,
+          "pct": 15.85
+        },
+        {
+          "symbol": "ring_numa_scanner_main",
+          "samples": 205,
+          "pct": 15.54
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 205,
+          "pct": 15.54
+        },
+        {
+          "symbol": "fr_py_fallow_phys",
+          "samples": 167,
+          "pct": 12.66
+        },
+        {
+          "symbol": "ring_fallow_phys_main",
+          "samples": 167,
+          "pct": 12.66
+        },
+        {
+          "symbol": "fallocate_punch_checked",
+          "samples": 166,
+          "pct": 12.59
+        },
+        {
+          "symbol": "fr_dist_read_claim",
+          "samples": 141,
+          "pct": 10.69
+        },
+        {
+          "symbol": "fr_dist_pwrite_full_ctx",
+          "samples": 125,
+          "pct": 9.48
+        },
+        {
+          "symbol": "sys_read",
+          "samples": 75,
+          "pct": 5.69
+        },
+        {
+          "symbol": "fr_py_complete",
+          "samples": 68,
+          "pct": 5.16
+        },
+        {
+          "symbol": "fr_py_ack_direct",
+          "samples": 63,
+          "pct": 4.78
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 63,
+          "pct": 4.78
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 60,
+          "pct": 4.55
+        },
+        {
+          "symbol": "try_simd_scan",
+          "samples": 60,
+          "pct": 4.55
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 52,
+          "pct": 3.94
+        },
+        {
+          "symbol": "fr_py_orderer",
+          "samples": 52,
+          "pct": 3.94
+        },
+        {
+          "symbol": "robust_pipe_read",
+          "samples": 46,
+          "pct": 3.49
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 38,
+          "pct": 2.88
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 36,
+          "pct": 2.73
+        },
+        {
+          "symbol": "sys_write",
+          "samples": 31,
+          "pct": 2.35
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 28,
+          "pct": 2.12
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 10,
+          "pct": 0.76
+        },
+        {
+          "symbol": "shim_waiter_register",
+          "samples": 9,
+          "pct": 0.68
+        }
+      ],
+      "copy_and_rwsem": {
+        "rep_movs_total": 248,
+        "rep_movs_by_caller": {
+          "fr_dist_read_claim": 105,
+          "core_scanner_loop": 71,
+          "fr_dist_pwrite_full_ctx": 59,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_indexer_numa_main": 10,
+          "main": 0,
+          "ring_order_main": 0
+        },
+        "memcpy_orig_total": 2,
+        "memcpy_by_caller": {
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_order_main": 0,
+          "fr_py_plugin_invoke": 0,
+          "fr_dist_pwrite_full_ctx": 0
+        },
+        "kernel_init_pages_total": 53,
+        "kernel_init_pages_by_caller": {
+          "fr_dist_pwrite_full_ctx": 53,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "main": 0,
+          "fr_py_plugin_invoke": 0
+        },
+        "rwsem_spin_total": 129,
+        "rwsem_spin_fallocate": 125,
+        "rwsem_spin_pwrite": 4,
+        "osq_lock_total": 2,
+        "osq_lock_fallocate": 0,
+        "osq_lock_pwrite": 1,
+        "fallocate_inclusive": 166,
+        "getenv_total": 17,
+        "getenv_in_claim": 9,
+        "getenv_in_ack": 4,
+        "getenv_in_notify": 4
+      },
+      "top_leaf_callers": {
+        "rep_movs_alternative": [
+          {
+            "caller": "fr_dist_read_claim",
+            "samples": 105,
+            "pct": 7.96
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 71,
+            "pct": 5.38
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 59,
+            "pct": 4.47
+          },
+          {
+            "caller": "ring_indexer_numa_main",
+            "samples": 10,
+            "pct": 0.76
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ],
+        "rwsem_spin_on_owner": [
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 125,
+            "pct": 9.48
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 4,
+            "pct": 0.3
+          }
+        ],
+        "entry_SYSRETQ_unsafe_stack": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 19,
+            "pct": 1.44
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 14,
+            "pct": 1.06
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 9,
+            "pct": 0.68
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 7,
+            "pct": 0.53
+          },
+          {
+            "caller": "(other)",
+            "samples": 4,
+            "pct": 0.3
+          }
+        ],
+        "native_queued_spin_lock_slowpath": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 47,
+            "pct": 3.56
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 9,
+            "pct": 0.68
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 2,
+            "pct": 0.15
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ],
+        "scan_batch_avx2": [
+          {
+            "caller": "core_scanner_loop",
+            "samples": 59,
+            "pct": 4.47
+          }
+        ],
+        "kernel_init_pages": [
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 53,
+            "pct": 4.02
+          }
+        ],
+        "syscall_return_via_sysret": [
+          {
+            "caller": "fr_py_claim",
+            "samples": 8,
+            "pct": 0.61
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 7,
+            "pct": 0.53
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 7,
+            "pct": 0.53
+          },
+          {
+            "caller": "(other)",
+            "samples": 4,
+            "pct": 0.3
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 2,
+            "pct": 0.15
+          }
+        ],
+        "entry_SYSCALL_64": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 11,
+            "pct": 0.83
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 8,
+            "pct": 0.61
+          },
+          {
+            "caller": "(other)",
+            "samples": 5,
+            "pct": 0.38
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 2,
+            "pct": 0.15
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 2,
+            "pct": 0.15
+          }
+        ],
+        "_PyEval_EvalFrameDefault.cold": [
+          {
+            "caller": "(other)",
+            "samples": 26,
+            "pct": 1.97
+          }
+        ],
+        "core_scanner_loop": [
+          {
+            "caller": "ring_numa_scanner_main",
+            "samples": 19,
+            "pct": 1.44
+          }
+        ],
+        "getenv": [
+          {
+            "caller": "fr_py_claim",
+            "samples": 9,
+            "pct": 0.68
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 4,
+            "pct": 0.3
+          },
+          {
+            "caller": "fr_py_maybe_die_before_notify",
+            "samples": 4,
+            "pct": 0.3
+          }
+        ],
+        "memset_orig": [
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 12,
+            "pct": 0.91
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 1,
+            "pct": 0.08
+          },
+          {
+            "caller": "(other)",
+            "samples": 1,
+            "pct": 0.08
+          }
+        ]
+      },
+      "timing": {
+        "unprofiled_map_ms": [
+          1667.840022,
+          1651.082324,
+          1642.270883
+        ],
+        "unprofiled_median_ms": 1651.082324,
+        "unprofiled_min_ms": 1642.270883,
+        "unprofiled_max_ms": 1667.840022,
+        "unprofiled_wall_s": [
+          1.739505,
+          1.711931,
+          1.700551
+        ],
+        "stat_d_map_ms": [
+          1679.997,
+          1618.906,
+          1639.858,
+          1653.99,
+          1642.011
+        ],
+        "stat_d_median_ms": 1642.010718,
+        "stat_selected_map_ms": [
+          1676.726,
+          1664.442,
+          1659.988,
+          1645.969,
+          1646.955
+        ],
+        "stat_selected_median_ms": 1659.988266,
+        "record_map_ms": 1633.44,
+        "record_wall_s": 3.242231,
+        "record_map_delta_pct": -1.07,
+        "stat_selected_map_delta_pct": 0.54
+      },
+      "perf_stat_d": {
+        "context-switches": {
+          "raw": "238,847      context-switches                 #  20928.1 cs/sec  cs_per_second       ( +-  6.88% )",
+          "value": 238847,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "299      cpu-migrations                   #     26.2 migrations/sec  migrations_per_second  ( +-  3.80% )",
+          "value": 299,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "17,146      page-faults                      #   1502.4 faults/sec  page_faults_per_second  ( +-  0.70% )",
+          "value": 17146,
+          "enabled_pct": null
+        },
+        "L1-dcache-load-misses": {
+          "raw": "1,772,291,137      L1-dcache-load-misses            #     33.4 %  l1d_miss_rate            ( +-  0.42% )  (37.17%)",
+          "value": 1772291137,
+          "enabled_pct": 37.17
+        },
+        "LLC-loads": {
+          "raw": "283,449,738      LLC-loads                        #     46.0 %  llc_miss_rate            ( +-  0.46% )  (25.27%)",
+          "value": 283449738,
+          "enabled_pct": 25.27
+        },
+        "branch-misses": {
+          "raw": "29,914,600      branch-misses                    #      0.6 %  branch_miss_rate         ( +-  2.25% )  (25.45%)",
+          "value": 29914600,
+          "enabled_pct": 25.45
+        },
+        "branches": {
+          "raw": "4,922,790,484      branches                         #    431.3 M/sec  branch_frequency     ( +-  1.21% )  (24.96%)",
+          "value": 4922790484,
+          "enabled_pct": 24.96
+        },
+        "cpu-cycles": {
+          "raw": "40,799,245,572      cpu-cycles                       #      3.6 GHz  cycles_frequency       ( +-  1.19% )  (37.50%)",
+          "value": 40799245572,
+          "enabled_pct": 37.5
+        },
+        "instructions": {
+          "raw": "22,736,236,815      instructions                     #      0.6 instructions  insn_per_cycle  ( +-  1.07% )  (37.58%)",
+          "value": 22736236815,
+          "enabled_pct": 37.58
+        },
+        "task_clock_ms": 11412.74,
+        "_elapsed_s": 1.710284497,
+        "_elapsed_pm_s": 0.012000452
+      },
+      "perf_stat_selected": {
+        "cycles": {
+          "raw": "41,638,249,933      cycles                                                                  ( +-  0.49% )  (66.74%)",
+          "value": 41638249933,
+          "enabled_pct": 66.74
+        },
+        "instructions": {
+          "raw": "23,088,688,239      instructions                                                            ( +-  0.31% )  (83.30%)",
+          "value": 23088688239,
+          "enabled_pct": 83.3
+        },
+        "branches": {
+          "raw": "5,028,749,445      branches                                                                ( +-  0.34% )  (83.48%)",
+          "value": 5028749445,
+          "enabled_pct": 83.48
+        },
+        "branch-misses": {
+          "raw": "30,427,202      branch-misses                                                           ( +-  1.02% )  (83.27%)",
+          "value": 30427202,
+          "enabled_pct": 83.27
+        },
+        "cache-references": {
+          "raw": "939,304,068      cache-references                                                        ( +-  0.29% )  (83.29%)",
+          "value": 939304068,
+          "enabled_pct": 83.29
+        },
+        "cache-misses": {
+          "raw": "349,001,928      cache-misses                                                            ( +-  0.50% )  (83.24%)",
+          "value": 349001928,
+          "enabled_pct": 83.24
+        },
+        "context-switches": {
+          "raw": "259,576      context-switches                                                        ( +-  3.57% )",
+          "value": 259576,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "326      cpu-migrations                                                          ( +-  6.08% )",
+          "value": 326,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "16,939      page-faults                                                             ( +-  0.15% )",
+          "value": 16939,
+          "enabled_pct": null
+        },
+        "task_clock_ms": 11685.34,
+        "_elapsed_s": 1.719562163,
+        "_elapsed_pm_s": 0.005556933
+      }
+    },
+    "dpl-real-plugin-n4-w14": {
+      "samples": 2749,
+      "self_by_dso_category": {
+        "libc": {
+          "samples": 1231,
+          "pct": 44.78
+        },
+        "worker_payload": {
+          "samples": 909,
+          "pct": 33.07
+        },
+        "kernel": {
+          "samples": 529,
+          "pct": 19.24
+        },
+        "forkrun_engine": {
+          "samples": 45,
+          "pct": 1.64
+        },
+        "python_runtime": {
+          "samples": 29,
+          "pct": 1.05
+        },
+        "ctypes_bridge": {
+          "samples": 5,
+          "pct": 0.18
+        },
+        "other:[nvidia]": {
+          "samples": 1,
+          "pct": 0.04
+        }
+      },
+      "roles": {
+        "worker": {
+          "samples": 2248,
+          "pct": 81.78
+        },
+        "parent": {
+          "samples": 189,
+          "pct": 6.88
+        },
+        "scanner": {
+          "samples": 128,
+          "pct": 4.66
+        },
+        "dpl_ingest": {
+          "samples": 94,
+          "pct": 3.42
+        },
+        "orderer": {
+          "samples": 58,
+          "pct": 2.11
+        },
+        "fallow": {
+          "samples": 28,
+          "pct": 1.02
+        },
+        "indexer": {
+          "samples": 4,
+          "pct": 0.15
+        }
+      },
+      "role_dso_categories": {
+        "parent": {
+          "ctypes_bridge": 0,
+          "forkrun_engine": 0,
+          "kernel": 153,
+          "libc": 23,
+          "other:[nvidia]": 0,
+          "python_runtime": 13,
+          "worker_payload": 0
+        },
+        "scanner": {
+          "ctypes_bridge": 0,
+          "forkrun_engine": 41,
+          "kernel": 72,
+          "libc": 15,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "dpl_ingest": {
+          "ctypes_bridge": 0,
+          "forkrun_engine": 0,
+          "kernel": 94,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "worker": {
+          "ctypes_bridge": 5,
+          "forkrun_engine": 2,
+          "kernel": 123,
+          "libc": 1193,
+          "other:[nvidia]": 1,
+          "python_runtime": 15,
+          "worker_payload": 909
+        },
+        "fallow": {
+          "ctypes_bridge": 0,
+          "forkrun_engine": 0,
+          "kernel": 28,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "orderer": {
+          "ctypes_bridge": 0,
+          "forkrun_engine": 0,
+          "kernel": 58,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "indexer": {
+          "ctypes_bridge": 0,
+          "forkrun_engine": 2,
+          "kernel": 1,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 1,
+          "worker_payload": 0
+        }
+      },
+      "role_top_self": {
+        "parent": {
+          "asm_exc_page_fault": 27,
+          "kernel_init_pages": 24,
+          "__memmove_evex_unaligned_erms": 22,
+          "__irqentry_text_end": 19,
+          "rep_movs_alternative": 10,
+          "__list_del_entry_valid_or_report": 9,
+          "zap_present_ptes.constprop.0": 6,
+          "lru_gen_add_folio": 3
+        },
+        "scanner": {
+          "rep_movs_alternative": 40,
+          "scan_batch_avx2": 39,
+          "__memchr_evex": 14,
+          "shmem_get_folio_gfp": 2,
+          "update_curr": 2,
+          "psi_account_irqtime": 2,
+          "dequeue_entity": 2,
+          "fast_count_delim_avx2": 1
+        },
+        "dpl_ingest": {
+          "rep_movs_alternative": 51,
+          "kernel_init_pages": 16,
+          "shmem_file_read_iter": 3,
+          "copy_page_to_iter": 3,
+          "rwsem_spin_on_owner": 2,
+          "update_curr": 2,
+          "filemap_get_entry": 2,
+          "_copy_to_iter": 2
+        },
+        "worker": {
+          "find_field": 575,
+          "__memcmp_evex_movbe": 337,
+          "__printf_buffer": 235,
+          "process_once": 213,
+          "__GI_____strtoll_l_internal": 144,
+          "__printf_buffer_write": 106,
+          "emit_light": 97,
+          "__strchrnul_evex": 93
+        },
+        "fallow": {
+          "memset_orig": 12,
+          "rwsem_spin_on_owner": 4,
+          "__zap_vma_range": 2,
+          "__folio_freeze_and_split_unmapped": 1,
+          "free_tail_page_prepare": 1,
+          "xas_store": 1,
+          "__update_load_avg_se": 1,
+          "__rcu_read_unlock": 1
+        },
+        "orderer": {
+          "memcpy_orig": 20,
+          "memset_orig": 12,
+          "kernel_init_pages": 6,
+          "fdget": 2,
+          "__folio_freeze_and_split_unmapped": 2,
+          "zero_user_segments.constprop.0": 2,
+          "__split_unmapped_folio": 1,
+          "shmem_file_splice_read": 1
+        },
+        "indexer": {
+          "ring_indexer_numa_main": 1,
+          "sys_read": 1,
+          "rep_movs_alternative": 1,
+          "PyThread_get_thread_ident_ex": 1
+        }
+      },
+      "top_self": [
+        {
+          "symbol": "find_field",
+          "samples": 575,
+          "pct": 20.92
+        },
+        {
+          "symbol": "__memcmp_evex_movbe",
+          "samples": 337,
+          "pct": 12.26
+        },
+        {
+          "symbol": "__printf_buffer",
+          "samples": 235,
+          "pct": 8.55
+        },
+        {
+          "symbol": "process_once",
+          "samples": 213,
+          "pct": 7.75
+        },
+        {
+          "symbol": "__GI_____strtoll_l_internal",
+          "samples": 144,
+          "pct": 5.24
+        },
+        {
+          "symbol": "rep_movs_alternative",
+          "samples": 131,
+          "pct": 4.77
+        },
+        {
+          "symbol": "__printf_buffer_write",
+          "samples": 106,
+          "pct": 3.86
+        },
+        {
+          "symbol": "emit_light",
+          "samples": 97,
+          "pct": 3.53
+        },
+        {
+          "symbol": "__strchrnul_evex",
+          "samples": 93,
+          "pct": 3.38
+        },
+        {
+          "symbol": "__memmove_evex_unaligned_erms",
+          "samples": 84,
+          "pct": 3.06
+        },
+        {
+          "symbol": "_itoa_word",
+          "samples": 73,
+          "pct": 2.66
+        },
+        {
+          "symbol": "kernel_init_pages",
+          "samples": 71,
+          "pct": 2.58
+        },
+        {
+          "symbol": "memset_orig",
+          "samples": 52,
+          "pct": 1.89
+        },
+        {
+          "symbol": "__memchr_evex",
+          "samples": 43,
+          "pct": 1.56
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 39,
+          "pct": 1.42
+        },
+        {
+          "symbol": "asm_exc_page_fault",
+          "samples": 28,
+          "pct": 1.02
+        },
+        {
+          "symbol": "__strlen_evex",
+          "samples": 28,
+          "pct": 1.02
+        },
+        {
+          "symbol": "snprintf",
+          "samples": 27,
+          "pct": 0.98
+        },
+        {
+          "symbol": "__irqentry_text_end",
+          "samples": 23,
+          "pct": 0.84
+        },
+        {
+          "symbol": "memcpy_orig",
+          "samples": 20,
+          "pct": 0.73
+        },
+        {
+          "symbol": "memcmp@plt",
+          "samples": 14,
+          "pct": 0.51
+        },
+        {
+          "symbol": "__list_del_entry_valid_or_report",
+          "samples": 13,
+          "pct": 0.47
+        },
+        {
+          "symbol": "__vsnprintf_internal",
+          "samples": 9,
+          "pct": 0.33
+        },
+        {
+          "symbol": "__find_specmb",
+          "samples": 9,
+          "pct": 0.33
+        },
+        {
+          "symbol": "__strnlen_evex",
+          "samples": 7,
+          "pct": 0.25
+        }
+      ],
+      "top_inclusive": [
+        {
+          "symbol": "__libc_start_call_main",
+          "samples": 2482,
+          "pct": 90.29
+        },
+        {
+          "symbol": "Py_BytesMain",
+          "samples": 2482,
+          "pct": 90.29
+        },
+        {
+          "symbol": "__libc_start_main@@GLIBC_2.34",
+          "samples": 2482,
+          "pct": 90.29
+        },
+        {
+          "symbol": "_start",
+          "samples": 2482,
+          "pct": 90.29
+        },
+        {
+          "symbol": "Py_RunMain",
+          "samples": 2478,
+          "pct": 90.14
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 2474,
+          "pct": 90.0
+        },
+        {
+          "symbol": "_PyEval_EvalFrame",
+          "samples": 2473,
+          "pct": 89.96
+        },
+        {
+          "symbol": "PyEval_EvalCode",
+          "samples": 2472,
+          "pct": 89.92
+        },
+        {
+          "symbol": "_PyEval_Vector.constprop.0",
+          "samples": 2472,
+          "pct": 89.92
+        },
+        {
+          "symbol": "run_mod.lto_priv.0",
+          "samples": 2470,
+          "pct": 89.85
+        },
+        {
+          "symbol": "pymain_run_python",
+          "samples": 2468,
+          "pct": 89.78
+        },
+        {
+          "symbol": "pymain_run_file",
+          "samples": 2468,
+          "pct": 89.78
+        },
+        {
+          "symbol": "pymain_run_file_obj",
+          "samples": 2468,
+          "pct": 89.78
+        },
+        {
+          "symbol": "_PyRun_File.lto_priv.0",
+          "samples": 2468,
+          "pct": 89.78
+        },
+        {
+          "symbol": "_PyRun_AnyFile",
+          "samples": 2468,
+          "pct": 89.78
+        },
+        {
+          "symbol": "_PyRun_SimpleFile",
+          "samples": 2468,
+          "pct": 89.78
+        },
+        {
+          "symbol": "_PyObject_VectorcallTstate",
+          "samples": 2460,
+          "pct": 89.49
+        },
+        {
+          "symbol": "PyObject_Vectorcall",
+          "samples": 2452,
+          "pct": 89.2
+        },
+        {
+          "symbol": "_PyObject_MakeTpCall.constprop.0",
+          "samples": 2346,
+          "pct": 85.34
+        },
+        {
+          "symbol": "PyCFuncPtr_call",
+          "samples": 2288,
+          "pct": 83.23
+        },
+        {
+          "symbol": "_ctypes_callproc",
+          "samples": 2287,
+          "pct": 83.19
+        },
+        {
+          "symbol": "_call_function_pointer",
+          "samples": 2280,
+          "pct": 82.94
+        },
+        {
+          "symbol": "ffi_call_int.lto_priv.0",
+          "samples": 2280,
+          "pct": 82.94
+        },
+        {
+          "symbol": "ffi_call",
+          "samples": 2280,
+          "pct": 82.94
+        },
+        {
+          "symbol": "ffi_call_unix64",
+          "samples": 2278,
+          "pct": 82.87
+        }
+      ],
+      "engine_self": [
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 39,
+          "pct": 1.42
+        },
+        {
+          "symbol": "fast_count_delim_avx2",
+          "samples": 1,
+          "pct": 0.04
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 1,
+          "pct": 0.04
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 1,
+          "pct": 0.04
+        },
+        {
+          "symbol": "sys_read",
+          "samples": 1,
+          "pct": 0.04
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 1,
+          "pct": 0.04
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 1,
+          "pct": 0.04
+        }
+      ],
+      "engine_inclusive": [
+        {
+          "symbol": "fr_py_plugin_call",
+          "samples": 2183,
+          "pct": 79.41
+        },
+        {
+          "symbol": "fr_py_plugin_invoke",
+          "samples": 2181,
+          "pct": 79.34
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 128,
+          "pct": 4.66
+        },
+        {
+          "symbol": "ring_numa_scanner_main",
+          "samples": 128,
+          "pct": 4.66
+        },
+        {
+          "symbol": "fr_dist_executor",
+          "samples": 94,
+          "pct": 3.42
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 58,
+          "pct": 2.11
+        },
+        {
+          "symbol": "fr_py_orderer",
+          "samples": 58,
+          "pct": 2.11
+        },
+        {
+          "symbol": "fr_dist_read_claim",
+          "samples": 50,
+          "pct": 1.82
+        },
+        {
+          "symbol": "fallocate_punch_checked",
+          "samples": 42,
+          "pct": 1.53
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 39,
+          "pct": 1.42
+        },
+        {
+          "symbol": "try_simd_scan",
+          "samples": 39,
+          "pct": 1.42
+        },
+        {
+          "symbol": "forkrun_emit_with_fallback",
+          "samples": 39,
+          "pct": 1.42
+        },
+        {
+          "symbol": "fr_py_emit_record",
+          "samples": 38,
+          "pct": 1.38
+        },
+        {
+          "symbol": "fr_dist_pwrite_full_ctx",
+          "samples": 35,
+          "pct": 1.27
+        },
+        {
+          "symbol": "fr_py_fallow_phys",
+          "samples": 28,
+          "pct": 1.02
+        },
+        {
+          "symbol": "ring_fallow_phys_main",
+          "samples": 28,
+          "pct": 1.02
+        },
+        {
+          "symbol": "fr_py_write_all",
+          "samples": 23,
+          "pct": 0.84
+        },
+        {
+          "symbol": "safe_hole_punch",
+          "samples": 17,
+          "pct": 0.62
+        },
+        {
+          "symbol": "fr_py_cap_rewind",
+          "samples": 6,
+          "pct": 0.22
+        },
+        {
+          "symbol": "fr_dist_publish_locked",
+          "samples": 5,
+          "pct": 0.18
+        },
+        {
+          "symbol": "robust_pipe_read",
+          "samples": 5,
+          "pct": 0.18
+        },
+        {
+          "symbol": "fr_dist_wait_capacity",
+          "samples": 3,
+          "pct": 0.11
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 3,
+          "pct": 0.11
+        },
+        {
+          "symbol": "fr_py_map_readonly",
+          "samples": 3,
+          "pct": 0.11
+        },
+        {
+          "symbol": "sys_write",
+          "samples": 2,
+          "pct": 0.07
+        }
+      ],
+      "copy_and_rwsem": {
+        "rep_movs_total": 131,
+        "rep_movs_by_caller": {
+          "fr_dist_read_claim": 37,
+          "core_scanner_loop": 40,
+          "fr_dist_pwrite_full_ctx": 14,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_indexer_numa_main": 1,
+          "main": 0,
+          "ring_order_main": 0
+        },
+        "memcpy_orig_total": 20,
+        "memcpy_by_caller": {
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_order_main": 20,
+          "fr_py_plugin_invoke": 0,
+          "fr_dist_pwrite_full_ctx": 0
+        },
+        "kernel_init_pages_total": 71,
+        "kernel_init_pages_by_caller": {
+          "fr_dist_pwrite_full_ctx": 16,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "main": 0,
+          "fr_py_plugin_invoke": 20
+        },
+        "rwsem_spin_total": 6,
+        "rwsem_spin_fallocate": 4,
+        "rwsem_spin_pwrite": 2,
+        "osq_lock_total": 0,
+        "osq_lock_fallocate": 0,
+        "osq_lock_pwrite": 0,
+        "fallocate_inclusive": 42,
+        "getenv_total": 0,
+        "getenv_in_claim": 0,
+        "getenv_in_ack": 0,
+        "getenv_in_notify": 0
+      },
+      "top_leaf_callers": {
+        "find_field": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 575,
+            "pct": 20.92
+          }
+        ],
+        "__memcmp_evex_movbe": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 337,
+            "pct": 12.26
+          }
+        ],
+        "__printf_buffer": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 235,
+            "pct": 8.55
+          }
+        ],
+        "process_once": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 213,
+            "pct": 7.75
+          }
+        ],
+        "__GI_____strtoll_l_internal": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 144,
+            "pct": 5.24
+          }
+        ],
+        "rep_movs_alternative": [
+          {
+            "caller": "core_scanner_loop",
+            "samples": 40,
+            "pct": 1.46
+          },
+          {
+            "caller": "fr_dist_read_claim",
+            "samples": 37,
+            "pct": 1.35
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 14,
+            "pct": 0.51
+          },
+          {
+            "caller": "fr_py_emit_record",
+            "samples": 14,
+            "pct": 0.51
+          },
+          {
+            "caller": "(other)",
+            "samples": 10,
+            "pct": 0.36
+          }
+        ],
+        "__printf_buffer_write": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 106,
+            "pct": 3.86
+          }
+        ],
+        "emit_light": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 97,
+            "pct": 3.53
+          }
+        ],
+        "__strchrnul_evex": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 93,
+            "pct": 3.38
+          }
+        ],
+        "__memmove_evex_unaligned_erms": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 62,
+            "pct": 2.26
+          },
+          {
+            "caller": "(other)",
+            "samples": 22,
+            "pct": 0.8
+          }
+        ],
+        "_itoa_word": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 73,
+            "pct": 2.66
+          }
+        ],
+        "kernel_init_pages": [
+          {
+            "caller": "(other)",
+            "samples": 24,
+            "pct": 0.87
+          },
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 20,
+            "pct": 0.73
+          },
+          {
+            "caller": "fr_dist_pwrite_full_ctx",
+            "samples": 16,
+            "pct": 0.58
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 6,
+            "pct": 0.22
+          },
+          {
+            "caller": "fr_py_write_all",
+            "samples": 5,
+            "pct": 0.18
+          }
+        ]
+      },
+      "timing": {
+        "unprofiled_map_ms": [
+          3028.150171,
+          3025.70082,
+          2938.301419
+        ],
+        "unprofiled_median_ms": 3025.70082,
+        "unprofiled_min_ms": 2938.301419,
+        "unprofiled_max_ms": 3028.150171,
+        "unprofiled_wall_s": [
+          3.570024,
+          3.566336,
+          3.486146
+        ],
+        "stat_d_map_ms": [
+          2981.877,
+          2989.389,
+          2969.759,
+          2922.943,
+          2878.129
+        ],
+        "stat_d_median_ms": 2969.75934,
+        "stat_selected_map_ms": [
+          2928.586,
+          2984.16,
+          2891.741,
+          2943.016,
+          2941.352
+        ],
+        "stat_selected_median_ms": 2941.351737,
+        "record_map_ms": 2879.459,
+        "record_wall_s": 6.005074,
+        "record_map_delta_pct": -4.83,
+        "stat_selected_map_delta_pct": -2.79
+      },
+      "perf_stat_d": {
+        "context-switches": {
+          "raw": "52,729      context-switches                 #   1935.3 cs/sec  cs_per_second       ( +-  0.63% )",
+          "value": 52729,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "705      cpu-migrations                   #     25.9 migrations/sec  migrations_per_second  ( +-  3.97% )",
+          "value": 705,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "722,231      page-faults                      #  26507.2 faults/sec  page_faults_per_second  ( +-  0.03% )",
+          "value": 722231,
+          "enabled_pct": null
+        },
+        "L1-dcache-load-misses": {
+          "raw": "1,070,373,635      L1-dcache-load-misses            #      2.6 %  l1d_miss_rate            ( +-  0.39% )  (37.57%)",
+          "value": 1070373635,
+          "enabled_pct": 37.57
+        },
+        "LLC-loads": {
+          "raw": "137,225,132      LLC-loads                        #     65.8 %  llc_miss_rate            ( +-  0.60% )  (25.11%)",
+          "value": 137225132,
+          "enabled_pct": 25.11
+        },
+        "branch-misses": {
+          "raw": "346,167,741      branch-misses                    #      0.6 %  branch_miss_rate         ( +-  0.41% )  (25.09%)",
+          "value": 346167741,
+          "enabled_pct": 25.09
+        },
+        "branches": {
+          "raw": "58,601,214,055      branches                         #   2150.8 M/sec  branch_frequency     ( +-  0.10% )  (24.96%)",
+          "value": 58601214055,
+          "enabled_pct": 24.96
+        },
+        "cpu-cycles": {
+          "raw": "109,223,051,387      cpu-cycles                       #      4.0 GHz  cycles_frequency       ( +-  0.71% )  (37.45%)",
+          "value": 109223051387,
+          "enabled_pct": 37.45
+        },
+        "instructions": {
+          "raw": "231,517,918,650      instructions                     #      2.1 instructions  insn_per_cycle  ( +-  0.08% )  (37.50%)",
+          "value": 231517918650,
+          "enabled_pct": 37.5
+        },
+        "task_clock_ms": 27246.58,
+        "_elapsed_s": 3.555748006,
+        "_elapsed_pm_s": 0.025436423
+      },
+      "perf_stat_selected": {
+        "cycles": {
+          "raw": "109,311,337,011      cycles                                                                  ( +-  0.92% )  (66.62%)",
+          "value": 109311337011,
+          "enabled_pct": 66.62
+        },
+        "instructions": {
+          "raw": "231,836,477,773      instructions                                                            ( +-  0.09% )  (83.37%)",
+          "value": 231836477773,
+          "enabled_pct": 83.37
+        },
+        "branches": {
+          "raw": "58,850,283,115      branches                                                                ( +-  0.05% )  (83.33%)",
+          "value": 58850283115,
+          "enabled_pct": 83.33
+        },
+        "branch-misses": {
+          "raw": "344,940,803      branch-misses                                                           ( +-  0.30% )  (83.31%)",
+          "value": 344940803,
+          "enabled_pct": 83.31
+        },
+        "cache-references": {
+          "raw": "675,130,740      cache-references                                                        ( +-  0.27% )  (83.33%)",
+          "value": 675130740,
+          "enabled_pct": 83.33
+        },
+        "cache-misses": {
+          "raw": "322,704,468      cache-misses                                                            ( +-  0.22% )  (83.44%)",
+          "value": 322704468,
+          "enabled_pct": 83.44
+        },
+        "context-switches": {
+          "raw": "52,645      context-switches                                                        ( +-  0.56% )",
+          "value": 52645,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "715      cpu-migrations                                                          ( +-  6.97% )",
+          "value": 715,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "724,241      page-faults                                                             ( +-  0.05% )",
+          "value": 724241,
+          "enabled_pct": null
+        },
+        "task_clock_ms": 27202.09,
+        "_elapsed_s": 3.545301286,
+        "_elapsed_pm_s": 0.028276358
+      }
+    },
+    "dzc-pipe-discard-n4-w28": {
+      "samples": 1739,
+      "self_by_dso_category": {
+        "kernel": {
+          "samples": 1306,
+          "pct": 75.1
+        },
+        "python_runtime": {
+          "samples": 210,
+          "pct": 12.08
+        },
+        "forkrun_engine": {
+          "samples": 129,
+          "pct": 7.42
+        },
+        "libc": {
+          "samples": 53,
+          "pct": 3.05
+        },
+        "ctypes_bridge": {
+          "samples": 35,
+          "pct": 2.01
+        },
+        "dynamic_linker": {
+          "samples": 3,
+          "pct": 0.17
+        },
+        "other:mmap.cpython-314-x86_64-linux-gnu.so": {
+          "samples": 2,
+          "pct": 0.12
+        },
+        "cat_producer": {
+          "samples": 1,
+          "pct": 0.06
+        }
+      },
+      "roles": {
+        "worker": {
+          "samples": 667,
+          "pct": 38.36
+        },
+        "dpl_ingest": {
+          "samples": 348,
+          "pct": 20.01
+        },
+        "cat_producer": {
+          "samples": 264,
+          "pct": 15.18
+        },
+        "scanner": {
+          "samples": 224,
+          "pct": 12.88
+        },
+        "fallow": {
+          "samples": 158,
+          "pct": 9.09
+        },
+        "orderer": {
+          "samples": 39,
+          "pct": 2.24
+        },
+        "indexer": {
+          "samples": 24,
+          "pct": 1.38
+        },
+        "parent": {
+          "samples": 15,
+          "pct": 0.86
+        }
+      },
+      "role_dso_categories": {
+        "parent": {
+          "cat_producer": 0,
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 6,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 9
+        },
+        "scanner": {
+          "cat_producer": 0,
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 94,
+          "kernel": 121,
+          "libc": 9,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "worker": {
+          "cat_producer": 0,
+          "ctypes_bridge": 35,
+          "dynamic_linker": 3,
+          "forkrun_engine": 29,
+          "kernel": 356,
+          "libc": 41,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 2,
+          "python_runtime": 201
+        },
+        "cat_producer": {
+          "cat_producer": 1,
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 263,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "fallow": {
+          "cat_producer": 0,
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 158,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "dpl_ingest": {
+          "cat_producer": 0,
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 1,
+          "kernel": 346,
+          "libc": 1,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "orderer": {
+          "cat_producer": 0,
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 1,
+          "kernel": 38,
+          "libc": 0,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        },
+        "indexer": {
+          "cat_producer": 0,
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 4,
+          "kernel": 18,
+          "libc": 2,
+          "other:mmap.cpython-314-x86_64-linux-gnu.so": 0,
+          "python_runtime": 0
+        }
+      },
+      "role_top_self": {
+        "parent": {
+          "next_global_version_tag.lto_priv.0": 1,
+          "list_clear_impl": 1,
+          "__irqentry_text_end": 1,
+          "_PyTokenizer_translate_newlines.constprop.0": 1,
+          "_PyEval_EvalFrameDefault.cold": 1,
+          "r_object": 1,
+          "PyThread_allocate_lock": 1,
+          "_PyFrame_GetStackPointer": 1
+        },
+        "scanner": {
+          "rep_movs_alternative": 72,
+          "scan_batch_avx2": 66,
+          "core_scanner_loop": 26,
+          "native_queued_spin_lock_slowpath": 12,
+          "__memchr_evex": 7,
+          "_copy_to_iter": 5,
+          "ttwu_queue_wakelist": 3,
+          "__list_del_entry_valid_or_report": 2
+        },
+        "worker": {
+          "native_queued_spin_lock_slowpath": 67,
+          "entry_SYSRETQ_unsafe_stack": 51,
+          "_PyEval_EvalFrameDefault.cold": 32,
+          "syscall_return_via_sysret": 30,
+          "entry_SYSCALL_64": 19,
+          "fdget_pos": 13,
+          "__raw_spin_lock_irqsave": 11,
+          "getenv": 10
+        },
+        "cat_producer": {
+          "rep_movs_alternative": 87,
+          "kernel_init_pages": 72,
+          "__list_del_entry_valid_or_report": 29,
+          "filemap_get_entry": 9,
+          "rmqueue_pcplist": 5,
+          "shmem_file_read_iter": 4,
+          "rmqueue_bulk": 3,
+          "xas_load": 3
+        },
+        "fallow": {
+          "rwsem_spin_on_owner": 86,
+          "memset_orig": 14,
+          "native_queued_spin_lock_slowpath": 7,
+          "page_counter_uncharge": 3,
+          "xas_load": 3,
+          "__list_add_valid_or_report": 3,
+          "free_tail_page_prepare": 2,
+          "__split_folio_to_order": 2
+        },
+        "dpl_ingest": {
+          "memcpy_orig": 106,
+          "kernel_init_pages": 64,
+          "memset_orig": 31,
+          "anon_pipe_buf_release": 21,
+          "page_counter_uncharge": 16,
+          "__free_one_page": 15,
+          "mutex_spin_on_owner": 11,
+          "rwsem_spin_on_owner": 10
+        },
+        "orderer": {
+          "entry_SYSCALL_64": 4,
+          "entry_SYSRETQ_unsafe_stack": 4,
+          "psi_group_change": 3,
+          "anon_pipe_read": 3,
+          "_raw_spin_lock": 2,
+          "record_times": 2,
+          "dequeue_entity": 2,
+          "__schedule": 2
+        },
+        "indexer": {
+          "rep_movs_alternative": 10,
+          "ring_indexer_numa_main": 3,
+          "entity_lag.isra.0": 2,
+          "update_rq_clock_task": 1,
+          "__schedule": 1,
+          "__memrchr_evex": 1,
+          "sys_write": 1,
+          "selinux_file_permission": 1
+        }
+      },
+      "top_self": [
+        {
+          "symbol": "rep_movs_alternative",
+          "samples": 171,
+          "pct": 9.83
+        },
+        {
+          "symbol": "kernel_init_pages",
+          "samples": 136,
+          "pct": 7.82
+        },
+        {
+          "symbol": "memcpy_orig",
+          "samples": 106,
+          "pct": 6.1
+        },
+        {
+          "symbol": "rwsem_spin_on_owner",
+          "samples": 96,
+          "pct": 5.52
+        },
+        {
+          "symbol": "native_queued_spin_lock_slowpath",
+          "samples": 90,
+          "pct": 5.18
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 66,
+          "pct": 3.8
+        },
+        {
+          "symbol": "entry_SYSRETQ_unsafe_stack",
+          "samples": 61,
+          "pct": 3.51
+        },
+        {
+          "symbol": "__list_del_entry_valid_or_report",
+          "samples": 48,
+          "pct": 2.76
+        },
+        {
+          "symbol": "memset_orig",
+          "samples": 47,
+          "pct": 2.7
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 33,
+          "pct": 1.9
+        },
+        {
+          "symbol": "syscall_return_via_sysret",
+          "samples": 32,
+          "pct": 1.84
+        },
+        {
+          "symbol": "entry_SYSCALL_64",
+          "samples": 30,
+          "pct": 1.73
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 26,
+          "pct": 1.5
+        },
+        {
+          "symbol": "anon_pipe_buf_release",
+          "samples": 21,
+          "pct": 1.21
+        },
+        {
+          "symbol": "page_counter_uncharge",
+          "samples": 19,
+          "pct": 1.09
+        },
+        {
+          "symbol": "__free_one_page",
+          "samples": 16,
+          "pct": 0.92
+        },
+        {
+          "symbol": "fdget_pos",
+          "samples": 14,
+          "pct": 0.81
+        },
+        {
+          "symbol": "__raw_spin_lock_irqsave",
+          "samples": 13,
+          "pct": 0.75
+        },
+        {
+          "symbol": "mutex_spin_on_owner",
+          "samples": 11,
+          "pct": 0.63
+        },
+        {
+          "symbol": "getenv",
+          "samples": 10,
+          "pct": 0.58
+        },
+        {
+          "symbol": "_copy_to_iter",
+          "samples": 10,
+          "pct": 0.58
+        },
+        {
+          "symbol": "_PyFreeList_PopNoStats",
+          "samples": 9,
+          "pct": 0.52
+        },
+        {
+          "symbol": "pymalloc_alloc",
+          "samples": 9,
+          "pct": 0.52
+        },
+        {
+          "symbol": "filemap_get_entry",
+          "samples": 9,
+          "pct": 0.52
+        },
+        {
+          "symbol": "update_curr",
+          "samples": 9,
+          "pct": 0.52
+        }
+      ],
+      "top_inclusive": [
+        {
+          "symbol": "__internal_syscall_cancel",
+          "samples": 1193,
+          "pct": 68.6
+        },
+        {
+          "symbol": "__syscall_cancel",
+          "samples": 1186,
+          "pct": 68.2
+        },
+        {
+          "symbol": "entry_SYSCALL_64_after_hwframe",
+          "samples": 1164,
+          "pct": 66.94
+        },
+        {
+          "symbol": "do_syscall_64",
+          "samples": 1163,
+          "pct": 66.88
+        },
+        {
+          "symbol": "__libc_start_call_main",
+          "samples": 1122,
+          "pct": 64.52
+        },
+        {
+          "symbol": "__libc_start_main@@GLIBC_2.34",
+          "samples": 1122,
+          "pct": 64.52
+        },
+        {
+          "symbol": "_start",
+          "samples": 1122,
+          "pct": 64.52
+        },
+        {
+          "symbol": "Py_BytesMain",
+          "samples": 860,
+          "pct": 49.45
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 856,
+          "pct": 49.22
+        },
+        {
+          "symbol": "Py_RunMain",
+          "samples": 856,
+          "pct": 49.22
+        },
+        {
+          "symbol": "PyEval_EvalCode",
+          "samples": 855,
+          "pct": 49.17
+        },
+        {
+          "symbol": "_PyEval_Vector.constprop.0",
+          "samples": 855,
+          "pct": 49.17
+        },
+        {
+          "symbol": "_PyEval_EvalFrame",
+          "samples": 855,
+          "pct": 49.17
+        },
+        {
+          "symbol": "pymain_run_python",
+          "samples": 853,
+          "pct": 49.05
+        },
+        {
+          "symbol": "pymain_run_file",
+          "samples": 853,
+          "pct": 49.05
+        },
+        {
+          "symbol": "pymain_run_file_obj",
+          "samples": 853,
+          "pct": 49.05
+        },
+        {
+          "symbol": "_PyRun_File.lto_priv.0",
+          "samples": 853,
+          "pct": 49.05
+        },
+        {
+          "symbol": "_PyRun_AnyFile",
+          "samples": 853,
+          "pct": 49.05
+        },
+        {
+          "symbol": "run_mod.lto_priv.0",
+          "samples": 853,
+          "pct": 49.05
+        },
+        {
+          "symbol": "_PyRun_SimpleFile",
+          "samples": 853,
+          "pct": 49.05
+        },
+        {
+          "symbol": "_PyObject_VectorcallTstate",
+          "samples": 619,
+          "pct": 35.6
+        },
+        {
+          "symbol": "PyObject_Vectorcall",
+          "samples": 613,
+          "pct": 35.25
+        },
+        {
+          "symbol": "_PyObject_MakeTpCall.constprop.0",
+          "samples": 607,
+          "pct": 34.91
+        },
+        {
+          "symbol": "PyCFuncPtr_call",
+          "samples": 600,
+          "pct": 34.5
+        },
+        {
+          "symbol": "_ctypes_callproc",
+          "samples": 588,
+          "pct": 33.81
+        }
+      ],
+      "engine_self": [
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 66,
+          "pct": 3.8
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 26,
+          "pct": 1.5
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 8,
+          "pct": 0.46
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 6,
+          "pct": 0.35
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 3,
+          "pct": 0.17
+        },
+        {
+          "symbol": "shim_waiter_register",
+          "samples": 2,
+          "pct": 0.12
+        },
+        {
+          "symbol": "__errno_location@plt",
+          "samples": 2,
+          "pct": 0.12
+        },
+        {
+          "symbol": "fr_py_claim_wait_poll",
+          "samples": 2,
+          "pct": 0.12
+        },
+        {
+          "symbol": "fr_py_claim",
+          "samples": 2,
+          "pct": 0.12
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 2,
+          "pct": 0.12
+        },
+        {
+          "symbol": "fast_count_delim_avx2",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "__popcountdi2",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "fr_py_emit",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "lseek64@plt",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "try_simd_scan",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "sys_write",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "getenv@plt",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "fr_py_notify_committed",
+          "samples": 1,
+          "pct": 0.06
+        },
+        {
+          "symbol": "fr_dist_transfer_pipe_chunk",
+          "samples": 1,
+          "pct": 0.06
+        }
+      ],
+      "engine_inclusive": [
+        {
+          "symbol": "fr_dist_executor",
+          "samples": 348,
+          "pct": 20.01
+        },
+        {
+          "symbol": "fr_dist_transfer_pipe_chunk",
+          "samples": 334,
+          "pct": 19.21
+        },
+        {
+          "symbol": "fr_py_claim",
+          "samples": 261,
+          "pct": 15.01
+        },
+        {
+          "symbol": "ring_numa_scanner_main",
+          "samples": 224,
+          "pct": 12.88
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 224,
+          "pct": 12.88
+        },
+        {
+          "symbol": "fr_py_claim_wait_poll",
+          "samples": 202,
+          "pct": 11.62
+        },
+        {
+          "symbol": "fr_py_fallow_phys",
+          "samples": 158,
+          "pct": 9.09
+        },
+        {
+          "symbol": "ring_fallow_phys_main",
+          "samples": 158,
+          "pct": 9.09
+        },
+        {
+          "symbol": "fallocate_punch_checked",
+          "samples": 153,
+          "pct": 8.8
+        },
+        {
+          "symbol": "sys_read",
+          "samples": 101,
+          "pct": 5.81
+        },
+        {
+          "symbol": "fr_py_complete",
+          "samples": 72,
+          "pct": 4.14
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 69,
+          "pct": 3.97
+        },
+        {
+          "symbol": "fr_py_ack_direct",
+          "samples": 68,
+          "pct": 3.91
+        },
+        {
+          "symbol": "try_simd_scan",
+          "samples": 67,
+          "pct": 3.85
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 66,
+          "pct": 3.8
+        },
+        {
+          "symbol": "robust_pipe_read",
+          "samples": 43,
+          "pct": 2.47
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 39,
+          "pct": 2.24
+        },
+        {
+          "symbol": "fr_py_orderer",
+          "samples": 39,
+          "pct": 2.24
+        },
+        {
+          "symbol": "do_lockfree_claim",
+          "samples": 37,
+          "pct": 2.13
+        },
+        {
+          "symbol": "sys_write",
+          "samples": 31,
+          "pct": 1.78
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 29,
+          "pct": 1.67
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 24,
+          "pct": 1.38
+        },
+        {
+          "symbol": "shim_waiter_publish",
+          "samples": 11,
+          "pct": 0.63
+        },
+        {
+          "symbol": "shim_waiter_register",
+          "samples": 7,
+          "pct": 0.4
+        },
+        {
+          "symbol": "shim_waiter_release",
+          "samples": 6,
+          "pct": 0.35
+        }
+      ],
+      "copy_and_rwsem": {
+        "rep_movs_total": 171,
+        "rep_movs_by_caller": {
+          "fr_dist_read_claim": 0,
+          "core_scanner_loop": 72,
+          "fr_dist_pwrite_full_ctx": 0,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_indexer_numa_main": 10,
+          "main": 87,
+          "ring_order_main": 0
+        },
+        "memcpy_orig_total": 106,
+        "memcpy_by_caller": {
+          "fr_dist_transfer_pipe_chunk": 106,
+          "ring_order_main": 0,
+          "fr_py_plugin_invoke": 0,
+          "fr_dist_pwrite_full_ctx": 0
+        },
+        "kernel_init_pages_total": 136,
+        "kernel_init_pages_by_caller": {
+          "fr_dist_pwrite_full_ctx": 0,
+          "fr_dist_transfer_pipe_chunk": 64,
+          "main": 72,
+          "fr_py_plugin_invoke": 0
+        },
+        "rwsem_spin_total": 96,
+        "rwsem_spin_fallocate": 86,
+        "rwsem_spin_pwrite": 0,
+        "osq_lock_total": 1,
+        "osq_lock_fallocate": 0,
+        "osq_lock_pwrite": 0,
+        "fallocate_inclusive": 153,
+        "getenv_total": 10,
+        "getenv_in_claim": 9,
+        "getenv_in_ack": 1,
+        "getenv_in_notify": 0
+      },
+      "top_leaf_callers": {
+        "rep_movs_alternative": [
+          {
+            "caller": "main",
+            "samples": 87,
+            "pct": 5.0
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 72,
+            "pct": 4.14
+          },
+          {
+            "caller": "ring_indexer_numa_main",
+            "samples": 10,
+            "pct": 0.58
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 1,
+            "pct": 0.06
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 1,
+            "pct": 0.06
+          }
+        ],
+        "kernel_init_pages": [
+          {
+            "caller": "main",
+            "samples": 72,
+            "pct": 4.14
+          },
+          {
+            "caller": "fr_dist_transfer_pipe_chunk",
+            "samples": 64,
+            "pct": 3.68
+          }
+        ],
+        "memcpy_orig": [
+          {
+            "caller": "fr_dist_transfer_pipe_chunk",
+            "samples": 106,
+            "pct": 6.1
+          }
+        ],
+        "rwsem_spin_on_owner": [
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 86,
+            "pct": 4.95
+          },
+          {
+            "caller": "fr_dist_transfer_pipe_chunk",
+            "samples": 10,
+            "pct": 0.58
+          }
+        ],
+        "native_queued_spin_lock_slowpath": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 58,
+            "pct": 3.34
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 12,
+            "pct": 0.69
+          },
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 7,
+            "pct": 0.4
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 7,
+            "pct": 0.4
+          },
+          {
+            "caller": "fr_dist_transfer_pipe_chunk",
+            "samples": 4,
+            "pct": 0.23
+          }
+        ],
+        "scan_batch_avx2": [
+          {
+            "caller": "core_scanner_loop",
+            "samples": 66,
+            "pct": 3.8
+          }
+        ],
+        "entry_SYSRETQ_unsafe_stack": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 22,
+            "pct": 1.27
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 20,
+            "pct": 1.15
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 5,
+            "pct": 0.29
+          },
+          {
+            "caller": "(other)",
+            "samples": 4,
+            "pct": 0.23
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 4,
+            "pct": 0.23
+          }
+        ],
+        "__list_del_entry_valid_or_report": [
+          {
+            "caller": "main",
+            "samples": 29,
+            "pct": 1.67
+          },
+          {
+            "caller": "fr_dist_transfer_pipe_chunk",
+            "samples": 10,
+            "pct": 0.58
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 3,
+            "pct": 0.17
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 2,
+            "pct": 0.12
+          },
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 2,
+            "pct": 0.12
+          }
+        ],
+        "memset_orig": [
+          {
+            "caller": "fr_dist_transfer_pipe_chunk",
+            "samples": 31,
+            "pct": 1.78
+          },
+          {
+            "caller": "ring_fallow_phys_main",
+            "samples": 14,
+            "pct": 0.81
+          },
+          {
+            "caller": "(other)",
+            "samples": 1,
+            "pct": 0.06
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 1,
+            "pct": 0.06
+          }
+        ],
+        "_PyEval_EvalFrameDefault.cold": [
+          {
+            "caller": "(other)",
+            "samples": 33,
+            "pct": 1.9
+          }
+        ],
+        "syscall_return_via_sysret": [
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 15,
+            "pct": 0.86
+          },
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 6,
+            "pct": 0.35
+          },
+          {
+            "caller": "(other)",
+            "samples": 5,
+            "pct": 0.29
+          },
+          {
+            "caller": "fr_py_claim",
+            "samples": 4,
+            "pct": 0.23
+          },
+          {
+            "caller": "core_scanner_loop",
+            "samples": 1,
+            "pct": 0.06
+          }
+        ],
+        "entry_SYSCALL_64": [
+          {
+            "caller": "fr_py_ack_core",
+            "samples": 9,
+            "pct": 0.52
+          },
+          {
+            "caller": "fr_py_claim_wait_poll",
+            "samples": 6,
+            "pct": 0.35
+          },
+          {
+            "caller": "(other)",
+            "samples": 5,
+            "pct": 0.29
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 4,
+            "pct": 0.23
+          },
+          {
+            "caller": "fr_dist_executor",
+            "samples": 3,
+            "pct": 0.17
+          }
+        ]
+      },
+      "timing": {
+        "unprofiled_map_ms": [
+          2835.122942,
+          2873.446111,
+          2822.987405
+        ],
+        "unprofiled_median_ms": 2835.122942,
+        "unprofiled_min_ms": 2822.987405,
+        "unprofiled_max_ms": 2873.446111,
+        "unprofiled_wall_s": [
+          2.903561,
+          2.931145,
+          2.881033
+        ],
+        "stat_d_map_ms": [
+          2778.456,
+          2846.762,
+          2746.953,
+          2859.647,
+          2997.205
+        ],
+        "stat_d_median_ms": 2846.761588,
+        "stat_selected_map_ms": [
+          2874.678,
+          2893.019,
+          2840.859,
+          2858.49,
+          2880.864
+        ],
+        "stat_selected_median_ms": 2874.678186,
+        "record_map_ms": 2813.251,
+        "record_wall_s": 4.500949,
+        "record_map_delta_pct": -0.77,
+        "stat_selected_map_delta_pct": 1.4
+      },
+      "perf_stat_d": {
+        "context-switches": {
+          "raw": "269,408      context-switches                 #  17646.7 cs/sec  cs_per_second       ( +-  9.15% )",
+          "value": 269408,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "801      cpu-migrations                   #     52.5 migrations/sec  migrations_per_second  ( +- 22.19% )",
+          "value": 801,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "28,240      page-faults                      #   1849.8 faults/sec  page_faults_per_second  ( +-  1.26% )",
+          "value": 28240,
+          "enabled_pct": null
+        },
+        "L1-dcache-load-misses": {
+          "raw": "2,343,709,732      L1-dcache-load-misses            #     26.3 %  l1d_miss_rate            ( +-  0.60% )  (37.34%)",
+          "value": 2343709732,
+          "enabled_pct": 37.34
+        },
+        "LLC-loads": {
+          "raw": "282,257,228      LLC-loads                        #     49.4 %  llc_miss_rate            ( +-  0.77% )  (24.71%)",
+          "value": 282257228,
+          "enabled_pct": 24.71
+        },
+        "branch-misses": {
+          "raw": "45,886,433      branch-misses                    #      0.6 %  branch_miss_rate         ( +-  2.68% )  (25.00%)",
+          "value": 45886433,
+          "enabled_pct": 25.0
+        },
+        "branches": {
+          "raw": "7,357,624,440      branches                         #    481.9 M/sec  branch_frequency     ( +-  0.96% )  (25.47%)",
+          "value": 7357624440,
+          "enabled_pct": 25.47
+        },
+        "cpu-cycles": {
+          "raw": "56,380,687,848      cpu-cycles                       #      3.7 GHz  cycles_frequency       ( +-  1.48% )  (38.07%)",
+          "value": 56380687848,
+          "enabled_pct": 38.07
+        },
+        "instructions": {
+          "raw": "37,144,898,002      instructions                     #      0.7 instructions  insn_per_cycle  ( +-  0.79% )  (37.97%)",
+          "value": 37144898002,
+          "enabled_pct": 37.97
+        },
+        "task_clock_ms": 15266.75,
+        "_elapsed_s": 2.908125843,
+        "_elapsed_pm_s": 0.043722248
+      },
+      "perf_stat_selected": {
+        "cycles": {
+          "raw": "55,634,931,621      cycles                                                                  ( +-  1.01% )  (66.53%)",
+          "value": 55634931621,
+          "enabled_pct": 66.53
+        },
+        "instructions": {
+          "raw": "36,681,513,472      instructions                                                            ( +-  0.86% )  (82.85%)",
+          "value": 36681513472,
+          "enabled_pct": 82.85
+        },
+        "branches": {
+          "raw": "7,283,685,649      branches                                                                ( +-  1.01% )  (83.28%)",
+          "value": 7283685649,
+          "enabled_pct": 83.28
+        },
+        "branch-misses": {
+          "raw": "44,699,357      branch-misses                                                           ( +-  1.77% )  (83.33%)",
+          "value": 44699357,
+          "enabled_pct": 83.33
+        },
+        "cache-references": {
+          "raw": "1,425,557,139      cache-references                                                        ( +-  0.39% )  (83.34%)",
+          "value": 1425557139,
+          "enabled_pct": 83.34
+        },
+        "cache-misses": {
+          "raw": "376,408,163      cache-misses                                                            ( +-  0.41% )  (83.54%)",
+          "value": 376408163,
+          "enabled_pct": 83.54
+        },
+        "context-switches": {
+          "raw": "232,904      context-switches                                                        ( +-  8.34% )",
+          "value": 232904,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "1,203      cpu-migrations                                                          ( +- 22.35% )",
+          "value": 1203,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "27,960      page-faults                                                             ( +-  0.90% )",
+          "value": 27960,
+          "enabled_pct": null
+        },
+        "task_clock_ms": 14917.59,
+        "_elapsed_s": 2.931210667,
+        "_elapsed_pm_s": 0.008649619
+      }
+    },
+    "dzc-pipe-real-plugin-n4-w14": {
+      "samples": 3034,
+      "self_by_dso_category": {
+        "libc": {
+          "samples": 1371,
+          "pct": 45.19
+        },
+        "worker_payload": {
+          "samples": 939,
+          "pct": 30.95
+        },
+        "kernel": {
+          "samples": 646,
+          "pct": 21.29
+        },
+        "forkrun_engine": {
+          "samples": 50,
+          "pct": 1.65
+        },
+        "python_runtime": {
+          "samples": 23,
+          "pct": 0.76
+        },
+        "ctypes_bridge": {
+          "samples": 3,
+          "pct": 0.1
+        },
+        "dynamic_linker": {
+          "samples": 1,
+          "pct": 0.03
+        },
+        "other:[nvidia]": {
+          "samples": 1,
+          "pct": 0.03
+        }
+      },
+      "roles": {
+        "worker": {
+          "samples": 2391,
+          "pct": 78.81
+        },
+        "parent": {
+          "samples": 194,
+          "pct": 6.39
+        },
+        "scanner": {
+          "samples": 140,
+          "pct": 4.61
+        },
+        "dpl_ingest": {
+          "samples": 117,
+          "pct": 3.86
+        },
+        "cat_producer": {
+          "samples": 79,
+          "pct": 2.6
+        },
+        "orderer": {
+          "samples": 73,
+          "pct": 2.41
+        },
+        "fallow": {
+          "samples": 32,
+          "pct": 1.05
+        },
+        "indexer": {
+          "samples": 8,
+          "pct": 0.26
+        }
+      },
+      "role_dso_categories": {
+        "parent": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 1,
+          "forkrun_engine": 0,
+          "kernel": 153,
+          "libc": 29,
+          "other:[nvidia]": 0,
+          "python_runtime": 11,
+          "worker_payload": 0
+        },
+        "cat_producer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 79,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "scanner": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 48,
+          "kernel": 76,
+          "libc": 15,
+          "other:[nvidia]": 1,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "worker": {
+          "ctypes_bridge": 3,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 111,
+          "libc": 1326,
+          "other:[nvidia]": 0,
+          "python_runtime": 12,
+          "worker_payload": 939
+        },
+        "dpl_ingest": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 116,
+          "libc": 1,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "fallow": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 32,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "orderer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 0,
+          "kernel": 73,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        },
+        "indexer": {
+          "ctypes_bridge": 0,
+          "dynamic_linker": 0,
+          "forkrun_engine": 2,
+          "kernel": 6,
+          "libc": 0,
+          "other:[nvidia]": 0,
+          "python_runtime": 0,
+          "worker_payload": 0
+        }
+      },
+      "role_top_self": {
+        "parent": {
+          "__memmove_evex_unaligned_erms": 28,
+          "asm_exc_page_fault": 20,
+          "kernel_init_pages": 18,
+          "__irqentry_text_end": 17,
+          "rep_movs_alternative": 11,
+          "__list_del_entry_valid_or_report": 7,
+          "lru_gen_add_folio": 6,
+          "__handle_mm_fault": 4
+        },
+        "cat_producer": {
+          "rep_movs_alternative": 28,
+          "kernel_init_pages": 15,
+          "__list_del_entry_valid_or_report": 10,
+          "_copy_from_iter": 3,
+          "try_charge_memcg": 3,
+          "folio_unlock": 2,
+          "filemap_get_entry": 2,
+          "entry_SYSRETQ_unsafe_stack": 2
+        },
+        "scanner": {
+          "rep_movs_alternative": 44,
+          "scan_batch_avx2": 41,
+          "__memchr_evex": 14,
+          "core_scanner_loop": 7,
+          "entry_SYSRETQ_unsafe_stack": 4,
+          "__alloc_frozen_pages_noprof": 2,
+          "pageblock_skip_persistent": 2,
+          "timerqueue_linked_add": 2
+        },
+        "worker": {
+          "find_field": 595,
+          "__memcmp_evex_movbe": 410,
+          "__printf_buffer": 259,
+          "process_once": 209,
+          "__GI_____strtoll_l_internal": 160,
+          "__printf_buffer_write": 113,
+          "emit_light": 101,
+          "_itoa_word": 84
+        },
+        "dpl_ingest": {
+          "memcpy_orig": 34,
+          "kernel_init_pages": 14,
+          "__free_one_page": 8,
+          "memset_orig": 6,
+          "__list_del_entry_valid_or_report": 6,
+          "mutex_spin_on_owner": 5,
+          "anon_pipe_buf_release": 5,
+          "page_counter_uncharge": 5
+        },
+        "fallow": {
+          "memset_orig": 15,
+          "rwsem_spin_on_owner": 4,
+          "__zap_vma_range": 2,
+          "free_tail_page_prepare": 2,
+          "folio_remove_rmap_ptes": 2,
+          "zap_pte_range": 1,
+          "get_and_clear_full_ptes.isra.0": 1,
+          "rep_movs_alternative": 1
+        },
+        "orderer": {
+          "memcpy_orig": 27,
+          "memset_orig": 11,
+          "kernel_init_pages": 9,
+          "__split_folio_to_order": 2,
+          "splice_folio_into_pipe": 2,
+          "kfree": 1,
+          "__rcu_read_unlock": 1,
+          "xas_create": 1
+        },
+        "indexer": {
+          "ring_indexer_numa_main": 2,
+          "rep_movs_alternative": 2,
+          "syscall_return_via_sysret": 1,
+          "eventfd_poll": 1,
+          "selinux_file_permission": 1,
+          "xas_load": 1
+        }
+      },
+      "top_self": [
+        {
+          "symbol": "find_field",
+          "samples": 595,
+          "pct": 19.61
+        },
+        {
+          "symbol": "__memcmp_evex_movbe",
+          "samples": 410,
+          "pct": 13.51
+        },
+        {
+          "symbol": "__printf_buffer",
+          "samples": 259,
+          "pct": 8.54
+        },
+        {
+          "symbol": "process_once",
+          "samples": 209,
+          "pct": 6.89
+        },
+        {
+          "symbol": "__GI_____strtoll_l_internal",
+          "samples": 160,
+          "pct": 5.27
+        },
+        {
+          "symbol": "__printf_buffer_write",
+          "samples": 113,
+          "pct": 3.72
+        },
+        {
+          "symbol": "rep_movs_alternative",
+          "samples": 109,
+          "pct": 3.59
+        },
+        {
+          "symbol": "emit_light",
+          "samples": 101,
+          "pct": 3.33
+        },
+        {
+          "symbol": "__memmove_evex_unaligned_erms",
+          "samples": 101,
+          "pct": 3.33
+        },
+        {
+          "symbol": "kernel_init_pages",
+          "samples": 86,
+          "pct": 2.83
+        },
+        {
+          "symbol": "_itoa_word",
+          "samples": 84,
+          "pct": 2.77
+        },
+        {
+          "symbol": "__strchrnul_evex",
+          "samples": 82,
+          "pct": 2.7
+        },
+        {
+          "symbol": "memcpy_orig",
+          "samples": 62,
+          "pct": 2.04
+        },
+        {
+          "symbol": "memset_orig",
+          "samples": 59,
+          "pct": 1.94
+        },
+        {
+          "symbol": "__memchr_evex",
+          "samples": 47,
+          "pct": 1.55
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 41,
+          "pct": 1.35
+        },
+        {
+          "symbol": "__list_del_entry_valid_or_report",
+          "samples": 25,
+          "pct": 0.82
+        },
+        {
+          "symbol": "memcmp@plt",
+          "samples": 23,
+          "pct": 0.76
+        },
+        {
+          "symbol": "asm_exc_page_fault",
+          "samples": 20,
+          "pct": 0.66
+        },
+        {
+          "symbol": "__irqentry_text_end",
+          "samples": 17,
+          "pct": 0.56
+        },
+        {
+          "symbol": "snprintf",
+          "samples": 16,
+          "pct": 0.53
+        },
+        {
+          "symbol": "__strlen_evex",
+          "samples": 15,
+          "pct": 0.49
+        },
+        {
+          "symbol": "__free_one_page",
+          "samples": 14,
+          "pct": 0.46
+        },
+        {
+          "symbol": "__vsnprintf_internal",
+          "samples": 13,
+          "pct": 0.43
+        },
+        {
+          "symbol": "__find_specmb",
+          "samples": 13,
+          "pct": 0.43
+        }
+      ],
+      "top_inclusive": [
+        {
+          "symbol": "__libc_start_main@@GLIBC_2.34",
+          "samples": 2731,
+          "pct": 90.01
+        },
+        {
+          "symbol": "_start",
+          "samples": 2731,
+          "pct": 90.01
+        },
+        {
+          "symbol": "__libc_start_call_main",
+          "samples": 2731,
+          "pct": 90.01
+        },
+        {
+          "symbol": "Py_BytesMain",
+          "samples": 2654,
+          "pct": 87.48
+        },
+        {
+          "symbol": "Py_RunMain",
+          "samples": 2652,
+          "pct": 87.41
+        },
+        {
+          "symbol": "PyEval_EvalCode",
+          "samples": 2647,
+          "pct": 87.24
+        },
+        {
+          "symbol": "_PyEval_Vector.constprop.0",
+          "samples": 2647,
+          "pct": 87.24
+        },
+        {
+          "symbol": "_PyEval_EvalFrame",
+          "samples": 2647,
+          "pct": 87.24
+        },
+        {
+          "symbol": "_PyEval_EvalFrameDefault.cold",
+          "samples": 2647,
+          "pct": 87.24
+        },
+        {
+          "symbol": "pymain_run_python",
+          "samples": 2643,
+          "pct": 87.11
+        },
+        {
+          "symbol": "pymain_run_file",
+          "samples": 2643,
+          "pct": 87.11
+        },
+        {
+          "symbol": "pymain_run_file_obj",
+          "samples": 2643,
+          "pct": 87.11
+        },
+        {
+          "symbol": "_PyRun_File.lto_priv.0",
+          "samples": 2643,
+          "pct": 87.11
+        },
+        {
+          "symbol": "_PyRun_AnyFile",
+          "samples": 2643,
+          "pct": 87.11
+        },
+        {
+          "symbol": "run_mod.lto_priv.0",
+          "samples": 2643,
+          "pct": 87.11
+        },
+        {
+          "symbol": "_PyRun_SimpleFile",
+          "samples": 2643,
+          "pct": 87.11
+        },
+        {
+          "symbol": "_PyObject_VectorcallTstate",
+          "samples": 2639,
+          "pct": 86.98
+        },
+        {
+          "symbol": "PyObject_Vectorcall",
+          "samples": 2631,
+          "pct": 86.72
+        },
+        {
+          "symbol": "_PyObject_MakeTpCall.constprop.0",
+          "samples": 2520,
+          "pct": 83.06
+        },
+        {
+          "symbol": "PyCFuncPtr_call",
+          "samples": 2460,
+          "pct": 81.08
+        },
+        {
+          "symbol": "_ctypes_callproc",
+          "samples": 2458,
+          "pct": 81.02
+        },
+        {
+          "symbol": "_call_function_pointer",
+          "samples": 2453,
+          "pct": 80.85
+        },
+        {
+          "symbol": "ffi_call_int.lto_priv.0",
+          "samples": 2453,
+          "pct": 80.85
+        },
+        {
+          "symbol": "ffi_call",
+          "samples": 2453,
+          "pct": 80.85
+        },
+        {
+          "symbol": "ffi_call_unix64",
+          "samples": 2453,
+          "pct": 80.85
+        }
+      ],
+      "engine_self": [
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 41,
+          "pct": 1.35
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 7,
+          "pct": 0.23
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 2,
+          "pct": 0.07
+        }
+      ],
+      "engine_inclusive": [
+        {
+          "symbol": "fr_py_plugin_call",
+          "samples": 2337,
+          "pct": 77.03
+        },
+        {
+          "symbol": "fr_py_plugin_invoke",
+          "samples": 2337,
+          "pct": 77.03
+        },
+        {
+          "symbol": "ring_numa_scanner_main",
+          "samples": 140,
+          "pct": 4.61
+        },
+        {
+          "symbol": "core_scanner_loop",
+          "samples": 140,
+          "pct": 4.61
+        },
+        {
+          "symbol": "fr_dist_executor",
+          "samples": 117,
+          "pct": 3.86
+        },
+        {
+          "symbol": "fr_dist_transfer_pipe_chunk",
+          "samples": 114,
+          "pct": 3.76
+        },
+        {
+          "symbol": "ring_order_main",
+          "samples": 73,
+          "pct": 2.41
+        },
+        {
+          "symbol": "fr_py_orderer",
+          "samples": 73,
+          "pct": 2.41
+        },
+        {
+          "symbol": "forkrun_emit_with_fallback",
+          "samples": 53,
+          "pct": 1.75
+        },
+        {
+          "symbol": "fallocate_punch_checked",
+          "samples": 49,
+          "pct": 1.62
+        },
+        {
+          "symbol": "scan_batch_avx2",
+          "samples": 42,
+          "pct": 1.38
+        },
+        {
+          "symbol": "try_simd_scan",
+          "samples": 42,
+          "pct": 1.38
+        },
+        {
+          "symbol": "fr_py_fallow_phys",
+          "samples": 32,
+          "pct": 1.05
+        },
+        {
+          "symbol": "ring_fallow_phys_main",
+          "samples": 32,
+          "pct": 1.05
+        },
+        {
+          "symbol": "fr_py_emit_record",
+          "samples": 32,
+          "pct": 1.05
+        },
+        {
+          "symbol": "fr_py_write_all",
+          "samples": 22,
+          "pct": 0.73
+        },
+        {
+          "symbol": "safe_hole_punch",
+          "samples": 19,
+          "pct": 0.63
+        },
+        {
+          "symbol": "ring_indexer_numa_main",
+          "samples": 8,
+          "pct": 0.26
+        },
+        {
+          "symbol": "fr_py_complete",
+          "samples": 6,
+          "pct": 0.2
+        },
+        {
+          "symbol": "robust_pipe_write",
+          "samples": 6,
+          "pct": 0.2
+        },
+        {
+          "symbol": "fr_py_ack_direct",
+          "samples": 6,
+          "pct": 0.2
+        },
+        {
+          "symbol": "fr_py_ack_core",
+          "samples": 6,
+          "pct": 0.2
+        },
+        {
+          "symbol": "fr_py_cap_rewind",
+          "samples": 5,
+          "pct": 0.16
+        },
+        {
+          "symbol": "fr_py_map_readonly",
+          "samples": 5,
+          "pct": 0.16
+        },
+        {
+          "symbol": "robust_pipe_read",
+          "samples": 3,
+          "pct": 0.1
+        }
+      ],
+      "copy_and_rwsem": {
+        "rep_movs_total": 109,
+        "rep_movs_by_caller": {
+          "fr_dist_read_claim": 0,
+          "core_scanner_loop": 44,
+          "fr_dist_pwrite_full_ctx": 0,
+          "fr_dist_transfer_pipe_chunk": 0,
+          "ring_indexer_numa_main": 2,
+          "main": 28,
+          "ring_order_main": 0
+        },
+        "memcpy_orig_total": 62,
+        "memcpy_by_caller": {
+          "fr_dist_transfer_pipe_chunk": 34,
+          "ring_order_main": 27,
+          "fr_py_plugin_invoke": 0,
+          "fr_dist_pwrite_full_ctx": 0
+        },
+        "kernel_init_pages_total": 86,
+        "kernel_init_pages_by_caller": {
+          "fr_dist_pwrite_full_ctx": 0,
+          "fr_dist_transfer_pipe_chunk": 14,
+          "main": 15,
+          "fr_py_plugin_invoke": 21
+        },
+        "rwsem_spin_total": 5,
+        "rwsem_spin_fallocate": 4,
+        "rwsem_spin_pwrite": 0,
+        "osq_lock_total": 0,
+        "osq_lock_fallocate": 0,
+        "osq_lock_pwrite": 0,
+        "fallocate_inclusive": 49,
+        "getenv_total": 0,
+        "getenv_in_claim": 0,
+        "getenv_in_ack": 0,
+        "getenv_in_notify": 0
+      },
+      "top_leaf_callers": {
+        "find_field": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 595,
+            "pct": 19.61
+          }
+        ],
+        "__memcmp_evex_movbe": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 410,
+            "pct": 13.51
+          }
+        ],
+        "__printf_buffer": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 259,
+            "pct": 8.54
+          }
+        ],
+        "process_once": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 209,
+            "pct": 6.89
+          }
+        ],
+        "__GI_____strtoll_l_internal": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 160,
+            "pct": 5.27
+          }
+        ],
+        "__printf_buffer_write": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 113,
+            "pct": 3.72
+          }
+        ],
+        "rep_movs_alternative": [
+          {
+            "caller": "core_scanner_loop",
+            "samples": 44,
+            "pct": 1.45
+          },
+          {
+            "caller": "main",
+            "samples": 28,
+            "pct": 0.92
+          },
+          {
+            "caller": "(other)",
+            "samples": 11,
+            "pct": 0.36
+          },
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 9,
+            "pct": 0.3
+          },
+          {
+            "caller": "fr_py_emit_record",
+            "samples": 8,
+            "pct": 0.26
+          }
+        ],
+        "emit_light": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 101,
+            "pct": 3.33
+          }
+        ],
+        "__memmove_evex_unaligned_erms": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 73,
+            "pct": 2.41
+          },
+          {
+            "caller": "(other)",
+            "samples": 28,
+            "pct": 0.92
+          }
+        ],
+        "kernel_init_pages": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 21,
+            "pct": 0.69
+          },
+          {
+            "caller": "(other)",
+            "samples": 18,
+            "pct": 0.59
+          },
+          {
+            "caller": "main",
+            "samples": 15,
+            "pct": 0.49
+          },
+          {
+            "caller": "fr_dist_transfer_pipe_chunk",
+            "samples": 14,
+            "pct": 0.46
+          },
+          {
+            "caller": "ring_order_main",
+            "samples": 9,
+            "pct": 0.3
+          }
+        ],
+        "_itoa_word": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 84,
+            "pct": 2.77
+          }
+        ],
+        "__strchrnul_evex": [
+          {
+            "caller": "fr_py_plugin_invoke",
+            "samples": 82,
+            "pct": 2.7
+          }
+        ]
+      },
+      "timing": {
+        "unprofiled_map_ms": [
+          2900.429142,
+          3010.582112,
+          2849.080043
+        ],
+        "unprofiled_median_ms": 2900.429142,
+        "unprofiled_min_ms": 2849.080043,
+        "unprofiled_max_ms": 3010.582112,
+        "unprofiled_wall_s": [
+          3.415815,
+          3.533736,
+          3.367995
+        ],
+        "stat_d_map_ms": [
+          3026.921,
+          2835.616,
+          2903.998,
+          3010.426,
+          3059.472
+        ],
+        "stat_d_median_ms": 3010.425968,
+        "stat_selected_map_ms": [
+          2956.035,
+          2946.989,
+          3040.542,
+          3123.375,
+          2966.741
+        ],
+        "stat_selected_median_ms": 2966.740551,
+        "record_map_ms": 3045.35,
+        "record_wall_s": 6.136238,
+        "record_map_delta_pct": 5.0,
+        "stat_selected_map_delta_pct": 2.29
+      },
+      "perf_stat_d": {
+        "context-switches": {
+          "raw": "54,506      context-switches                 #   1922.7 cs/sec  cs_per_second       ( +-  1.05% )",
+          "value": 54506,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "909      cpu-migrations                   #     32.1 migrations/sec  migrations_per_second  ( +-  4.26% )",
+          "value": 909,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "722,405      page-faults                      #  25482.3 faults/sec  page_faults_per_second  ( +-  0.05% )",
+          "value": 722405,
+          "enabled_pct": null
+        },
+        "L1-dcache-load-misses": {
+          "raw": "1,172,462,838      L1-dcache-load-misses            #      2.8 %  l1d_miss_rate            ( +-  0.26% )  (37.50%)",
+          "value": 1172462838,
+          "enabled_pct": 37.5
+        },
+        "LLC-loads": {
+          "raw": "136,320,480      LLC-loads                        #     68.3 %  llc_miss_rate            ( +-  0.52% )  (25.14%)",
+          "value": 136320480,
+          "enabled_pct": 25.14
+        },
+        "branch-misses": {
+          "raw": "346,678,921      branch-misses                    #      0.6 %  branch_miss_rate         ( +-  0.26% )  (25.10%)",
+          "value": 346678921,
+          "enabled_pct": 25.1
+        },
+        "branches": {
+          "raw": "59,061,815,805      branches                         #   2083.4 M/sec  branch_frequency     ( +-  0.10% )  (25.09%)",
+          "value": 59061815805,
+          "enabled_pct": 25.09
+        },
+        "cpu-cycles": {
+          "raw": "113,482,091,989      cpu-cycles                       #      4.0 GHz  cycles_frequency       ( +-  0.95% )  (37.55%)",
+          "value": 113482091989,
+          "enabled_pct": 37.55
+        },
+        "instructions": {
+          "raw": "233,896,766,173      instructions                     #      2.1 instructions  insn_per_cycle  ( +-  0.15% )  (37.49%)",
+          "value": 233896766173,
+          "enabled_pct": 37.49
+        },
+        "task_clock_ms": 28349.24,
+        "_elapsed_s": 3.57577092,
+        "_elapsed_pm_s": 0.045742696
+      },
+      "perf_stat_selected": {
+        "cycles": {
+          "raw": "115,786,266,686      cycles                                                                  ( +-  1.56% )  (66.66%)",
+          "value": 115786266686,
+          "enabled_pct": 66.66
+        },
+        "instructions": {
+          "raw": "234,373,964,612      instructions                                                            ( +-  0.10% )  (83.30%)",
+          "value": 234373964612,
+          "enabled_pct": 83.3
+        },
+        "branches": {
+          "raw": "59,241,398,286      branches                                                                ( +-  0.08% )  (83.36%)",
+          "value": 59241398286,
+          "enabled_pct": 83.36
+        },
+        "branch-misses": {
+          "raw": "348,587,615      branch-misses                                                           ( +-  0.94% )  (83.29%)",
+          "value": 348587615,
+          "enabled_pct": 83.29
+        },
+        "cache-references": {
+          "raw": "743,099,441      cache-references                                                        ( +-  0.24% )  (83.40%)",
+          "value": 743099441,
+          "enabled_pct": 83.4
+        },
+        "cache-misses": {
+          "raw": "340,726,767      cache-misses                                                            ( +-  0.23% )  (83.30%)",
+          "value": 340726767,
+          "enabled_pct": 83.3
+        },
+        "context-switches": {
+          "raw": "55,394      context-switches                                                        ( +-  1.59% )",
+          "value": 55394,
+          "enabled_pct": null
+        },
+        "cpu-migrations": {
+          "raw": "972      cpu-migrations                                                          ( +-  3.96% )",
+          "value": 972,
+          "enabled_pct": null
+        },
+        "page-faults": {
+          "raw": "723,300      page-faults                                                             ( +-  0.10% )",
+          "value": 723300,
+          "enabled_pct": null
+        },
+        "task_clock_ms": 28811.85,
+        "_elapsed_s": 3.607736041,
+        "_elapsed_pm_s": 0.043021233
+      }
+    }
+  }
+}

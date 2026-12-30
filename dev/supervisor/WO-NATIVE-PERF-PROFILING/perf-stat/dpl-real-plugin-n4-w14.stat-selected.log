@@ -1,0 +1,16 @@
+
+ Performance counter stats for '/usr/bin/python3 /home/anthony/forkrun-perf-artifacts/04c912de/dpl-real-plugin-n4-w14/drivers/plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M.py' (5 runs):
+
+   109,311,337,011      cycles                                                                  ( +-  0.92% )  (66.62%)
+   231,836,477,773      instructions                                                            ( +-  0.09% )  (83.37%)
+    58,850,283,115      branches                                                                ( +-  0.05% )  (83.33%)
+       344,940,803      branch-misses                                                           ( +-  0.30% )  (83.31%)
+       675,130,740      cache-references                                                        ( +-  0.27% )  (83.33%)
+       322,704,468      cache-misses                                                            ( +-  0.22% )  (83.44%)
+         27,202.09 msec task-clock                                                              ( +-  0.77% )
+            52,645      context-switches                                                        ( +-  0.56% )
+               715      cpu-migrations                                                          ( +-  6.97% )
+           724,241      page-faults                                                             ( +-  0.05% )
+
+       3.545301286 +- 0.028276358 seconds time elapsed  ( +-  0.80% )
+

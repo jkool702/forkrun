@@ -1,0 +1,16 @@
+
+ Performance counter stats for '/usr/bin/python3 /home/anthony/forkrun-perf-artifacts/04c912de/dpl-discard-n4-w28/drivers/wscale-pylocked-discard-dpl-n4-w28.py' (5 runs):
+
+    48,104,889,076      cycles                                                                  ( +-  0.29% )  (66.90%)
+    22,653,221,977      instructions                                                            ( +-  0.45% )  (83.33%)
+     4,933,235,878      branches                                                                ( +-  0.43% )  (83.33%)
+        35,547,689      branch-misses                                                           ( +-  0.49% )  (83.16%)
+       969,291,707      cache-references                                                        ( +-  0.15% )  (83.21%)
+       474,111,845      cache-misses                                                            ( +-  0.26% )  (83.45%)
+         13,397.61 msec task-clock                                                              ( +-  0.32% )
+           266,621      context-switches                                                        ( +-  1.40% )
+            17,701      cpu-migrations                                                          ( +-  1.86% )
+            28,974      page-faults                                                             ( +-  0.90% )
+
+       1.706994370 +- 0.008031662 seconds time elapsed  ( +-  0.47% )
+

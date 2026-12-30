@@ -1,0 +1,250 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 2K of event 'cycles'
+# Event count (approx.): 104372293722
+#
+# Children      Self  Command      Pid:Command  Shared Object                            Symbol                                            IPC   [IPC Coverage]
+# ........  ........  .......  ...............  .......................................  ................................................  ....................
+#
+     7.49%     0.00%  python3  1670808:python3  python3.14                               [.] _start                                        -      -            
+            |
+            ---_start
+               __libc_start_main@@GLIBC_2.34
+               __libc_start_call_main
+               Py_BytesMain
+               |          
+                --7.45%--Py_RunMain
+                          |          
+                           --7.02%--pymain_run_python (inlined)
+                                     pymain_run_file (inlined)
+                                     pymain_run_file_obj (inlined)
+                                     _PyRun_AnyFile
+                                     _PyRun_SimpleFile
+                                     _PyRun_File.lto_priv.0
+                                     run_mod.lto_priv.0
+                                     PyEval_EvalCode
+                                     _PyEval_Vector.constprop.0
+                                     _PyEval_EvalFrame (inlined)
+                                     _PyEval_EvalFrameDefault.cold
+                                     |          
+                                      --6.84%--PyObject_Vectorcall (inlined)
+                                                _PyObject_VectorcallTstate (inlined)
+                                                |          
+                                                |--5.15%--stringlib_bytes_join.lto_priv.0
+                                                |          |          
+                                                |          |--2.46%--PySequence_Fast.constprop.1
+                                                |          |          PySequence_List
+                                                |          |          _PyList_Extend (inlined)
+                                                |          |          list_extend (inlined)
+                                                |          |          list_extend_impl (inlined)
+                                                |          |          _list_extend.lto_priv.0
+                                                |          |          list_extend_iter_lock_held (inlined)
+                                                |          |          gen_iternext.lto_priv.0
+                                                |          |          gen_send_ex2 (inlined)
+                                                |          |          _PyEval_EvalFrame (inlined)
+                                                |          |          _PyEval_EvalFrameDefault.cold
+                                                |          |          PyObject_Vectorcall (inlined)
+                                                |          |          _PyObject_VectorcallTstate (inlined)
+                                                |          |          _PyObject_VectorcallTstate (inlined)
+                                                |          |          _PyObject_MakeTpCall.constprop.0
+                                                |          |          |          
+                                                |          |           --2.42%--type_call (inlined)
+                                                |          |                     bytes_new.lto_priv.0
+                                                |          |                     bytes_new_impl (inlined)
+                                                |          |                     _PyBytes_FromBuffer.lto_priv.0
+                                                |          |                     |          
+                                                |          |                      --2.37%--PyBuffer_ToContiguous.constprop.0
+                                                |          |                                memcpy (inlined)
+                                                |          |                                __memmove_evex_unaligned_erms
+                                                |          |                                |          
+                                                |          |                                 --1.40%--asm_exc_page_fault
+                                                |          |                                           |          
+                                                |          |                                            --0.85%--exc_page_fault
+                                                |          |                                                      do_user_addr_fault
+                                                |          |                                                      |          
+                                                |          |                                                       --0.81%--handle_mm_fault
+                                                |          |                                                                 |          
+                                                |          |                                                                  --0.76%--__handle_mm_fault
+                                                |          |                                                                            |          
+                                                |          |                                                                             --0.72%--do_anonymous_page
+                                                |          |                                                                                       |          
+                                                |          |                                                                                        --0.51%--alloc_anon_folio
+                                                |          |          
+                                                |           --2.35%--stringlib_bytes_join_lock_held
+                                                |                     memcpy (inlined)
+                                                |                     __memmove_evex_unaligned_erms
+                                                |                     |          
+                                                |                      --1.54%--asm_exc_page_fault
+                                                |                                |          
+                                                |                                 --0.85%--exc_page_fault
+                                                |                                           do_user_addr_fault
+                                                |                                           handle_mm_fault
+                                                |                                           __handle_mm_fault
+                                                |                                           |          
+                                                |                                            --0.81%--do_anonymous_page
+                                                |                                                      |          
+                                                |                                                       --0.77%--alloc_anon_folio
+                                                |                                                                 |          
+                                                |                                                                  --0.64%--vma_alloc_folio_noprof
+                                                |                                                                            alloc_pages_mpol
+                                                |                                                                            |          
+                                                |                                                                             --0.60%--__alloc_frozen_pages_noprof
+                                                |                                                                                       |          
+                                                |                                                                                        --0.51%--get_page_from_freelist
+                                                |          
+                                                 --1.61%--_io_BufferedWriter_write.lto_priv.0
+                                                           _io_BufferedWriter_write_impl (inlined)
+                                                           _bufferedwriter_raw_write
+                                                           PyObject_CallMethodOneArg (inlined)
+                                                           PyObject_VectorcallMethod.constprop.0
+                                                           _PyObject_VectorcallTstate (inlined)
+                                                           _io_FileIO_write.lto_priv.0
+                                                           _io_FileIO_write_impl (inlined)
+                                                           _Py_write
+                                                           _Py_write_impl (inlined)
+                                                           __GI___libc_write
+                                                           __syscall_cancel
+                                                           __internal_syscall_cancel
+                                                           entry_SYSCALL_64_after_hwframe
+                                                           do_syscall_64
+                                                           ksys_write
+                                                           vfs_write
+                                                           shmem_file_write_iter
+                                                           generic_perform_write
+                                                           |          
+                                                            --1.14%--shmem_write_begin
+                                                                      shmem_get_folio_gfp
+                                                                      |          
+                                                                       --1.10%--shmem_alloc_and_add_folio
+                                                                                 |          
+                                                                                  --0.64%--shmem_alloc_folio
+                                                                                            |          
+                                                                                             --0.55%--folio_alloc_mpol_noprof
+                                                                                                       alloc_pages_mpol
+                                                                                                       __alloc_frozen_pages_noprof
+                                                                                                       get_page_from_freelist
+
+     7.49%     0.00%  python3  1670808:python3  libc.so.6                                [.] __libc_start_main@@GLIBC_2.34                 -      -            
+            |
+            ---__libc_start_main@@GLIBC_2.34
+               __libc_start_call_main
+               Py_BytesMain
+               |          
+                --7.45%--Py_RunMain
+                          |          
+                           --7.02%--pymain_run_python (inlined)
+                                     pymain_run_file (inlined)
+                                     pymain_run_file_obj (inlined)
+                                     _PyRun_AnyFile
+                                     _PyRun_SimpleFile
+                                     _PyRun_File.lto_priv.0
+                                     run_mod.lto_priv.0
+                                     PyEval_EvalCode
+                                     _PyEval_Vector.constprop.0
+                                     _PyEval_EvalFrame (inlined)
+                                     _PyEval_EvalFrameDefault.cold
+                                     |          
+                                      --6.84%--PyObject_Vectorcall (inlined)
+                                                _PyObject_VectorcallTstate (inlined)
+                                                |          
+                                                |--5.15%--stringlib_bytes_join.lto_priv.0
+                                                |          |          
+                                                |          |--2.46%--PySequence_Fast.constprop.1
+                                                |          |          PySequence_List
+                                                |          |          _PyList_Extend (inlined)
+                                                |          |          list_extend (inlined)
+                                                |          |          list_extend_impl (inlined)
+                                                |          |          _list_extend.lto_priv.0
+                                                |          |          list_extend_iter_lock_held (inlined)
+                                                |          |          gen_iternext.lto_priv.0
+                                                |          |          gen_send_ex2 (inlined)
+                                                |          |          _PyEval_EvalFrame (inlined)
+                                                |          |          _PyEval_EvalFrameDefault.cold
+                                                |          |          PyObject_Vectorcall (inlined)
+                                                |          |          _PyObject_VectorcallTstate (inlined)
+                                                |          |          _PyObject_VectorcallTstate (inlined)
+                                                |          |          _PyObject_MakeTpCall.constprop.0
+                                                |          |          |          
+                                                |          |           --2.42%--type_call (inlined)
+                                                |          |                     bytes_new.lto_priv.0
+                                                |          |                     bytes_new_impl (inlined)
+                                                |          |                     _PyBytes_FromBuffer.lto_priv.0
+                                                |          |                     |          
+                                                |          |                      --2.37%--PyBuffer_ToContiguous.constprop.0
+                                                |          |                                memcpy (inlined)
+                                                |          |                                __memmove_evex_unaligned_erms
+                                                |          |                                |          
+                                                |          |                                 --1.40%--asm_exc_page_fault
+                                                |          |                                           |          
+                                                |          |                                            --0.85%--exc_page_fault
+                                                |          |                                                      do_user_addr_fault
+                                                |          |                                                      |          
+                                                |          |                                                       --0.81%--handle_mm_fault
+                                                |          |                                                                 |          
+                                                |          |                                                                  --0.76%--__handle_mm_fault
+                                                |          |                                                                            |          
+                                                |          |                                                                             --0.72%--do_anonymous_page
+                                                |          |                                                                                       |          
+                                                |          |                                                                                        --0.51%--alloc_anon_folio
+                                                |          |          
+                                                |           --2.35%--stringlib_bytes_join_lock_held
+                                                |                     memcpy (inlined)
+                                                |                     __memmove_evex_unaligned_erms
+                                                |                     |          
+                                                |                      --1.54%--asm_exc_page_fault
+                                                |                                |          
+                                                |                                 --0.85%--exc_page_fault
+                                                |                                           do_user_addr_fault
+                                                |                                           handle_mm_fault
+                                                |                                           __handle_mm_fault
+                                                |                                           |          
+                                                |                                            --0.81%--do_anonymous_page
+                                                |                                                      |          
+                                                |                                                       --0.77%--alloc_anon_folio
+                                                |                                                                 |          
+                                                |                                                                  --0.64%--vma_alloc_folio_noprof
+                                                |                                                                            alloc_pages_mpol
+                                                |                                                                            |          
+                                                |                                                                             --0.60%--__alloc_frozen_pages_noprof
+                                                |                                                                                       |          
+                                                |                                                                                        --0.51%--get_page_from_freelist
+                                                |          
+                                                 --1.61%--_io_BufferedWriter_write.lto_priv.0
+                                                           _io_BufferedWriter_write_impl (inlined)
+                                                           _bufferedwriter_raw_write
+                                                           PyObject_CallMethodOneArg (inlined)
+                                                           PyObject_VectorcallMethod.constprop.0
+                                                           _PyObject_VectorcallTstate (inlined)
+                                                           _io_FileIO_write.lto_priv.0
+                                                           _io_FileIO_write_impl (inlined)
+                                                           _Py_write
+                                                           _Py_write_impl (inlined)
+                                                           __GI___libc_write
+                                                           __syscall_cancel
+                                                           __internal_syscall_cancel
+                                                           entry_SYSCALL_64_after_hwframe
+                                                           do_syscall_64
+                                                           ksys_write
+                                                           vfs_write
+                                                           shmem_file_write_iter
+                                                           generic_perform_write
+                                                           |          
+                                                            --1.14%--shmem_write_begin
+                                                                      shmem_get_folio_gfp
+                                                                      |          
+                                                                       --1.10%--shmem_alloc_and_add_folio
+                                                                                 |          
+                                                                                  --0.64%--shmem_alloc_folio
+                                                                                            |          
+                                                                                             --0.55%--folio_alloc_mpol_noprof
+                                                                                                       alloc_pages_mpol
+                                                                                                       __alloc_frozen_pages_noprof
+                                                                                                       get_page_from_freelist
+
+     7.49%     0.00%  python3  1670808:python3  libc.so.6                                [.] __libc_start_call_main                        -      -            
+            |
+            ---__libc_start_call_main
+               Py_BytesMain

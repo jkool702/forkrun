@@ -1,0 +1,16 @@
+
+ Performance counter stats for '/usr/bin/python3 /home/anthony/forkrun-perf-artifacts/04c912de/dpl-discard-n2-w14/drivers/discard-pylocked-w1-large-dpl-n2-w14-q2M.py' (5 runs):
+
+    41,638,249,933      cycles                                                                  ( +-  0.49% )  (66.74%)
+    23,088,688,239      instructions                                                            ( +-  0.31% )  (83.30%)
+     5,028,749,445      branches                                                                ( +-  0.34% )  (83.48%)
+        30,427,202      branch-misses                                                           ( +-  1.02% )  (83.27%)
+       939,304,068      cache-references                                                        ( +-  0.29% )  (83.29%)
+       349,001,928      cache-misses                                                            ( +-  0.50% )  (83.24%)
+         11,685.34 msec task-clock                                                              ( +-  0.80% )
+           259,576      context-switches                                                        ( +-  3.57% )
+               326      cpu-migrations                                                          ( +-  6.08% )
+            16,939      page-faults                                                             ( +-  0.15% )
+
+       1.719562163 +- 0.005556933 seconds time elapsed  ( +-  0.32% )
+

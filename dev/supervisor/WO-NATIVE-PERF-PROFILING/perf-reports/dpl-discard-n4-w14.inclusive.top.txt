@@ -1,0 +1,250 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cycles'
+# Event count (approx.): 34053596715
+#
+# Children      Self  Command      Pid:Command  Shared Object                            Symbol                                            IPC   [IPC Coverage]
+# ........  ........  .......  ...............  .......................................  ................................................  ....................
+#
+    18.35%     0.00%  python3  1669158:python3  python3.14                               [.] _start                                        -      -            
+            |
+            ---_start
+               __libc_start_main@@GLIBC_2.34
+               __libc_start_call_main
+               Py_BytesMain
+               Py_RunMain
+               pymain_run_python (inlined)
+               pymain_run_file (inlined)
+               pymain_run_file_obj (inlined)
+               _PyRun_AnyFile
+               _PyRun_SimpleFile
+               _PyRun_File.lto_priv.0
+               run_mod.lto_priv.0
+               PyEval_EvalCode
+               _PyEval_Vector.constprop.0
+               _PyEval_EvalFrame (inlined)
+               _PyEval_EvalFrameDefault.cold
+               PyObject_Vectorcall (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_MakeTpCall.constprop.0
+               PyCFuncPtr_call
+               _ctypes_callproc
+               _call_function_pointer (inlined)
+               ffi_call
+               ffi_call_int.lto_priv.0
+               ffi_call_unix64
+               fr_py_fallow_phys
+               ring_fallow_phys_main
+               |          
+                --18.08%--fallocate_punch_checked (inlined)
+                          fallocate64
+                          __syscall_cancel
+                          __internal_syscall_cancel
+                          |          
+                           --17.83%--entry_SYSCALL_64_after_hwframe
+                                     do_syscall_64
+                                     __x64_sys_fallocate
+                                     vfs_fallocate
+                                     shmem_fallocate
+                                     |          
+                                     |--13.46%--down_write
+                                     |          rwsem_down_write_slowpath
+                                     |          |          
+                                     |          |--12.54%--rwsem_spin_on_owner
+                                     |          |          
+                                     |           --0.92%--osq_lock
+                                     |          
+                                      --4.37%--shmem_undo_range
+                                                |          
+                                                |--2.66%--truncate_inode_partial_folio
+                                                |          |          
+                                                |           --1.79%--zero_user_segments.constprop.0
+                                                |                     memset_orig
+                                                |          
+                                                |--0.84%--folios_put_refs
+                                                |          
+                                                 --0.63%--truncate_inode_folio
+
+    18.35%     0.00%  python3  1669158:python3  libc.so.6                                [.] __libc_start_main@@GLIBC_2.34                 -      -            
+            |
+            ---__libc_start_main@@GLIBC_2.34
+               __libc_start_call_main
+               Py_BytesMain
+               Py_RunMain
+               pymain_run_python (inlined)
+               pymain_run_file (inlined)
+               pymain_run_file_obj (inlined)
+               _PyRun_AnyFile
+               _PyRun_SimpleFile
+               _PyRun_File.lto_priv.0
+               run_mod.lto_priv.0
+               PyEval_EvalCode
+               _PyEval_Vector.constprop.0
+               _PyEval_EvalFrame (inlined)
+               _PyEval_EvalFrameDefault.cold
+               PyObject_Vectorcall (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_MakeTpCall.constprop.0
+               PyCFuncPtr_call
+               _ctypes_callproc
+               _call_function_pointer (inlined)
+               ffi_call
+               ffi_call_int.lto_priv.0
+               ffi_call_unix64
+               fr_py_fallow_phys
+               ring_fallow_phys_main
+               |          
+                --18.08%--fallocate_punch_checked (inlined)
+                          fallocate64
+                          __syscall_cancel
+                          __internal_syscall_cancel
+                          |          
+                           --17.83%--entry_SYSCALL_64_after_hwframe
+                                     do_syscall_64
+                                     __x64_sys_fallocate
+                                     vfs_fallocate
+                                     shmem_fallocate
+                                     |          
+                                     |--13.46%--down_write
+                                     |          rwsem_down_write_slowpath
+                                     |          |          
+                                     |          |--12.54%--rwsem_spin_on_owner
+                                     |          |          
+                                     |           --0.92%--osq_lock
+                                     |          
+                                      --4.37%--shmem_undo_range
+                                                |          
+                                                |--2.66%--truncate_inode_partial_folio
+                                                |          |          
+                                                |           --1.79%--zero_user_segments.constprop.0
+                                                |                     memset_orig
+                                                |          
+                                                |--0.84%--folios_put_refs
+                                                |          
+                                                 --0.63%--truncate_inode_folio
+
+    18.35%     0.00%  python3  1669158:python3  libc.so.6                                [.] __libc_start_call_main                        -      -            
+            |
+            ---__libc_start_call_main
+               Py_BytesMain
+               Py_RunMain
+               pymain_run_python (inlined)
+               pymain_run_file (inlined)
+               pymain_run_file_obj (inlined)
+               _PyRun_AnyFile
+               _PyRun_SimpleFile
+               _PyRun_File.lto_priv.0
+               run_mod.lto_priv.0
+               PyEval_EvalCode
+               _PyEval_Vector.constprop.0
+               _PyEval_EvalFrame (inlined)
+               _PyEval_EvalFrameDefault.cold
+               PyObject_Vectorcall (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_MakeTpCall.constprop.0
+               PyCFuncPtr_call
+               _ctypes_callproc
+               _call_function_pointer (inlined)
+               ffi_call
+               ffi_call_int.lto_priv.0
+               ffi_call_unix64
+               fr_py_fallow_phys
+               ring_fallow_phys_main
+               |          
+                --18.08%--fallocate_punch_checked (inlined)
+                          fallocate64
+                          __syscall_cancel
+                          __internal_syscall_cancel
+                          |          
+                           --17.83%--entry_SYSCALL_64_after_hwframe
+                                     do_syscall_64
+                                     __x64_sys_fallocate
+                                     vfs_fallocate
+                                     shmem_fallocate
+                                     |          
+                                     |--13.46%--down_write
+                                     |          rwsem_down_write_slowpath
+                                     |          |          
+                                     |          |--12.54%--rwsem_spin_on_owner
+                                     |          |          
+                                     |           --0.92%--osq_lock
+                                     |          
+                                      --4.37%--shmem_undo_range
+                                                |          
+                                                |--2.66%--truncate_inode_partial_folio
+                                                |          |          
+                                                |           --1.79%--zero_user_segments.constprop.0
+                                                |                     memset_orig
+                                                |          
+                                                |--0.84%--folios_put_refs
+                                                |          
+                                                 --0.63%--truncate_inode_folio
+
+    18.35%     0.00%  python3  1669158:python3  libpython3.14.so.1.0                     [.] Py_BytesMain                                  -      -            
+            |
+            ---Py_BytesMain
+               Py_RunMain
+               pymain_run_python (inlined)
+               pymain_run_file (inlined)
+               pymain_run_file_obj (inlined)
+               _PyRun_AnyFile
+               _PyRun_SimpleFile
+               _PyRun_File.lto_priv.0
+               run_mod.lto_priv.0
+               PyEval_EvalCode
+               _PyEval_Vector.constprop.0
+               _PyEval_EvalFrame (inlined)
+               _PyEval_EvalFrameDefault.cold
+               PyObject_Vectorcall (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_VectorcallTstate (inlined)
+               _PyObject_MakeTpCall.constprop.0
+               PyCFuncPtr_call
+               _ctypes_callproc
+               _call_function_pointer (inlined)
+               ffi_call
+               ffi_call_int.lto_priv.0
+               ffi_call_unix64
+               fr_py_fallow_phys
+               ring_fallow_phys_main
+               |          
+                --18.08%--fallocate_punch_checked (inlined)
+                          fallocate64
+                          __syscall_cancel
+                          __internal_syscall_cancel
+                          |          
+                           --17.83%--entry_SYSCALL_64_after_hwframe
+                                     do_syscall_64
+                                     __x64_sys_fallocate
+                                     vfs_fallocate
+                                     shmem_fallocate
+                                     |          
+                                     |--13.46%--down_write
+                                     |          rwsem_down_write_slowpath
+                                     |          |          
+                                     |          |--12.54%--rwsem_spin_on_owner
+                                     |          |          
+                                     |           --0.92%--osq_lock
+                                     |          
+                                      --4.37%--shmem_undo_range
+                                                |          
+                                                |--2.66%--truncate_inode_partial_folio
+                                                |          |          
+                                                |           --1.79%--zero_user_segments.constprop.0
+                                                |                     memset_orig
+                                                |          
+                                                |--0.84%--folios_put_refs
+                                                |          
+                                                 --0.63%--truncate_inode_folio
+
+    18.35%     0.00%  python3  1669158:python3  libpython3.14.so.1.0                     [.] Py_RunMain                                    -      -            
+            |
+            ---Py_RunMain
+               pymain_run_python (inlined)
+               pymain_run_file (inlined)

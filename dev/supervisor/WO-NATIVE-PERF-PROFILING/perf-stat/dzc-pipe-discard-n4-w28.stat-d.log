@@ -1,0 +1,16 @@
+
+ Performance counter stats for '/usr/bin/python3 /home/anthony/forkrun-perf-artifacts/04c912de/dzc-pipe-discard-n4-w28/drivers/discard-pylocked-w1-large-dpl-zc-n4-w28-q2M.py' (5 runs):
+
+           269,408      context-switches                 #  17646.7 cs/sec  cs_per_second       ( +-  9.15% )
+               801      cpu-migrations                   #     52.5 migrations/sec  migrations_per_second  ( +- 22.19% )
+            28,240      page-faults                      #   1849.8 faults/sec  page_faults_per_second  ( +-  1.26% )
+         15,266.75 msec task-clock                       #      nan CPUs  CPUs_utilized         ( +-  1.96% )
+     2,343,709,732      L1-dcache-load-misses            #     26.3 %  l1d_miss_rate            ( +-  0.60% )  (37.34%)
+       282,257,228      LLC-loads                        #     49.4 %  llc_miss_rate            ( +-  0.77% )  (24.71%)
+        45,886,433      branch-misses                    #      0.6 %  branch_miss_rate         ( +-  2.68% )  (25.00%)
+     7,357,624,440      branches                         #    481.9 M/sec  branch_frequency     ( +-  0.96% )  (25.47%)
+    56,380,687,848      cpu-cycles                       #      3.7 GHz  cycles_frequency       ( +-  1.48% )  (38.07%)
+    37,144,898,002      instructions                     #      0.7 instructions  insn_per_cycle  ( +-  0.79% )  (37.97%)
+
+       2.908125843 +- 0.043722248 seconds time elapsed  ( +-  1.50% )
+

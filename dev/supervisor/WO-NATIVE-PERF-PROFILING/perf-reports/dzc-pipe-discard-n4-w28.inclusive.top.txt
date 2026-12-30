@@ -1,0 +1,250 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 1K of event 'cycles'
+# Event count (approx.): 52734177571
+#
+# Children      Self  Command      Pid:Command  Shared Object                            Symbol                                            IPC   [IPC Coverage]
+# ........  ........  .......  ...............  .......................................  ................................................  ....................
+#
+    20.42%     0.00%  cat      1671543:cat      cat                                      [.] _start                                        -      -            
+            |
+            ---_start
+               __libc_start_main@@GLIBC_2.34
+               __libc_start_call_main
+               main
+               |          
+               |--12.28%--full_write.constprop.0
+               |          |          
+               |           --12.20%--__GI___libc_write
+               |                     __syscall_cancel
+               |                     __internal_syscall_cancel
+               |                     |          
+               |                      --12.12%--entry_SYSCALL_64_after_hwframe
+               |                                do_syscall_64
+               |                                ksys_write
+               |                                vfs_write
+               |                                anon_pipe_write
+               |                                |          
+               |                                |--10.86%--alloc_pages_noprof
+               |                                |          |          
+               |                                |           --10.69%--alloc_pages_mpol
+               |                                |                     |          
+               |                                |                      --10.53%--__alloc_frozen_pages_noprof
+               |                                |                                |          
+               |                                |                                |--9.41%--get_page_from_freelist
+               |                                |                                |          |          
+               |                                |                                |          |--5.95%--post_alloc_hook
+               |                                |                                |          |          |          
+               |                                |                                |          |           --5.80%--kernel_init_pages
+               |                                |                                |          |          
+               |                                |                                |           --3.38%--rmqueue.isra.0
+               |                                |                                |                     |          
+               |                                |                                |                      --3.30%--rmqueue_pcplist
+               |                                |                                |                                |          
+               |                                |                                |                                 --2.75%--__rmqueue_pcplist
+               |                                |                                |                                           |          
+               |                                |                                |                                           |--1.89%--rmqueue_bulk
+               |                                |                                |                                           |          |          
+               |                                |                                |                                           |           --1.66%--__list_del_entry_valid_or_report
+               |                                |                                |                                           |          
+               |                                |                                |                                            --0.74%--__list_del_entry_valid_or_report
+               |                                |                                |          
+               |                                |                                 --0.88%--__memcg_kmem_charge_page
+               |                                |                                           |          
+               |                                |                                            --0.80%--obj_cgroup_charge_pages
+               |                                |          
+               |                                 --1.19%--copy_page_from_iter
+               |                                           |          
+               |                                            --1.02%--_copy_from_iter
+               |                                                      rep_movs_alternative
+               |          
+                --8.15%--read
+                          __syscall_cancel
+                          __internal_syscall_cancel
+                          |          
+                           --8.07%--entry_SYSCALL_64_after_hwframe
+                                     do_syscall_64
+                                     ksys_read
+                                     vfs_read
+                                     |          
+                                      --8.00%--shmem_file_read_iter
+                                                |          
+                                                |--6.02%--copy_page_to_iter
+                                                |          |          
+                                                |           --5.86%--_copy_to_iter
+                                                |                     |          
+                                                |                      --5.70%--rep_movs_alternative
+                                                |          
+                                                 --1.23%--shmem_get_folio_gfp
+                                                           |          
+                                                            --1.07%--filemap_get_entry
+
+    20.42%     0.00%  cat      1671543:cat      libc.so.6                                [.] __libc_start_main@@GLIBC_2.34                 -      -            
+            |
+            ---__libc_start_main@@GLIBC_2.34
+               __libc_start_call_main
+               main
+               |          
+               |--12.28%--full_write.constprop.0
+               |          |          
+               |           --12.20%--__GI___libc_write
+               |                     __syscall_cancel
+               |                     __internal_syscall_cancel
+               |                     |          
+               |                      --12.12%--entry_SYSCALL_64_after_hwframe
+               |                                do_syscall_64
+               |                                ksys_write
+               |                                vfs_write
+               |                                anon_pipe_write
+               |                                |          
+               |                                |--10.86%--alloc_pages_noprof
+               |                                |          |          
+               |                                |           --10.69%--alloc_pages_mpol
+               |                                |                     |          
+               |                                |                      --10.53%--__alloc_frozen_pages_noprof
+               |                                |                                |          
+               |                                |                                |--9.41%--get_page_from_freelist
+               |                                |                                |          |          
+               |                                |                                |          |--5.95%--post_alloc_hook
+               |                                |                                |          |          |          
+               |                                |                                |          |           --5.80%--kernel_init_pages
+               |                                |                                |          |          
+               |                                |                                |           --3.38%--rmqueue.isra.0
+               |                                |                                |                     |          
+               |                                |                                |                      --3.30%--rmqueue_pcplist
+               |                                |                                |                                |          
+               |                                |                                |                                 --2.75%--__rmqueue_pcplist
+               |                                |                                |                                           |          
+               |                                |                                |                                           |--1.89%--rmqueue_bulk
+               |                                |                                |                                           |          |          
+               |                                |                                |                                           |           --1.66%--__list_del_entry_valid_or_report
+               |                                |                                |                                           |          
+               |                                |                                |                                            --0.74%--__list_del_entry_valid_or_report
+               |                                |                                |          
+               |                                |                                 --0.88%--__memcg_kmem_charge_page
+               |                                |                                           |          
+               |                                |                                            --0.80%--obj_cgroup_charge_pages
+               |                                |          
+               |                                 --1.19%--copy_page_from_iter
+               |                                           |          
+               |                                            --1.02%--_copy_from_iter
+               |                                                      rep_movs_alternative
+               |          
+                --8.15%--read
+                          __syscall_cancel
+                          __internal_syscall_cancel
+                          |          
+                           --8.07%--entry_SYSCALL_64_after_hwframe
+                                     do_syscall_64
+                                     ksys_read
+                                     vfs_read
+                                     |          
+                                      --8.00%--shmem_file_read_iter
+                                                |          
+                                                |--6.02%--copy_page_to_iter
+                                                |          |          
+                                                |           --5.86%--_copy_to_iter
+                                                |                     |          
+                                                |                      --5.70%--rep_movs_alternative
+                                                |          
+                                                 --1.23%--shmem_get_folio_gfp
+                                                           |          
+                                                            --1.07%--filemap_get_entry
+
+    20.42%     0.00%  cat      1671543:cat      libc.so.6                                [.] __libc_start_call_main                        -      -            
+            |
+            ---__libc_start_call_main
+               main
+               |          
+               |--12.28%--full_write.constprop.0
+               |          |          
+               |           --12.20%--__GI___libc_write
+               |                     __syscall_cancel
+               |                     __internal_syscall_cancel
+               |                     |          
+               |                      --12.12%--entry_SYSCALL_64_after_hwframe
+               |                                do_syscall_64
+               |                                ksys_write
+               |                                vfs_write
+               |                                anon_pipe_write
+               |                                |          
+               |                                |--10.86%--alloc_pages_noprof
+               |                                |          |          
+               |                                |           --10.69%--alloc_pages_mpol
+               |                                |                     |          
+               |                                |                      --10.53%--__alloc_frozen_pages_noprof
+               |                                |                                |          
+               |                                |                                |--9.41%--get_page_from_freelist
+               |                                |                                |          |          
+               |                                |                                |          |--5.95%--post_alloc_hook
+               |                                |                                |          |          |          
+               |                                |                                |          |           --5.80%--kernel_init_pages
+               |                                |                                |          |          
+               |                                |                                |           --3.38%--rmqueue.isra.0
+               |                                |                                |                     |          
+               |                                |                                |                      --3.30%--rmqueue_pcplist
+               |                                |                                |                                |          
+               |                                |                                |                                 --2.75%--__rmqueue_pcplist
+               |                                |                                |                                           |          
+               |                                |                                |                                           |--1.89%--rmqueue_bulk
+               |                                |                                |                                           |          |          
+               |                                |                                |                                           |           --1.66%--__list_del_entry_valid_or_report
+               |                                |                                |                                           |          
+               |                                |                                |                                            --0.74%--__list_del_entry_valid_or_report
+               |                                |                                |          
+               |                                |                                 --0.88%--__memcg_kmem_charge_page
+               |                                |                                           |          
+               |                                |                                            --0.80%--obj_cgroup_charge_pages
+               |                                |          
+               |                                 --1.19%--copy_page_from_iter
+               |                                           |          
+               |                                            --1.02%--_copy_from_iter
+               |                                                      rep_movs_alternative
+               |          
+                --8.15%--read
+                          __syscall_cancel
+                          __internal_syscall_cancel
+                          |          
+                           --8.07%--entry_SYSCALL_64_after_hwframe
+                                     do_syscall_64
+                                     ksys_read
+                                     vfs_read
+                                     |          
+                                      --8.00%--shmem_file_read_iter
+                                                |          
+                                                |--6.02%--copy_page_to_iter
+                                                |          |          
+                                                |           --5.86%--_copy_to_iter
+                                                |                     |          
+                                                |                      --5.70%--rep_movs_alternative
+                                                |          
+                                                 --1.23%--shmem_get_folio_gfp
+                                                           |          
+                                                            --1.07%--filemap_get_entry
+
+    20.42%     0.00%  cat      1671543:cat      cat                                      [.] main                                          -      -            
+            |
+            ---main
+               |          
+               |--12.28%--full_write.constprop.0
+               |          |          
+               |           --12.20%--__GI___libc_write
+               |                     __syscall_cancel
+               |                     __internal_syscall_cancel
+               |                     |          
+               |                      --12.12%--entry_SYSCALL_64_after_hwframe
+               |                                do_syscall_64
+               |                                ksys_write
+               |                                vfs_write
+               |                                anon_pipe_write
+               |                                |          
+               |                                |--10.86%--alloc_pages_noprof
+               |                                |          |          
+               |                                |           --10.69%--alloc_pages_mpol
+               |                                |                     |          
+               |                                |                      --10.53%--__alloc_frozen_pages_noprof
+               |                                |                                |          
+               |                                |                                |--9.41%--get_page_from_freelist

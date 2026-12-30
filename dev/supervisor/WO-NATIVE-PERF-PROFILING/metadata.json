@@ -1,0 +1,70 @@
+{
+  "schema": "wo-native-perf-profiling-metadata/1",
+  "work_order": "WO-NATIVE-PERF-PROFILING",
+  "branch": "WO-NATIVE-PERF-PROFILING",
+  "baseline_commit": "04c912ded9fbb6184e5acac4d1110b293c6a30aa",
+  "baseline_integration_branch": "WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1",
+  "baseline_remote_verified": true,
+  "active_workdir_note": "/mnt/ramdisk/forkrun was dirty and on an older branch (WO-NUMA-ONE-SHOT-RENTAL-PREPARATION-C4-C5-CORRECTIONS-4 @ a1db06a0); left untouched. Clean worktree created from verified integration-branch HEAD 04c912de.",
+  "worktree": "/tmp/opencode/worktrees/WO-NATIVE-PERF-PROFILING",
+  "kernel": "7.1.10-200.numa_emu.fc44.x86_64",
+  "distro": "Fedora Linux 44 (Forty Four)",
+  "cpu": {
+    "model": "Intel(R) Core(TM) i9-7940X CPU @ 3.10GHz",
+    "logical_cpus": 28,
+    "cores": 14,
+    "threads_per_core": 2,
+    "sockets": 1,
+    "caches": {"L1d": "448 KiB (14 instances)", "L1i": "448 KiB (14 instances)", "L2": "14 MiB (14 instances)", "L3": "19.3 MiB (1 instance)"},
+    "numa": "fake NUMA 4 nodes (numa=fake=4); every node's cpulist is 0-27, distances all 10; no physical multi-socket locality claim"
+  },
+  "thp": {"enabled": "[always] madvise never", "shmem_enabled": "[always] within_size advise never deny force"},
+  "perf": {
+    "path": "/usr/bin/perf",
+    "version": "perf version 7.3.8-200.fc44.x86_64",
+    "perf_event_paranoid": 1,
+    "kptr_restrict": 0,
+    "record_frequency_hz": 99,
+    "record_event": "cycles",
+    "record_call_graph": "dwarf,16384",
+    "record_inherit": true,
+    "record_runs_per_case": 1,
+    "stat_d_runs": 5,
+    "stat_selected_runs": 5,
+    "stat_selected_events": "cycles,instructions,branches,branch-misses,cache-references,cache-misses,task-clock,context-switches,cpu-migrations,page-faults",
+    "offcpu": "unavailable unprivileged: perf sched record cannot read /sys/kernel/tracing trace events; tracefs is root-only (0700); bpftrace requires root; bpf-offcputime fails EPERM / missing kernel BTF. No sysctl/privilege changes made."
+  },
+  "flamegraph": {
+    "path": "/mnt/ramdisk/FlameGraph",
+    "git_sha": "41fee1f99f9276008b7cd112fca19dc3ea84ac32",
+    "scripts": ["stackcollapse-perf.pl", "flamegraph.pl"],
+    "pipeline": "perf script -i perf.data -F comm,pid,tid,time,event,ip,sym,dso -> /mnt/ramdisk/FlameGraph/stackcollapse-perf.pl -> /mnt/ramdisk/FlameGraph/flamegraph.pl --title '<case> — native CPU samples' --countname samples",
+    "weighting_note": "Explicit perf script field list omits sample period/trace so stackcollapse-perf.pl counts each sample as 1 (sample-count weighting, not sampled cycle periods)."
+  },
+  "build": {
+    "compiler": "gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)",
+    "command": "CFLAGS='-O1 -fPIC -Wall -Wextra -g' make -f Makefile.substrate python-substrate",
+    "effective_compile_flags": "-O1 -fPIC -Wall -Wextra -g -ffile-prefix-map=/tmp/opencode/worktrees/WO-NATIVE-PERF-PROFILING=. -Wno-builtin-macro-redefined '-D__DATE__=\"Sep  1 2026\"' '-D__TIME__=\"00:00:00\"' -DSHELL -DHAVE_CONFIG_H -I/usr/include/bash -I/usr/include/bash/include -I/usr/include/bash/builtins",
+    "effective_link_flags": "-shared -Wl,--no-undefined -ldl -lrt -pthread -Wl,--build-id=none",
+    "profiling_substrate_sha256": "2db1df20aba3215d81507316359624386e35374486bdeee81f2dd40c487801f4",
+    "normal_baseline_substrate_sha256": "78592a1216bd553f55e121f1ebaeb4be95b234dfa45927596e9c2f5ce70f91c5",
+    "text_section_sha256_both": "e42ff6e31c8ab0832f33571f6b13eb3296caea183f4545c0807764263b6b3d9f",
+    "text_section_note": "Profiling (-g) and normal baseline .text sections are byte-identical; -g did not change code generation.",
+    "plugin_build": "G8 run_g8_benchmarks.build_plugins: gcc -O3 -shared -fPIC -march=native -I ring_loadables -o plugins/ml_plugin_light.so python/benchmarks/ml/plugins/ml_plugin_light.c -lm",
+    "plugin_ml_plugin_light_sha256": "8d1279e21025d0ec7d9c9fc7dd3521e655c7edc47693cfe4701234e4d0686454",
+    "python": "3.14.10"
+  },
+  "fixtures": {
+    "W1-large.bin": {"path": "/dev/shm/g8-bench-inputs/W1-large.bin", "bytes": 10737418240, "xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca"},
+    "ML-LIGHT-p2g.bin": {"path": "/dev/shm/g8-bench-inputs/ML-LIGHT-p2g.bin", "bytes": 2147483648, "xxh3_128": "159712659f19b08de5ee8b4824888e55"}
+  },
+  "outputs": {
+    "discard": {"bytes": 0, "xxh3_128": "99aa06d3014798d86001c324468d497f"},
+    "ml_plugin_light": {"bytes": 1417026827, "xxh3_128": "8456a29e4b856fc9c69d4d9f501b7fb6"}
+  },
+  "persistent_artifacts_root": "/home/anthony/forkrun-perf-artifacts/04c912de",
+  "artifact_manifest": "artifacts-manifest.json",
+  "raw_artifact_files": 217,
+  "raw_artifact_total_bytes": 267850961,
+  "campaign_result": "all 6 cases valid (18 unprofiled runs, 12 perf-stat invocations x 5 runs = 60 command runs, 6 perf-record runs = 84 benchmark command invocations)"
+}

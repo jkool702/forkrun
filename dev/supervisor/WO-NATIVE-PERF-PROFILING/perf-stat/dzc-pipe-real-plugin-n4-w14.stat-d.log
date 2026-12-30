@@ -1,0 +1,16 @@
+
+ Performance counter stats for '/usr/bin/python3 /home/anthony/forkrun-perf-artifacts/04c912de/dzc-pipe-real-plugin-n4-w14/drivers/plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M.py' (5 runs):
+
+            54,506      context-switches                 #   1922.7 cs/sec  cs_per_second       ( +-  1.05% )
+               909      cpu-migrations                   #     32.1 migrations/sec  migrations_per_second  ( +-  4.26% )
+           722,405      page-faults                      #  25482.3 faults/sec  page_faults_per_second  ( +-  0.05% )
+         28,349.24 msec task-clock                       #      nan CPUs  CPUs_utilized         ( +-  1.05% )
+     1,172,462,838      L1-dcache-load-misses            #      2.8 %  l1d_miss_rate            ( +-  0.26% )  (37.50%)
+       136,320,480      LLC-loads                        #     68.3 %  llc_miss_rate            ( +-  0.52% )  (25.14%)
+       346,678,921      branch-misses                    #      0.6 %  branch_miss_rate         ( +-  0.26% )  (25.10%)
+    59,061,815,805      branches                         #   2083.4 M/sec  branch_frequency     ( +-  0.10% )  (25.09%)
+   113,482,091,989      cpu-cycles                       #      4.0 GHz  cycles_frequency       ( +-  0.95% )  (37.55%)
+   233,896,766,173      instructions                     #      2.1 instructions  insn_per_cycle  ( +-  0.15% )  (37.49%)
+
+       3.575770920 +- 0.045742696 seconds time elapsed  ( +-  1.28% )
+

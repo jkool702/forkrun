@@ -1,0 +1,29 @@
+{
+  "note": "one-off diagnostic: generated G8 driver split into forkrun.map() phase vs parent bytes()+join() phase; canonical driver source unchanged",
+  "cases": {
+    "plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M": {
+      "rc": 0,
+      "stdout_tail": [
+        "G8_MAP_NS=2907171257",
+        "SPLIT_MAP_NS=1760466113 SPLIT_JOIN_NS=1146698692"
+      ],
+      "stderr_tail": "",
+      "g8_map_ns": 2907171257,
+      "split_map_ns": 1760466113,
+      "split_join_ns": 1146698692,
+      "out_bytes": 1417026827
+    },
+    "plugin-pylocked-ml-light-p2g-dpl-zc-n4-w14-q2M": {
+      "rc": 0,
+      "stdout_tail": [
+        "G8_MAP_NS=2880974656",
+        "SPLIT_MAP_NS=1775253863 SPLIT_JOIN_NS=1105667559"
+      ],
+      "stderr_tail": "",
+      "g8_map_ns": 2880974656,
+      "split_map_ns": 1775253863,
+      "split_join_ns": 1105667559,
+      "out_bytes": 1417026827
+    }
+  }
+}
