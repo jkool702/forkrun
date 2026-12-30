@@ -1,0 +1,90 @@
+{
+  "schema": "wo-dpl-fallow-2m-cases/1",
+  "baseline_commit": "04c912ded9fbb6184e5acac4d1110b293c6a30aa",
+  "g8_dir": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1",
+  "fixture_dir": "/dev/shm/g8-bench-inputs",
+  "artifacts_root": "/home/anthony/forkrun-fallow-2m-artifacts/04c912de",
+  "cases": [
+    {
+      "name": "primary-discard-n4-w14",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "discard-pylocked-w1-large-dpl-n4-w14-q2M",
+      "fixture": "W1-large.bin",
+      "fixture_xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+      "input_bytes": 10737418240,
+      "pipe_input": false,
+      "expected": {
+        "output_bytes": 0,
+        "output_xxh3_128": "99aa06d3014798d86001c324468d497f",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 10737418240,
+          "total_materialized": 10737418240,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": false,
+          "transfer": "read_pwrite",
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        }
+      }
+    },
+    {
+      "name": "secondary-discard-n4-w28",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "wscale-pylocked-discard-dpl-n4-w28",
+      "fixture": "W1-large.bin",
+      "fixture_xxh3_128": "c8472ff045b0da8a7c698c56181dc9ca",
+      "input_bytes": 10737418240,
+      "pipe_input": false,
+      "expected": {
+        "output_bytes": 0,
+        "output_xxh3_128": "99aa06d3014798d86001c324468d497f",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 10737418240,
+          "total_materialized": 10737418240,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": false,
+          "transfer": "read_pwrite",
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        }
+      }
+    },
+    {
+      "name": "real-plugin-n4-w14",
+      "manifest": "dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_FULLDRY.json",
+      "benchmark_id": "plugin-pylocked-ml-light-p2g-dpl-n4-w14-q2M",
+      "fixture": "ML-LIGHT-p2g.bin",
+      "fixture_xxh3_128": "159712659f19b08de5ee8b4824888e55",
+      "input_bytes": 2147483648,
+      "pipe_input": false,
+      "expected": {
+        "output_bytes": 1417026827,
+        "output_xxh3_128": "8456a29e4b856fc9c69d4d9f501b7fb6",
+        "report": {
+          "mode": "distributed-pwrite-lazy",
+          "Q": 2097152,
+          "executor_count": 4,
+          "total_acquired": 2147483648,
+          "total_materialized": 2147483648,
+          "failed": 0,
+          "cancelled": 0,
+          "zero_copy": false,
+          "transfer": "read_pwrite",
+          "attach_mode": 0,
+          "claim_base": 0,
+          "claim_origin": 0
+        }
+      }
+    }
+  ]
+}

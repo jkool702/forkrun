@@ -1,0 +1,4 @@
+[record] primary-discard-n4-w14 baseline r0 valid=True wall=3.35s map_ms=[1674.0] data=24233532B []
+[record] primary-discard-n4-w14 baseline r1 valid=True wall=3.25s map_ms=[1641.0] data=25330428B []
+[record] primary-discard-n4-w14 baseline r2 valid=True wall=3.37s map_ms=[1714.0] data=24257172B []
+[aggregate] primary-discard-n4-w14 baseline -> dev/supervisor/WO-DPL-FALLOW-2M-COALESCING/svgs/primary-discard-n4-w14-baseline.cpu.svg

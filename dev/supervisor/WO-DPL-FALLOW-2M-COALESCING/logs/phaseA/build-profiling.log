@@ -1,0 +1,44 @@
+# NOTE: same FTM hygiene as the canary — no -D_GNU_SOURCE on the CLI.
+# _shim.c's first directive includes forkrun_ring.c, so the engine's
+# FTM block still precedes the first libc include in this TU.
+cc -O1 -fPIC -Wall -Wextra -g -ffile-prefix-map=/tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING=. -Wno-builtin-macro-redefined '-D__DATE__="Sep  1 2026"' '-D__TIME__="00:00:00"' -DSHELL -DHAVE_CONFIG_H -I/usr/include/bash -I/usr/include/bash/include -I/usr/include/bash/builtins -c python/forkrun/_shim.c -o forkrun_python_shim.o
+In file included from python/forkrun/../../forkrun_ring.c:10653,
+                 from python/forkrun/_shim.c:36:
+python/forkrun/../../distributed_pwrite_lazy.c: In function ‘fr_dist_wait_capacity’:
+python/forkrun/../../distributed_pwrite_lazy.c:825:25: warning: variable ‘i_wake’ set but not used [-Wunused-but-set-variable=]
+  825 |         int i_eof = -1, i_wake = -1;
+      |                         ^~~~~~
+python/forkrun/../../distributed_pwrite_lazy.c: In function ‘ring_numa_ingest_distributed_pwrite_lazy_main’:
+python/forkrun/../../distributed_pwrite_lazy.c:2624:9: warning: variable ‘started’ set but not used [-Wunused-but-set-variable=]
+ 2624 |     int started = 0; int startup_fail = 0;
+      |         ^~~~~~~
+python/forkrun/_shim.c: In function ‘fr_py_maybe_die_before_notify’:
+python/forkrun/_shim.c:2263:51: warning: unused parameter ‘out_fd’ [-Wunused-parameter]
+ 2263 |                                               int out_fd, int wid)
+      |                                               ~~~~^~~~~~
+python/forkrun/../../forkrun_ring.c: In function ‘ring_tui_main’:
+python/forkrun/../../forkrun_ring.c:10346:57: warning: ‘ Freed’ directive output may be truncated writing 6 bytes into a region of size between 1 and 32 [-Wformat-truncation=]
+10346 |         snprintf(str_fallowed, sizeof(str_fallowed), "%s Freed", b_f);
+      |                                                         ^~~~~~
+python/forkrun/../../forkrun_ring.c:10346:9: note: ‘snprintf’ output between 7 and 38 bytes into a destination of size 32
+10346 |         snprintf(str_fallowed, sizeof(str_fallowed), "%s Freed", b_f);
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+python/forkrun/../../forkrun_ring.c:10351:38: warning: ‘%s’ directive output may be truncated writing up to 31 bytes into a region of size between 19 and 81 [-Wformat-truncation=]
+10351 |                  "%s In Use (%s Act, %s Wait)", b_inuse, b_a, b_w);
+      |                                      ^~                       ~~~
+python/forkrun/../../forkrun_ring.c:10350:9: note: ‘snprintf’ output between 22 and 115 bytes into a destination of size 96
+10350 |         snprintf(str_in_use, sizeof(str_in_use),
+      |         ^~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+10351 |                  "%s In Use (%s Act, %s Wait)", b_inuse, b_a, b_w);
+      |                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+cc -O1 -fPIC -Wall -Wextra -g -ffile-prefix-map=/tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING=. -Wno-builtin-macro-redefined '-D__DATE__="Sep  1 2026"' '-D__TIME__="00:00:00"' -c substratestubs.c -o substratestubs.o
+cc -shared -o python/forkrun/libforkrun_python.so forkrun_python_shim.o substratestubs.o \
+	-Wl,--no-undefined -ldl -lrt -pthread -Wl,--build-id=none
+cc -O2 -D_GNU_SOURCE -o python/forkrun/_forkrun_cleanroom forkrun_cleanroom.c -ldl -lrt
+forkrun_cleanroom.c:25:9: warning: ‘_GNU_SOURCE’ redefined
+   25 | #define _GNU_SOURCE
+      |         ^~~~~~~~~~~
+<command-line>: note: this is the location of the previous definition
+cleanroom launcher OK: python/forkrun/_forkrun_cleanroom
+python substrate artifact: python/forkrun/libforkrun_python.so: ELF 64-bit LSB shared object, x86-64, version 1 (SYSV), dynamically linked, with debug_info, not stripped
+python-substrate OK: python/forkrun/libforkrun_python.so

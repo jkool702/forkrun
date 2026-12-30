@@ -1,0 +1,196 @@
+test_policy_exactness_and_telemetry (test_fallow_quantum.TestFallowEndToEnd.test_policy_exactness_and_telemetry) ... ok
+test_boundary_alignment_and_thresholds (test_fallow_quantum.TestFallowQuantum.test_boundary_alignment_and_thresholds) ... ok
+test_data_safety_residual_tail_and_backing_drop (test_fallow_quantum.TestFallowQuantum.test_data_safety_residual_tail_and_backing_drop) ... ok
+test_default_and_valid_policy_tokens (test_fallow_quantum.TestFallowQuantum.test_default_and_valid_policy_tokens) ... ok
+test_failed_punch_retry_and_no_skip (test_fallow_quantum.TestFallowQuantum.test_failed_punch_retry_and_no_skip) ... ok
+test_gap_never_closed_at_eof_no_unsafe_punch (test_fallow_quantum.TestFallowQuantum.test_gap_never_closed_at_eof_no_unsafe_punch) ... ok
+test_invalid_quantum_rejected_clearly (test_fallow_quantum.TestFallowQuantum.test_invalid_quantum_rejected_clearly) ... ok
+test_malformed_packet_fails_closed (test_fallow_quantum.TestFallowQuantum.test_malformed_packet_fails_closed) ... ok
+test_multi_packet_threshold_and_coalescing (test_fallow_quantum.TestFallowQuantum.test_multi_packet_threshold_and_coalescing) ... ok
+test_out_of_order_overlap_duplicate_and_gap_close (test_fallow_quantum.TestFallowQuantum.test_out_of_order_overlap_duplicate_and_gap_close) ... ok
+test_telemetry_off_creates_no_file (test_fallow_quantum.TestFallowQuantum.test_telemetry_off_creates_no_file) ... ok
+test_eight_logical_over_eight_physical (test_dpl_overcommit.TestDplLogicalPhysicalMapping.test_eight_logical_over_eight_physical) ... ok
+test_eight_logical_over_four_physical (test_dpl_overcommit.TestDplLogicalPhysicalMapping.test_eight_logical_over_four_physical) ... ok
+test_explicit_duplicate_mapping_preserves_logical_count (test_dpl_overcommit.TestDplLogicalPhysicalMapping.test_explicit_duplicate_mapping_preserves_logical_count) ... ok
+test_sparse_non_contiguous_physical_ids (test_dpl_overcommit.TestDplLogicalPhysicalMapping.test_sparse_non_contiguous_physical_ids) ... ok
+test_bash_4_over_4_baseline_exact (test_dpl_overcommit.TestDplOvercommitBash.test_bash_4_over_4_baseline_exact) ... ok
+test_bash_8_over_4_exact (test_dpl_overcommit.TestDplOvercommitBash.test_bash_8_over_4_exact) ... ok
+test_bash_8_over_4_numa_blind_exact (test_dpl_overcommit.TestDplOvercommitBash.test_bash_8_over_4_numa_blind_exact) ... ok
+test_bash_legacy_8_over_4_control (test_dpl_overcommit.TestDplOvercommitBash.test_bash_legacy_8_over_4_control) ... ok
+test_each_logical_shard_independent_when_sharing_physical (test_dpl_overcommit.TestDplOvercommitPython.test_each_logical_shard_independent_when_sharing_physical) ... ok
+test_python_4_over_4_baseline_exact (test_dpl_overcommit.TestDplOvercommitPython.test_python_4_over_4_baseline_exact) ... ok
+test_python_8_over_4_exact (test_dpl_overcommit.TestDplOvercommitPython.test_python_8_over_4_exact) ... ok
+test_python_8_over_4_numa_blind_exact (test_dpl_overcommit.TestDplOvercommitPython.test_python_8_over_4_numa_blind_exact) ... ok
+test_python_at8_syntax_exact (test_dpl_overcommit.TestDplOvercommitPython.test_python_at8_syntax_exact) ... ok
+test_python_legacy_8_over_4_control (test_dpl_overcommit.TestDplOvercommitPython.test_python_legacy_8_over_4_control) ... ok
+test_file_limit_exact_100 (test_dpl_limit_bash.TestDplLimitBash.test_file_limit_exact_100) ... ok
+test_infinite_pipe_limit_exact_100 (test_dpl_limit_bash.TestDplLimitBash.test_infinite_pipe_limit_exact_100) ... ok
+test_a_physical_count_beyond_the_machine_raises (test_numa.TestNodesSpecification.test_a_physical_count_beyond_the_machine_raises)
+`nodes=N` with fewer physicals online is an error, not a ... skipped 'this host has 4 physical nodes online'
+test_at_n_forces_logical_nodes_cycling_the_physicals (test_numa.TestNodesSpecification.test_at_n_forces_logical_nodes_cycling_the_physicals)
+`@2` on a one-physical machine is TWO logical nodes. ... ok
+test_the_divergence_is_documented (test_numa.TestNodesSpecification.test_the_divergence_is_documented)
+The divergence is a decision, so it is written down. ... ok
+test_numa_basic (test_numa.TestNumaExecution.test_numa_basic) ... ok
+test_numa_distribution_round_robin (test_numa.TestNumaExecution.test_numa_distribution_round_robin) ... ok
+test_numa_dynamic_fork_pipelining (test_numa.TestNumaExecution.test_numa_dynamic_fork_pipelining) ... ok
+test_numa_empty_input (test_numa.TestNumaExecution.test_numa_empty_input) ... ok
+test_numa_fault_tolerance (test_numa.TestNumaExecution.test_numa_fault_tolerance) ... forkrun [WARN]: Skipping poisoned batch 0 (killed 3 times).
+forkrun [WARN]: Skipping poisoned batch 0 (killed 3 times).
+forkrun [WARN]: 2 poisoned batch(es) skipped (retry limit reached).
+
+=================================================================
+forkrun [ERROR]: POISONED BATCH SUMMARY
+=================================================================
+The pipeline completed, but 2 batch(es) failed repeatedly
+and were permanently skipped:
+  - Batch Index 0 (failed 3 times)
+  - Batch Index 0 (failed 3 times)
+=================================================================
+forkrun [WARN]: 6 worker death(s) recovered via respawn (wid(s) 3,0,0,3,3,0).
+ok
+test_numa_nodes_validation (test_numa.TestNumaExecution.test_numa_nodes_validation) ... ok
+test_numa_orchestrator_flag_accepted (test_numa.TestNumaExecution.test_numa_orchestrator_flag_accepted) ... ok
+test_numa_ordered_reconstructs (test_numa.TestNumaExecution.test_numa_ordered_reconstructs) ... ok
+test_numa_pipe_source (test_numa.TestNumaExecution.test_numa_pipe_source) ... ok
+test_numa_run_discard (test_numa.TestNumaExecution.test_numa_run_discard) ... ok
+test_numa_spawn_mode (test_numa.TestNumaExecution.test_numa_spawn_mode) ... ok
+test_numa_splice_mode (test_numa.TestNumaExecution.test_numa_splice_mode) ... ok
+test_numa_streaming (test_numa.TestNumaExecution.test_numa_streaming) ... ok
+test_numa_streaming_ordered (test_numa.TestNumaExecution.test_numa_streaming_ordered) ... ok
+test_numa_vs_uma_content (test_numa.TestNumaExecution.test_numa_vs_uma_content) ... ok
+test_numa_worker_pinning_observed (test_numa.TestNumaExecution.test_numa_worker_pinning_observed) ... ok
+test_no_banned_tokens (test_numa.TestNumaPurity.test_no_banned_tokens) ... ok
+test_init_numa_uma_equivalent (test_numa.TestNumaSymbols.test_init_numa_uma_equivalent) ... ok
+test_numa_symbols_present (test_numa.TestNumaSymbols.test_numa_symbols_present) ... ok
+test_auto_single_or_multi (test_numa.TestNumaTopology.test_auto_single_or_multi) ... ok
+test_detect_nodes (test_numa.TestNumaTopology.test_detect_nodes) ... ok
+test_distribute_workers (test_numa.TestNumaTopology.test_distribute_workers) ... ok
+test_explicit_list (test_numa.TestNumaTopology.test_explicit_list) ... ok
+test_force_uma (test_numa.TestNumaTopology.test_force_uma) ... ok
+test_forced_logical (test_numa.TestNumaTopology.test_forced_logical) ... ok
+test_identical_cpu_masks_do_not_collapse_nodes (test_numa.TestNumaTopology.test_identical_cpu_masks_do_not_collapse_nodes)
+Fake-NUMA nodes share a CPU mask and are STILL distinct nodes. ... ok
+test_int_count (test_numa.TestNumaTopology.test_int_count) ... ok
+test_int_over_online_rejected (test_numa.TestNumaTopology.test_int_over_online_rejected) ... ok
+test_invalid_specs (test_numa.TestNumaTopology.test_invalid_specs) ... ok
+test_node_cpus_shape (test_numa.TestNumaTopology.test_node_cpus_shape) ... ok
+test_none_is_auto (test_numa.TestNumaTopology.test_none_is_auto) ... ok
+test_pin_to_node_contract (test_numa.TestNumaTopology.test_pin_to_node_contract) ... ok
+test_wid_to_node_stable_blocks (test_numa.TestNumaTopology.test_wid_to_node_stable_blocks) ... ok
+test_escrow_routing_per_node (test_numa_recovery.TestNumaRecovery.test_escrow_routing_per_node)
+Structural routing contract (engine-free): the pieces ... ok
+test_multiple_process_deaths_all_recover (test_numa_recovery.TestNumaRecovery.test_multiple_process_deaths_all_recover)
+RENAMED (round-9 review) from test_respawn_on_correct_node. ... forkrun [WARN]: 2 worker death(s) recovered via respawn (wid(s) 1,0).
+ok
+test_numa_map_recovery (test_numa_recovery.TestNumaRecovery.test_numa_map_recovery)
+map() + nodes="@2" + SIGKILL -> complete output, no ... forkrun [WARN]: 2 worker death(s) recovered via respawn (wid(s) 0,2).
+ok
+test_numa_stream_recovery (test_numa_recovery.TestNumaRecovery.test_numa_stream_recovery)
+stream() + nodes="@2" + SIGSEGV -> stream continues, ... forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 1).
+ok
+test_report_topology_kind (test_numa_recovery.TestNumaRecovery.test_report_topology_kind)
+State plainly which kind of NUMA this run exercised. ... ok
+test_sigsegv_worker_recovery_under_forced_numa (test_numa_recovery.TestNumaRecovery.test_sigsegv_worker_recovery_under_forced_numa)
+A real SIGSEGV in a worker under nodes="@2" is recovered. ... 
+  [NUMA] 4 physical node(s) online
+forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+ok
+test_stream_numa_crash (test_numa_recovery.TestStreamingNumaRecovery.test_stream_numa_crash)
+stream() + nodes="@2" + SIGKILL -> stream continues, ... forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 1).
+ok
+test_stream_numa_ordered_crash (test_numa_recovery.TestStreamingNumaRecovery.test_stream_numa_ordered_crash)
+stream(order='index') + nodes="@2" + SIGSEGV -> ... forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 1).
+ok
+test_all_zero_rows_are_rejected (test_numa_ordering_identity.TestLivenessGate.test_all_zero_rows_are_rejected) ... ok
+test_benign_read_overshoot_is_accepted (test_numa_ordering_identity.TestLivenessGate.test_benign_read_overshoot_is_accepted) ... ok
+test_empty_gap_report_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_empty_gap_report_is_not_retryable)
+No observation at all is not an observation of stealing. ... ok
+test_eof_marker_only_node_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_eof_marker_only_node_is_not_retryable)
+A node that never received a real chunk is the UMA fallback. ... ok
+test_eof_marker_only_node_is_rejected (test_numa_ordering_identity.TestLivenessGate.test_eof_marker_only_node_is_rejected)
+The exact shape a single-real-node run produces. ... ok
+test_missing_audits_are_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_missing_audits_are_not_retryable)
+A run with no audit records has no evidence to explain a gap. ... ok
+test_missing_node_row_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_missing_node_row_is_not_retryable)
+A report that omits a node cannot prove that node was stolen. ... ok
+test_mixed_gap_report_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_mixed_gap_report_is_not_retryable)
+One legal steal does not excuse an unrelated failure. ... ok
+test_partially_consumed_queue_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_partially_consumed_queue_is_not_retryable)
+A scanner that stops with chunks queued is a failure, not a ... ok
+test_probe_failure_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_probe_failure_is_not_retryable)
+A failed diagnostic probe proves nothing about stealing. ... ok
+test_scanner_stealing_is_classified_retryable (test_numa_ordering_identity.TestLivenessGate.test_scanner_stealing_is_classified_retryable)
+The exact CI shape: node 1 received 3 chunks, published EOF. ... ok
+test_two_real_chunks_on_both_nodes_is_accepted (test_numa_ordering_identity.TestLivenessGate.test_two_real_chunks_on_both_nodes_is_accepted) ... ok
+test_unclaimed_eof_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_unclaimed_eof_is_not_retryable)
+write_idx=read_idx=1 is part of the signature; an unclaimed ... ok
+test_unclaimed_publication_is_rejected (test_numa_ordering_identity.TestLivenessGate.test_unclaimed_publication_is_rejected) ... ok
+test_unfinished_scanner_is_not_retryable (test_numa_ordering_identity.TestLivenessGate.test_unfinished_scanner_is_not_retryable)
+A scanner that never published its final ring state failed. ... ok
+test_batch_idx_is_not_globally_unique (test_numa_ordering_identity.TestNumaOrderingIdentity.test_batch_idx_is_not_globally_unique)
+The source conclusion, confirmed empirically. ... ok
+test_batch_idx_sort_is_wrong_under_numa (test_numa_ordering_identity.TestNumaOrderingIdentity.test_batch_idx_sort_is_wrong_under_numa)
+The hazard, pinned so it cannot be re-adopted as a shortcut. ... ok
+test_logical_nodes_are_live (test_numa_ordering_identity.TestNumaOrderingIdentity.test_logical_nodes_are_live)
+@2 and @4 must actually engage >=2 active nodes, per run. ... ok
+test_map_live_fails_after_bounded_steal_attempts (test_numa_ordering_identity.TestNumaOrderingIdentity.test_map_live_fails_after_bounded_steal_attempts)
+A steal-only fixture must fail after the bound, not loop. ... ok
+test_map_live_never_retries_a_missing_audit (test_numa_ordering_identity.TestNumaOrderingIdentity.test_map_live_never_retries_a_missing_audit)
+A complete run with no audit observation fails at once. ... ok
+test_map_live_never_retries_an_incomplete_attempt (test_numa_ordering_identity.TestNumaOrderingIdentity.test_map_live_never_retries_an_incomplete_attempt)
+A run that lost records fails at once, not on a later retry. ... ok
+test_orderer_path_is_byte_exact (test_numa_ordering_identity.TestNumaOrderingIdentity.test_orderer_path_is_byte_exact)
+Production ordering: the C orderer's (major, minor) key. ... ok
+test_claim_overshoot_is_benign (test_numa_drain_guard.TestNumaDrainAudit.test_claim_overshoot_is_benign) ... ok
+test_clean_passes_silently (test_numa_drain_guard.TestNumaDrainAudit.test_clean_passes_silently) ... ok
+test_diag_unavailable_rows_skip (test_numa_drain_guard.TestNumaDrainAudit.test_diag_unavailable_rows_skip) ... ok
+test_empty_tail_is_vacuous (test_numa_drain_guard.TestNumaDrainAudit.test_empty_tail_is_vacuous) ... ok
+test_missing_symbol_disarms (test_numa_drain_guard.TestNumaDrainAudit.test_missing_symbol_disarms) ... ok
+test_undercoverage_warns_instead_of_raising (test_numa_drain_guard.TestNumaDrainAudit.test_undercoverage_warns_instead_of_raising) ... forkrun [WARN]: NUMA partial completion (map/run): 2/4 node(s) unclaimed (node 2 (write_idx=66 != read_idx=0), node 3 (write_idx=54 != read_idx=0)) — pool covers 1/4 node(s); size workers >= nodes or pass nodes=1 for single-node work
+ok
+test_violation_raises_naming_node (test_numa_drain_guard.TestNumaDrainAudit.test_violation_raises_naming_node) ... ok
+test_stale_sample_is_refreshed_after_real_indexer_death (test_numa_indexer_eof_race.TestIndexerEofRefreshIntegration.test_stale_sample_is_refreshed_after_real_indexer_death)
+Old implementation: false fatal. Corrected: exact output. ... ok
+test_indexer_abort_in_flight_is_excused (test_numa_indexer_eof_race.TestIndexerEofRefreshUnit.test_indexer_abort_in_flight_is_excused)
+The abort-reason check still precedes our own abort. ... ok
+test_indexer_clean_death_rereads_eof_and_records (test_numa_indexer_eof_race.TestIndexerEofRefreshUnit.test_indexer_clean_death_rereads_eof_and_records)
+Positive: one post-observation read sees EOF -> record. ... ok
+test_premature_clean_indexer_remains_fatal (test_numa_indexer_eof_race.TestIndexerEofRefreshUnit.test_premature_clean_indexer_remains_fatal)
+Negative: clean + still no EOF + no abort in flight is fatal. ... ok
+test_premature_clean_scanner_remains_fatal (test_numa_indexer_eof_race.TestIndexerEofRefreshUnit.test_premature_clean_scanner_remains_fatal)
+Negative, scanner: clean + no EOF at reread + no abort = fatal. ... ok
+test_scanner_clean_death_rereads_eof_and_records (test_numa_indexer_eof_race.TestIndexerEofRefreshUnit.test_scanner_clean_death_rereads_eof_and_records)
+Scanners re-read after observation, like indexers. ... ok
+test_empty (test_dpl_frontend_parity.TestPythonDplFresh.test_empty) ... ok
+test_multi_claim (test_dpl_frontend_parity.TestPythonDplFresh.test_multi_claim) ... ok
+test_one_claim_and_exact_q (test_dpl_frontend_parity.TestPythonDplFresh.test_one_claim_and_exact_q) ... ok
+test_pipe_fresh (test_dpl_frontend_parity.TestPythonDplFresh.test_pipe_fresh) ... ok
+test_qplus_and_partial (test_dpl_frontend_parity.TestPythonDplFresh.test_qplus_and_partial) ... ok
+test_abort_in_flight_no_restart (test_dpl_frontend_parity.TestPythonDplRecovery.test_abort_in_flight_no_restart) ... /tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING/python/tests/../forkrun/run.py:5416: RuntimeWarning: forkrun: running in a multi-threaded Python process (2 threads). forkrun forks 21 times and its children run Python before exec/_exit, so a lock held by another thread at fork time can deadlock the child. This is a known hazard, not a bug in your code. If this run hangs, that is the likely cause. Set FORKRUN_REQUIRE_SINGLE_THREADED=1 to refuse instead.
+  with _RUN_LOCK:
+/tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING/python/tests/../forkrun/_childreg.py:85: DeprecationWarning: This process (pid=1680905) is multi-threaded, use of fork() may lead to deadlocks in the child.
+  pid = os.fork()
+/tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING/python/tests/test_dpl_frontend_parity.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxh_7fv_h.pid3' mode='r' encoding='UTF-8'>
+  ls = open(path).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING/python/tests/test_dpl_frontend_parity.py:259: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmpxh_7fv_h.pid3' mode='r' encoding='UTF-8'>
+  final = [int(x) for x in open(pidf).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_first_death_restarts_once (test_dpl_frontend_parity.TestPythonDplRecovery.test_first_death_restarts_once) ... /tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING/python/tests/test_dpl_frontend_parity.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmprdcehnhl.pid' mode='r' encoding='UTF-8'>
+  ls = open(path).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_second_death_aborts_no_third (test_dpl_frontend_parity.TestPythonDplRecovery.test_second_death_aborts_no_third) ... /tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING/python/tests/test_dpl_frontend_parity.py:88: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp1tmpyvpx.pid2' mode='r' encoding='UTF-8'>
+  ls = open(path).read().split()
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING/python/tests/test_dpl_frontend_parity.py:210: ResourceWarning: unclosed file <_io.TextIOWrapper name='/tmp/tmp1tmpyvpx.pid2' mode='r' encoding='UTF-8'>
+  final = [int(x) for x in open(pidf).read().split()]
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 114 tests in 24.245s
+
+OK (skipped=1)

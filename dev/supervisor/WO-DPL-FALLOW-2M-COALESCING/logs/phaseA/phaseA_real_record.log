@@ -1,0 +1,3 @@
+plugin ml_process_light -> /home/anthony/forkrun-fallow-2m-artifacts/04c912de/perf/real-plugin-n4-w14/baseline/rec-0/plugins/ml_plugin_light.so xxh3_128=2e583a8ae770e1ef…
+[record] real-plugin-n4-w14 baseline r0 valid=True wall=5.19s map_ms=[2940.9] data=50892476B []
+[aggregate] real-plugin-n4-w14 baseline -> dev/supervisor/WO-DPL-FALLOW-2M-COALESCING/svgs/real-plugin-n4-w14-baseline.cpu.svg

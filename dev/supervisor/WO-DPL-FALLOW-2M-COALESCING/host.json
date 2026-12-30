@@ -1,0 +1,151 @@
+{
+ "recorded_utc": "2026-12-30T16:43:25Z",
+ "hostname": "localhost.localdomain",
+ "kernel": "7.1.10-200.numa_emu.fc44.x86_64",
+ "kernel_cmdline": "rd.luks.uuid=luks-a59a3de3-2dde-4c42-9078-cf5be2112336 boot=/dev/disk/by-id/nvme-Samsung_SSD_970_PRO_1TB_S462NF0K403461K-part1 root=ZFS=FEDORA/ROOT rw rootfstype=zfs rootflags=zfsutil,rw,relatime,xattr,posixacl,casesensitive mitigations=auto spectre_v2=retpoline spec_store_bypass_disable=auto pti=auto rd.driver.pre=tpm rd.timeout=60 rd.locale.LANG=en_US.UTF-8 rd.info rd.lvm=0 rd.lvm.conf=0 rd.md=0 rd.md.conf=0 systemd.unified_cgroup_hierarchy gpt intel_pstate=per_cpu_perf_limits zswap.enabled=1 zswap.compressor=lzo-rle transparent_hugepages=madvise panic=60 init=/usr/lib/systemd/systemd rd.skipfsck pcie_bus_perf systemd.show_status rd.shell rd.driver.pre=vfat lockdown=none numa=fake=4 rd.driver.blacklist=nouveau rd.modprobe.blacklist=nouveau rd.driver.pre=nvidia rd.driver.pre=nvidia_uvm rd.driver.pre=nvidia_drm rd.driver.pre=drm rd.driver.pre=nvidia_modeset driver.blacklist=nouveau modprobe.blacklist=nouveau driver.pre=nvidia driver.pre=nvidia_uvm driver.pre=nvidia_drm driver.pre=drm driver.pre=nvidia_modeset nvidia-drm.fbdev=1 rd.driver.pre=dm_crypt driver.pre=dm_crypt rd.luks.allow-discards rd.luks.timeout=60 rd.luks.options=rd.luks.uuid=luks-a59a3de3-2dde-4c42-9078-cf5be2112336=allow-discards,no-read-workqueue,no-write-workqueue luks.allow-discards luks.timeout=60 luks.options=rd.luks.uuid=luks-a59a3de3-2dde-4c42-9078-cf5be2112336=allow-discards,no-read-workqueue,no-write-workqueue zfs.zfs_flags=0x1D8 zfs_ignorecache=1 rd.driver.pre=zfs driver.pre=zfs zfs_force=1 rhgb rd.cmdline=ask",
+ "os": {
+  "NAME": "Fedora Linux",
+  "VERSION": "44 (Forty Four)",
+  "ID": "fedora"
+ },
+ "cpu": {
+  "model": "Intel(R) Core(TM) i9-7940X CPU @ 3.10GHz",
+  "logical_cpus": 28,
+  "sockets": "1",
+  "threads_per_core": "2",
+  "numa_nodes": "4",
+  "numa_topology_note": "numa=fake=4: 4 logical nodes all mapped to CPUs 0-27; single physical socket (i9-7940X)"
+ },
+ "page_size_bytes": 4096,
+ "transparent_hugepage": {
+  "enabled": "[always] madvise never",
+  "shmem_enabled": "[always] within_size advise never deny force",
+  "hpage_pmd_size": "2097152",
+  "per_size": {
+   "hugepages-1024kB": {
+    "enabled": "always inherit madvise [never]",
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "102074941",
+     "shmem_fallback": "17788993",
+     "shmem_fallback_charge": "0",
+     "split": "35955233",
+     "split_failed": "12773071"
+    }
+   },
+   "hugepages-128kB": {
+    "enabled": "always inherit madvise [never]",
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "42812124",
+     "shmem_fallback": "16208046",
+     "shmem_fallback_charge": "0",
+     "split": "122371061",
+     "split_failed": "1688171"
+    }
+   },
+   "hugepages-16kB": {
+    "enabled": "always inherit madvise [never]",
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "22974570",
+     "shmem_fallback": "6679072",
+     "shmem_fallback_charge": "0",
+     "split": "61111405",
+     "split_failed": "20737"
+    }
+   },
+   "hugepages-2048kB": {
+    "enabled": "always [inherit] madvise never",
+    "shmem_enabled": "always [inherit] within_size advise never",
+    "stats_at_record": {
+     "shmem_alloc": "16973922",
+     "shmem_fallback": "87655142",
+     "shmem_fallback_charge": "0",
+     "split": "9033861",
+     "split_failed": "5018325"
+    }
+   },
+   "hugepages-256kB": {
+    "enabled": "always inherit madvise [never]",
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "33955417",
+     "shmem_fallback": "18711703",
+     "shmem_fallback_charge": "0",
+     "split": "74420335",
+     "split_failed": "2722519"
+    }
+   },
+   "hugepages-32kB": {
+    "enabled": "always inherit madvise [never]",
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "26556927",
+     "shmem_fallback": "7544125",
+     "shmem_fallback_charge": "0",
+     "split": "106788198",
+     "split_failed": "368382"
+    }
+   },
+   "hugepages-512kB": {
+    "enabled": "always inherit madvise [never]",
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "30155101",
+     "shmem_fallback": "17684023",
+     "shmem_fallback_charge": "0",
+     "split": "42967235",
+     "split_failed": "2334270"
+    }
+   },
+   "hugepages-64kB": {
+    "enabled": "always inherit madvise [never]",
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "36729784",
+     "shmem_fallback": "9285570",
+     "shmem_fallback_charge": "0",
+     "split": "189325034",
+     "split_failed": "152209"
+    }
+   },
+   "hugepages-8kB": {
+    "shmem_enabled": "always inherit within_size advise [never]",
+    "stats_at_record": {
+     "shmem_alloc": "24088829",
+     "shmem_fallback": "3390656",
+     "shmem_fallback_charge": "0",
+     "split": "29603380",
+     "split_failed": "40576"
+    }
+   }
+  }
+ },
+ "tools": {
+  "gcc": "gcc (GCC) 16.2.1 20261029 (Red Hat 16.2.1-3)",
+  "python": "Python 3.14.10",
+  "perf": "perf version 7.3.8-200.fc44.x86_64",
+  "flamegraph_commit": "41fee1f99f9276008b7cd112fca19dc3ea84ac32",
+  "flamegraph_dirty": false
+ },
+ "git": {
+  "baseline_commit": "04c912ded9fbb6184e5acac4d1110b293c6a30aa",
+  "branch": "WO-DPL-FALLOW-2M-COALESCING",
+  "worktree": "/tmp/opencode/worktrees/WO-DPL-FALLOW-2M-COALESCING",
+  "origin": "https://github.com/jkool702/forkrun.git",
+  "integration_branch": "WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1",
+  "integration_branch_head_verified": "04c912ded9fbb6184e5acac4d1110b293c6a30aa"
+ },
+ "build": {
+  "baseline_cmd": "CFLAGS='-O1 -fPIC -Wall -Wextra -g' make -f Makefile.substrate python-substrate",
+  "candidate_cmd": "CFLAGS='-O1 -fPIC -Wall -Wextra -g' make -f Makefile.substrate python-substrate",
+  "baseline_so_sha256": "2db1df20aba3215d81507316359624386e35374486bdeee81f2dd40c487801f4",
+  "baseline_text_sha256": "e42ff6e31c8ab0832f33571f6b13eb3296caea183f4545c0807764263b6b3d9f",
+  "candidate_so_sha256": "02f0a3020546bdef02fbbc1ae50cc7cdfa6c987c007ff784933492f93f1d1cf9",
+  "candidate_text_sha256": "4fc18c26e468c2f0abaf87a0dd9a00e4522477a6425a21ec49733081cf7f0bee",
+  "default_cflags_note": "Makefile default CFLAGS is -O1 -fPIC -Wall -Wextra; -g adds debug sections only; baseline normal vs -g .text hashes were identical (verified).",
+  "asan_ubsan_so": "/tmp/opencode/asan_substrate.so",
+  "asan_ubsan_note": "Built from same source with -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined; FORKRUN_LIB=/tmp/opencode/asan_substrate.so test_fallow_quantum passed 12/12."
+ }
+}

@@ -7947,10 +7947,179 @@ static int ring_order_main(int argc, char **argv) {
   return EXECUTION_SUCCESS;
 }
 
+/* WO-DPL-FALLOW-2M-COALESCING: physical-Fallow-only reclamation quantum
+ * selection and opt-in per-process telemetry.  Both selectors are resolved
+ * once at Fallow startup (never getenv in the packet loop).  The default
+ * quantum preserves legacy behavior (4096 bytes on 4 KiB-base-page hosts);
+ * on a host whose base page does not divide 4096, the default uses the base
+ * page size so the base-page alignment invariant still holds. */
+#define FR_FALLOW_PHYS_QUANTUM_LEGACY 4096UL
+#define FR_FALLOW_PHYS_QUANTUM_2M (2UL * 1024UL * 1024UL)
+#define FR_FALLOW_PHYS_QUANTUM_4M (4UL * 1024UL * 1024UL)
+#define FR_FALLOW_PHYS_QUANTUM_8M (8UL * 1024UL * 1024UL)
+
+struct fr_fallow_phys_telemetry {
+  int enabled;
+  const char *path;
+  unsigned long quantum;
+  unsigned long base_page_size;
+  uint64_t ack_packets;
+  uint64_t malformed_packets;
+  uint64_t punch_attempts;
+  uint64_t punch_success;
+  uint64_t punch_failures;
+  uint64_t retry_attempts;
+  uint64_t bytes_punched;
+  uint64_t punch_min_len;
+  uint64_t punch_max_len;
+  uint64_t punch_time_ns;
+  uint64_t punch_max_ns;
+  uint64_t max_gap_observed;
+  uint64_t max_punch_gap;
+  uint64_t max_gap_after_punch;
+  uint64_t max_quantum_residual;
+  uint64_t final_limit;
+  uint64_t final_last_punched;
+  uint64_t final_residual_tail;
+  int last_attempt_failed;
+  int exit_clean;
+  int final_read_result;
+};
+
+static const char *fr_fallow_phys_env(const char *name) {
+  const char *v = get_string_value(name);
+  if (v != NULL) return v;
+  return getenv(name);
+}
+
+static uint64_t fr_fallow_phys_now_ns(void) {
+  struct timespec ts;
+  if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) return 0;
+  return (uint64_t)ts.tv_sec * 1000000000ULL + (uint64_t)ts.tv_nsec;
+}
+
+static int fr_fallow_phys_select_quantum(const char *raw,
+                                         unsigned long base_page_size,
+                                         unsigned long *out) {
+  unsigned long q;
+  if (!out || base_page_size == 0) return -1;
+  if (raw == NULL) {
+    q = FR_FALLOW_PHYS_QUANTUM_LEGACY;
+    if (q < base_page_size || (q % base_page_size) != 0)
+      q = base_page_size; /* preserve base-page alignment on non-4K hosts */
+  } else if (raw[0] == '\0') {
+    fprintf(stderr,
+            "forkrun [ERROR]: ring_fallow_phys: invalid empty "
+            "FORKRUN_FALLOW_QUANTUM (expected 4K|2M|4M|8M)\n");
+    return -1;
+  } else if (strcmp(raw, "4K") == 0) {
+    q = FR_FALLOW_PHYS_QUANTUM_LEGACY;
+  } else if (strcmp(raw, "2M") == 0) {
+    q = FR_FALLOW_PHYS_QUANTUM_2M;
+  } else if (strcmp(raw, "4M") == 0) {
+    q = FR_FALLOW_PHYS_QUANTUM_4M;
+  } else if (strcmp(raw, "8M") == 0) {
+    q = FR_FALLOW_PHYS_QUANTUM_8M;
+  } else {
+    fprintf(stderr,
+            "forkrun [ERROR]: ring_fallow_phys: invalid "
+            "FORKRUN_FALLOW_QUANTUM=%s (expected 4K|2M|4M|8M)\n",
+            raw);
+    return -1;
+  }
+  if (q == 0 || q < base_page_size || (q % base_page_size) != 0) {
+    fprintf(stderr,
+            "forkrun [ERROR]: ring_fallow_phys: quantum %lu is not a "
+            "positive multiple of base page size %lu\n",
+            q, base_page_size);
+    return -1;
+  }
+  *out = q;
+  return 0;
+}
+
+static void fr_fallow_phys_telemetry_write(
+    const struct fr_fallow_phys_telemetry *t) {
+  if (!t->enabled || !t->path || !t->path[0]) return;
+  FILE *f = fopen(t->path, "w");
+  if (!f) {
+    fprintf(stderr,
+            "forkrun [WARN]: ring_fallow_phys: telemetry fopen(%s) failed: "
+            "%s\n", t->path, strerror(errno));
+    return;
+  }
+  double mean = t->punch_success
+                    ? (double)t->bytes_punched / (double)t->punch_success
+                    : 0.0;
+  fprintf(f,
+          "{\"schema\":\"forkrun_fallow_phys_telemetry_v1\","
+          "\"quantum\":%lu,\"base_page_size\":%lu,"
+          "\"ack_packets\":%llu,\"malformed_packets\":%llu,"
+          "\"punch_attempts\":%llu,"
+          "\"punch_success\":%llu,\"punch_failures\":%llu,"
+          "\"retry_attempts\":%llu,\"bytes_punched\":%llu,"
+          "\"punch_min_len\":%llu,\"punch_max_len\":%llu,"
+          "\"punch_mean_len\":%.3f,"
+          "\"punch_time_ns\":%llu,\"punch_max_ns\":%llu,"
+          "\"max_gap_observed\":%llu,"
+          "\"max_punch_gap\":%llu,"
+          "\"max_gap_after_punch\":%llu,"
+          "\"max_quantum_residual\":%llu,"
+          "\"final_limit\":%llu,\"final_last_punched\":%llu,"
+          "\"final_residual_tail\":%llu,"
+          "\"exit_clean\":%d,\"final_read_result\":%d}\n",
+          t->quantum, t->base_page_size,
+          (unsigned long long)t->ack_packets,
+          (unsigned long long)t->malformed_packets,
+          (unsigned long long)t->punch_attempts,
+          (unsigned long long)t->punch_success,
+          (unsigned long long)t->punch_failures,
+          (unsigned long long)t->retry_attempts,
+          (unsigned long long)t->bytes_punched,
+          (unsigned long long)t->punch_min_len,
+          (unsigned long long)t->punch_max_len, mean,
+          (unsigned long long)t->punch_time_ns,
+          (unsigned long long)t->punch_max_ns,
+          (unsigned long long)t->max_gap_observed,
+          (unsigned long long)t->max_punch_gap,
+          (unsigned long long)t->max_gap_after_punch,
+          (unsigned long long)t->max_quantum_residual,
+          (unsigned long long)t->final_limit,
+          (unsigned long long)t->final_last_punched,
+          (unsigned long long)t->final_residual_tail,
+          t->exit_clean, t->final_read_result);
+  fclose(f);
+}
+
 static int ring_fallow_phys_main(int argc, char **argv) {
   if (argc < 3) return EXECUTION_FAILURE;
   int fd_in = atoi(argv[1]);
   int fd_file = atoi(argv[2]);
+
+  long ps_long = sysconf(_SC_PAGESIZE);
+  if (ps_long <= 0) {
+    fprintf(stderr,
+            "forkrun [ERROR]: ring_fallow_phys: cannot determine base page "
+            "size\n");
+    return EXECUTION_FAILURE;
+  }
+  unsigned long base_page_size = (unsigned long)ps_long;
+  unsigned long quantum = 0;
+  if (fr_fallow_phys_select_quantum(
+          fr_fallow_phys_env("FORKRUN_FALLOW_QUANTUM"),
+          base_page_size, &quantum) != 0)
+    return EXECUTION_FAILURE;
+
+  struct fr_fallow_phys_telemetry tel;
+  memset(&tel, 0, sizeof(tel));
+  {
+    const char *tp = fr_fallow_phys_env("FORKRUN_FALLOW_TELEMETRY");
+    tel.path = (tp && tp[0]) ? tp : NULL;
+    tel.enabled = tel.path ? 1 : 0;
+  }
+  tel.quantum = quantum;
+  tel.base_page_size = base_page_size;
+
   if (state) atomic_store_release(&state[0].fallow_active, 1);
 
   int heap_cap = 1024;
@@ -7959,6 +8128,7 @@ static int ring_fallow_phys_main(int argc, char **argv) {
   if (!heap) return EXECUTION_FAILURE;
   uint64_t limit = 0;
   off_t last_punched = 0;
+  int malformed = 0;
 
   /* W-REL6-4.10: 8-aligned base -- cast to struct PhysPacket below. */
   char pkt_buf[4096] __attribute__((aligned(8)));
@@ -7966,7 +8136,7 @@ static int ring_fallow_phys_main(int argc, char **argv) {
   size_t pkt_sz = sizeof(struct PhysPacket);
   ssize_t n_read = 0;
 
-  while (1) {
+  while (!malformed) {
     n_read = robust_pipe_read(fd_in, pkt_buf + buffered, sizeof(pkt_buf) - buffered, false);
     if (n_read <= 0) break;
     buffered += n_read;
@@ -7975,6 +8145,19 @@ static int ring_fallow_phys_main(int argc, char **argv) {
 
     for (size_t i = 0; i < count; i++) {
       struct PhysPacket *pp = &ops[i];
+      if (pp->off > (uint64_t)INT64_MAX ||
+          pp->len > (uint64_t)INT64_MAX ||
+          pp->off > (uint64_t)INT64_MAX - pp->len) {
+        if (tel.enabled) tel.malformed_packets++;
+        fprintf(stderr,
+                "forkrun [ERROR]: ring_fallow_phys: malformed PhysPacket "
+                "off=%llu len=%llu (out of off_t range); failing closed\n",
+                (unsigned long long)pp->off,
+                (unsigned long long)pp->len);
+        malformed = 1;
+        break;
+      }
+      if (tel.enabled) tel.ack_packets++;
       if (pp->off <= limit) {
         uint64_t new_end = pp->off + pp->len;
         if (new_end > limit) limit = new_end;
@@ -7984,15 +8167,64 @@ static int ring_fallow_phys_main(int argc, char **argv) {
           interval_heap_pop(heap, &heap_sz, &top);
           if (top.e > limit) limit = top.e;
         }
-        off_t aligned = (off_t)((limit / 4096ULL) * 4096ULL);
+        if (tel.enabled) {
+          uint64_t pre_gap = (limit >= (uint64_t)last_punched)
+                                 ? limit - (uint64_t)last_punched : 0;
+          if (pre_gap > tel.max_gap_observed)
+            tel.max_gap_observed = pre_gap;
+          uint64_t qres = limit % (uint64_t)quantum;
+          if (qres > tel.max_quantum_residual)
+            tel.max_quantum_residual = qres;
+        }
+        uint64_t aligned_u = (limit / (uint64_t)quantum) * (uint64_t)quantum;
+        off_t aligned = (off_t)aligned_u;
         if (aligned > last_punched) {
           /* W-REL6-4.3: checked punch -- advance only on success. */
           static unsigned _punch_fails = 0;
-          if (fallocate_punch_checked(fd_file, last_punched,
-                                      aligned - last_punched,
-                                      &_punch_fails,
-                                      "ring_fallow_phys_main") == 0)
+          uint64_t old_last = (uint64_t)last_punched;
+          uint64_t punch_len = aligned_u - old_last;
+          uint64_t t_start_ns = 0;
+          if (tel.enabled) {
+            uint64_t punch_gap = (limit >= (uint64_t)last_punched)
+                                     ? limit - (uint64_t)last_punched : 0;
+            if (punch_gap > tel.max_punch_gap)
+              tel.max_punch_gap = punch_gap;
+            if (tel.last_attempt_failed) tel.retry_attempts++;
+            tel.punch_attempts++;
+            t_start_ns = fr_fallow_phys_now_ns();
+          }
+          int prc = fallocate_punch_checked(fd_file, last_punched,
+                                            aligned - last_punched,
+                                            &_punch_fails,
+                                            "ring_fallow_phys_main");
+          if (tel.enabled) {
+            uint64_t t_end_ns = fr_fallow_phys_now_ns();
+            uint64_t dur = (t_end_ns >= t_start_ns)
+                               ? t_end_ns - t_start_ns : 0;
+            tel.punch_time_ns += dur;
+            if (dur > tel.punch_max_ns) tel.punch_max_ns = dur;
+          }
+          if (prc == 0) {
             last_punched = aligned;
+            if (tel.enabled) {
+              tel.punch_success++;
+              tel.bytes_punched += punch_len;
+              if (tel.punch_min_len == 0 || punch_len < tel.punch_min_len)
+                tel.punch_min_len = punch_len;
+              if (punch_len > tel.punch_max_len)
+                tel.punch_max_len = punch_len;
+              tel.last_attempt_failed = 0;
+            }
+          } else if (tel.enabled) {
+            tel.punch_failures++;
+            tel.last_attempt_failed = 1;
+          }
+        }
+        if (tel.enabled) {
+          uint64_t post_gap = (limit >= (uint64_t)last_punched)
+                                  ? limit - (uint64_t)last_punched : 0;
+          if (post_gap > tel.max_gap_after_punch)
+            tel.max_gap_after_punch = post_gap;
         }
       } else {
         interval_heap_push(&heap, &heap_sz, &heap_cap, pp->off, pp->off + pp->len);
@@ -8003,13 +8235,31 @@ static int ring_fallow_phys_main(int argc, char **argv) {
     if (consumed < buffered) memmove(pkt_buf, pkt_buf + consumed, buffered - consumed);
     buffered -= consumed;
   }
+  if (!malformed && n_read >= 0 && buffered != 0) {
+    if (tel.enabled) tel.malformed_packets++;
+    fprintf(stderr,
+            "forkrun [ERROR]: ring_fallow_phys: malformed/truncated trailing "
+            "PhysPacket (%zu bytes); failing closed\n", buffered);
+    malformed = 1;
+  }
 
   free(heap);
   if (state) atomic_store_release(&state[0].fallow_active, 0);
 
+  if (tel.enabled) {
+    tel.final_limit = limit;
+    tel.final_last_punched = (uint64_t)last_punched;
+    tel.final_residual_tail = (limit >= (uint64_t)last_punched)
+                                  ? limit - (uint64_t)last_punched : 0;
+    tel.exit_clean = (n_read == 0 && !malformed) ? 1 : 0;
+    tel.final_read_result = (int)n_read;
+    fr_fallow_phys_telemetry_write(&tel);
+  }
+
   // PHYSICS FIX: Only pull the fire alarm if Fallow died abnormally
   if (n_read < 0) pull_fire_alarm();
 
+  if (malformed) return EXECUTION_FAILURE;
   return EXECUTION_SUCCESS;
 }
 
