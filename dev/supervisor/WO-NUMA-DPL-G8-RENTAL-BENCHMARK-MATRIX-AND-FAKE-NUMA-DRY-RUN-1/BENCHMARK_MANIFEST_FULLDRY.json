@@ -1,6 +1,6 @@
 {
  "schema": "g8-benchmark-manifest/1",
- "source_commit": "f80ea772bb9c95562ae488eaa7b5fae4150c50f6",
+ "source_commit": "f7256b25e0c8a0c17a09753ffb31c33cd89bb576",
  "stage0_source_commit": "acdfa28581866ee0d4e231d8141d9530e10df949",
  "production_default_q_bytes": 2097152,
  "sizes": {
@@ -7587,6 +7587,8 @@
  "rental": {
   "cores": 28,
   "phys_nodes": 4,
+  "dpl_nodes": 4,
+  "legacy_nodes": 4,
   "worker_levels": [
    14,
    28,

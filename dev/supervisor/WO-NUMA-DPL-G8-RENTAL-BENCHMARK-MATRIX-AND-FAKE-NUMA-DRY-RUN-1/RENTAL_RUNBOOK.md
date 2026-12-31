@@ -32,6 +32,18 @@ future separately-authorized rental.**
   DPL claim-capacity fix for L logical shards over P physical nodes;
   `python/tests/test_dpl_overcommit.py` passes 14/14 including Python
   and Bash @8-over-4) and the G8 resource-safety guards in this tree.
+- **Baseline refresh (2026-12-30/31, commit `f7256b25`):** after
+  integrating Fallow coalescing and changing the physical-Fallow default
+  to **8 MiB**, affected multi-node production cells and the pipe subset
+  were re-measured with `FORKRUN_FALLOW_QUANTUM` unset (see
+  `REFRESH_8M_REPORT.md`, `results-refresh8m-*`,
+  `fulldry_cell_rates.json`). Ensure `FORKRUN_FALLOW_QUANTUM` and
+  `FORKRUN_FALLOW_TELEMETRY` are **unset** in every launch shell/tmux
+  session (or record any deliberate override in STATUS); unset quantum
+  means the 8 MiB default. `BENCHMARK_MANIFEST_RENTAL.json` is still the
+  pre-rental placeholder and must be regenerated on the rental box from
+  the refreshed rates; its preview fixture live set is ~130 GiB (fits
+  the 384 GiB C7a class 40% budget, not the dev host).
 - Stage0 tree is present at this commit (`stage0/` subtree verified
   byte-identical to `acdfa285` — FULLDRY review correction; earlier
   text saying "absent, separate WO" was stale). Build it per §3. If a

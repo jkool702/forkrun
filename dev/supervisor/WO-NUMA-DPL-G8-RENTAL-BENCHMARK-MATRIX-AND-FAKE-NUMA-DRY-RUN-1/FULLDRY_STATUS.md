@@ -87,3 +87,18 @@ Label fix: gen_manifest validation string "sha256-exact-..." ->
   implication in TIMING_REPORT.
 - No commits/pushes in this dry run (local-only evidence); outdirs
   are results-fulldry-* under the G8 dir.
+
+## 2026-12-30/31 baseline refresh (8 MiB physical-Fallow default)
+
+The affected multi-node baseline was refreshed at commit `f7256b25`
+after Fallow integration/8 MiB default, DPL capacity fix `8071a0f4`,
+and G8 protocol hardening. See `REFRESH_8M_REPORT.md` for method,
+results, and deltas; old `results-fulldry-*` remain historical
+pre-refresh data. New outdirs `results-refresh8m-{prod1,prod2,pipe}`
+hold 169 file production cells + 42 pipe cells (1353 rows / 931
+measured, 0 integrity failures; 2 cold block cells skipped).
+`fulldry_cell_rates.json` now reflects fresh file-input medians (230
+cell entries); `BENCHMARK_MANIFEST_FULLDRY.json` regenerated at
+`f7256b25`; `BENCHMARK_MANIFEST_RENTAL.json` remains the placeholder
+to regenerate on the rental box. Logs/analysis are in
+`results-refresh8m-logs/`.

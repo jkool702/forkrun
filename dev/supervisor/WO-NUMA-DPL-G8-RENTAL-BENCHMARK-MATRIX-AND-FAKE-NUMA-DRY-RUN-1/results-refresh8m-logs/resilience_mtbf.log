@@ -1,0 +1,930 @@
+
+MTBF-COUNT baseline size=3.60GiB wall=3.81s throughput=1014MB/s
+forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-0' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-COUNT failures=1 observed_mtbf=infs kills=1 wall=4.39s throughput=881MB/s tax=0.57s
+forkrun [WARN]: 80 worker death(s) recovered via respawn (wid(s) 0,13,14,0,1,2,3,4,5,6,7,8,9,10,11,12,15,10,2,0,3,4,5,6,7,8,9,11,12,13,14,15,0,3,4,7,8,9,12,13,14,5,6,10,11,2,15,1,0,1,2,3,4,5,7,11,13,15,8,14,6,10,12,9,11,15,14,0,1,2,3,4,5,7,8,9,11,12,13,15).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-1' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-2' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-3' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-4' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-5' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-6' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-7' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-8' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-9' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-COUNT failures=10 observed_mtbf=0.72s kills=10 wall=8.08s throughput=479MB/s tax=4.26s
+forkrun [WARN]: 447 worker death(s) recovered via respawn (wid(s) 0,1,2,3,15,4,6,7,9,11,12,14,8,13,5,10,1,2,12,14,13,0,3,4,5,6,7,8,9,10,11,15,1,3,8,10,12,13,15,1,14,0,2,4,5,6,7,9,11,12,1,3,8,10,13,15,14,4,12,0,5,6,9,8,1,2,3,10,11,13,15,7,0,4,9,12,14,8,15,7,1,2,3,5,6,10,11,12,13,8,15,7,0,1,2,4,6,9,11,12,13,14,3,5,7,8,10,15,12,0,1,4,6,9,11,13,14,2,3,5,10,7,8,12,15,11,1,14,0,3,1,2,4,5,6,7,8,9,10,11,12,13,15,14,0,1,2,6,9,10,11,15,14,0,3,4,5,7,8,12,13,1,10,11,2,6,9,14,15,0,1,11,4,7,8,9,10,12,15,2,3,5,6,13,14,0,1,11,4,2,7,8,9,10,11,13,15,6,0,1,3,14,5,12,2,12,15,0,4,7,3,1,5,6,8,9,10,11,13,14,12,0,3,5,6,8,9,10,11,15,7,14,4,13,2,1,5,1,4,6,7,8,9,10,11,13,14,15,0,2,3,12,1,9,0,2,3,4,5,6,7,8,10,11,12,13,14,15,1,2,6,12,13,0,1,3,4,5,7,8,9,10,11,14,15,12,2,6,13,1,4,5,7,8,9,10,14,3,0,2,6,11,12,15,13,14,3,8,0,1,4,5,6,7,9,11,12,15,13,2,3,8,10,14,5,1,4,0,6,7,9,11,12,15,13,8,4,1,2,3,5,7,10,11,14,12,6,0,1,4,8,9,13,15,12,3,2,5,6,7,8,10,11,14,4,9,3,0,2,5,6,7,8,11,12,13,14,10,15,1,4,9,5,10,15,0,1,2,3,4,6,7,8,11,12,13,14,9,5,0,1,2,4,6,7,8,10,14,3,11,13,15,9,12,10,1,3,4,5,6,7,8,14,2,9,12,15,0,11,13,1,0,2,3,4,5,6,7,8,9,10,12,13,14,11,15,0).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-10' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-11' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-12' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-13' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-14' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-15' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-16' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-17' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-18' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-19' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-20' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-21' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-22' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-23' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-24' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-25' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-26' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-27' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-28' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-29' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-30' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-31' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-32' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-33' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-34' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-35' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-36' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-37' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-38' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-39' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-40' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-41' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-42' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-43' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-44' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-45' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-46' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-47' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-48' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-49' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-50' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-51' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-52' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-53' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-54' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-55' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-56' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-57' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-58' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-59' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-60' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-61' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-62' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-63' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-64' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-65' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-66' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-67' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-68' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-69' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-70' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-71' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-72' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-73' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-74' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-75' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-76' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-77' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-78' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-79' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-80' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-81' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-82' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-83' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-84' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-85' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-86' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-87' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-88' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-89' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-90' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-91' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-92' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-93' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-94' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-95' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-96' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-97' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-98' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:171: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfp_d4yvp87h/s-99' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-COUNT failures=100 observed_mtbf=0.15s kills=100 wall=23.07s throughput=168MB/s tax=19.26s
+MTBF-COUNT processpool_clean wall=12.35s throughput=313MB/s
+.
+MTBF-MAP baseline wall=7.09s throughput=1515MB/s
+forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-0' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-MAP failures=1 observed_mtbf=infs kills=1 wall=7.31s throughput=1470MB/s tax=0.22s per_kill=0.22s
+forkrun [WARN]: 81 worker death(s) recovered via respawn (wid(s) 0,1,2,3,4,5,6,7,8,5,0,7,2,4,11,13,11,12,12,0,2,14,5,9,11,13,1,10,4,6,7,8,15,0,1,2,3,4,5,6,7,9,10,11,12,13,14,1,2,3,5,6,7,8,10,11,14,15,7,10,11,1,2,3,4,5,9,15,12,14,0,13,1,2,7,8,5,9,10,11,12).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-1' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-2' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-3' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-4' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-5' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-6' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-7' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-8' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-9' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-MAP failures=10 observed_mtbf=0.42s kills=10 wall=7.73s throughput=1390MB/s tax=0.64s per_kill=0.06s
+forkrun [WARN]: 338 worker death(s) recovered via respawn (wid(s) 0,1,2,3,4,5,6,7,8,9,10,11,12,0,1,13,14,15,2,3,4,5,6,7,9,11,4,5,8,10,12,15,2,6,3,0,1,11,7,13,14,5,8,9,2,12,15,1,3,4,6,10,0,7,11,5,13,14,2,8,9,12,1,3,15,0,4,6,7,10,11,2,5,13,14,1,3,8,9,12,15,2,4,5,0,6,7,10,11,1,8,13,14,9,0,3,4,5,12,15,6,1,2,7,10,11,8,13,0,3,4,5,9,14,12,1,6,15,2,7,10,0,3,4,8,11,13,1,5,6,9,12,14,0,15,2,11,4,10,3,5,7,8,13,12,1,6,14,0,9,15,2,4,11,3,5,10,7,8,12,13,1,6,14,0,9,15,2,4,11,3,5,7,10,8,12,13,0,14,1,6,9,2,4,15,3,10,11,8,12,5,7,13,0,1,14,2,6,9,4,10,15,3,8,11,12,5,7,13,0,1,2,6,9,14,4,10,15,3,8,11,12,5,7,0,2,13,6,9,1,3,10,14,15,8,4,11,12,0,2,5,13,7,1,3,6,9,14,10,0,2,4,8,11,12,15,5,3,7,1,6,9,13,10,14,0,2,4,8,11,12,15,3,9,5,7,10,1,6,14,0,2,13,4,11,12,3,8,9,15,0,5,7,10,1,2,6,13,14,4,11,12,3,0,5,8,9,15,7,1,2,10,4,6,3,11,12,13,14,0,5,9,1,2,7,8,15,6,10,14,3,4,11,12,13,0,5,9).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-10' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-11' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-12' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-13' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-14' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-15' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-16' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-17' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-18' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-19' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-20' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-21' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-22' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-23' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-24' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-25' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-26' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-27' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-28' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-29' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-30' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-31' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-32' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-33' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-34' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-35' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-36' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-37' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-38' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-39' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-40' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-41' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-42' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-43' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-44' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-45' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-46' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-47' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-48' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-49' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-50' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-51' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-52' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-53' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-54' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-55' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-56' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-57' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-58' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-59' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-60' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-61' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-62' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-63' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-64' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-65' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-66' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-67' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-68' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-69' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-70' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-71' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-72' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-73' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-74' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-75' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-76' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-77' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-78' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-79' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-80' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-81' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-82' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-83' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-84' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-85' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-86' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-87' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-88' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-89' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-90' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-91' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-92' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-93' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-94' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-95' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-96' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-97' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-98' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:264: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfm_kfy64ydg/s-99' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-MAP failures=100 observed_mtbf=0.09s kills=100 wall=12.15s throughput=884MB/s tax=5.06s per_kill=0.05s
+.
+MTBF-STREAM10G baseline wall=11.29s throughput=951MB/s
+forkrun [WARN]: 1 worker death(s) recovered via respawn (wid(s) 0).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-0' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-STREAM10G failures=1 observed_mtbf=infs kills=1 wall=11.89s throughput=903MB/s tax=0.60s per_kill=0.60s
+forkrun [WARN]: 70 worker death(s) recovered via respawn (wid(s) 0,10,4,6,9,11,12,13,14,15,1,8,0,5,7,2,3,1,9,2,3,10,4,5,6,8,11,11,14,4,6,11,1,2,10,0,3,5,7,8,9,12,13,15,3,0,1,2,7,10,15,9,12,13,4,5,6,8,14,11,2,4,7,0,1,3,15,5,11,6).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-1' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-2' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-3' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-4' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-5' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-6' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-7' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-8' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-9' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-STREAM10G failures=10 observed_mtbf=2.15s kills=10 wall=21.72s throughput=494MB/s tax=10.43s per_kill=1.04s
+forkrun [WARN]: 496 worker death(s) recovered via respawn (wid(s) 0,6,8,0,1,2,3,4,5,7,9,10,11,12,13,14,15,13,11,0,1,2,3,4,5,7,10,12,15,6,8,9,14,0,1,2,3,4,6,7,10,11,12,5,15,9,14,13,8,12,7,1,3,5,6,10,11,12,13,15,0,4,8,14,2,9,1,7,5,10,1,0,2,3,4,6,7,8,9,11,12,13,14,15,5,7,0,1,2,3,4,5,6,8,9,10,11,12,13,14,15,7,12,15,0,1,2,3,4,5,6,7,8,9,10,11,13,14,15,4,13,0,1,2,3,5,6,7,8,9,10,11,12,14,15,13,0,1,2,3,4,5,6,7,8,9,10,11,12,14,15,13,0,1,2,3,10,11,13,14,15,6,8,4,7,5,12,9,10,11,15,3,2,10,0,1,4,5,6,7,8,9,11,12,13,14,15,2,14,0,1,2,3,4,5,6,7,8,9,10,11,12,13,15,14,12,14,6,4,5,8,11,12,14,15,3,10,2,9,13,0,7,1,6,13,11,15,0,3,6,8,9,10,12,13,14,1,2,4,5,7,14,10,0,1,2,3,4,5,6,7,8,9,11,12,13,15,14,10,3,5,0,9,10,1,2,3,4,5,6,7,8,11,12,13,14,15,9,2,13,1,3,4,5,6,7,8,9,10,11,12,14,15,0,12,14,10,0,2,4,6,7,8,12,14,15,10,1,10,0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,10,0,1,2,3,4,5,6,7,8,9,11,12,13,14,15,10,3,0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,3,1,2,4,5,6,7,9,10,11,12,13,14,0,8,15,3,10,4,7,13,14,5,0,1,2,3,4,6,7,8,9,10,11,12,13,15,14,5,3,10,0,1,2,4,6,7,8,9,11,12,13,15,14,0,1,2,3,4,6,7,8,9,10,11,12,13,15,5,14,2,5,7,8,10,11,12,13,15,0,1,3,4,6,9,14,0,13,1,2,3,4,5,6,7,8,9,10,11,12,14,15,13,10,0,1,2,3,4,5,6,7,8,9,11,12,14,15,13,10,15,14,9,0,1,2,3,4,5,6,8,10,11,12,13,14,15,7,10).
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-10' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-11' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-12' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-13' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-14' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-15' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-16' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-17' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-18' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-19' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-20' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-21' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-22' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-23' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-24' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-25' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-26' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-27' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-28' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-29' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-30' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-31' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-32' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-33' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-34' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-35' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-36' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-37' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-38' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-39' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-40' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-41' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-42' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-43' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-44' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-45' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-46' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-47' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-48' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-49' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-50' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-51' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-52' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-53' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-54' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-55' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-56' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-57' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-58' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-59' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-60' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-61' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-62' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-63' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-64' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-65' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-66' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-67' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-68' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-69' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-70' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-71' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-72' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-73' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-74' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-75' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-76' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-77' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-78' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-79' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-80' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-81' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-82' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-83' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-84' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-85' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-86' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-87' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-88' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-89' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-90' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-91' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-92' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-93' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-94' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-95' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-96' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-97' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-98' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/tmp/opencode/worktrees/WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1/python/tests/test_resilience_mtbf.py:324: ResourceWarning: unclosed file <_io.TextIOWrapper name='/dev/shm/mtbfs_ild5sb83/s-99' mode='r' encoding='UTF-8'>
+  kill_ts = sorted(float(open(f).read()) for f in kfiles)
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+MTBF-STREAM10G failures=100 observed_mtbf=0.42s kills=100 wall=61.17s throughput=176MB/s tax=49.88s per_kill=0.50s
+.
+----------------------------------------------------------------------
+Ran 3 tests in 294.355s
+
+OK

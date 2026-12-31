@@ -678,3 +678,33 @@ reported but not enforced) and two small hardening notes:
    `pidfd_send_signal` is process-identity-safe; the starttime +
    `os.kill` fallback used only when pidfd is unavailable is verified
    best-effort with a tiny non-atomic check/kill race acknowledged.
+
+## 19. Addendum — 8 MiB physical-Fallow baseline refresh (2026-12-30/31)
+
+After the Fallow coalescing integration and the physical-Fallow default
+change to 8 MiB (`f7256b25`), the affected multi-node baseline was
+re-measured on the i9 fake-NUMA host:
+- 169 of 171 multi-node production cells (all DPL + legacy, Bash +
+  Python, file input; 2 cold block cells skipped — no cache-drop
+  permission) + 42-cell pipe subset; THP always, cooldown 1s,
+  `FORKRUN_FALLOW_QUANTUM` unset (8 MiB default).
+- 1353 rows / 931 measured reps, 0 integrity/exit failures, all
+  cells complete; 0 placement/attestation exclusions. Wall ~2h39m
+  detached driver (plus a resumed 10-min initial shell timeout).
+- DPL discard cells improved ~+10–25% (e.g. Python DPL discard n4/w14
+  6.44→7.69 GB/s, Bash 5.19→6.43); plugin ~parity (−1% median);
+  legacy ~parity (−0.8% median); cleanroom −2..−6% (observed);
+  pipe subset +1.9% DPL / +3.9% legacy median. Full n4/w28 set
+  re-measured (e.g. wscale discard DPL n4/w28 6.23→7.29 GB/s).
+- `fulldry_cell_rates.json` updated (169 file medians; 8 previously
+  missing cells added → 230 cell rates; file-only recomputation);
+  `BENCHMARK_MANIFEST_FULLDRY.json` regenerated at `f7256b25`.
+  `BENCHMARK_MANIFEST_RENTAL.json` remains the pre-rental placeholder
+  (regenerate on the 384 GiB rental box; refreshed-rates preview live
+  set ~130.3 GiB vs 70.3 GiB old, exceeding the dev-host 40% budget).
+- New artifacts: `results-refresh8m-{prod1,prod2,pipe}/`,
+  `results-refresh8m-logs/`, `REFRESH_8M_REPORT.md`; old
+  `results-fulldry-*` retained unchanged as historical baseline.
+- Resilience smoke at current HEAD: headline 1/1, mtbf 3/3, DPL
+  frontend parity 8/8, NUMA recovery 8/8, DPL ZC 6/6, DPL blind 5/5,
+  soak300 300/300 exact; protocol tests recorded in refresh logs.

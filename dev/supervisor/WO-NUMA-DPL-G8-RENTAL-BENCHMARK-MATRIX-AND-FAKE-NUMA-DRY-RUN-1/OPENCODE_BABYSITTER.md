@@ -284,6 +284,12 @@ mkdir `results-preflight/` first if needed; commit+push the log.
   and cgroup limit, whichever is lower) and the 40% fixture budget.
   Generator/runner REFUSE over-budget fixtures with a suggested
   `--target-s`; never resize silently.
+- **Fallow environment:** check `env | grep '^FORKRUN_'` in EVERY
+  launch shell/tmux session — expected empty for the baseline campaign
+  (unset `FORKRUN_FALLOW_QUANTUM` selects the 8 MiB default; keep
+  `FORKRUN_FALLOW_TELEMETRY` unset for measurement). Record any
+  deliberate override in STATUS; baseline rates were refreshed with
+  these unset at `f7256b25` (`REFRESH_8M_REPORT.md`).
 - **THP:** effective enabled+shmem must be `[always]` for the primary
   tier; sysfs writability determines whether the optional no-THP tier
   is available (non-writable = WARN, record and skip that tier).
@@ -828,6 +834,7 @@ Host: <hostname>  CPU: <model>  Sockets/cores/threads: <..>  RAM: <..>
 Physical NUMA nodes: <n> (NPS: <1|2|4|unknown>)  Distances: <summary>
 Chosen logical nodes (spot test): dpl=@<n> legacy=@<n> (medians in Batch log)
 THP primary: enabled=<..> shmem=<..> effective=<enabled/shmem> writable=<true|false>  Substrate: <native|apt|prebuilt|container> (<verify result>)
+Fallow env: FORKRUN_FALLOW_QUANTUM=<unset(default 8M)|override> FORKRUN_FALLOW_TELEMETRY=<unset|path>
 Preflight: mempolicy_probe=<ok|eperm|error> fd_soft=<..> fd_hard=<..> fd_req_w192=<..> fd_req_w384=<..> mem_avail_GiB=<..> fixture_budget_40pct_GiB=<..>
 Storage: G8_FIXTURE_DIR free=<..> inodes=<..> quota=<..>; G8_MLBENCH_TMPDIR=<path/persistent EBS?> free=<..>
 Protocol tests: bash $G8/diag/run_protocol_tests.sh -> <PASSED 4/4 | failure summary>

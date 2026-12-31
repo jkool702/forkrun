@@ -1,0 +1,16 @@
+=== G8 protocol: test_selectors.py ===
+fixed: cells=247 core=119 pipe=48 medium=54 orphans=0
+targeted: cells=247 core=119 pipe=48 medium=54 orphans=0
+selector regression test PASSED
+=== G8 protocol: test_runs_recovery.py ===
+WARNING: /tmp/tmpwc_lib7m/tail.jsonl: 1 malformed line(s)
+WARNING: truncated corrupt tail at offset 198
+WARNING: /tmp/tmpwc_lib7m/mid.jsonl: 1 malformed line(s)
+WARNING: rewrote /tmp/tmpwc_lib7m/mid.jsonl with 2 valid record(s) (corruption was mid-file; valid trailing records preserved)
+WARNING: appended missing newline terminator to /tmp/tmpwc_lib7m/nonl.jsonl
+runs.jsonl recovery regression test PASSED
+=== G8 protocol: test_analyze_runs_integrity.py ===
+analyze_runs integrity-filter regression test PASSED
+=== G8 protocol: test_resource_guards.py ===
+G8 resource guard regression test PASSED
+G8 PROTOCOL TESTS PASSED (4/4)
