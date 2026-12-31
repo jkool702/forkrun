@@ -38,6 +38,11 @@ checkpoint() {
     find results-rental-* results-preflight* results-smoke \
          -maxdepth 1 \( -name 'runs.jsonl' -o -name 'summary.json' \
                         -o -name 'env.json' \) 2>/dev/null)
+  # compact perf/flamegraph profile artifacts (raw perf.data stays in tmp/)
+  while IFS= read -r f; do files+=("$f"); done < <(
+    find results-rental-perf* -maxdepth 4 -type f \
+         \( -name '*.svg' -o -name '*.folded.gz' \
+            -o -name '*.self.txt' -o -name 'meta.json' \) 2>/dev/null)
   while IFS= read -r f; do files+=("$f"); done < <(
     ls results-*.log audit-*.json PREEMPTED.txt 2>/dev/null)
   [ ${#files[@]} -eq 0 ] && return 0

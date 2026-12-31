@@ -44,6 +44,14 @@ future separately-authorized rental.**
   pre-rental placeholder and must be regenerated on the rental box from
   the refreshed rates; its preview fixture live set is ~130 GiB (fits
   the 384 GiB C7a class 40% budget, not the dev host).
+- **Perf profiling prerequisites (Phase 1b):** setup installs `perf`
+  (`linux-tools` for the running kernel) and clones the pinned FlameGraph
+  checkout (`~/FlameGraph` at `41fee1f99f9276008b7cd112fca19dc3ea84ac32`,
+  or pass `--flamegraph-dir`/`G8_FLAMEGRAPH_DIR`; babysitter §2). The
+  Phase 1b tooling (`diag/perf_flamegraph.py` +
+  `diag/pregenerate_fixtures.py`) probes PMU access; if recording is
+  blocked, record `SKIPPED — PERF UNAVAILABLE` in STATUS and continue —
+  never fabricate a profile.
 - Stage0 tree is present at this commit (`stage0/` subtree verified
   byte-identical to `acdfa285` — FULLDRY review correction; earlier
   text saying "absent, separate WO" was stale). Build it per §3. If a
@@ -335,6 +343,7 @@ so truncation never sacrifices the thesis for fill.
 |---|---|
 | P0 | Preflight + diag + corpora pregen, **Phase 0.5 node spot test** (§1b), final manifest regen, smoke cells, checkpoint daemon live |
 | P1 | **Stage0 tests** — full `stage0` section (fast, bounded) |
+| P1b | **Perf flamegraph profiles + pipelined fixture prefetch** — 4 representative 192-worker workloads ×3 reps; capture first, then fold/render + Phase 2/2b fixture pregen in parallel; ~15–30 min typical, hard cap <1 h |
 | P2 | **Comparative forkrun core** — phase-core production cells at chosen node counts (discard ceilings, plugin/yyjson, legacy/DPL/ZC/blind/pinonly) + **pipe-input matrix** (Phase 2b: UMA/legacy/DPL/DZC × file+pipe) |
 | P3 | **Resilience** — headline/MTBF kill suites, DPL frontend parity + NUMA recovery + ZC/blind suites, soak300 |
 | P4 | **Competitors** (droppable; forkrun-udf/polars/duckdb/rayfast first, pool/executor/hf/serial last, ray final; owner time-boxes) |
@@ -437,7 +446,40 @@ selectors, evidence schema, or these operating docs) MUST run
 change report; the wrapper is `set -euo pipefail` and any failure
 propagates (never append `|| true`). Tests cover selectors, JSONL
 recovery, analyzer integrity/condition filtering, resource guards,
-timeout snapshots, and ML-corpus repair.
+timeout snapshots, ML-corpus repair, and perf-profile selection/fold
+(using fake perf/FlameGraph executables so no PMU is required).
+
+**Perf-based flamegraph profiles + pipelined fixture prefetch
+(Phase 1b, new):** after Phase 1 and before Phase 2, run
+`diag/perf_flamegraph.py` on four representative 192-worker manifest
+cells (DPL discard aware, DPL discard blind, legacy NUMA discard, DPL
+yyjson plugin; selected by attributes at the chosen node counts) ×3
+reps with the same sampling/folding pipeline used by the Fallow WO:
+`perf record -F 99 -e cycles --call-graph dwarf,16384 --inherit` →
+`perf script` → `stackcollapse-perf.pl` → `flamegraph.pl`, plus per-rep
+`perf report --stdio`. Exact commands are in babysitter §4 Phase 1b.
+Two-stage pipeline (owner direction): run `--stage record` **first and
+alone** (no concurrent heavy jobs, so samples are clean), then run
+`--stage fold` concurrently with
+`diag/pregenerate_fixtures.py --tags phase-core,phase-pipe` (untimed
+fixture/hash prefetch for Phase 2/2b). Both are non-timing jobs; wait
+for both before Phase 2 so stack collapsing overlaps fixture
+generation and Phase 2 starts with fixtures pre-warmed. Budget <1 h
+(typical ~15–30 min). Compact outputs under `results-rental-perf/`:
+`summary.json`, `env.json`, `perf/<label>/<label>.cpu.svg`,
+`aggregate.folded.gz`, `r<n>/stacks.folded.gz`,
+`r<n>/perf.report.self.txt`, `r<n>/meta.json`, `logs/`; raw
+`perf.data` lives only under `results-rental-perf/tmp/raw/` and is
+removed by fold (never committed). Per-rep validity includes
+exit status, DPL attestation (`analyze_runs` fail-closed rule), fold
+success, and samples; `summary.json` records perf privilege/paranoid,
+THP/topology, and per-rep map/wall timings for reference only —
+profiled timings are diagnostic and must never enter headline
+throughput tables. Raw fixture pregen uses the same 40%-memory guard;
+if it refuses, follow its suggested `--target-s`/manifest action (do
+not bypass). If `perf`/PMU probe fails, record `SKIPPED — PERF
+UNAVAILABLE` in STATUS and continue without profiles; the background
+fixture prefetch can still run and is still useful.
 
 **NUMA-blind DPL arm (Track 3, WO-NUMA-DPL-PRE-RENTAL-…-1):** the
 manifest carries paired blind twins of four aware DPL cells
@@ -496,7 +538,11 @@ Stage0, ingest-side vs end-to-end (DPL report totals where present),
 speedup/efficiency only where paths are genuinely equivalent
 (same workload/size/workers/source kind), with fake-vs-physical
 labelling explicit: rental results are physical-NUMA evidence;
-dry-run results in this repo are not.
+dry-run results in this repo are not. Include the Phase 1b perf
+profile summary and aggregate SVG paths as qualitative/diagnostic
+evidence (sampling/profiling overhead is not a throughput result),
+and cite `results-rental-perf/summary.json` for per-rep validity and
+sample counts.
 
 ## 8. Mode/path evidence checklist (per cell, automated in runner)
 
@@ -518,6 +564,15 @@ dry-run results in this repo are not.
   (`mlbench.rows`: records/s verbatim + derived MB/s, corpus
   sha256, source hashes); headline rate is the bench's own
   in-process timing, wrapper wall is metadata only.
+- Perf/flamegraph profiles (Phase 1b): `results-rental-perf/summary.json`
+  records commit, selected cell ids/attrs, node/worker/Q, perf
+  event/frequency/call-graph/privilege/paranoid, THP/topology env,
+  per-rep rc/map/wall/samples/errors/warnings, raw perf.data
+  size+sha256 (raw file itself in `tmp/`, removed by fold); aggregate
+  SVG + folded stack archives + per-rep `perf report` text under
+  `results-rental-perf/perf/<label>/`. A profile with missing/invalid
+  DPL attestation or failed fold is invalid (reported, never used as
+  placement evidence).
 
 ## 9. Babysitting with an on-rental opencode instance
 

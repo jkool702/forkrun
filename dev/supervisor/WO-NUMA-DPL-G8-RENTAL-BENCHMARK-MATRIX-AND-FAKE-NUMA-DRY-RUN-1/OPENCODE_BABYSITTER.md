@@ -10,7 +10,8 @@ with ~2 minutes' warning at ANY time, and AWS bills per minute.**
 There is no fixed campaign clock: execute in the priority order below,
 checkpoint-push relentlessly (daemon, §6), and stop starting new work
 whenever the owner says stop (typical: after any completed phase).
-Your job: **(0.5) node-count spot test, (1) Stage0, (2) comparative
+Your job: **(0.5) node-count spot test, (1) Stage0, (1b) perf
+flamegraph profiles + parallel fixture prefetch, (2) comparative
 forkrun benchmarks, (3) resilience, (4) competitors (droppable),
 (5) parameter sweeps, (6) optional fill (medium/no-THP/soak —
 owner-gated only)**. Results that exist only on this box are lost on
@@ -51,7 +52,8 @@ Companion documents in this repo (read them):
    There is NO fixed end: AWS bills per minute (~$3.6/hr class) and
    the owner may pull the plug after any phase — later phases are
    strictly optional fill. Priority order is law: node spot test →
-   Stage0 → comparative forkrun core → pipe → resilience →
+   Stage0 → perf flamegraph profiles + parallel fixture prefetch →
+   comparative forkrun core → pipe → resilience →
    competitors (cut first) → sweeps → optional fill. Every batch is
    resumable (done-set), so preemption loses at most one rep.
 4. **Spot watcher:** `diag/spot_checkpoint.sh` must be running in
@@ -170,6 +172,14 @@ sudo apt-get install -y gcc make git python3 python3-dev python3-pip \
 # xxhsum CLI, else sha256 fallback — graceful but ~12x slower per
 # invocation; see runbook §4). If python3-xxhash is unavailable in the
 # release's repos, the venv pip install below covers venv launches.
+# perf for Phase 1b flamegraphs (package name is kernel-dependent):
+sudo apt-get install -y linux-tools-common "linux-tools-$(uname -r)" \
+  || sudo apt-get install -y linux-tools-common linux-tools-generic
+perf --version
+# FlameGraph pinned same commit as dev-host Fallow profiles:
+test -d "$HOME/FlameGraph" || \
+  git clone https://github.com/brendangregg/FlameGraph.git "$HOME/FlameGraph"
+git -C "$HOME/FlameGraph" checkout 41fee1f99f9276008b7cd112fca19dc3ea84ac32
 ```
 
 ### 2.1 THP verification (after installs, before preflight)
@@ -290,6 +300,13 @@ mkdir `results-preflight/` first if needed; commit+push the log.
   `FORKRUN_FALLOW_TELEMETRY` unset for measurement). Record any
   deliberate override in STATUS; baseline rates were refreshed with
   these unset at `f7256b25` (`REFRESH_8M_REPORT.md`).
+- **perf/FlameGraph (Phase 1b):** verify `perf --version` works,
+  `$HOME/FlameGraph/{stackcollapse-perf.pl,flamegraph.pl}` exist, and
+  note `cat /proc/sys/kernel/perf_event_paranoid`. `perf_flamegraph.py`
+  probes `perf record` itself (preferring `sudo -n` when paranoid > 1
+  and sudo is available). If the PMU is blocked/unavailable, record
+  `SKIPPED — PERF UNAVAILABLE` in STATUS, still run the fixture
+  prefetch, and continue; never fabricate a profile.
 - **THP:** effective enabled+shmem must be `[always]` for the primary
   tier; sysfs writability determines whether the optional no-THP tier
   is available (non-writable = WARN, record and skip that tier).
@@ -389,7 +406,8 @@ Conventions for all phases:
 - After each phase: §5 integrity check. Pushes are continuous (§6),
   not per-phase.
 - **Execution order (spot law):** Phase 0.5 node spot test → 1
-  Stage0 → 2 comparative forkrun core → 2b pipe → 3 resilience →
+  Stage0 → **1b perf flamegraph profiles + parallel fixture prefetch**
+  → 2 comparative forkrun core → 2b pipe → 3 resilience →
   4 competitors (droppable; batch LAST within any window) →
   5 sweeps → 6 optional fill (owner-gated). If preempted, resume
   resumes in this order from STATUS.md + done-sets (§8).
@@ -447,6 +465,75 @@ Checkpoint push after the batch (§6). If the stage0 tree/build is
 broken on this box, record the exact error, push diagnostics, and
 move on — do not burn comparative-benchmark time debugging it
 (operator decision between phases).
+
+### Phase 1b — Perf flamegraph profiles + fixture prefetch [PRIORITY 1b]
+Real `perf` CPU profiles on the big-NUMA box, scheduled BEFORE Phase 2
+so stack folding overlaps the untimed generation of fixtures for Phase
+2/2b. Pipeline: **run captures first and alone** (clean samples; no
+concurrent benchmarks or fixture generation), then run fold/render and
+fixture prefetch in parallel (both are non-timing jobs; do not run them
+during later timed cells with measured load — they should finish before
+Phase 2 starts; wait for both). Four representative w=cores (192 on
+C7a) manifest cells are selected by attributes at the chosen node
+counts: DPL discard aware, DPL discard blind, legacy discard, DPL
+yyjson plugin. Script probes perf/PMU and fails loud if unavailable
+(then record `SKIPPED — PERF UNAVAILABLE` in STATUS and still run the
+prefetch). Budget <1 h (typical ~15–30 min). Use absolute outdir (or
+from repo root as shown):
+
+```sh
+G8=dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1
+# 0) optional instant selection/tool check (no profiling):
+python3 $G8/diag/perf_flamegraph.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-perf --reps 3 --dry-run
+# 1) CAPTURE ONLY — foreground/blocking; do not launch anything heavy concurrently:
+set -o pipefail
+python3 $G8/diag/perf_flamegraph.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-perf --reps 3 --stage record \
+  2>&1 | tee results-rental-perf-record.log
+# require rc=0 before folding; on perf-unavailable failure record SKIPPED —
+# PERF UNAVAILABLE in STATUS and jump to the prefetch command below.
+
+# 2) FOLD + PREFETCH IN PARALLEL (both untimed; wait for BOTH before Phase 2):
+tmux new-session -d -s g8-perf-fold "bash -lc 'set -o pipefail; \
+  python3 $G8/diag/perf_flamegraph.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --outdir results-rental-perf --reps 3 --stage fold \
+  2>&1 | tee -a results-rental-perf-record.log; \
+  echo FOLD_RC=\${PIPESTATUS[0]} > results-rental-perf-fold.rc'"
+tmux new-session -d -s g8-fixture-prefetch "bash -lc 'set -o pipefail; \
+  python3 $G8/diag/pregenerate_fixtures.py --manifest $G8/BENCHMARK_MANIFEST_RENTAL.json \
+  --tags phase-core,phase-pipe \
+  2>&1 | tee results-rental-fixtures.log; \
+  echo PREFETCH_RC=\${PIPESTATUS[0]} > results-rental-fixtures.rc'"
+# poll/monitor both logs; once both tmux sessions exit:
+cat results-rental-perf-fold.rc results-rental-fixtures.rc
+```
+
+If perf capture is unavailable, still run the fixture prefetch alone
+(foreground or tmux) before Phase 2; it remains useful. After fold:
+```sh
+python3 - <<'PY'
+import json
+s = json.load(open("results-rental-perf/summary.json"))
+print(s["totals"])
+for w in s["workloads"]:
+    print(w["label"], w["valid"], (w.get("aggregate") or {}).get("svg"))
+    for r in w["reps"]:
+        print(" ", r["rep"], r["valid"], r.get("samples"), r["errors"])
+assert s["totals"]["workloads_valid"] == s["totals"]["workloads_total"]
+assert s["totals"]["valid_reps"] == s["totals"]["reps"]
+PY
+```
+Then verify SVGs/reports exist, delete raw scratch
+`rm -rf results-rental-perf/tmp`, update STATUS (record perf
+privilege/paranoid, sample counts, profile validity, and prefetch
+result), commit+push compact artifacts (`results-rental-perf/`,
+`results-rental-perf-record.log`, `results-rental-fixtures.log`,
+rc files). A profile validity failure is recorded/diagnosed; do not
+invent results; raw perf.data stays local-only under `tmp/` (checkpoint
+daemon stages compact SVGs/folded/reports/summary, not raw). If you
+need to retry `--stage fold`, run it again with the same `--outdir`
+(raw is kept when fold fails).
 
 ### Phase 2 — Comparative benchmarks, high-throughput focus [PRIORITY 2]
 Forkrun comparative core at runtime-targeted sizes (~5 s reps,
@@ -734,6 +821,13 @@ for path in paths:
 print(f"TOTALS measured={tot} integrity={fail} blind-missing={miss} aware-degraded={place}")
 PY
 ```
+Perf/flamegraph outputs are not `runs.jsonl` rows; audit them via
+`results-rental-perf/summary.json` (`totals.workloads_valid ==
+totals.workloads_total`, `valid_reps == reps`, every SVG exists/non-empty,
+0 rep errors; warnings such as a missing perf report are reported
+separately) and confirm `results-rental-perf/tmp` is removed before
+commit. Profile timings are diagnostic only, never headline throughput.
+
 Aware DPL scoring is **fail-closed**: a record is valid aware evidence
 only with a `dpl_report` whose `placement_degraded` is explicitly
 false, counts match the expected executors, and every expected
@@ -835,9 +929,10 @@ Physical NUMA nodes: <n> (NPS: <1|2|4|unknown>)  Distances: <summary>
 Chosen logical nodes (spot test): dpl=@<n> legacy=@<n> (medians in Batch log)
 THP primary: enabled=<..> shmem=<..> effective=<enabled/shmem> writable=<true|false>  Substrate: <native|apt|prebuilt|container> (<verify result>)
 Fallow env: FORKRUN_FALLOW_QUANTUM=<unset(default 8M)|override> FORKRUN_FALLOW_TELEMETRY=<unset|path>
+Perf/FlameGraph: perf=<version> paranoid=<n> privilege=<direct|sudo> flamegraph=<dir> profiles=<valid/total reps, SVG path|SKIPPED reason>
 Preflight: mempolicy_probe=<ok|eperm|error> fd_soft=<..> fd_hard=<..> fd_req_w192=<..> fd_req_w384=<..> mem_avail_GiB=<..> fixture_budget_40pct_GiB=<..>
 Storage: G8_FIXTURE_DIR free=<..> inodes=<..> quota=<..>; G8_MLBENCH_TMPDIR=<path/persistent EBS?> free=<..>
-Protocol tests: bash $G8/diag/run_protocol_tests.sh -> <PASSED 4/4 | failure summary>
+Protocol tests: bash $G8/diag/run_protocol_tests.sh -> <PASSED 5/5 | failure summary>
 Manifest: <path> sha256=<..> phys_nodes=<..> cores=<..> rate_scale=<..> target_s=<..>
 Active batch: <outdir, cells done/total, seed>  Next: <phase/batch>
 
@@ -845,6 +940,7 @@ Active batch: <outdir, cells done/total, seed>  Next: <phase/batch>
 - [x] Phase 0 setup/preflight — done <ISO>, notes: …
 - [ ] Phase 0.5 node spot test …
 - [ ] Phase 1 core …
+- [ ] Phase 1b perf flamegraph profiles + fixture prefetch …
 ## Batch log (per batch: outdir, cells, seed, rc, measured, failures, commit, remote)
 - …
 ## Integrity failures
@@ -904,7 +1000,11 @@ from the termination notice (≤2 min). On the replacement instance:
    warning) — never expect a cleanroom cell to attach to a dead run.
 4. Continue in priority order (§4). If the owner declines relaunch,
    wrap up from pushed results alone (§9) — they are complete by
-   construction for every pushed rep.
+   construction for every pushed rep. Phase 1b note: raw perf.data
+   under `results-rental-perf/tmp/` is local-only and not pushed; if
+   preempted before fold, rerun the profiling phase (it is <1 h).
+   Fixture prefetch is regenerable; if a fold/prefetch tmux session
+   survived, inspect its rc/log before relaunching it.
 
 ## 9. Wrap-up (whenever the owner stops the campaign — no fixed clock)
 
@@ -935,3 +1035,6 @@ from the termination notice (≤2 min). On the replacement instance:
 | ray cell hangs | ray startup/pathology | Runner timeout contains it; inspect timeout snapshot; recorded fail is acceptable |
 | ZC cells slower than twins / CFR absent | CFR EXDEV/EOPNOTSUPP on this fs, or transfer field shows splice/pread | Expected if attested: read `transfer`+`zc_fallbacks`; pipe input is always splice (never CFR). Never "fix" by editing code (frozen campaign) or forcing CFR |
 | Cleanroom resume/checkpoint request | cleanroom DPL v1 fresh-only | Shared envelope declines (warn + in-process fallback); restart-attach is not implemented in launcher. In-process paths retain attach |
+| `perf record probe failed` / PMU or linux-tools missing | `perf_event_paranoid`, no perf package, or no `sudo -n` when kernel sampling needs it | Install `linux-tools-common`/matching `linux-tools-$(uname -r)` (or `linux-tools-generic`); checked script auto-uses `sudo -n` when paranoid >1. If still blocked, record `SKIPPED — PERF UNAVAILABLE` in STATUS, still run fixture prefetch, and continue; never fabricate a profile |
+| `FlameGraph scripts not found` | `~/FlameGraph` missing/pinned checkout absent | Clone `https://github.com/brendangregg/FlameGraph.git` to `$HOME/FlameGraph` and checkout `41fee1f99f9276008b7cd112fca19dc3ea84ac32` (or pass `--flamegraph-dir` / `G8_FLAMEGRAPH_DIR`) |
+| `pregenerate_fixtures.py` refuses over 40% budget | dev-style memory budget on rental box / other tmpfs usage | Follow the guard suggestion (lower `--target-s`/manifest regen action per runbook §2; never bypass); record chosen size. Do not start Phase 2 with over-budget fixtures |

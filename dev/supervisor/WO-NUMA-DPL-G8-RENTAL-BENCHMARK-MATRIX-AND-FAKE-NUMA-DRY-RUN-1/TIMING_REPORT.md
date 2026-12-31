@@ -708,3 +708,36 @@ re-measured on the i9 fake-NUMA host:
 - Resilience smoke at current HEAD: headline 1/1, mtbf 3/3, DPL
   frontend parity 8/8, NUMA recovery 8/8, DPL ZC 6/6, DPL blind 5/5,
   soak300 300/300 exact; protocol tests recorded in refresh logs.
+
+## 20. Addendum — Phase 1b perf flamegraph profiles + fixture prefetch (2026-12-31)
+
+Added a scheduled Phase 1b item (after Phase 1 Stage0, before Phase 2)
+to the rental runbook/babysitter for real big-NUMA CPU profiles:
+- `diag/perf_flamegraph.py` profiles 4 representative 192-worker
+  manifest cells (DPL discard aware, DPL discard blind, legacy discard,
+  DPL yyjson aware) x3 reps with the Fallow WO pipeline:
+  `perf record -F 99 -e cycles --call-graph dwarf,16384 --inherit` ->
+  `perf script` -> `stackcollapse-perf.pl` -> `flamegraph.pl`, plus
+  per-rep `perf report --stdio`. Selected by manifest attributes so
+  chosen node counts/Q stay authoritative; DPL attestation checked via
+  `analyze_runs._aware_attestation_invalid_reason`.
+- Two-stage pipeline: `--stage record` runs first and alone (clean
+  samples); `--stage fold` then runs concurrently with the new untimed
+  `diag/pregenerate_fixtures.py --tags phase-core,phase-pipe` fixture
+  prefetch for Phase 2/2b. Both finish before Phase 2 starts. Compact
+  artifacts: `results-rental-perf/summary.json`, `env.json`, aggregate
+  SVGs, `.folded.gz`, per-rep reports/meta/logs; raw `perf.data` stays
+  under `tmp/` and is removed by fold (never committed).
+- Setup: babysitter apt installs `linux-tools` for the kernel and
+  clones pinned FlameGraph `/opt/FlameGraph` @ `41fee1f9`; preflight
+  probes `perf --version`/FlameGraph/paranoid. Script auto-prefers
+  `sudo -n` only when paranoid > 1 and available; if PMU blocked,
+  record `SKIPPED — PERF UNAVAILABLE` and continue; no fake profiles.
+- `spot_checkpoint.sh` now stages compact profile artifacts (SVGs,
+  folded.gz, report txt, meta.json; never tmp/). Protocol wrapper gains
+  `diag/test_perf_flamegraph.py` (preset selection + fake-perf fold
+  pipeline + pregen selection), now 5/5.
+- Dev-host sanity (i9 fake-NUMA4, 28-worker manifest, 1 rep each):
+  4/4 workloads valid, 4 aggregate SVGs produced, ~16 s capture +
+  ~25 s fold (plus ~14 s first-run plugin compile); well under the
+  <1 h budget; 3 reps expected comfortably <1 h on the rental.
