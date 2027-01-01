@@ -576,6 +576,15 @@ sample counts.
 
 ## 9. Babysitting with an on-rental opencode instance
 
+An optional operator bootstrap (`rental_startup.sh`, same G8 directory) can
+prepare a fresh Ubuntu 24.04 box before starting OpenCode manually:
+packages, THP/perf_event_paranoid/nofile limits, `/mnt/ramdisk` tmpfs,
+full-history clone with git push auth, substrate/UDF build, pinned
+FlameGraph, latest OpenCode install, plus `~/rental-startup.env` and
+`~/rental_initial_prompt.md`. It intentionally leaves preflight/diag,
+STATUS.md, checkpoint daemon, competitor venv/corpora pregen, and all
+measurement phases for the on-rental OpenCode instance.
+
 **The executable version of this section is `OPENCODE_BABYSITTER.md`
 (same directory)** — a self-contained manual for the on-rental
 opencode instance: clone/token setup, apt/THP/substrate preparation

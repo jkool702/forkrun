@@ -79,6 +79,16 @@ Companion documents in this repo (read them):
 
 ## 1. Access and clone (do first, ~15 min)
 
+**Optional operator bootstrap (`rental_startup.sh` in the G8 dir):** if the
+operator ran `rental_startup.sh` on the fresh box, it already did §2
+packages/THP/perf_event_paranoid/nofile limits, mounted `/mnt/ramdisk`,
+cloned the branch with git push auth, built the substrate/UDF helper,
+cloned pinned FlameGraph, installed OpenCode, and wrote
+`~/rental-startup.env` (T0/T0_EPOCH/START_SHA) plus
+`~/rental_initial_prompt.md`. In that case start at the validation/STATUS
+step below using the recorded T0/SHA, skip duplicate installs, and still run
+preflight/diag/competitor venv+corpora/STATUS/checkpoint daemon yourself.
+
 1. Ensure opencode is installed and a model provider is configured
    (operator-provided; verify `opencode --version` works).
 2. The operator provides a GitHub token in the environment as
@@ -166,15 +176,25 @@ later except per §4 Phase 6 (between outdirs, trap-guarded restore).
 
 ```sh
 sudo apt-get update
-sudo apt-get install -y gcc make git python3 python3-dev python3-pip \
-    numactl elfutils tmux util-linux xxhash python3-xxhash curl
-# xxhash: runner content hashes (xxh3_128 via python3-xxhash, else the
-# xxhsum CLI, else sha256 fallback — graceful but ~12x slower per
-# invocation; see runbook §4). If python3-xxhash is unavailable in the
-# release's repos, the venv pip install below covers venv launches.
+sudo apt-get install -y \
+    ca-certificates curl git tar gzip file findutils \
+    build-essential gcc make \
+    python3 python3-dev python3-pip python3-venv \
+    python3-setuptools python3-packaging python3-wheel \
+    bash-builtins numactl libnuma1 elfutils \
+    tmux util-linux xxhash python3-xxhash perl \
+    linux-tools-common
+# (bash-builtins = bash headers for the substrate build; python3-venv +
+# setuptools/packaging/wheel for competitor venv / packaging provenance;
+# perl for FlameGraph; xxhash+python3-xxhash avoid the ~12x slower hash
+# fallback; see runbook §4.)
 # perf for Phase 1b flamegraphs (package name is kernel-dependent):
-sudo apt-get install -y linux-tools-common "linux-tools-$(uname -r)" \
-  || sudo apt-get install -y linux-tools-common linux-tools-generic
+# exact running-kernel package first, then fallbacks; rental_startup.sh
+# also falls back to an installed perf binary + /usr/local/bin/perf:
+for pkg in "linux-tools-$(uname -r)" linux-tools-aws linux-tools-virtual linux-tools-generic; do
+  apt-cache show "$pkg" >/dev/null 2>&1 && \
+    sudo apt-get install -y "$pkg" && perf --version >/dev/null 2>&1 && break
+done
 perf --version
 # FlameGraph pinned same commit as dev-host Fallow profiles:
 test -d "$HOME/FlameGraph" || \
