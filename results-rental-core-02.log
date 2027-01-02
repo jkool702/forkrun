@@ -1,0 +1,38 @@
+CORE02_BEGIN=2027-01-02T18:59:35+00:00
+fixture ML-HEAVY-t4g xxh3_128=9f953c1b3db53dfa…
+fixture ML-LIGHT-t4g xxh3_128=5c69c968165397d0…
+fixture ML-MEDIUM-t10g xxh3_128=6fe49eded49d10f0…
+fixture ML-MEDIUM-t4g xxh3_128=89452f50e3e6fee7…
+fixture W1-t4g xxh3_128=4ff1716911be5226…
+fixture[block] ML-MEDIUM-t4g -> /home/ubuntu/g8-bench-inputs-block/ML-MEDIUM-t4g.bin
+plugin ml_process_heavy -> results-rental-core-02/plugins/ml_plugin_heavy.so xxh3_128=078aa7cb714ffc01…
+plugin ml_process_light -> results-rental-core-02/plugins/ml_plugin_light.so xxh3_128=ea0140be96a88104…
+plugin ml_process_medium -> results-rental-core-02/plugins/ml_plugin_medium.so xxh3_128=b2852ebf0ccd896b…
+plugin ml_process_medium_yyjson -> results-rental-core-02/plugins/ml_plugin_yyjson.so xxh3_128=9c8283666daee54e…
+plugin synth_compute -> results-rental-core-02/plugins/ml_plugin_synth.so xxh3_128=843a2a40fac40b29…
+plugin synth_memcpy -> results-rental-core-02/plugins/ml_plugin_synth.so xxh3_128=843a2a40fac40b29…
+eperm shim -> results-rental-core-02/tmp/mempolicy_eperm_shim.so
+synth-compute-pylocked-w1-large-legacy-n4-w192 warmup#1 rc=0 Bps=971631134.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w192 warmup#2 rc=0 Bps=959245293.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w192 measured#1 rc=0 Bps=964681648.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w192 measured#2 rc=0 Bps=934119618.0 ok=True
+synth-compute-pylocked-w1-large-legacy-n4-w192 measured#3 rc=0 Bps=959524302.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 warmup#1 rc=0 Bps=1277510377.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 warmup#2 rc=0 Bps=1181591772.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#1 rc=0 Bps=1185121212.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#2 rc=0 Bps=1165252863.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#3 rc=0 Bps=1159244465.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#4 rc=0 Bps=1308552587.0 ok=True
+plugin-pylocked-ml-medium-yyjson-p2g-uma-w14 measured#5 rc=0 Bps=1122936506.0 ok=True
+plugin-pylocked-ml-heavy-p2g-uma-w14 warmup#1 rc=0 Bps=1165439643.0 ok=True
+plugin-pylocked-ml-heavy-p2g-uma-w14 warmup#2 rc=0 Bps=1168401535.0 ok=True
+plugin-pylocked-ml-heavy-p2g-uma-w14 measured#1 rc=0 Bps=1169145994.0 ok=True
+plugin-pylocked-ml-heavy-p2g-uma-w14 measured#2 rc=0 Bps=1164514703.0 ok=True
+plugin-pylocked-ml-heavy-p2g-uma-w14 measured#3 rc=0 Bps=1163537389.0 ok=True
+plugin-pylocked-ml-heavy-p2g-uma-w14 measured#4 rc=0 Bps=1166840642.0 ok=True
+plugin-pylocked-ml-heavy-p2g-uma-w14 measured#5 rc=0 Bps=1165685162.0 ok=True
+plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M warmup#1 rc=0 Bps=1169451163.0 ok=True
+plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M warmup#2 rc=0 Bps=1156580230.0 ok=True
+plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M measured#1 rc=0 Bps=1161843764.0 ok=True
+plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M measured#2 rc=0 Bps=1163917438.0 ok=True
+plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M measured#3 rc=0 Bps=1175355286.0 ok=True
