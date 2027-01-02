@@ -4,3 +4,16 @@ fixture W1-t20g xxh3_128=9697253a1c056008…
 fixture W1-t40g xxh3_128=55be67b7a0ea7cae…
 fixture[block] W1-t10g -> /home/ubuntu/g8-bench-inputs-block/W1-t10g.bin
 eperm shim -> results-rental-core-01/tmp/mempolicy_eperm_shim.so
+discard-pylocked-w1-large-dpl-n4-w14-q2M warmup#1 rc=0 Bps=8629998418.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M warmup#2 rc=0 Bps=7183320926.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#1 rc=0 Bps=8185959575.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#2 rc=0 Bps=8522104048.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#3 rc=0 Bps=7306651035.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#4 rc=0 Bps=8456898219.0 ok=True
+discard-pylocked-w1-large-dpl-n4-w14-q2M measured#5 rc=0 Bps=8679907138.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n8-w192-q2M warmup#1 rc=0 Bps=5759041597.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n8-w192-q2M warmup#2 rc=0 Bps=5700445999.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n8-w192-q2M measured#1 rc=0 Bps=5734092598.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n8-w192-q2M measured#2 rc=0 Bps=5608789787.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n8-w192-q2M measured#3 rc=0 Bps=5967996176.0 ok=True
+discard-pylocked-w1-large-dpl-pinonly-n8-w192-q2M measured#4 rc=0 Bps=5884007051.0 ok=True
