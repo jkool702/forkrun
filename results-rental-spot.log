@@ -89,3 +89,9 @@ spot-yyjson-dpl-n2-w192 measured#2 rc=0 Bps=1925919939.0 ok=True
 spot-yyjson-dpl-n2-w192 measured#3 rc=0 Bps=1811354667.0 ok=True
 spot-yyjson-legacy-n8-w192 warmup#1 rc=0 Bps=1714870317.0 ok=True
 spot-yyjson-legacy-n8-w192 warmup#2 rc=0 Bps=1678883750.0 ok=True
+spot-yyjson-legacy-n8-w192 measured#1 rc=0 Bps=1682403349.0 ok=True
+spot-yyjson-legacy-n8-w192 measured#2 rc=0 Bps=1603388864.0 ok=True
+spot-yyjson-legacy-n8-w192 measured#3 rc=0 Bps=1717349705.0 ok=True
+SUMMARY cells=18 -> results-rental-spot/summary.json
+SPOT_RC=0
+SPOT_DONE=2027-01-02T18:13:23+00:00

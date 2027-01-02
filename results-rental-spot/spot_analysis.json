@@ -1,0 +1,460 @@
+{
+ "chosen_dpl_nodes": 8,
+ "chosen_legacy_nodes": 4,
+ "dplzc_winner_crosscheck": 8,
+ "integrity_failures": [],
+ "outdir": "results-rental-spot",
+ "selection": {
+  "dpl": {
+   "discard": {
+    "all_counts": {
+     "2": 1902.832269,
+     "4": 4633.452252,
+     "8": 5712.470083
+    },
+    "best_MBps": 5712.470083,
+    "best_count": 8,
+    "chosen": 8,
+    "counts_within_2pct_of_best": [
+     8
+    ],
+    "pct_of_best": {
+     "2": 33.310148523363395,
+     "4": 81.11118631131043,
+     "8": 100.0
+    },
+    "raw_highest": 8
+   },
+   "discard_choice": 8,
+   "note": "discard winner; yyjson concurs within 5%",
+   "winner": 8,
+   "yyjson": {
+    "all_counts": {
+     "2": 1925.919939,
+     "4": 1955.374897,
+     "8": 2315.708359
+    },
+    "best_MBps": 2315.708359,
+    "best_count": 8,
+    "chosen": 8,
+    "counts_within_2pct_of_best": [
+     8
+    ],
+    "pct_of_best": {
+     "2": 83.16763773447173,
+     "4": 84.43960092817542,
+     "8": 100.0
+    },
+    "raw_highest": 8
+   },
+   "yyjson_choice": 8,
+   "yyjson_delta_at_counts_pct": 0.0,
+   "yyjson_disagrees_gt5pct": false,
+   "yyjson_winner_differs": false
+  },
+  "dplzc": {
+   "discard": {
+    "all_counts": {
+     "2": 1879.567898,
+     "4": 4870.371511,
+     "8": 5114.424164
+    },
+    "best_MBps": 5114.424164,
+    "best_count": 8,
+    "chosen": 8,
+    "counts_within_2pct_of_best": [
+     8
+    ],
+    "pct_of_best": {
+     "2": 36.75033273990295,
+     "4": 95.22814993097629,
+     "8": 100.0
+    },
+    "raw_highest": 8
+   },
+   "discard_choice": 8,
+   "note": "discard winner; yyjson concurs within 5%",
+   "winner": 8,
+   "yyjson": {
+    "all_counts": {
+     "2": 1892.476117,
+     "4": 1908.172619,
+     "8": 1893.994158
+    },
+    "best_MBps": 1908.172619,
+    "best_count": 4,
+    "chosen": 2,
+    "counts_within_2pct_of_best": [
+     2,
+     4,
+     8
+    ],
+    "pct_of_best": {
+     "2": 99.177406601284,
+     "4": 100.0,
+     "8": 99.25696130115155
+    },
+    "raw_highest": 4
+   },
+   "yyjson_choice": 2,
+   "yyjson_delta_at_counts_pct": -0.08015024722161995,
+   "yyjson_disagrees_gt5pct": false,
+   "yyjson_winner_differs": true
+  },
+  "legacy": {
+   "discard": {
+    "all_counts": {
+     "2": 2888.371461,
+     "4": 3342.172045,
+     "8": 3286.49038
+    },
+    "best_MBps": 3342.172045,
+    "best_count": 4,
+    "chosen": 4,
+    "counts_within_2pct_of_best": [
+     4,
+     8
+    ],
+    "pct_of_best": {
+     "2": 86.42198612489443,
+     "4": 100.0,
+     "8": 98.33396772367534
+    },
+    "raw_highest": 4
+   },
+   "discard_choice": 4,
+   "note": "discard winner; yyjson concurs within 5%",
+   "winner": 4,
+   "yyjson": {
+    "all_counts": {
+     "2": 1611.273994,
+     "4": 1661.468573,
+     "8": 1682.403349
+    },
+    "best_MBps": 1682.403349,
+    "best_count": 8,
+    "chosen": 4,
+    "counts_within_2pct_of_best": [
+     4,
+     8
+    ],
+    "pct_of_best": {
+     "2": 95.77215802368211,
+     "4": 98.75566248649925,
+     "8": 100.0
+    },
+    "raw_highest": 8
+   },
+   "yyjson_choice": 4,
+   "yyjson_delta_at_counts_pct": 0.0,
+   "yyjson_disagrees_gt5pct": false,
+   "yyjson_winner_differs": false
+  }
+ },
+ "table": {
+  "discard": {
+   "dpl": {
+    "2": {
+     "disqualified": false,
+     "max_MBps": 1920.884221,
+     "median_Bps": 1902832269.0,
+     "median_GBps": 1.902832269,
+     "median_MBps": 1902.832269,
+     "median_elapsed_s": 22.571444496,
+     "min_MBps": 1817.637455,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1817.637455,
+      1902.832269,
+      1920.884221
+     ]
+    },
+    "4": {
+     "disqualified": false,
+     "max_MBps": 5030.773194,
+     "median_Bps": 4633452252.0,
+     "median_GBps": 4.633452252,
+     "median_MBps": 4633.452252,
+     "median_elapsed_s": 9.269475678,
+     "min_MBps": 4385.413831,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      5030.773194,
+      4633.452252,
+      4385.413831
+     ]
+    },
+    "8": {
+     "disqualified": false,
+     "max_MBps": 5924.102173,
+     "median_Bps": 5712470083.0,
+     "median_GBps": 5.712470083,
+     "median_MBps": 5712.470083,
+     "median_elapsed_s": 7.518581687,
+     "min_MBps": 5697.898162,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      5712.470083,
+      5924.102173,
+      5697.898162
+     ]
+    }
+   },
+   "dplzc": {
+    "2": {
+     "disqualified": false,
+     "max_MBps": 1905.739385,
+     "median_Bps": 1879567898.0,
+     "median_GBps": 1.879567898,
+     "median_MBps": 1879.567898,
+     "median_elapsed_s": 22.85082279,
+     "min_MBps": 1408.399232,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1905.739385,
+      1408.399232,
+      1879.567898
+     ]
+    },
+    "4": {
+     "disqualified": false,
+     "max_MBps": 4983.181008,
+     "median_Bps": 4870371511.0,
+     "median_GBps": 4.870371511,
+     "median_MBps": 4870.371511,
+     "median_elapsed_s": 8.818561964,
+     "min_MBps": 4743.409764,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      4983.181008,
+      4743.409764,
+      4870.371511
+     ]
+    },
+    "8": {
+     "disqualified": false,
+     "max_MBps": 5597.259429,
+     "median_Bps": 5114424164.0,
+     "median_GBps": 5.114424164,
+     "median_MBps": 5114.424164,
+     "median_elapsed_s": 8.397753408,
+     "min_MBps": 4763.514729,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      5597.259429,
+      4763.514729,
+      5114.424164
+     ]
+    }
+   },
+   "legacy": {
+    "2": {
+     "disqualified": false,
+     "max_MBps": 2903.041371,
+     "median_Bps": 2888371461.0,
+     "median_GBps": 2.888371461,
+     "median_MBps": 2888.371461,
+     "median_elapsed_s": 14.869857821,
+     "min_MBps": 2887.831241,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      2903.041371,
+      2887.831241,
+      2888.371461
+     ]
+    },
+    "4": {
+     "disqualified": false,
+     "max_MBps": 3678.628056,
+     "median_Bps": 3342172045.0,
+     "median_GBps": 3.342172045,
+     "median_MBps": 3342.172045,
+     "median_elapsed_s": 12.850826462,
+     "min_MBps": 3215.553445,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      3678.628056,
+      3215.553445,
+      3342.172045
+     ]
+    },
+    "8": {
+     "disqualified": false,
+     "max_MBps": 3524.291465,
+     "median_Bps": 3286490380.0,
+     "median_GBps": 3.28649038,
+     "median_MBps": 3286.49038,
+     "median_elapsed_s": 13.068552769,
+     "min_MBps": 3243.620061,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      3243.620061,
+      3286.49038,
+      3524.291465
+     ]
+    }
+   }
+  },
+  "yyjson": {
+   "dpl": {
+    "2": {
+     "disqualified": false,
+     "max_MBps": 1932.300878,
+     "median_Bps": 1925919939.0,
+     "median_GBps": 1.925919939,
+     "median_MBps": 1925.919939,
+     "median_elapsed_s": 22.300861047,
+     "min_MBps": 1811.354667,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1932.300878,
+      1925.919939,
+      1811.354667
+     ]
+    },
+    "4": {
+     "disqualified": false,
+     "max_MBps": 1964.146555,
+     "median_Bps": 1955374897.0,
+     "median_GBps": 1.955374897,
+     "median_MBps": 1955.374897,
+     "median_elapsed_s": 21.964930112,
+     "min_MBps": 1929.778098,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1964.146555,
+      1929.778098,
+      1955.374897
+     ]
+    },
+    "8": {
+     "disqualified": false,
+     "max_MBps": 2355.540308,
+     "median_Bps": 2315708359.0,
+     "median_GBps": 2.315708359,
+     "median_MBps": 2315.708359,
+     "median_elapsed_s": 18.547099329,
+     "min_MBps": 2173.631741,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      2315.708359,
+      2355.540308,
+      2173.631741
+     ]
+    }
+   },
+   "dplzc": {
+    "2": {
+     "disqualified": false,
+     "max_MBps": 1929.797549,
+     "median_Bps": 1892476117.0,
+     "median_GBps": 1.892476117,
+     "median_MBps": 1892.476117,
+     "median_elapsed_s": 22.694961681,
+     "min_MBps": 1813.941138,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1929.797549,
+      1892.476117,
+      1813.941138
+     ]
+    },
+    "4": {
+     "disqualified": false,
+     "max_MBps": 1910.88053,
+     "median_Bps": 1908172619.0,
+     "median_GBps": 1.908172619,
+     "median_MBps": 1908.172619,
+     "median_elapsed_s": 22.508274424,
+     "min_MBps": 1903.85266,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1910.88053,
+      1903.85266,
+      1908.172619
+     ]
+    },
+    "8": {
+     "disqualified": false,
+     "max_MBps": 1898.853592,
+     "median_Bps": 1893994158.0,
+     "median_GBps": 1.893994158,
+     "median_MBps": 1893.994158,
+     "median_elapsed_s": 22.676771614,
+     "min_MBps": 1891.079705,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1891.079705,
+      1893.994158,
+      1898.853592
+     ]
+    }
+   },
+   "legacy": {
+    "2": {
+     "disqualified": false,
+     "max_MBps": 1669.067647,
+     "median_Bps": 1611273994.0,
+     "median_GBps": 1.611273994,
+     "median_MBps": 1611.273994,
+     "median_elapsed_s": 26.655722808,
+     "min_MBps": 1589.048911,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1611.273994,
+      1669.067647,
+      1589.048911
+     ]
+    },
+    "4": {
+     "disqualified": false,
+     "max_MBps": 1666.685924,
+     "median_Bps": 1661468573.0,
+     "median_GBps": 1.661468573,
+     "median_MBps": 1661.468573,
+     "median_elapsed_s": 25.850427532,
+     "min_MBps": 1581.344692,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1666.685924,
+      1581.344692,
+      1661.468573
+     ]
+    },
+    "8": {
+     "disqualified": false,
+     "max_MBps": 1717.349705,
+     "median_Bps": 1682403349.0,
+     "median_GBps": 1.682403349,
+     "median_MBps": 1682.403349,
+     "median_elapsed_s": 25.528760961,
+     "min_MBps": 1603.388864,
+     "n_recorded": 3,
+     "n_valid": 3,
+     "reps_MBps": [
+      1682.403349,
+      1603.388864,
+      1717.349705
+     ]
+    }
+   }
+  }
+ }
+}

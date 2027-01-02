@@ -1,0 +1,200 @@
+{
+ "spot-yyjson-dplzc-n4-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1908172619.0,
+   "min_Bps": 1903852660.0,
+   "max_Bps": 1910880530.0,
+   "mad_Bps": 2707911.0
+  }
+ },
+ "spot-discard-dpl-n2-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1902832269.0,
+   "min_Bps": 1817637455.0,
+   "max_Bps": 1920884221.0,
+   "mad_Bps": 18051952.0
+  }
+ },
+ "spot-discard-dplzc-n8-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 5114424164.0,
+   "min_Bps": 4763514729.0,
+   "max_Bps": 5597259429.0,
+   "mad_Bps": 350909435.0
+  }
+ },
+ "spot-yyjson-dplzc-n8-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1893994158.0,
+   "min_Bps": 1891079705.0,
+   "max_Bps": 1898853592.0,
+   "mad_Bps": 2914453.0
+  }
+ },
+ "spot-discard-legacy-n8-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 3286490380.0,
+   "min_Bps": 3243620061.0,
+   "max_Bps": 3524291465.0,
+   "mad_Bps": 42870319.0
+  }
+ },
+ "spot-yyjson-dpl-n8-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 2315708359.0,
+   "min_Bps": 2173631741.0,
+   "max_Bps": 2355540308.0,
+   "mad_Bps": 39831949.0
+  }
+ },
+ "spot-yyjson-dplzc-n2-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1892476117.0,
+   "min_Bps": 1813941138.0,
+   "max_Bps": 1929797549.0,
+   "mad_Bps": 37321432.0
+  }
+ },
+ "spot-discard-dpl-n4-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 4633452252.0,
+   "min_Bps": 4385413831.0,
+   "max_Bps": 5030773194.0,
+   "mad_Bps": 248038421.0
+  }
+ },
+ "spot-yyjson-legacy-n4-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1661468573.0,
+   "min_Bps": 1581344692.0,
+   "max_Bps": 1666685924.0,
+   "mad_Bps": 5217351.0
+  }
+ },
+ "spot-discard-dplzc-n4-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 4870371511.0,
+   "min_Bps": 4743409764.0,
+   "max_Bps": 4983181008.0,
+   "mad_Bps": 112809497.0
+  }
+ },
+ "spot-discard-legacy-n2-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 2888371461.0,
+   "min_Bps": 2887831241.0,
+   "max_Bps": 2903041371.0,
+   "mad_Bps": 540220.0
+  }
+ },
+ "spot-discard-dpl-n8-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 5712470083.0,
+   "min_Bps": 5697898162.0,
+   "max_Bps": 5924102173.0,
+   "mad_Bps": 14571921.0
+  }
+ },
+ "spot-yyjson-dpl-n4-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1955374897.0,
+   "min_Bps": 1929778098.0,
+   "max_Bps": 1964146555.0,
+   "mad_Bps": 8771658.0
+  }
+ },
+ "spot-discard-dplzc-n2-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1879567898.0,
+   "min_Bps": 1408399232.0,
+   "max_Bps": 1905739385.0,
+   "mad_Bps": 26171487.0
+  }
+ },
+ "spot-discard-legacy-n4-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 3342172045.0,
+   "min_Bps": 3215553445.0,
+   "max_Bps": 3678628056.0,
+   "mad_Bps": 126618600.0
+  }
+ },
+ "spot-yyjson-legacy-n2-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1611273994.0,
+   "min_Bps": 1589048911.0,
+   "max_Bps": 1669067647.0,
+   "mad_Bps": 22225083.0
+  }
+ },
+ "spot-yyjson-dpl-n2-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1925919939.0,
+   "min_Bps": 1811354667.0,
+   "max_Bps": 1932300878.0,
+   "mad_Bps": 6380939.0
+  }
+ },
+ "spot-yyjson-legacy-n8-w192": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 1682403349.0,
+   "min_Bps": 1603388864.0,
+   "max_Bps": 1717349705.0,
+   "mad_Bps": 34946356.0
+  }
+ }
+}
