@@ -1,0 +1,19 @@
+STAGE0_BEGIN=2027-01-02T18:15:50+00:00
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+stage0-dist-mmap-pipeline_madvise-n2-q1M warmup#1 rc=0 Bps=2424005559.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#1 rc=0 Bps=2431448585.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#2 rc=0 Bps=2413034442.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#3 rc=0 Bps=2564912755.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#4 rc=0 Bps=2556031153.0 ok=True
+stage0-dist-mmap-pipeline_madvise-n2-q1M measured#5 rc=0 Bps=2561313837.0 ok=True
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg warmup#1 rc=2 Bps=5982885190693.0 ok=False
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#1 rc=2 Bps=6203519893879.0 ok=False
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#2 rc=2 Bps=5845754868958.0 ok=False
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#3 rc=2 Bps=5873671604691.0 ok=False
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#4 rc=2 Bps=5831908448524.0 ok=False
+stage0-dist-pwrite-lazy-n4-q1M-fullinteg measured#5 rc=2 Bps=6092325024823.0 ok=False
+stage0-base-serial_madvise-n2 warmup#1 rc=0 Bps=3079055373.0 ok=True
+stage0-base-serial_madvise-n2 measured#1 rc=0 Bps=2889264634.0 ok=True
+stage0-base-serial_madvise-n2 measured#2 rc=0 Bps=2959645713.0 ok=True
+stage0-base-serial_madvise-n2 measured#3 rc=0 Bps=2568992930.0 ok=True
+stage0-base-serial_madvise-n2 measured#4 rc=0 Bps=2492427184.0 ok=True
