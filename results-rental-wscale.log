@@ -81,3 +81,38 @@ wscale-pylocked-discard-dpl-blind-n8-w384 measured#3 rc=0 Bps=3441692918.0 ok=Tr
 wscale-pylocked-discard-legacy-n4-w96 warmup#1 rc=0 Bps=3409859580.0 ok=True
 wscale-pylocked-discard-legacy-n4-w96 warmup#2 rc=0 Bps=3183341852.0 ok=True
 wscale-pylocked-discard-legacy-n4-w96 measured#1 rc=0 Bps=3923448524.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#2 rc=0 Bps=3132718944.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#3 rc=0 Bps=3403437456.0 ok=True
+wscale-pylocked-discard-legacy-n4-w384 warmup#1 rc=0 Bps=2968633369.0 ok=True
+wscale-pylocked-discard-legacy-n4-w384 warmup#2 rc=0 Bps=2776527710.0 ok=True
+wscale-pylocked-discard-legacy-n4-w384 measured#1 rc=0 Bps=3019571342.0 ok=True
+wscale-pylocked-discard-legacy-n4-w384 measured#2 rc=0 Bps=2910116706.0 ok=True
+wscale-pylocked-discard-legacy-n4-w384 measured#3 rc=0 Bps=3323739363.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w192 warmup#1 rc=0 Bps=2009327294.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w192 warmup#2 rc=0 Bps=2010528293.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w192 measured#1 rc=0 Bps=2042302227.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w192 measured#2 rc=0 Bps=2085297046.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w192 measured#3 rc=0 Bps=2083629573.0 ok=True
+wscale-pylocked-discard-dpl-zc-n8-w28 warmup#1 rc=0 Bps=4326045694.0 ok=True
+wscale-pylocked-discard-dpl-zc-n8-w28 warmup#2 rc=0 Bps=4220473879.0 ok=True
+wscale-pylocked-discard-dpl-zc-n8-w28 measured#1 rc=0 Bps=4539152938.0 ok=True
+wscale-pylocked-discard-dpl-zc-n8-w28 measured#2 rc=0 Bps=4085347193.0 ok=True
+wscale-pylocked-discard-dpl-zc-n8-w28 measured#3 rc=0 Bps=4627896381.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 warmup#1 rc=0 Bps=5365457273.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 warmup#2 rc=0 Bps=6220717852.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 measured#1 rc=0 Bps=5237145987.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 measured#2 rc=0 Bps=5094409575.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 measured#3 rc=0 Bps=5739346437.0 ok=True
+wscale-pylocked-discard-dpl-blind-zc-n8-w28 warmup#1 rc=0 Bps=2927259384.0 ok=True
+wscale-pylocked-discard-dpl-blind-zc-n8-w28 warmup#2 rc=0 Bps=3224785615.0 ok=True
+wscale-pylocked-discard-dpl-blind-zc-n8-w28 measured#1 rc=0 Bps=3203430541.0 ok=True
+wscale-pylocked-discard-dpl-blind-zc-n8-w28 measured#2 rc=0 Bps=3176663958.0 ok=True
+wscale-pylocked-discard-dpl-blind-zc-n8-w28 measured#3 rc=0 Bps=3184758300.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w28 warmup#1 rc=0 Bps=1942109089.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w28 warmup#2 rc=0 Bps=2164750842.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w28 measured#1 rc=0 Bps=2005321978.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w28 measured#2 rc=0 Bps=2053964417.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w28 measured#3 rc=0 Bps=1898398185.0 ok=True
+SUMMARY cells=22 -> results-rental-wscale/summary.json
+WSCALE_RC=0
+WSCALE_DONE=2027-01-02T19:57:29+00:00
