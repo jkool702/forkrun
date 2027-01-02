@@ -1,0 +1,91 @@
+=== identity ===
+NAME="Ubuntu" VERSION="26.04.1 LTS (Resolute Raccoon)" 
+kernel: 7.0.0-1021-aws  arch: x86_64
+glibc: ldd (Ubuntu GLIBC 2.43-2ubuntu2.9) 2.43
+bash: GNU bash, version 5.3.9(1)-release (x86_64-pc-linux-gnu)
+python3: Python 3.14.4  gcc: gcc (Ubuntu 15.2.0-16ubuntu1) 15.2.0
+cpus online: 192  loadavg: 0.00 0.03 0.00
+RAM: 385052 MiB
+[PASS] RAM >= 32 GiB
+=== memory / cgroup / mempolicy (shared resource_guard) ===
+available memory: 370.65 GiB
+fixture live-set budget (40%): 148.26 GiB
+cgroup memory limit: None
+available-memory source: proc_meminfo_MemAvailable
+[PASS] set_mempolicy probe ok (NUMA-aware placement available)
+=== fd limits (G8 192/384-worker budget) ===
+RLIMIT_NOFILE soft=65536 hard=65536
+w192 worker budget: 1284 descriptors (OK)
+w384 worker budget: 2436 descriptors (OK)
+=== topology (NPS branch for the runbook adaptation rule) ===
+node 0 cpus: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64 65 66 67 68 69 70 71 72 73 74 75 76 77 78 79 80 81 82 83 84 85 86 87 88 89 90 91 92 93 94 95
+node 0 size: 192364 MB
+node 1 cpus: 96 97 98 99 100 101 102 103 104 105 106 107 108 109 110 111 112 113 114 115 116 117 118 119 120 121 122 123 124 125 126 127 128 129 130 131 132 133 134 135 136 137 138 139 140 141 142 143 144 145 146 147 148 149 150 151 152 153 154 155 156 157 158 159 160 161 162 163 164 165 166 167 168 169 170 171 172 173 174 175 176 177 178 179 180 181 182 183 184 185 186 187 188 189 190 191
+node 1 size: 192688 MB
+node0: cpus=0-95 mem=196981548 kB
+node1: cpus=96-191 mem=197312656 kB
+=== THP ===
+enabled: [always] madvise never
+shmem_enabled: [always] within_size advise never deny force
+effective enabled: always
+effective shmem: always
+[WARN] THP sysfs not writable -- no-THP tier unavailable (skip and record; do not fake; env.json captures per-outdir state)
+[PASS] THP effective enabled=always shmem=always
+=== toolchain / substrate strategy ===
+[PASS] tool present: gcc
+[PASS] tool present: make
+[PASS] tool present: python3
+[PASS] tool present: git
+[PASS] tool present: tmux
+[PASS] bash headers present (/usr/include/bash/config.h)
+[PASS] shipped substrate present: 550c58d84844ada7
+STRATEGY=native-build
+decision tree: native-build -> make -f Makefile.substrate python-substrate
+               apt-headers-then-native-build -> apt-get install -y bash-builtins, then native
+               shipped-prebuilt-or-fedora-container -> transfer prebuilt .so+launcher
+                 (hashes in WO-NUMA-DPL-RENTAL-PREP-1 report) or build in a
+                 fedora container (docker/podman) with bash-devel installed
+=== repo state ===
+HEAD 5ad316b9f3ac2ef22a66c367e8ef0aaf07342f22
+?? results-preflight.log
+?? results-rental-checkpoint.log
+[WARN] tree dirty -- release gate requires clean
+=== tmpfs / fixture space / quota ===
+/dev/shm: 192527 MiB available, inodes free=49286773
+[PASS] /dev/shm has >=1 GiB free
+/tmp: 192506 MiB available, inodes free=1048551
+[PASS] /tmp has >=1 GiB free
+=== Tier-0 diag pack (delegated; single authoritative probes) ===
+DIAG numa_balancing=1 thp_effective=always thp_shmem_effective=always thp_writable=False governor=performance steal_jiffies=0 mempolicy_probe={'status': 'ok', 'node': 0, 'maxnode': 64, 'nodemask_words': 1}
+DIAG fs=tmpfs dir=/dev/shm cfr_ok=False cfr=NoneMBps err=Invalid cross-device link
+DIAG fs=tmpfs dir=/tmp cfr_ok=False cfr=NoneMBps err=Invalid cross-device link
+  "set_mempolicy_probe": {
+   "ok": true,
+   "thp_effective": "always",
+   "thp_shmem_effective": "always",
+   "thp_writable": false
+  "numa_balancing": "1",
+  "thp_effective": "always",
+  "thp_shmem_effective": "always",
+  "thp_writable": false
+  "ok": true,
+    "ok": true,
+    "ok": true,
+   "cfr_file_to_memfd": {
+    "ok": false
+    "MBps": 4909,
+    "ok": true
+   "sendfile_file_to_memfd": {
+    "MBps": 7701,
+    "ok": true
+   "cfr_file_to_memfd": {
+    "ok": false
+    "MBps": 5698,
+    "ok": true
+   "sendfile_file_to_memfd": {
+    "MBps": 7316,
+    "ok": true
+[PASS] diag pack ran (full run incl. STREAM: python3 dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/rental_diag.py --json-out diag.json)
+=== network / push probe ===
+[PASS] git remote reachable
+PREFLIGHT: no hard failures (warnings above still need operator decisions)
