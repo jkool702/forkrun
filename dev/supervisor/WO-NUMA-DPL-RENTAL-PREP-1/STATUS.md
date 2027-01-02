@@ -1,6 +1,6 @@
 # Rental STATUS (live)
 T0 (rental available): 2027-01-02T17:10:35+00:00  T0_EPOCH: 1798909835  T_setup_complete: 2027-01-02T17:34:32+00:00 (smoke gate PASS)  T_measurement_start: 2027-01-02T17:35:00+00:00 (smoke gate PASS; spot test next)
-Start commit: 368c256de4daddbb64d2a23fdcfed3479e6d323a  Current: 095d886e89f5026eab61973fdd852c13dae262e5 (pushed by ckpt daemon 17:31:41Z; plus handoff commit to follow)  Remote: verified ls-remote==HEAD at 17:31Z  Last push: 2027-01-02T17:31:41Z 095d886e (ckpt interval); prior 17:26:40Z 5d056df9, 17:21:38Z a20ed29a. Manual pushes 17:16Z 5ad316b9, 17:17Z 8633a970, 17:24Z 84a15955 verified == remote each time. GH_TOKEN not in env; push uses git askpass /home/ubuntu/.config/forkrun/gh-askpass.sh configured by rental_startup.sh.
+Start commit: 368c256de4daddbb64d2a23fdcfed3479e6d323a  Current: da06d255a2a3421ea0bcd2f55da0bf45c50be0f7  Remote: verified ls-remote==HEAD at 17:35Z  Last push: 2027-01-02T17:35Z da06d255 (manual smoke PASS); prior 17:31:41Z 095d886e (ckpt), 17:26:40Z 5d056df9, 17:21:38Z a20ed29a. Manual pushes 17:16Z 5ad316b9, 17:17Z 8633a970, 17:24Z 84a15955, 17:35Z da06d255 verified == remote each time. GH_TOKEN not in env; push uses git askpass /home/ubuntu/.config/forkrun/gh-askpass.sh configured by rental_startup.sh.
 Branch: WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1
 Instance: i-0373f8bff2fec991c c7a.metal-48xl (spot; termination watcher: tmux ckpt ALIVE since 17:16:37Z, 300s push / 30s poll)
 Host: ip-172-31-5-199  CPU: AMD EPYC 9R14 96-Core Processor  Sockets/cores/threads: 2 / 192 / 192 (1 thread/core)  RAM: 376.03 GiB
@@ -15,7 +15,7 @@ Protocol tests: bash $G8/diag/run_protocol_tests.sh -> not run yet (required onl
 Manifest: dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_RENTAL.json (committed placeholder, to be regenerated after Phase 0.5) sha256=pending phys_nodes=pending cores=pending rate_scale=pending target_s=pending
 Spot manifest: BENCHMARK_MANIFEST_RENTAL_SPOT.json sha256=ceda3d4e6528322c5e6f650885a627215ed9d57e46896f4134d3184c780820b4 cells=18 fixture_live=80.0GiB rate_scale=8.304147229638316 (=392.2048736558176/47.23) target_s=5 cores=192
 Final-manifest scale probes (phys=2,dpl=2,legacy=2,target-s=5, to /tmp): s=8.3041 REFUSED 330.62GiB>147.59; s=4 REFUSED 289.31GiB; s=2 REFUSED 182.94GiB; s=1.0 ACCEPTED 130.31GiB 247cells (19 fixtures; 43 cells already at 40GiB bucket cap). Final scale chosen after Phase 0.5 rep-time evidence (adjust once within guard if reps off >2x from 5s; <2s cells = startup-dominated canaries, labelled never headlined).
-Active batch: none (smoke gate attempt 2 COMPLETE: SMOKE1/2/3_RC=0, SMOKE_DONE=17:34:32Z, §5 audit measured=12 integrity=0 blind-missing=0 aware-degraded=0; SHORT <2s: 2x histml-comp-polars-w28 expected competitor canary). Next: Phase 0.5 node spot test (manifest BENCHMARK_MANIFEST_RENTAL_SPOT.json sha ceda3d4e..., seed 20261210) -> pick dpl/legacy node winners -> regenerate final manifest -> Phase 1 Stage0.
+Active batch: Phase 0.5 node spot test — results-rental-spot, 18 cells (discard+yyjson x {legacy,dpl,dplzc} x {@2,@4,@8}, w=192, 2 warmup+3 measured, t40g fixtures W1-t40g+ML-MEDIUM-t40g), seed 20261210, tmux g8-spot started 17:35:58Z, log results-rental-spot.log. Next: wait rc=0, §5 audit, script-select dpl-nodes/legacy-nodes, regenerate final manifest, Phase 1 Stage0.
 NOTE for successor: runner done-set skips ALL recorded (benchmark_id, kind, rep) rows regardless of integrity_status — never reuse an outdir after failed/partial runs; use fresh outdir or archive failed one (smoke attempt1 archived under results-preflight/smoke-attempt1/).
 
 ## Phase log
@@ -43,6 +43,7 @@ Fixes applied 17:30Z: (a) moved corpora to /home/ubuntu/g8-mlbench-tmp + symlink
   - smoke2 stage0-base-lazy-n2 rc=0: measured 5/5 integrity ok, Bps = 2.630/2.092/1.919/1.950/1.954 GB/s.
   - smoke3 histml-comp-polars-w28 rc=0 with .venv-rental-competitors/bin/python: measured 2/2 (manifest reps=2) integrity ok, Bps=2.119/1.602 GB/s (median 1.860 GB/s), elapsed 1.11-1.47s (<2s startup-dominated canary, expected for polars; SHORT flag noted). SMOKE3_RC=0, SMOKE_DONE=2027-01-02T17:34:32+00:00.
   - §5 integrity audit results-smoke: measured=12 integrity=0 blind-missing=0 aware-degraded=0; SHORT (<2s)=2 histml-comp-polars-w28. results-smoke/tmp deleted.
+- 2027-01-02T17:35:58Z Phase 0.5 spot test started in tmux g8-spot: outdir results-rental-spot, manifest BENCHMARK_MANIFEST_RENTAL_SPOT.json (sha ceda3d4e...), section production, seed 20261210, --thp-expected always; env ulimit -n 65536 + G8_MLBENCH_TMPDIR=/home/ubuntu/g8-mlbench-tmp + HF offline + FORKRUN_FALLOW_* unset; 18 cells x (2 warmup + 3 measured). Fixtures W1-t40g + ML-MEDIUM-t40g generated (80 GiB live on /dev/shm).
 
 
 ## Integrity failures
