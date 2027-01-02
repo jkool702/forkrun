@@ -15,7 +15,7 @@ Protocol tests: bash $G8/diag/run_protocol_tests.sh -> not run yet (required onl
 Manifest: dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_RENTAL.json (committed placeholder, to be regenerated after Phase 0.5) sha256=pending phys_nodes=pending cores=pending rate_scale=pending target_s=pending
 Spot manifest: BENCHMARK_MANIFEST_RENTAL_SPOT.json sha256=ceda3d4e6528322c5e6f650885a627215ed9d57e46896f4134d3184c780820b4 cells=18 fixture_live=80.0GiB rate_scale=8.304147229638316 (=392.2048736558176/47.23) target_s=5 cores=192
 Final-manifest scale probes (phys=2,dpl=2,legacy=2,target-s=5, to /tmp): s=8.3041 REFUSED 330.62GiB>147.59; s=4 REFUSED 289.31GiB; s=2 REFUSED 182.94GiB; s=1.0 ACCEPTED 130.31GiB 247cells (19 fixtures; 43 cells already at 40GiB bucket cap). Final scale chosen after Phase 0.5 rep-time evidence (adjust once within guard if reps off >2x from 5s; <2s cells = startup-dominated canaries, labelled never headlined).
-Active batch: none (setup; ML corpora pregen running in tmux g8-pregen)  Next: finish pregen -> §3 smoke gate -> Phase 0.5 spot test -> final manifest regen
+Active batch: smoke gate (results-smoke; tmux g8-smoke; attempt 1 failed, see Batch log)  Next: fix scratch+stage0+venv smoke blockers, rerun smoke, Phase 0.5 spot test -> final manifest regen
 
 ## Phase log
 - [ ] Phase 0 setup/preflight — in progress 2027-01-02T17:16Z: validated branch/start SHA 368c256d, ancestry from f3746867 OK, clean tree, THP already [always]/[always], paranoid=1, nofile 65536, substrate+FlameGraph+opencode v2.7.0 verified (rental_startup.sh already-done items NOT redone). numa_balancing=1, governor=performance. Preflight PASS no hard failures (results-preflight.log). Full diag done (results-preflight/diag.json): phys=2 nodes, mempolicy ok, STREAM parallel payload_GBps_sum=392.20 → rate_scale_STEEP=392.20/47.23=8.3041; rung probes: CFR file->memfd EXDEV (errno18) on tmpfs+ext4 (ZC file cells will splice-fallback, attested via transfer/zc_fallbacks; pipe always splice); sendfile tmpfs 7501/7207 MBps > read+pwrite 4975/5588, ext4 sendfile 6794 < read+pwrite 7265. placement_audit --self-test: ok=true, mbind_ok=false (node1 via affinity+first-touch, mbind denied in self-test proc) — recorded; set_mempolicy probe itself is ok. Competitor venv install running in tmux g8-venv.
@@ -30,6 +30,17 @@ Active batch: none (setup; ML corpora pregen running in tmux g8-pregen)  Next: f
 
 ## Batch log (per batch: outdir, cells, seed, rc, measured, failures, commit, remote)
 - 2027-01-02T17:16Z setup validation: repo at 368c256d on correct branch, clean, ancestor-of-baseline check OK. No batches yet.
+- 2027-01-02T17:17-17:24Z §2.3 competitor venv: .venv-rental-competitors installed; imports OK datasets 5.2.0 ray 2.61.0 polars 2.2.0 duckdb 2.0.1 xxhash (initial venv-install.log had only a shell-quoting SyntaxError in the final echo). Shared ML corpora pregen rc=0 in .g8-mlbench-tmp (light 5.0M/533MB, medium 5.0M/2.35GB, heavy 5.0M/6.72GB; marker .ml_corpus_manifest.json).
+- 2027-01-02T17:23Z §3 smoke attempt 1 (results-smoke, seed default, G8_MLBENCH_TMPDIR=$PWD/.g8-mlbench-tmp): FAILED 3 ways (all environment, no data):
+  1) smoke1 discard-pylocked-w1-large-dpl-blind-n4-w14-q2M rc=1 before running: runner scratch preflight refused results-smoke/tmp on /mnt/ramdisk: free 5.67 GiB < required 12.5 GiB (16G tmpfs /mnt/ramdisk holds 9.4G .g8-mlbench-tmp; repo-root outdir required by checkpoint daemon).
+  2) smoke2 stage0-base-lazy-n2 rc=1: stage0 binaries not built (FileNotFoundError stage0/dist_ingest/prefault_pipeline/prefault_pipeline) — must run runbook §3 stage0 make first. One warmup row recorded in runs.jsonl with integrity=false (no measured rows).
+  3) smoke3 histml-comp-polars-w28 rc=1 every rep, rows=[] CSV header only (~33s/rep): launched via system python3, NOT the competitor venv (polars unavailable to bench). MUST launch competitor/mlbench cells with .venv-rental-competitors/bin/python. Reps recorded in runs.jsonl as integrity=false (data rows 0, warmup). tmux g8-smoke still finishing final reps.
+
+Planned fixes (not yet applied):
+- Move G8_MLBENCH_TMPDIR off /mnt/ramdisk to /home/ubuntu/g8-mlbench-tmp (ext4, 93G free) so ramdisk frees to ~15G; enlarge /mnt/ramdisk scratch (remount tmpfs larger via sudo -n, record deviation) since t40g cells need ~50GiB scratch in repo-root outdir.
+- Build stage0 binaries: make -C stage0/dist_ingest/prefault_pipeline && make -C stage0/dist_ingest/prefault_pipeline/distributed_faa (record hashes).
+- Rerun smoke with venv python for histml-comp-polars-w28.
+
 
 ## Integrity failures
 - none yet
