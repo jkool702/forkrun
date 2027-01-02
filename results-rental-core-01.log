@@ -140,3 +140,16 @@ discard-pylocked-w1-large-dpl-blind-zc-n8-w14-q2M warmup#1 rc=0 Bps=3575233568.0
 discard-pylocked-w1-large-dpl-blind-zc-n8-w14-q2M warmup#2 rc=0 Bps=3440529831.0 ok=True
 discard-pylocked-w1-large-dpl-blind-zc-n8-w14-q2M measured#1 rc=0 Bps=2857297485.0 ok=True
 discard-pylocked-w1-large-dpl-blind-zc-n8-w14-q2M measured#2 rc=0 Bps=4289726224.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n8-w14-q2M measured#3 rc=0 Bps=3226953204.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n8-w14-q2M measured#4 rc=0 Bps=2908297423.0 ok=True
+discard-pylocked-w1-large-dpl-blind-zc-n8-w14-q2M measured#5 rc=0 Bps=3817147066.0 ok=True
+discard-pylocked-w1-large-uma-w14 warmup#1 rc=0 Bps=3049324875.0 ok=True
+discard-pylocked-w1-large-uma-w14 warmup#2 rc=0 Bps=3077709611.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#1 rc=0 Bps=3071982429.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#2 rc=0 Bps=3123697693.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#3 rc=0 Bps=2929666983.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#4 rc=0 Bps=2909018097.0 ok=True
+discard-pylocked-w1-large-uma-w14 measured#5 rc=0 Bps=2957028691.0 ok=True
+SUMMARY cells=22 -> results-rental-core-01/summary.json
+CORE01_RC=0
+CORE01_DONE=2027-01-02T18:58:27+00:00

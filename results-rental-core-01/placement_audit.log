@@ -1,0 +1,56 @@
+[2027-01-02T18:37:07.712236+00:00] attempt 1 on line: discard-pylocked-w1-large-dpl-n4-w14-q2M warmup#1 rc=0 Bps=8629998418.0 ok=True
+[2027-01-02T18:37:07.774886+00:00] audit rc=2 stdout={
+ "error": "no live memfd >= 1073741824 bytes found",
+ "mode": "scan-memfd",
+ "ok": false
+} stderr=
+[2027-01-02T18:37:07.775000+00:00] audit json ok=False identified_input=None error=no live memfd >= 1073741824 bytes found per_node=None
+[2027-01-02T18:37:15.732332+00:00] attempt 2 on line: discard-pylocked-w1-large-dpl-n4-w14-q2M warmup#2 rc=0 Bps=7183320926.0 ok=True
+[2027-01-02T18:37:15.794758+00:00] audit rc=2 stdout={
+ "error": "no live memfd >= 1073741824 bytes found",
+ "mode": "scan-memfd",
+ "ok": false
+} stderr=
+[2027-01-02T18:37:15.794880+00:00] audit json ok=False identified_input=None error=no live memfd >= 1073741824 bytes found per_node=None
+[2027-01-02T18:37:23.151469+00:00] attempt 3 on line: discard-pylocked-w1-large-dpl-n4-w14-q2M measured#1 rc=0 Bps=8185959575.0 ok=True
+[2027-01-02T18:37:23.213603+00:00] audit rc=2 stdout={
+ "error": "no live memfd >= 1073741824 bytes found",
+ "mode": "scan-memfd",
+ "ok": false
+} stderr=
+[2027-01-02T18:37:23.213714+00:00] audit json ok=False identified_input=None error=no live memfd >= 1073741824 bytes found per_node=None
+[2027-01-02T18:37:30.269572+00:00] attempt 4 on line: discard-pylocked-w1-large-dpl-n4-w14-q2M measured#2 rc=0 Bps=8522104048.0 ok=True
+[2027-01-02T18:37:30.332356+00:00] audit rc=2 stdout={
+ "error": "no live memfd >= 1073741824 bytes found",
+ "mode": "scan-memfd",
+ "ok": false
+} stderr=
+[2027-01-02T18:37:30.332461+00:00] audit json ok=False identified_input=None error=no live memfd >= 1073741824 bytes found per_node=None
+[2027-01-02T18:37:38.289374+00:00] attempt 5 on line: discard-pylocked-w1-large-dpl-n4-w14-q2M measured#3 rc=0 Bps=7306651035.0 ok=True
+[2027-01-02T18:37:38.351775+00:00] audit rc=2 stdout={
+ "error": "no live memfd >= 1073741824 bytes found",
+ "mode": "scan-memfd",
+ "ok": false
+} stderr=
+[2027-01-02T18:37:38.351894+00:00] audit json ok=False identified_input=None error=no live memfd >= 1073741824 bytes found per_node=None
+[2027-01-02T18:37:45.408061+00:00] attempt 6 on line: discard-pylocked-w1-large-dpl-n4-w14-q2M measured#4 rc=0 Bps=8456898219.0 ok=True
+[2027-01-02T18:37:45.470610+00:00] audit rc=2 stdout={
+ "error": "no live memfd >= 1073741824 bytes found",
+ "mode": "scan-memfd",
+ "ok": false
+} stderr=
+[2027-01-02T18:37:45.470731+00:00] audit json ok=False identified_input=None error=no live memfd >= 1073741824 bytes found per_node=None
+[2027-01-02T18:37:52.226639+00:00] attempt 7 on line: discard-pylocked-w1-large-dpl-n4-w14-q2M measured#5 rc=0 Bps=8679907138.0 ok=True
+[2027-01-02T18:37:52.289175+00:00] audit rc=2 stdout={
+ "error": "no live memfd >= 1073741824 bytes found",
+ "mode": "scan-memfd",
+ "ok": false
+} stderr=
+[2027-01-02T18:37:52.289290+00:00] audit json ok=False identified_input=None error=no live memfd >= 1073741824 bytes found per_node=None
+[2027-01-02T18:39:03.231713+00:00] watcher started from pos=1515
+[2027-01-02T18:39:06.033940+00:00] hunting during next rep after: discard-bash-w1-large-dpl-n8-w14-q2M warmup#1 rc=0 Bps=8380143303.0 ok=True
+[2027-01-02T18:39:08.230400+00:00] SUCCESS cell=discard-bash-w1-large-dpl-n8-w14-q2M audit=/mnt/ramdisk/forkrun/results-rental-core-01/audit-1839.json per_node={'0': 108544} locality=None error_frac=None
+[2027-01-02T18:42:55.058553+00:00] mid watcher started pos=4329 delay=2.0 min_size_mb=2048
+[2027-01-02T18:50:18.548222+00:00] target rep boundary: discard-pylocked-w1-large-dpl-zc-n8-w192-q2M warmup#1 rc=0 Bps=4923093165.0 ok=True; waiting 2.0s
+[2027-01-02T18:50:20.946117+00:00] attempt 0: rc=0 ok=True size=1638924288 per_node={'0': 200000} err=None
+[2027-01-02T18:50:20.946161+00:00] SUCCESS /mnt/ramdisk/forkrun/results-rental-core-01/audit-1850.json

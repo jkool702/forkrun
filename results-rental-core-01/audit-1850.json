@@ -1,0 +1,26 @@
+{
+ "error_fraction": 0.0,
+ "fd": 56,
+ "mode": "memfd-fd",
+ "ok": true,
+ "online_nodes": [
+  0,
+  1
+ ],
+ "page_errors": {},
+ "pages_sampled": 200000,
+ "per_node_pages": {
+  "0": 200000
+ },
+ "pid": 68605,
+ "scan": {
+  "fd": 56,
+  "identified_input": true,
+  "link": "/memfd:forkrun_ingress (deleted)",
+  "pid": 68605,
+  "size_bytes": 1638924288
+ },
+ "size_bytes": 1641021440,
+ "unexpected_page_errors": {},
+ "valid_pages": 200000
+}
