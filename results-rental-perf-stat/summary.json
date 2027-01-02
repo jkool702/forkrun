@@ -1,0 +1,694 @@
+{
+ "schema": "g8-perf-stat-diagnostic/1",
+ "created_utc": "2027-01-02T19:27:51.837386+00:00",
+ "manifest": "/mnt/ramdisk/forkrun/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_RENTAL.json",
+ "perf_wrap": "/mnt/ramdisk/forkrun/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/perf_wrap.sh",
+ "events": "cycles,instructions,cache-misses,cache-references,context-switches,cpu-migrations,page-faults",
+ "note": "diagnostic counters only; not headline throughput; run in measurement gap",
+ "reps": 2,
+ "warmup": 1,
+ "workloads": [
+  {
+   "label": "discard-dpl-aware",
+   "benchmark_id": "wscale-pylocked-discard-dpl-n8-w192",
+   "cell": {
+    "mode": "dpl",
+    "frontend": "python-locked",
+    "workload": "W1",
+    "size_class": "t40g",
+    "input_bytes": 42949672960,
+    "workers": 192,
+    "global_nodes": 8,
+    "selected_nodes": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "q_bytes": 2097152,
+    "placement": "aware",
+    "payload_kind": "discard"
+   },
+   "runs": [
+    {
+     "kind": "warmup",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 7.3711,
+     "stderr_tail": "",
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 42949672960,
+      "total_materialized": 42949672960,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 0
+    },
+    {
+     "kind": "measured",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 7.6195,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-aware-measured0.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-aware-measured0.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 1569122639,
+       "cache-references": 22862547002,
+       "context-switches": 716134,
+       "cpu-migrations": 32804,
+       "cycles": 851880921131,
+       "instructions": 171823269631,
+       "page-faults": 128831
+      },
+      "ipc": 0.202
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 42949672960,
+      "total_materialized": 42949672960,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 0
+    },
+    {
+     "kind": "measured",
+     "rep": 1,
+     "rc": 0,
+     "wall_s": 7.6556,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-aware-measured1.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-aware-measured1.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 1632886718,
+       "cache-references": 22992217274,
+       "context-switches": 710581,
+       "cpu-migrations": 33436,
+       "cycles": 860094235587,
+       "instructions": 173012399058,
+       "page-faults": 129061
+      },
+      "ipc": 0.201
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 42949672960,
+      "total_materialized": 42949672960,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 0
+    }
+   ],
+   "measured_summary": {
+    "n": 2,
+    "rc_all_zero": true,
+    "wall_s_median": 7.63755,
+    "events": {
+     "cycles": {
+      "values": [
+       851880921131,
+       860094235587
+      ],
+      "median": 855987578359.0
+     },
+     "instructions": {
+      "values": [
+       171823269631,
+       173012399058
+      ],
+      "median": 172417834344.5
+     },
+     "cache-misses": {
+      "values": [
+       1569122639,
+       1632886718
+      ],
+      "median": 1601004678.5
+     },
+     "cache-references": {
+      "values": [
+       22862547002,
+       22992217274
+      ],
+      "median": 22927382138.0
+     },
+     "context-switches": {
+      "values": [
+       716134,
+       710581
+      ],
+      "median": 713357.5
+     },
+     "cpu-migrations": {
+      "values": [
+       32804,
+       33436
+      ],
+      "median": 33120.0
+     },
+     "page-faults": {
+      "values": [
+       128831,
+       129061
+      ],
+      "median": 128946.0
+     }
+    }
+   }
+  },
+  {
+   "label": "discard-dpl-blind",
+   "benchmark_id": "wscale-pylocked-discard-dpl-blind-n8-w192",
+   "cell": {
+    "mode": "dpl",
+    "frontend": "python-locked",
+    "workload": "W1",
+    "size_class": "t40g",
+    "input_bytes": 42949672960,
+    "workers": 192,
+    "global_nodes": 8,
+    "selected_nodes": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "q_bytes": 2097152,
+    "placement": "blind",
+    "payload_kind": "discard"
+   },
+   "runs": [
+    {
+     "kind": "warmup",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 8.7086,
+     "stderr_tail": "",
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": true,
+      "placement_mode": "numa-blind",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 42949672960,
+      "total_materialized": 42949672960,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 0
+    },
+    {
+     "kind": "measured",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 9.34,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-blind-measured0.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-blind-measured0.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 1589782506,
+       "cache-references": 22967412804,
+       "context-switches": 739086,
+       "cpu-migrations": 63811,
+       "cycles": 1083822269025,
+       "instructions": 191705957045,
+       "page-faults": 133903
+      },
+      "ipc": 0.177
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": true,
+      "placement_mode": "numa-blind",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 42949672960,
+      "total_materialized": 42949672960,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 0
+    },
+    {
+     "kind": "measured",
+     "rep": 1,
+     "rc": 0,
+     "wall_s": 9.8208,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-blind-measured1.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-dpl-blind-measured1.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 1583598366,
+       "cache-references": 22913430155,
+       "context-switches": 726095,
+       "cpu-migrations": 62858,
+       "cycles": 1128604323110,
+       "instructions": 196803474681,
+       "page-faults": 135300
+      },
+      "ipc": 0.174
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": true,
+      "placement_mode": "numa-blind",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 42949672960,
+      "total_materialized": 42949672960,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 0
+    }
+   ],
+   "measured_summary": {
+    "n": 2,
+    "rc_all_zero": true,
+    "wall_s_median": 9.580400000000001,
+    "events": {
+     "cycles": {
+      "values": [
+       1083822269025,
+       1128604323110
+      ],
+      "median": 1106213296067.5
+     },
+     "instructions": {
+      "values": [
+       191705957045,
+       196803474681
+      ],
+      "median": 194254715863.0
+     },
+     "cache-misses": {
+      "values": [
+       1589782506,
+       1583598366
+      ],
+      "median": 1586690436.0
+     },
+     "cache-references": {
+      "values": [
+       22967412804,
+       22913430155
+      ],
+      "median": 22940421479.5
+     },
+     "context-switches": {
+      "values": [
+       739086,
+       726095
+      ],
+      "median": 732590.5
+     },
+     "cpu-migrations": {
+      "values": [
+       63811,
+       62858
+      ],
+      "median": 63334.5
+     },
+     "page-faults": {
+      "values": [
+       133903,
+       135300
+      ],
+      "median": 134601.5
+     }
+    }
+   }
+  },
+  {
+   "label": "discard-legacy",
+   "benchmark_id": "wscale-pylocked-discard-legacy-n4-w192",
+   "cell": {
+    "mode": "legacy",
+    "frontend": "python-locked",
+    "workload": "W1",
+    "size_class": "t20g",
+    "input_bytes": 21474836480,
+    "workers": 192,
+    "global_nodes": 4,
+    "selected_nodes": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "q_bytes": null,
+    "placement": "aware",
+    "payload_kind": "discard"
+   },
+   "runs": [
+    {
+     "kind": "warmup",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 6.1906,
+     "stderr_tail": "",
+     "output_bytes": 0
+    },
+    {
+     "kind": "measured",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 6.4468,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-legacy-measured0.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-legacy-measured0.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 955808066,
+       "cache-references": 13217299226,
+       "context-switches": 646182,
+       "cpu-migrations": 45877,
+       "cycles": 1333195813389,
+       "instructions": 143007473371,
+       "page-faults": 140085
+      },
+      "ipc": 0.107
+     },
+     "output_bytes": 0
+    },
+    {
+     "kind": "measured",
+     "rep": 1,
+     "rc": 0,
+     "wall_s": 6.5835,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-legacy-measured1.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/discard-legacy-measured1.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 973432247,
+       "cache-references": 13354374957,
+       "context-switches": 655394,
+       "cpu-migrations": 52367,
+       "cycles": 1352983657571,
+       "instructions": 144071064597,
+       "page-faults": 140692
+      },
+      "ipc": 0.106
+     },
+     "output_bytes": 0
+    }
+   ],
+   "measured_summary": {
+    "n": 2,
+    "rc_all_zero": true,
+    "wall_s_median": 6.51515,
+    "events": {
+     "cycles": {
+      "values": [
+       1333195813389,
+       1352983657571
+      ],
+      "median": 1343089735480.0
+     },
+     "instructions": {
+      "values": [
+       143007473371,
+       144071064597
+      ],
+      "median": 143539268984.0
+     },
+     "cache-misses": {
+      "values": [
+       955808066,
+       973432247
+      ],
+      "median": 964620156.5
+     },
+     "cache-references": {
+      "values": [
+       13217299226,
+       13354374957
+      ],
+      "median": 13285837091.5
+     },
+     "context-switches": {
+      "values": [
+       646182,
+       655394
+      ],
+      "median": 650788.0
+     },
+     "cpu-migrations": {
+      "values": [
+       45877,
+       52367
+      ],
+      "median": 49122.0
+     },
+     "page-faults": {
+      "values": [
+       140085,
+       140692
+      ],
+      "median": 140388.5
+     }
+    }
+   }
+  },
+  {
+   "label": "yyjson-dpl-aware",
+   "benchmark_id": "wscale-pylocked-yyjson-dpl-n8-w192",
+   "cell": {
+    "mode": "dpl",
+    "frontend": "python-locked",
+    "workload": "ML-MEDIUM",
+    "size_class": "t4g",
+    "input_bytes": 4294967296,
+    "workers": 192,
+    "global_nodes": 8,
+    "selected_nodes": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "q_bytes": 2097152,
+    "placement": "aware",
+    "payload_kind": "plugin"
+   },
+   "runs": [
+    {
+     "kind": "warmup",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 2.7528,
+     "stderr_tail": "",
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 4294967296,
+      "total_materialized": 4294967296,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 2011887541
+    },
+    {
+     "kind": "measured",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 2.838,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/yyjson-dpl-aware-measured0.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/yyjson-dpl-aware-measured0.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 253512342,
+       "cache-references": 5644360633,
+       "context-switches": 54945,
+       "cpu-migrations": 6427,
+       "cycles": 99494549109,
+       "instructions": 216170078407,
+       "page-faults": 710771
+      },
+      "ipc": 2.173
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 4294967296,
+      "total_materialized": 4294967296,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 2011887541
+    },
+    {
+     "kind": "measured",
+     "rep": 1,
+     "rc": 0,
+     "wall_s": 2.8284,
+     "stderr_tail": "",
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/yyjson-dpl-aware-measured1.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat/perf/yyjson-dpl-aware-measured1.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 254686440,
+       "cache-references": 5571368095,
+       "context-switches": 57421,
+       "cpu-migrations": 6490,
+       "cycles": 98803336273,
+       "instructions": 216495129586,
+       "page-faults": 710961
+      },
+      "ipc": 2.191
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 4294967296,
+      "total_materialized": 4294967296,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": 2011887541
+    }
+   ],
+   "measured_summary": {
+    "n": 2,
+    "rc_all_zero": true,
+    "wall_s_median": 2.8331999999999997,
+    "events": {
+     "cycles": {
+      "values": [
+       99494549109,
+       98803336273
+      ],
+      "median": 99148942691.0
+     },
+     "instructions": {
+      "values": [
+       216170078407,
+       216495129586
+      ],
+      "median": 216332603996.5
+     },
+     "cache-misses": {
+      "values": [
+       253512342,
+       254686440
+      ],
+      "median": 254099391.0
+     },
+     "cache-references": {
+      "values": [
+       5644360633,
+       5571368095
+      ],
+      "median": 5607864364.0
+     },
+     "context-switches": {
+      "values": [
+       54945,
+       57421
+      ],
+      "median": 56183.0
+     },
+     "cpu-migrations": {
+      "values": [
+       6427,
+       6490
+      ],
+      "median": 6458.5
+     },
+     "page-faults": {
+      "values": [
+       710771,
+       710961
+      ],
+      "median": 710866.0
+     }
+    }
+   }
+  }
+ ]
+}

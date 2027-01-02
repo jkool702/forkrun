@@ -1,0 +1,14 @@
+[2027-01-02T19:27:51.837502+00:00] START perf stat diagnostic cells=4 reps=2 warmup=1
+[2027-01-02T19:28:00.221060+00:00] discard-dpl-aware warmup#0 rc=0 wall=7.37s perf=
+[2027-01-02T19:28:08.841243+00:00] discard-dpl-aware measured#0 rc=0 wall=7.62s perf={'cache-misses': 1569122639, 'cache-references': 22862547002, 'context-switches': 716134, 'cpu-migrations': 32804, 'cycles': 851880921131, 'instructions': 171823269631, 'page-faults': 128831}
+[2027-01-02T19:28:17.497534+00:00] discard-dpl-aware measured#1 rc=0 wall=7.66s perf={'cache-misses': 1632886718, 'cache-references': 22992217274, 'context-switches': 710581, 'cpu-migrations': 33436, 'cycles': 860094235587, 'instructions': 173012399058, 'page-faults': 129061}
+[2027-01-02T19:28:27.217414+00:00] discard-dpl-blind warmup#0 rc=0 wall=8.71s perf=
+[2027-01-02T19:28:37.558055+00:00] discard-dpl-blind measured#0 rc=0 wall=9.34s perf={'cache-misses': 1589782506, 'cache-references': 22967412804, 'context-switches': 739086, 'cpu-migrations': 63811, 'cycles': 1083822269025, 'instructions': 191705957045, 'page-faults': 133903}
+[2027-01-02T19:28:48.379582+00:00] discard-dpl-blind measured#1 rc=0 wall=9.82s perf={'cache-misses': 1583598366, 'cache-references': 22913430155, 'context-switches': 726095, 'cpu-migrations': 62858, 'cycles': 1128604323110, 'instructions': 196803474681, 'page-faults': 135300}
+[2027-01-02T19:28:55.580780+00:00] discard-legacy warmup#0 rc=0 wall=6.19s perf=
+[2027-01-02T19:29:03.028302+00:00] discard-legacy measured#0 rc=0 wall=6.45s perf={'cache-misses': 955808066, 'cache-references': 13217299226, 'context-switches': 646182, 'cpu-migrations': 45877, 'cycles': 1333195813389, 'instructions': 143007473371, 'page-faults': 140085}
+[2027-01-02T19:29:10.612385+00:00] discard-legacy measured#1 rc=0 wall=6.58s perf={'cache-misses': 973432247, 'cache-references': 13354374957, 'context-switches': 655394, 'cpu-migrations': 52367, 'cycles': 1352983657571, 'instructions': 144071064597, 'page-faults': 140692}
+[2027-01-02T19:29:14.365868+00:00] yyjson-dpl-aware warmup#0 rc=0 wall=2.75s perf=
+[2027-01-02T19:29:18.446457+00:00] yyjson-dpl-aware measured#0 rc=0 wall=2.84s perf={'cache-misses': 253512342, 'cache-references': 5644360633, 'context-switches': 54945, 'cpu-migrations': 6427, 'cycles': 99494549109, 'instructions': 216170078407, 'page-faults': 710771}
+[2027-01-02T19:29:22.507611+00:00] yyjson-dpl-aware measured#1 rc=0 wall=2.83s perf={'cache-misses': 254686440, 'cache-references': 5571368095, 'context-switches': 57421, 'cpu-migrations': 6490, 'cycles': 98803336273, 'instructions': 216495129586, 'page-faults': 710961}
+[2027-01-02T19:29:22.742113+00:00] DONE -> /mnt/ramdisk/forkrun/results-rental-perf-stat/summary.json

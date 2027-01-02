@@ -1,0 +1,19 @@
+# started on Sat Jan  2 19:28:09 2027
+
+
+ Performance counter stats for '/usr/bin/python3 /mnt/ramdisk/forkrun/results-rental-perf-stat/tmp/drivers/wscale-pylocked-discard-dpl-n8-w192.py':
+
+      860094235587      cycles                                                                
+      173012399058      instructions                                                          
+        1632886718      cache-misses                                                          
+       22992217274      cache-references                                                      
+            710581      context-switches                                                      
+             33436      cpu-migrations                                                        
+            129061      page-faults                                                           
+
+       7.594341365 seconds time elapsed
+
+      17.195748000 seconds user
+     222.759593000 seconds sys
+
+

@@ -1,0 +1,19 @@
+# started on Sat Jan  2 19:29:04 2027
+
+
+ Performance counter stats for '/usr/bin/python3 /mnt/ramdisk/forkrun/results-rental-perf-stat/tmp/drivers/wscale-pylocked-discard-legacy-n4-w192.py':
+
+     1352983657571      cycles                                                                
+      144071064597      instructions                                                          
+         973432247      cache-misses                                                          
+       13354374957      cache-references                                                      
+            655394      context-switches                                                      
+             52367      cpu-migrations                                                        
+            140692      page-faults                                                           
+
+       6.523025013 seconds time elapsed
+
+      14.061760000 seconds user
+     358.918704000 seconds sys
+
+
