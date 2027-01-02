@@ -1,0 +1,14 @@
+{
+ "available": true,
+ "cmd_rc": 0,
+ "events": {
+  "cache-misses": 884378530,
+  "cache-references": 14399375663,
+  "context-switches": 429838,
+  "cpu-migrations": 18498,
+  "cycles": 2264932928375,
+  "instructions": 10019488275550,
+  "page-faults": 5483051
+ },
+ "ipc": 4.424
+}

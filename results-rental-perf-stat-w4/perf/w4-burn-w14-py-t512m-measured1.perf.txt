@@ -1,0 +1,19 @@
+# started on Sat Jan  2 20:01:14 2027
+
+
+ Performance counter stats for '/usr/bin/python3 /mnt/ramdisk/forkrun/results-rental-perf-stat-w4/tmp/drivers/prod-pylocked-w4-medium-dpl-n4-w14-q2M.py':
+
+      105609694679      cycles                                                                
+      500840107035      instructions                                                          
+          36681408      cache-misses                                                          
+         812785000      cache-references                                                      
+             95087      context-switches                                                      
+              1729      cpu-migrations                                                        
+            166561      page-faults                                                           
+
+       2.667379722 seconds time elapsed
+
+      27.554356000 seconds user
+       1.469001000 seconds sys
+
+

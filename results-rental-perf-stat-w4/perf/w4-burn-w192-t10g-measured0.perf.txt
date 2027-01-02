@@ -1,0 +1,19 @@
+# started on Sat Jan  2 20:01:34 2027
+
+
+ Performance counter stats for '/usr/bin/python3 /mnt/ramdisk/forkrun/results-rental-perf-stat-w4/tmp/drivers/supp-w4-burn-dpl-n8-w192-t10g.py':
+
+     2264932928375      cycles                                                                
+    10019488275550      instructions                                                          
+         884378530      cache-misses                                                          
+       14399375663      cache-references                                                      
+            429838      context-switches                                                      
+             18498      cpu-migrations                                                        
+           5483051      page-faults                                                           
+
+      16.732505418 seconds time elapsed
+
+     794.064795000 seconds user
+      25.701176000 seconds sys
+
+

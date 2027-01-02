@@ -1,0 +1,74 @@
+{
+ "w4-burn-w14-py-t512m": [
+  {
+   "rep": 0,
+   "elapsed_s": 2.620778729,
+   "g8_map_s": 2.5636,
+   "user_s": 27.733264,
+   "sys_s": 1.49192,
+   "busy_cores": 11.151335927986311,
+   "pct_of_192": 5.8079874624928705,
+   "busy_cores_over_map": 11.400056171009517,
+   "effective_ghz": 3.6387856946255663,
+   "ipc": 4.709729965000198,
+   "throughput_MBps": 204.85167483210293,
+   "user_share_pct": 94.89508774350232,
+   "cache_miss_pct": 4.521280327666656,
+   "ctx_switches": 95632,
+   "page_faults": 166340
+  },
+  {
+   "rep": 1,
+   "elapsed_s": 2.667379722,
+   "g8_map_s": 2.6101,
+   "user_s": 27.554356,
+   "sys_s": 1.469001,
+   "busy_cores": 10.88084938211883,
+   "pct_of_192": 5.667109053186891,
+   "busy_cores_over_map": 11.119634113635492,
+   "effective_ghz": 3.6387828836960523,
+   "ipc": 4.742368667547997,
+   "throughput_MBps": 201.2727725160385,
+   "user_share_pct": 94.93855586726237,
+   "cache_miss_pct": 4.513051791064058,
+   "ctx_switches": 95087,
+   "page_faults": 166561
+  }
+ ],
+ "w4-burn-w192-t10g": [
+  {
+   "rep": 0,
+   "elapsed_s": 16.732505418,
+   "g8_map_s": 15.9848,
+   "user_s": 794.064795,
+   "sys_s": 25.701176,
+   "busy_cores": 48.99242226559428,
+   "pct_of_192": 25.516886596663685,
+   "busy_cores_over_map": 51.28409307592213,
+   "effective_ghz": 2.7629018628476345,
+   "ipc": 4.4237461295326685,
+   "throughput_MBps": 641.7101307763044,
+   "user_share_pct": 96.86481545841087,
+   "cache_miss_pct": 6.1417838571463905,
+   "ctx_switches": 429838,
+   "page_faults": 5483051
+  },
+  {
+   "rep": 1,
+   "elapsed_s": 11.893262668,
+   "g8_map_s": 11.7606,
+   "user_s": 796.279665,
+   "sys_s": 20.263166,
+   "busy_cores": 68.65591501623766,
+   "pct_of_192": 35.75828907095711,
+   "busy_cores_over_map": 69.43037183477033,
+   "effective_ghz": 2.7627633573675943,
+   "ipc": 4.434168156891004,
+   "throughput_MBps": 902.8151937558805,
+   "user_share_pct": 97.51841970430577,
+   "cache_miss_pct": 5.764638161564356,
+   "ctx_switches": 427529,
+   "page_faults": 2972660
+  }
+ ]
+}

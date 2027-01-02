@@ -1,0 +1,108 @@
+{"kind": "instrumentation_loaded", "parent_pid": 154665, "pid": 154665, "python": "/usr/bin/python3", "t_rel": 4.6e-05, "t_wall": 1798920067.429879, "version": "3.14.4"}
+{"forkrun_version": "0.18.0", "kind": "forkrun_imported", "pid": 154665, "t_rel": 0.025213, "t_wall": 1798920067.455055}
+{"GATE_BATCHES_PER_WORKER": 4, "GATE_MIN_BATCHES": 4, "GATE_POLL_MAX_S": 0.004, "GATE_POLL_MIN_S": 0.0005, "GATE_SUPERVISE_EVERY": 10, "GATE_WAIT_FULL_S": 0.05, "STALL_FORK_AFTER": 0.0, "dpl_env": null, "fallow_quantum_env": null, "fallow_telemetry_env": null, "kind": "gate_constants", "pid": 154665, "t_rel": 0.025258, "t_wall": 1798920067.455104}
+{"kind": "forkrun_map_enter", "kwargs": {"collect": null, "dpl": true, "dpl_nodes": "", "dpl_numa_blind": false, "dpl_pread_only": false, "dpl_q": "2097152", "dpl_zero_copy": false, "mode": null, "nodes": "@8", "orchestrator": null, "order": "index", "workers": 14}, "payload_repr": "<function _burn at 0x7ff0b999f110>", "pid": 154665, "source": "/dev/shm/g8-bench-inputs/W2-t512m.bin", "t_rel": 0.026073, "t_wall": 1798920067.455916}
+{"args": ["'@8'"], "kind": "build_numa_map_call", "kwargs": {}, "pid": 154665, "t_rel": 0.026119, "t_wall": 1798920067.455966}
+{"kind": "build_numa_map_ret", "pid": 154665, "result": "('0,1,0,1,0,1,0,1', 8, [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95], [96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,", "t_rel": 0.026374, "t_wall": 1798920067.456219}
+{"args": ["'@8'"], "kind": "build_numa_map_call", "kwargs": {}, "pid": 154665, "t_rel": 0.026867, "t_wall": 1798920067.456712}
+{"kind": "build_numa_map_ret", "pid": 154665, "result": "('0,1,0,1,0,1,0,1', 8, [[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95], [96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152, 153, 154, 155, 156, 157, 158, 159, 160, 161, 162, 163, 164, 165, 166, 167, 168, 169, 170, 171, 172, 173, 174, 175, 176, 177, 178, 179, 180, 181, 182, 183, 184, 185, 186, 187, 188, 189, 190, 191], [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32,", "t_rel": 0.027072, "t_wall": 1798920067.456918}
+{"args": ["{'nodes': '@8', 'workers': 14, 'dpl': True, 'dpl_nodes': '', 'dpl_q': '2097152', 'dpl_numa_blind': False, 'dpl_zero_copy': False, 'dpl_pread_only': False, 'order': 'index'}", "8"], "kind": "dpl_cfg_call", "kwargs": {}, "pid": 154665, "t_rel": 0.027097, "t_wall": 1798920067.456943}
+{"kind": "dpl_cfg_ret", "pid": 154665, "result": "{'nodes': '', 'q': 2097152, 'blind': False, 'zero_copy': False, 'pread_only': False}", "t_rel": 0.027118, "t_wall": 1798920067.456964}
+{"args": ["14", "8"], "kind": "resolve_workers_numa_call", "kwargs": {}, "pid": 154665, "t_rel": 0.027135, "t_wall": 1798920067.456982}
+{"args": ["14"], "kind": "resolve_workers_call", "kwargs": {}, "pid": 154665, "t_rel": 0.027153, "t_wall": 1798920067.456999}
+{"kind": "resolve_workers_ret", "pid": 154665, "result": "14", "t_rel": 0.027165, "t_wall": 1798920067.457012}
+{"kind": "resolve_workers_numa_ret", "pid": 154665, "result": "14", "t_rel": 0.027181, "t_wall": 1798920067.457028}
+{"args": ["14", "8"], "kind": "wid_to_node_call", "kwargs": {}, "pid": 154665, "t_rel": 0.040608, "t_wall": 1798920067.470439}
+{"args": ["14", "8"], "kind": "distribute_workers_call", "kwargs": {}, "pid": 154665, "t_rel": 0.040724, "t_wall": 1798920067.47057}
+{"kind": "distribute_workers_ret", "pid": 154665, "result": "[(0, 2), (1, 2), (2, 2), (3, 2), (4, 2), (5, 2), (6, 1), (7, 1)]", "t_rel": 0.040765, "t_wall": 1798920067.470611}
+{"kind": "wid_to_node_ret", "pid": 154665, "result": "[0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 7]", "t_rel": 0.040797, "t_wall": 1798920067.470643}
+{"kind": "fork_workers_for_node_call", "need": 2, "node": 0, "node_already_forked": false, "pid": 154665, "t_rel": 0.041215, "t_wall": 1798920067.471061}
+{"kind": "spawn_worker_call", "live_before": 0, "node": 0, "pid": 154665, "t_rel": 0.041245, "t_wall": 1798920067.471092, "wid": 0}
+{"fork_ms": 0.955, "kind": "spawn_worker_ok", "live_after": 1, "node": 0, "pid": 154689, "t_rel": 0.042239, "t_since_map_ms": 15.178, "t_wall": 1798920067.472081, "wid": 0}
+{"kind": "spawn_worker_call", "live_before": 1, "node": 0, "pid": 154665, "t_rel": 0.042333, "t_wall": 1798920067.472179, "wid": 1}
+{"fork_ms": 0.653, "kind": "spawn_worker_ok", "live_after": 2, "node": 0, "pid": 154694, "t_rel": 0.043023, "t_since_map_ms": 16.265, "t_wall": 1798920067.472869, "wid": 1}
+{"kind": "fork_workers_for_node_ret", "node": 0, "node_forked": true, "pid": 154665, "t_rel": 0.043128, "t_wall": 1798920067.472974, "total_live": 2}
+{"kind": "fork_workers_for_node_call", "need": 2, "node": 1, "node_already_forked": false, "pid": 154665, "t_rel": 0.043166, "t_wall": 1798920067.473012}
+{"kind": "spawn_worker_call", "live_before": 2, "node": 1, "pid": 154665, "t_rel": 0.043184, "t_wall": 1798920067.473031, "wid": 2}
+{"fork_ms": 0.63, "kind": "spawn_worker_ok", "live_after": 3, "node": 1, "pid": 154695, "t_rel": 0.043851, "t_since_map_ms": 17.118, "t_wall": 1798920067.473697, "wid": 2}
+{"kind": "spawn_worker_call", "live_before": 3, "node": 1, "pid": 154665, "t_rel": 0.044105, "t_wall": 1798920067.473951, "wid": 3}
+{"fork_ms": 0.763, "kind": "spawn_worker_ok", "live_after": 4, "node": 1, "pid": 154696, "t_rel": 0.044758, "t_since_map_ms": 17.891, "t_wall": 1798920067.474604, "wid": 3}
+{"kind": "fork_workers_for_node_ret", "node": 1, "node_forked": true, "pid": 154665, "t_rel": 0.044876, "t_wall": 1798920067.474723, "total_live": 4}
+{"kind": "fork_workers_for_node_call", "need": 2, "node": 2, "node_already_forked": false, "pid": 154665, "t_rel": 0.044916, "t_wall": 1798920067.474762}
+{"kind": "spawn_worker_call", "live_before": 4, "node": 2, "pid": 154665, "t_rel": 0.044934, "t_wall": 1798920067.474781, "wid": 4}
+{"fork_ms": 0.62, "kind": "spawn_worker_ok", "live_after": 5, "node": 2, "pid": 154697, "t_rel": 0.045599, "t_since_map_ms": 18.868, "t_wall": 1798920067.475445, "wid": 4}
+{"kind": "spawn_worker_call", "live_before": 5, "node": 2, "pid": 154665, "t_rel": 0.045703, "t_wall": 1798920067.47555, "wid": 5}
+{"fork_ms": 0.615, "kind": "spawn_worker_ok", "live_after": 6, "node": 2, "pid": 154698, "t_rel": 0.046354, "t_since_map_ms": 19.636, "t_wall": 1798920067.4762, "wid": 5}
+{"kind": "fork_workers_for_node_ret", "node": 2, "node_forked": true, "pid": 154665, "t_rel": 0.046467, "t_wall": 1798920067.476314, "total_live": 6}
+{"kind": "fork_workers_for_node_call", "need": 2, "node": 3, "node_already_forked": false, "pid": 154665, "t_rel": 0.046505, "t_wall": 1798920067.476352}
+{"kind": "spawn_worker_call", "live_before": 6, "node": 3, "pid": 154665, "t_rel": 0.046527, "t_wall": 1798920067.476374, "wid": 6}
+{"batch_index": 0, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 6291456, "pid": 154694, "t_rel": 0.047085, "t_wall": 1798920067.476909, "worker_pid": 154694}
+{"batch_index": 1, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 6356992, "pid": 154689, "t_rel": 0.047104, "t_wall": 1798920067.476926, "worker_pid": 154689}
+{"fork_ms": 0.642, "kind": "spawn_worker_ok", "live_after": 7, "node": 3, "pid": 154699, "t_rel": 0.047206, "t_since_map_ms": 20.457, "t_wall": 1798920067.477052, "wid": 6}
+{"kind": "spawn_worker_call", "live_before": 7, "node": 3, "pid": 154665, "t_rel": 0.047312, "t_wall": 1798920067.477158, "wid": 7}
+{"batch_index": 1, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 8454144, "pid": 154695, "t_rel": 0.047525, "t_wall": 1798920067.477353, "worker_pid": 154695}
+{"batch_index": 0, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 8388608, "pid": 154696, "t_rel": 0.047581, "t_wall": 1798920067.477406, "worker_pid": 154696}
+{"fork_ms": 0.621, "kind": "spawn_worker_ok", "live_after": 8, "node": 3, "pid": 154700, "t_rel": 0.047972, "t_since_map_ms": 21.245, "t_wall": 1798920067.477818, "wid": 7}
+{"kind": "fork_workers_for_node_ret", "node": 3, "node_forked": true, "pid": 154665, "t_rel": 0.048077, "t_wall": 1798920067.477924, "total_live": 8}
+{"kind": "fork_workers_for_node_call", "need": 2, "node": 4, "node_already_forked": false, "pid": 154665, "t_rel": 0.048113, "t_wall": 1798920067.477959}
+{"kind": "spawn_worker_call", "live_before": 8, "node": 4, "pid": 154665, "t_rel": 0.04813, "t_wall": 1798920067.477977, "wid": 8}
+{"batch_index": 0, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 12582912, "pid": 154697, "t_rel": 0.048185, "t_wall": 1798920067.478011, "worker_pid": 154697}
+{"batch_index": 1, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 12648448, "pid": 154698, "t_rel": 0.048208, "t_wall": 1798920067.47804, "worker_pid": 154698}
+{"fork_ms": 0.636, "kind": "spawn_worker_ok", "live_after": 9, "node": 4, "pid": 154701, "t_rel": 0.048807, "t_since_map_ms": 22.063, "t_wall": 1798920067.478653, "wid": 8}
+{"kind": "spawn_worker_call", "live_before": 9, "node": 4, "pid": 154665, "t_rel": 0.048906, "t_wall": 1798920067.478752, "wid": 9}
+{"fork_ms": 0.615, "kind": "spawn_worker_ok", "live_after": 10, "node": 4, "pid": 154702, "t_rel": 0.049554, "t_since_map_ms": 22.835, "t_wall": 1798920067.4794, "wid": 9}
+{"kind": "fork_workers_for_node_ret", "node": 4, "node_forked": true, "pid": 154665, "t_rel": 0.049702, "t_wall": 1798920067.479548, "total_live": 10}
+{"kind": "fork_workers_for_node_call", "need": 2, "node": 5, "node_already_forked": false, "pid": 154665, "t_rel": 0.049737, "t_wall": 1798920067.479583}
+{"kind": "spawn_worker_call", "live_before": 10, "node": 5, "pid": 154665, "t_rel": 0.049755, "t_wall": 1798920067.479602, "wid": 10}
+{"batch_index": 0, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 10485760, "pid": 154699, "t_rel": 0.049871, "t_wall": 1798920067.479697, "worker_pid": 154699}
+{"batch_index": 1, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 11010048, "pid": 154700, "t_rel": 0.050333, "t_wall": 1798920067.480161, "worker_pid": 154700}
+{"fork_ms": 0.629, "kind": "spawn_worker_ok", "live_after": 11, "node": 5, "pid": 154703, "t_rel": 0.05043, "t_since_map_ms": 23.688, "t_wall": 1798920067.480277, "wid": 10}
+{"kind": "spawn_worker_call", "live_before": 11, "node": 5, "pid": 154665, "t_rel": 0.050529, "t_wall": 1798920067.480376, "wid": 11}
+{"batch_index": 0, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 14680064, "pid": 154701, "t_rel": 0.050661, "t_wall": 1798920067.480487, "worker_pid": 154701}
+{"batch_index": 2, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 6422528, "pid": 154694, "t_rel": 0.051042, "t_wall": 1798920067.480886, "worker_pid": 154694}
+{"batch_index": 3, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 6488064, "pid": 154689, "t_rel": 0.05131, "t_wall": 1798920067.481154, "worker_pid": 154689}
+{"fork_ms": 0.781, "kind": "spawn_worker_ok", "live_after": 12, "node": 5, "pid": 154704, "t_rel": 0.051345, "t_since_map_ms": 24.462, "t_wall": 1798920067.481191, "wid": 11}
+{"batch_index": 1, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 15204352, "pid": 154702, "t_rel": 0.051368, "t_wall": 1798920067.4812, "worker_pid": 154702}
+{"kind": "fork_workers_for_node_ret", "node": 5, "node_forked": true, "pid": 154665, "t_rel": 0.051471, "t_wall": 1798920067.481318, "total_live": 12}
+{"kind": "fork_workers_for_node_call", "need": 1, "node": 6, "node_already_forked": false, "pid": 154665, "t_rel": 0.051508, "t_wall": 1798920067.481355}
+{"kind": "spawn_worker_call", "live_before": 12, "node": 6, "pid": 154665, "t_rel": 0.051527, "t_wall": 1798920067.481373, "wid": 12}
+{"batch_index": 2, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 8519680, "pid": 154695, "t_rel": 0.051703, "t_wall": 1798920067.481548, "worker_pid": 154695}
+{"fork_ms": 0.617, "kind": "spawn_worker_ok", "live_after": 13, "node": 6, "pid": 154705, "t_rel": 0.052178, "t_since_map_ms": 25.459, "t_wall": 1798920067.482025, "wid": 12}
+{"kind": "fork_workers_for_node_ret", "node": 6, "node_forked": true, "pid": 154665, "t_rel": 0.052288, "t_wall": 1798920067.482135, "total_live": 13}
+{"batch_index": 2, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 12713984, "pid": 154697, "t_rel": 0.052289, "t_wall": 1798920067.482135, "worker_pid": 154697}
+{"batch_index": 3, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 12779520, "pid": 154698, "t_rel": 0.052296, "t_wall": 1798920067.482134, "worker_pid": 154698}
+{"kind": "fork_workers_for_node_call", "need": 1, "node": 7, "node_already_forked": false, "pid": 154665, "t_rel": 0.052322, "t_wall": 1798920067.482169}
+{"kind": "spawn_worker_call", "live_before": 13, "node": 7, "pid": 154665, "t_rel": 0.05234, "t_wall": 1798920067.482186, "wid": 13}
+{"batch_index": 3, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 8585216, "pid": 154696, "t_rel": 0.052667, "t_wall": 1798920067.482507, "worker_pid": 154696}
+{"fork_ms": 0.647, "kind": "spawn_worker_ok", "live_after": 14, "node": 7, "pid": 154706, "t_rel": 0.053018, "t_since_map_ms": 26.273, "t_wall": 1798920067.482864, "wid": 13}
+{"kind": "fork_workers_for_node_ret", "node": 7, "node_forked": true, "pid": 154665, "t_rel": 0.053121, "t_wall": 1798920067.482968, "total_live": 14}
+{"batch_index": 0, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 16777216, "pid": 154703, "t_rel": 0.053717, "t_wall": 1798920067.483545, "worker_pid": 154703}
+{"batch_index": 1, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 17301504, "pid": 154704, "t_rel": 0.053758, "t_wall": 1798920067.483588, "worker_pid": 154704}
+{"batch_index": 4, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 6553600, "pid": 154694, "t_rel": 0.054564, "t_wall": 1798920067.484409, "worker_pid": 154694}
+{"batch_index": 0, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 0, "pid": 154705, "t_rel": 0.054982, "t_wall": 1798920067.484815, "worker_pid": 154705}
+{"batch_index": 5, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 6619136, "pid": 154689, "t_rel": 0.055248, "t_wall": 1798920067.485094, "worker_pid": 154689}
+{"batch_index": 4, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 8650752, "pid": 154695, "t_rel": 0.05532, "t_wall": 1798920067.485166, "worker_pid": 154695}
+{"batch_index": 0, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 18874368, "pid": 154706, "t_rel": 0.055533, "t_wall": 1798920067.485363, "worker_pid": 154706}
+{"batch_index": 4, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 12845056, "pid": 154698, "t_rel": 0.05586, "t_wall": 1798920067.485705, "worker_pid": 154698}
+{"batch_index": 5, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 12910592, "pid": 154697, "t_rel": 0.055947, "t_wall": 1798920067.485791, "worker_pid": 154697}
+{"batch_index": 5, "byte_length": 65536, "kind": "batch_seen", "line_count": 512, "offset": 8716288, "pid": 154696, "t_rel": 0.056297, "t_wall": 1798920067.486142, "worker_pid": 154696}
+{"batch_index": 2, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 11534336, "pid": 154700, "t_rel": 0.079071, "t_wall": 1798920067.508913, "worker_pid": 154700}
+{"batch_index": 3, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 12058624, "pid": 154699, "t_rel": 0.080044, "t_wall": 1798920067.509886, "worker_pid": 154699}
+{"batch_index": 2, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 15728640, "pid": 154701, "t_rel": 0.080682, "t_wall": 1798920067.510522, "worker_pid": 154701}
+{"batch_index": 3, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 16252928, "pid": 154702, "t_rel": 0.081632, "t_wall": 1798920067.511468, "worker_pid": 154702}
+{"batch_index": 2, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 17825792, "pid": 154703, "t_rel": 0.082912, "t_wall": 1798920067.512749, "worker_pid": 154703}
+{"batch_index": 3, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 18350080, "pid": 154704, "t_rel": 0.083872, "t_wall": 1798920067.513713, "worker_pid": 154704}
+{"batch_index": 1, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 524288, "pid": 154705, "t_rel": 0.084952, "t_wall": 1798920067.51479, "worker_pid": 154705}
+{"batch_index": 1, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 19398656, "pid": 154706, "t_rel": 0.086216, "t_wall": 1798920067.516058, "worker_pid": 154706}
+{"batch_index": 4, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 2097152, "pid": 154700, "t_rel": 0.106315, "t_wall": 1798920067.536156, "worker_pid": 154700}
+{"batch_index": 4, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 31457280, "pid": 154702, "t_rel": 0.108498, "t_wall": 1798920067.538338, "worker_pid": 154702}
+{"batch_index": 5, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 2621440, "pid": 154699, "t_rel": 0.108531, "t_wall": 1798920067.538372, "worker_pid": 154699}
+{"batch_index": 5, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 31981568, "pid": 154701, "t_rel": 0.10916, "t_wall": 1798920067.539, "worker_pid": 154701}
+{"batch_index": 4, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 33554432, "pid": 154703, "t_rel": 0.111874, "t_wall": 1798920067.541712, "worker_pid": 154703}
+{"batch_index": 2, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 1048576, "pid": 154705, "t_rel": 0.112313, "t_wall": 1798920067.542148, "worker_pid": 154705}
+{"batch_index": 5, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 34078720, "pid": 154704, "t_rel": 0.113036, "t_wall": 1798920067.542876, "worker_pid": 154704}
+{"batch_index": 2, "byte_length": 524288, "kind": "batch_seen", "line_count": 4096, "offset": 19922944, "pid": 154706, "t_rel": 0.114489, "t_wall": 1798920067.544329, "worker_pid": 154706}
+{"kind": "spawn_worker_call", "live_before": 6, "node": 3, "pid": 154665, "t_rel": 2.001019, "t_wall": 1798920069.430856, "wid": 6}
+{"fork_ms": 1.197, "kind": "spawn_worker_ok", "live_after": 7, "node": 3, "pid": 154707, "t_rel": 2.002252, "t_since_map_ms": 1974.933, "t_wall": 1798920069.432098, "wid": 6}
+{"elapsed_s": 2.280495, "kind": "forkrun_map_return", "pid": 154665, "result_len": 1627, "result_type": "list", "t_rel": 2.306614, "t_wall": 1798920069.736458}
+{"by_node": {"0": 2, "1": 2, "2": 2, "3": 3, "4": 2, "5": 2, "6": 1, "7": 1}, "first_spawn_ms": 15.178, "kind": "spawn_summary", "last_spawn_ms": 1974.933, "max_fork_ms": 1.197, "n_spawns": 15, "pid": 154665, "t_rel": 2.306708, "t_wall": 1798920069.736555, "total_fork_ms": 10.619}
