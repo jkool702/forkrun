@@ -1,0 +1,6 @@
+[2027-01-02T18:59:35.693872+00:00] mid watcher started pos=39 delay=0.8 min_size_mb=2048
+[2027-01-02T19:02:24.006605+00:00] target rep boundary: plugin-bash-ml-medium-yyjson-p2g-dpl-n4-w14-q2M warmup#1 rc=0 Bps=1874776694.0 ok=True; waiting 0.8s
+[2027-01-02T19:02:24.868556+00:00] attempt 0: rc=2 ok=False size=None per_node=None err=no live memfd >= 2147483648 bytes found
+[2027-01-02T19:02:25.331932+00:00] attempt 1: rc=2 ok=False size=None per_node=None err=no live memfd >= 2147483648 bytes found
+[2027-01-02T19:02:25.942384+00:00] attempt 2: rc=0 ok=True size=601882624 per_node={'0': 113152, '1': 5120} err=None
+[2027-01-02T19:02:25.942427+00:00] SUCCESS /mnt/ramdisk/forkrun/results-rental-core-02/audit-1902.json

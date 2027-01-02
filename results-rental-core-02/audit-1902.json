@@ -1,0 +1,29 @@
+{
+ "error_fraction": 0.1951219512195122,
+ "fd": 72,
+ "mode": "memfd-fd",
+ "ok": true,
+ "online_nodes": [
+  0,
+  1
+ ],
+ "page_errors": {
+  "2": 28672
+ },
+ "pages_sampled": 146944,
+ "per_node_pages": {
+  "0": 113152,
+  "1": 5120
+ },
+ "pid": 77152,
+ "scan": {
+  "fd": 72,
+  "identified_input": true,
+  "link": "/memfd:forkrun_input (deleted)",
+  "pid": 77152,
+  "size_bytes": 601882624
+ },
+ "size_bytes": 601882624,
+ "unexpected_page_errors": {},
+ "valid_pages": 118272
+}
