@@ -1,0 +1,5 @@
+  File "<string>", line 1
+    import datasets, ray, polars, duckdb; print(competitor imports ok)
+                                                ^^^^^^^^^^^^^^^^^^
+SyntaxError: invalid syntax. Perhaps you forgot a comma?
+VENV_RC=1

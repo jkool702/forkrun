@@ -9,5 +9,16 @@
    "max_Bps": 4290610829.0,
    "mad_Bps": 208212508.0
   }
+ },
+ "stage0-base-lazy-n2": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 1954228001.0,
+   "min_Bps": 1918780183.0,
+   "max_Bps": 2629813940.0,
+   "mad_Bps": 35447818.0
+  }
  }
 }

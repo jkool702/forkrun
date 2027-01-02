@@ -1,0 +1,1437 @@
+DIAG numa_balancing=1 thp_effective=always thp_shmem_effective=always thp_writable=False governor=performance steal_jiffies=0 mempolicy_probe={'status': 'ok', 'node': 0, 'maxnode': 64, 'nodemask_words': 1}
+DIAG fs=tmpfs dir=/dev/shm cfr_ok=False cfr=NoneMBps err=Invalid cross-device link
+DIAG fs=tmpfs dir=/tmp cfr_ok=False cfr=NoneMBps err=Invalid cross-device link
+DIAG fs=ext4 dir=/home/ubuntu cfr_ok=False cfr=NoneMBps err=Invalid cross-device link
+{
+ "environment": {
+  "cpu_count": 192,
+  "cpus_allowed_list": "0-191",
+  "memory": {
+   "available_bytes": 397887819776,
+   "available_gib": 370.56,
+   "available_source": "proc_meminfo_MemAvailable",
+   "cgroup_constraints": [],
+   "cgroup_current_bytes": null,
+   "cgroup_limit_bytes": null,
+   "mem_available_bytes": 397887819776,
+   "mem_total_bytes": 403757264896,
+   "mem_total_gib": 376.03
+  },
+  "mems_allowed_list": "0-1",
+  "node_online": "0-1",
+  "numa_balancing_enabled": true,
+  "numa_balancing_raw": "1",
+  "rlimit_nofile": {
+   "hard": 65536,
+   "soft": 65536
+  },
+  "set_mempolicy_probe": {
+   "maxnode": 64,
+   "node": 0,
+   "nodemask_words": 1,
+   "status": "ok"
+  },
+  "thp": {
+   "ok": true,
+   "thp_effective": "always",
+   "thp_enabled_raw": "[always] madvise never",
+   "thp_enabled_writable": false,
+   "thp_expected": null,
+   "thp_match": null,
+   "thp_shmem_effective": "always",
+   "thp_shmem_enabled_raw": "[always] within_size advise never deny force",
+   "thp_shmem_writable": false,
+   "thp_writable": false
+  }
+ },
+ "kernel_confounders": {
+  "cpu_steal_jiffies": 0,
+  "governor_cpu0": "performance",
+  "kernel": "Linux ip-172-31-5-199 7.0.0-1021-aws #22-Ubuntu SMP PREEMPT Wed Dec  2 13:39:49 UTC 2026 x86_64",
+  "loadavg": "0.00 0.03 0.00 1/2107 6739",
+  "numa_balancing": "1",
+  "numa_balancing_enabled": true,
+  "shmem_huge_kb": "0",
+  "thp_effective": "always",
+  "thp_enabled": "[always] madvise never",
+  "thp_shmem": "[always] within_size advise never deny force",
+  "thp_shmem_effective": "always",
+  "thp_writable": false
+ },
+ "placement_self_test": {
+  "mbind_ok": false,
+  "ok": true,
+  "online_nodes": [
+   0,
+   1
+  ],
+  "per_node": {
+   "0": {
+    "expected": 0,
+    "method": "mbind",
+    "ok": true,
+    "queried": [
+     0,
+     0,
+     0
+    ]
+   },
+   "1": {
+    "expected": 1,
+    "method": "affinity+first-touch (mbind denied)",
+    "ok": true,
+    "queried": [
+     1,
+     1,
+     1
+    ]
+   }
+  }
+ },
+ "probe_dirs": [
+  {
+   "backing_fs": {
+    "fstype": "tmpfs",
+    "mount": "/dev/shm",
+    "options": [
+     "rw",
+     "nosuid",
+     "nodev",
+     "inode64",
+     "usrquota"
+    ],
+    "source": "tmpfs"
+   },
+   "free_bytes": 201878630400,
+   "free_gib": 188.01,
+   "free_inodes": 49286773,
+   "path": "/dev/shm",
+   "probe_path": "/dev/shm",
+   "quota": {
+    "discoverable": false,
+    "fstype": "tmpfs",
+    "mount": "/dev/shm",
+    "mount_quota_options": [
+     "usrquota"
+    ],
+    "raw": null,
+    "reason": "quota(1) not installed; df/statvfs cannot see quota",
+    "tool": null
+   },
+   "total_bytes": 201878630400,
+   "total_gib": 188.01,
+   "total_inodes": 49286775
+  },
+  {
+   "backing_fs": {
+    "fstype": "tmpfs",
+    "mount": "/tmp",
+    "options": [
+     "rw",
+     "nosuid",
+     "nodev",
+     "size=197147104k",
+     "nr_inodes=1048576",
+     "inode64",
+     "usrquota"
+    ],
+    "source": "tmpfs"
+   },
+   "free_bytes": 201856294912,
+   "free_gib": 187.99,
+   "free_inodes": 1048551,
+   "path": "/tmp",
+   "probe_path": "/tmp",
+   "quota": {
+    "discoverable": false,
+    "fstype": "tmpfs",
+    "mount": "/tmp",
+    "mount_quota_options": [
+     "usrquota"
+    ],
+    "raw": null,
+    "reason": "quota(1) not installed; df/statvfs cannot see quota",
+    "tool": null
+   },
+   "total_bytes": 201878634496,
+   "total_gib": 188.01,
+   "total_inodes": 1048576
+  },
+  {
+   "backing_fs": {
+    "fstype": "ext4",
+    "mount": "/",
+    "options": [
+     "rw",
+     "relatime",
+     "discard",
+     "errors=remount-ro",
+     "commit=30"
+    ],
+    "source": "/dev/root"
+   },
+   "free_bytes": 99781795840,
+   "free_gib": 92.93,
+   "free_inodes": 12313106,
+   "path": "/home/ubuntu",
+   "probe_path": "/home/ubuntu",
+   "quota": {
+    "discoverable": false,
+    "fstype": "ext4",
+    "mount": "/",
+    "mount_quota_options": [],
+    "raw": null,
+    "reason": "quota(1) not installed; df/statvfs cannot see quota",
+    "tool": null
+   },
+   "total_bytes": 102915489792,
+   "total_gib": 95.85,
+   "total_inodes": 12418560
+  }
+ ],
+ "rung_probes": [
+  {
+   "cfr_file_to_memfd": {
+    "errno": 18,
+    "error": "Invalid cross-device link",
+    "ok": false
+   },
+   "dir": "/dev/shm",
+   "fs": "tmpfs",
+   "read_pwrite_file_to_memfd": {
+    "MBps": 4975,
+    "ok": true
+   },
+   "sendfile_file_to_memfd": {
+    "MBps": 7501,
+    "bytes": 33554432,
+    "ok": true
+   }
+  },
+  {
+   "cfr_file_to_memfd": {
+    "errno": 18,
+    "error": "Invalid cross-device link",
+    "ok": false
+   },
+   "dir": "/tmp",
+   "fs": "tmpfs",
+   "read_pwrite_file_to_memfd": {
+    "MBps": 5588,
+    "ok": true
+   },
+   "sendfile_file_to_memfd": {
+    "MBps": 7207,
+    "bytes": 33554432,
+    "ok": true
+   }
+  },
+  {
+   "cfr_file_to_memfd": {
+    "errno": 18,
+    "error": "Invalid cross-device link",
+    "ok": false
+   },
+   "dir": "/home/ubuntu",
+   "fs": "ext4",
+   "read_pwrite_file_to_memfd": {
+    "MBps": 7265,
+    "ok": true
+   },
+   "sendfile_file_to_memfd": {
+    "MBps": 6794,
+    "bytes": 33554432,
+    "ok": true
+   }
+  }
+ ],
+ "stream_ceiling": {
+  "node_cpus": {
+   "0": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    88,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95
+   ],
+   "1": [
+    96,
+    97,
+    98,
+    99,
+    100,
+    101,
+    102,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    112,
+    113,
+    114,
+    115,
+    116,
+    117,
+    118,
+    119,
+    120,
+    121,
+    122,
+    123,
+    124,
+    125,
+    126,
+    127,
+    128,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    135,
+    136,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    151,
+    152,
+    153,
+    154,
+    155,
+    156,
+    157,
+    158,
+    159,
+    160,
+    161,
+    162,
+    163,
+    164,
+    165,
+    166,
+    167,
+    168,
+    169,
+    170,
+    171,
+    172,
+    173,
+    174,
+    175,
+    176,
+    177,
+    178,
+    179,
+    180,
+    181,
+    182,
+    183,
+    184,
+    185,
+    186,
+    187,
+    188,
+    189,
+    190,
+    191
+   ]
+  },
+  "parallel": {
+   "cpus_ok": 192,
+   "cpus_total": 192,
+   "payload_GBps_median_per_cpu": 1.81120120561653,
+   "payload_GBps_sum": 392.2048736558176
+  },
+  "payload_GBps_definition": "bytes copied/s; traffic = 2x",
+  "reps": 3,
+  "single_thread_GBps": 19.130337141855453,
+  "size_bytes": 268435456
+ },
+ "topology": {
+  "cpu_model": "AMD EPYC 9R14 96-Core Processor",
+  "distance": null,
+  "dmi_product": "c7a.metal-48xl",
+  "dmi_sys_vendor": "Amazon EC2",
+  "hypervisor": false,
+  "nodes": {
+   "node0": {
+    "cpulist": "0-95",
+    "meminfo": "Node 0 MemTotal:       196981548 kB\nNode 0 MemFree:        194895948 kB\nNode 0 MemUsed:         2085600 kB\nNode 0 SwapCached:            0 kB\nNode 0 Active:           468608 kB\nNode 0 Inactive:         127576 kB\nNode 0 Active(anon):     370896 kB\nNode 0 Inactive(anon):        0 kB\nNode 0 Active(file):      97712 kB\nNode 0 Inactive(file):   127576 kB\nNode 0 Unevictable:       15084 kB\nNode 0 Mlocked:             328 kB\nNode 0 Dirty:               656 kB\nNode 0 Writeback:             0 kB\nNode 0 FilePages:        254560 kB\nNode 0 Mapped:            71844 kB\nNode 0 AnonPages:        356592 kB\nNode 0 Shmem:             14368 kB\nNode 0 KernelStack:       17856 kB\nNode 0 PageTables:         8356 kB\nNode 0 SecPageTables:     11436 kB\nNode 0 NFS_Unstable:          0 kB\nNode 0 Bounce:                0 kB\nNode 0 WritebackTmp:          0 kB\nNode 0 KReclaimable:      40240 kB\nNode 0 Slab:             664620 kB\nNode 0 SReclaimable:      40240 kB\nNode 0 SUnreclaim:       624380 kB\nNode 0 AnonHugePages:     43008 kB\nNode 0 ShmemHugePages:        0 kB\nNode 0 ShmemPmdMapped:        0 kB\nNode 0 FileHugePages:      6144 kB\nNode 0 FilePmdMapped:         0 kB\nNode 0 Unaccepted:            0 kB\nNode 0 GPUActive:             0 kB\nNode 0 GPUReclaim:            0 kB\nNode 0 HugePages_Total:     0\nNode 0 HugePages_Free:      0\nNode 0 HugePages_Surp:      0"
+   },
+   "node1": {
+    "cpulist": "96-191",
+    "meminfo": "Node 1 MemTotal:       197312656 kB\nNode 1 MemFree:        194326708 kB\nNode 1 MemUsed:         2985948 kB\nNode 1 SwapCached:            0 kB\nNode 1 Active:           959748 kB\nNode 1 Inactive:        1016436 kB\nNode 1 Active(anon):     791740 kB\nNode 1 Inactive(anon):        0 kB\nNode 1 Active(file):     168008 kB\nNode 1 Inactive(file):  1016436 kB\nNode 1 Unevictable:        8992 kB\nNode 1 Mlocked:            8992 kB\nNode 1 Dirty:              4336 kB\nNode 1 Writeback:             0 kB\nNode 1 FilePages:       1733992 kB\nNode 1 Mapped:           205516 kB\nNode 1 AnonPages:        250700 kB\nNode 1 Shmem:            542544 kB\nNode 1 KernelStack:       19248 kB\nNode 1 PageTables:         5580 kB\nNode 1 SecPageTables:      2884 kB\nNode 1 NFS_Unstable:          0 kB\nNode 1 Bounce:                0 kB\nNode 1 WritebackTmp:          0 kB\nNode 1 KReclaimable:     102112 kB\nNode 1 Slab:             331672 kB\nNode 1 SReclaimable:     102112 kB\nNode 1 SUnreclaim:       229560 kB\nNode 1 AnonHugePages:     20480 kB\nNode 1 ShmemHugePages:        0 kB\nNode 1 ShmemPmdMapped:        0 kB\nNode 1 FileHugePages:    114688 kB\nNode 1 FilePmdMapped:         0 kB\nNode 1 Unaccepted:            0 kB\nNode 1 GPUActive:             0 kB\nNode 1 GPUReclaim:            0 kB\nNode 1 HugePages_Total:     0\nNode 1 HugePages_Free:      0\nNode 1 HugePages_Surp:      0"
+   }
+  },
+  "smt_pairs": {
+   "cpu0": {
+    "core": "0",
+    "package": "0",
+    "siblings": "0"
+   },
+   "cpu1": {
+    "core": "1",
+    "package": "0",
+    "siblings": "1"
+   },
+   "cpu10": {
+    "core": "66",
+    "package": "0",
+    "siblings": "10"
+   },
+   "cpu100": {
+    "core": "4",
+    "package": "1",
+    "siblings": "100"
+   },
+   "cpu101": {
+    "core": "5",
+    "package": "1",
+    "siblings": "101"
+   },
+   "cpu102": {
+    "core": "6",
+    "package": "1",
+    "siblings": "102"
+   },
+   "cpu103": {
+    "core": "7",
+    "package": "1",
+    "siblings": "103"
+   },
+   "cpu104": {
+    "core": "64",
+    "package": "1",
+    "siblings": "104"
+   },
+   "cpu105": {
+    "core": "65",
+    "package": "1",
+    "siblings": "105"
+   },
+   "cpu106": {
+    "core": "66",
+    "package": "1",
+    "siblings": "106"
+   },
+   "cpu107": {
+    "core": "67",
+    "package": "1",
+    "siblings": "107"
+   },
+   "cpu108": {
+    "core": "68",
+    "package": "1",
+    "siblings": "108"
+   },
+   "cpu109": {
+    "core": "69",
+    "package": "1",
+    "siblings": "109"
+   },
+   "cpu11": {
+    "core": "67",
+    "package": "0",
+    "siblings": "11"
+   },
+   "cpu110": {
+    "core": "70",
+    "package": "1",
+    "siblings": "110"
+   },
+   "cpu111": {
+    "core": "71",
+    "package": "1",
+    "siblings": "111"
+   },
+   "cpu112": {
+    "core": "128",
+    "package": "1",
+    "siblings": "112"
+   },
+   "cpu113": {
+    "core": "129",
+    "package": "1",
+    "siblings": "113"
+   },
+   "cpu114": {
+    "core": "130",
+    "package": "1",
+    "siblings": "114"
+   },
+   "cpu115": {
+    "core": "131",
+    "package": "1",
+    "siblings": "115"
+   },
+   "cpu116": {
+    "core": "132",
+    "package": "1",
+    "siblings": "116"
+   },
+   "cpu117": {
+    "core": "133",
+    "package": "1",
+    "siblings": "117"
+   },
+   "cpu118": {
+    "core": "134",
+    "package": "1",
+    "siblings": "118"
+   },
+   "cpu119": {
+    "core": "135",
+    "package": "1",
+    "siblings": "119"
+   },
+   "cpu12": {
+    "core": "68",
+    "package": "0",
+    "siblings": "12"
+   },
+   "cpu120": {
+    "core": "32",
+    "package": "1",
+    "siblings": "120"
+   },
+   "cpu121": {
+    "core": "33",
+    "package": "1",
+    "siblings": "121"
+   },
+   "cpu122": {
+    "core": "34",
+    "package": "1",
+    "siblings": "122"
+   },
+   "cpu123": {
+    "core": "35",
+    "package": "1",
+    "siblings": "123"
+   },
+   "cpu124": {
+    "core": "36",
+    "package": "1",
+    "siblings": "124"
+   },
+   "cpu125": {
+    "core": "37",
+    "package": "1",
+    "siblings": "125"
+   },
+   "cpu126": {
+    "core": "38",
+    "package": "1",
+    "siblings": "126"
+   },
+   "cpu127": {
+    "core": "39",
+    "package": "1",
+    "siblings": "127"
+   },
+   "cpu128": {
+    "core": "96",
+    "package": "1",
+    "siblings": "128"
+   },
+   "cpu129": {
+    "core": "97",
+    "package": "1",
+    "siblings": "129"
+   },
+   "cpu13": {
+    "core": "69",
+    "package": "0",
+    "siblings": "13"
+   },
+   "cpu130": {
+    "core": "98",
+    "package": "1",
+    "siblings": "130"
+   },
+   "cpu131": {
+    "core": "99",
+    "package": "1",
+    "siblings": "131"
+   },
+   "cpu132": {
+    "core": "100",
+    "package": "1",
+    "siblings": "132"
+   },
+   "cpu133": {
+    "core": "101",
+    "package": "1",
+    "siblings": "133"
+   },
+   "cpu134": {
+    "core": "102",
+    "package": "1",
+    "siblings": "134"
+   },
+   "cpu135": {
+    "core": "103",
+    "package": "1",
+    "siblings": "135"
+   },
+   "cpu136": {
+    "core": "160",
+    "package": "1",
+    "siblings": "136"
+   },
+   "cpu137": {
+    "core": "161",
+    "package": "1",
+    "siblings": "137"
+   },
+   "cpu138": {
+    "core": "162",
+    "package": "1",
+    "siblings": "138"
+   },
+   "cpu139": {
+    "core": "163",
+    "package": "1",
+    "siblings": "139"
+   },
+   "cpu14": {
+    "core": "70",
+    "package": "0",
+    "siblings": "14"
+   },
+   "cpu140": {
+    "core": "164",
+    "package": "1",
+    "siblings": "140"
+   },
+   "cpu141": {
+    "core": "165",
+    "package": "1",
+    "siblings": "141"
+   },
+   "cpu142": {
+    "core": "166",
+    "package": "1",
+    "siblings": "142"
+   },
+   "cpu143": {
+    "core": "167",
+    "package": "1",
+    "siblings": "143"
+   },
+   "cpu144": {
+    "core": "48",
+    "package": "1",
+    "siblings": "144"
+   },
+   "cpu145": {
+    "core": "49",
+    "package": "1",
+    "siblings": "145"
+   },
+   "cpu146": {
+    "core": "50",
+    "package": "1",
+    "siblings": "146"
+   },
+   "cpu147": {
+    "core": "51",
+    "package": "1",
+    "siblings": "147"
+   },
+   "cpu148": {
+    "core": "52",
+    "package": "1",
+    "siblings": "148"
+   },
+   "cpu149": {
+    "core": "53",
+    "package": "1",
+    "siblings": "149"
+   },
+   "cpu15": {
+    "core": "71",
+    "package": "0",
+    "siblings": "15"
+   },
+   "cpu150": {
+    "core": "54",
+    "package": "1",
+    "siblings": "150"
+   },
+   "cpu151": {
+    "core": "55",
+    "package": "1",
+    "siblings": "151"
+   },
+   "cpu152": {
+    "core": "112",
+    "package": "1",
+    "siblings": "152"
+   },
+   "cpu153": {
+    "core": "113",
+    "package": "1",
+    "siblings": "153"
+   },
+   "cpu154": {
+    "core": "114",
+    "package": "1",
+    "siblings": "154"
+   },
+   "cpu155": {
+    "core": "115",
+    "package": "1",
+    "siblings": "155"
+   },
+   "cpu156": {
+    "core": "116",
+    "package": "1",
+    "siblings": "156"
+   },
+   "cpu157": {
+    "core": "117",
+    "package": "1",
+    "siblings": "157"
+   },
+   "cpu158": {
+    "core": "118",
+    "package": "1",
+    "siblings": "158"
+   },
+   "cpu159": {
+    "core": "119",
+    "package": "1",
+    "siblings": "159"
+   },
+   "cpu16": {
+    "core": "128",
+    "package": "0",
+    "siblings": "16"
+   },
+   "cpu160": {
+    "core": "176",
+    "package": "1",
+    "siblings": "160"
+   },
+   "cpu161": {
+    "core": "177",
+    "package": "1",
+    "siblings": "161"
+   },
+   "cpu162": {
+    "core": "178",
+    "package": "1",
+    "siblings": "162"
+   },
+   "cpu163": {
+    "core": "179",
+    "package": "1",
+    "siblings": "163"
+   },
+   "cpu164": {
+    "core": "180",
+    "package": "1",
+    "siblings": "164"
+   },
+   "cpu165": {
+    "core": "181",
+    "package": "1",
+    "siblings": "165"
+   },
+   "cpu166": {
+    "core": "182",
+    "package": "1",
+    "siblings": "166"
+   },
+   "cpu167": {
+    "core": "183",
+    "package": "1",
+    "siblings": "167"
+   },
+   "cpu168": {
+    "core": "16",
+    "package": "1",
+    "siblings": "168"
+   },
+   "cpu169": {
+    "core": "17",
+    "package": "1",
+    "siblings": "169"
+   },
+   "cpu17": {
+    "core": "129",
+    "package": "0",
+    "siblings": "17"
+   },
+   "cpu170": {
+    "core": "18",
+    "package": "1",
+    "siblings": "170"
+   },
+   "cpu171": {
+    "core": "19",
+    "package": "1",
+    "siblings": "171"
+   },
+   "cpu172": {
+    "core": "20",
+    "package": "1",
+    "siblings": "172"
+   },
+   "cpu173": {
+    "core": "21",
+    "package": "1",
+    "siblings": "173"
+   },
+   "cpu174": {
+    "core": "22",
+    "package": "1",
+    "siblings": "174"
+   },
+   "cpu175": {
+    "core": "23",
+    "package": "1",
+    "siblings": "175"
+   },
+   "cpu176": {
+    "core": "80",
+    "package": "1",
+    "siblings": "176"
+   },
+   "cpu177": {
+    "core": "81",
+    "package": "1",
+    "siblings": "177"
+   },
+   "cpu178": {
+    "core": "82",
+    "package": "1",
+    "siblings": "178"
+   },
+   "cpu179": {
+    "core": "83",
+    "package": "1",
+    "siblings": "179"
+   },
+   "cpu18": {
+    "core": "130",
+    "package": "0",
+    "siblings": "18"
+   },
+   "cpu180": {
+    "core": "84",
+    "package": "1",
+    "siblings": "180"
+   },
+   "cpu181": {
+    "core": "85",
+    "package": "1",
+    "siblings": "181"
+   },
+   "cpu182": {
+    "core": "86",
+    "package": "1",
+    "siblings": "182"
+   },
+   "cpu183": {
+    "core": "87",
+    "package": "1",
+    "siblings": "183"
+   },
+   "cpu184": {
+    "core": "144",
+    "package": "1",
+    "siblings": "184"
+   },
+   "cpu185": {
+    "core": "145",
+    "package": "1",
+    "siblings": "185"
+   },
+   "cpu186": {
+    "core": "146",
+    "package": "1",
+    "siblings": "186"
+   },
+   "cpu187": {
+    "core": "147",
+    "package": "1",
+    "siblings": "187"
+   },
+   "cpu188": {
+    "core": "148",
+    "package": "1",
+    "siblings": "188"
+   },
+   "cpu189": {
+    "core": "149",
+    "package": "1",
+    "siblings": "189"
+   },
+   "cpu19": {
+    "core": "131",
+    "package": "0",
+    "siblings": "19"
+   },
+   "cpu190": {
+    "core": "150",
+    "package": "1",
+    "siblings": "190"
+   },
+   "cpu191": {
+    "core": "151",
+    "package": "1",
+    "siblings": "191"
+   },
+   "cpu2": {
+    "core": "2",
+    "package": "0",
+    "siblings": "2"
+   },
+   "cpu20": {
+    "core": "132",
+    "package": "0",
+    "siblings": "20"
+   },
+   "cpu21": {
+    "core": "133",
+    "package": "0",
+    "siblings": "21"
+   },
+   "cpu22": {
+    "core": "134",
+    "package": "0",
+    "siblings": "22"
+   },
+   "cpu23": {
+    "core": "135",
+    "package": "0",
+    "siblings": "23"
+   },
+   "cpu24": {
+    "core": "32",
+    "package": "0",
+    "siblings": "24"
+   },
+   "cpu25": {
+    "core": "33",
+    "package": "0",
+    "siblings": "25"
+   },
+   "cpu26": {
+    "core": "34",
+    "package": "0",
+    "siblings": "26"
+   },
+   "cpu27": {
+    "core": "35",
+    "package": "0",
+    "siblings": "27"
+   },
+   "cpu28": {
+    "core": "36",
+    "package": "0",
+    "siblings": "28"
+   },
+   "cpu29": {
+    "core": "37",
+    "package": "0",
+    "siblings": "29"
+   },
+   "cpu3": {
+    "core": "3",
+    "package": "0",
+    "siblings": "3"
+   },
+   "cpu30": {
+    "core": "38",
+    "package": "0",
+    "siblings": "30"
+   },
+   "cpu31": {
+    "core": "39",
+    "package": "0",
+    "siblings": "31"
+   },
+   "cpu32": {
+    "core": "96",
+    "package": "0",
+    "siblings": "32"
+   },
+   "cpu33": {
+    "core": "97",
+    "package": "0",
+    "siblings": "33"
+   },
+   "cpu34": {
+    "core": "98",
+    "package": "0",
+    "siblings": "34"
+   },
+   "cpu35": {
+    "core": "99",
+    "package": "0",
+    "siblings": "35"
+   },
+   "cpu36": {
+    "core": "100",
+    "package": "0",
+    "siblings": "36"
+   },
+   "cpu37": {
+    "core": "101",
+    "package": "0",
+    "siblings": "37"
+   },
+   "cpu38": {
+    "core": "102",
+    "package": "0",
+    "siblings": "38"
+   },
+   "cpu39": {
+    "core": "103",
+    "package": "0",
+    "siblings": "39"
+   },
+   "cpu4": {
+    "core": "4",
+    "package": "0",
+    "siblings": "4"
+   },
+   "cpu40": {
+    "core": "160",
+    "package": "0",
+    "siblings": "40"
+   },
+   "cpu41": {
+    "core": "161",
+    "package": "0",
+    "siblings": "41"
+   },
+   "cpu42": {
+    "core": "162",
+    "package": "0",
+    "siblings": "42"
+   },
+   "cpu43": {
+    "core": "163",
+    "package": "0",
+    "siblings": "43"
+   },
+   "cpu44": {
+    "core": "164",
+    "package": "0",
+    "siblings": "44"
+   },
+   "cpu45": {
+    "core": "165",
+    "package": "0",
+    "siblings": "45"
+   },
+   "cpu46": {
+    "core": "166",
+    "package": "0",
+    "siblings": "46"
+   },
+   "cpu47": {
+    "core": "167",
+    "package": "0",
+    "siblings": "47"
+   },
+   "cpu48": {
+    "core": "48",
+    "package": "0",
+    "siblings": "48"
+   },
+   "cpu49": {
+    "core": "49",
+    "package": "0",
+    "siblings": "49"
+   },
+   "cpu5": {
+    "core": "5",
+    "package": "0",
+    "siblings": "5"
+   },
+   "cpu50": {
+    "core": "50",
+    "package": "0",
+    "siblings": "50"
+   },
+   "cpu51": {
+    "core": "51",
+    "package": "0",
+    "siblings": "51"
+   },
+   "cpu52": {
+    "core": "52",
+    "package": "0",
+    "siblings": "52"
+   },
+   "cpu53": {
+    "core": "53",
+    "package": "0",
+    "siblings": "53"
+   },
+   "cpu54": {
+    "core": "54",
+    "package": "0",
+    "siblings": "54"
+   },
+   "cpu55": {
+    "core": "55",
+    "package": "0",
+    "siblings": "55"
+   },
+   "cpu56": {
+    "core": "112",
+    "package": "0",
+    "siblings": "56"
+   },
+   "cpu57": {
+    "core": "113",
+    "package": "0",
+    "siblings": "57"
+   },
+   "cpu58": {
+    "core": "114",
+    "package": "0",
+    "siblings": "58"
+   },
+   "cpu59": {
+    "core": "115",
+    "package": "0",
+    "siblings": "59"
+   },
+   "cpu6": {
+    "core": "6",
+    "package": "0",
+    "siblings": "6"
+   },
+   "cpu60": {
+    "core": "116",
+    "package": "0",
+    "siblings": "60"
+   },
+   "cpu61": {
+    "core": "117",
+    "package": "0",
+    "siblings": "61"
+   },
+   "cpu62": {
+    "core": "118",
+    "package": "0",
+    "siblings": "62"
+   },
+   "cpu63": {
+    "core": "119",
+    "package": "0",
+    "siblings": "63"
+   },
+   "cpu64": {
+    "core": "176",
+    "package": "0",
+    "siblings": "64"
+   },
+   "cpu65": {
+    "core": "177",
+    "package": "0",
+    "siblings": "65"
+   },
+   "cpu66": {
+    "core": "178",
+    "package": "0",
+    "siblings": "66"
+   },
+   "cpu67": {
+    "core": "179",
+    "package": "0",
+    "siblings": "67"
+   },
+   "cpu68": {
+    "core": "180",
+    "package": "0",
+    "siblings": "68"
+   },
+   "cpu69": {
+    "core": "181",
+    "package": "0",
+    "siblings": "69"
+   },
+   "cpu7": {
+    "core": "7",
+    "package": "0",
+    "siblings": "7"
+   },
+   "cpu70": {
+    "core": "182",
+    "package": "0",
+    "siblings": "70"
+   },
+   "cpu71": {
+    "core": "183",
+    "package": "0",
+    "siblings": "71"
+   },
+   "cpu72": {
+    "core": "16",
+    "package": "0",
+    "siblings": "72"
+   },
+   "cpu73": {
+    "core": "17",
+    "package": "0",
+    "siblings": "73"
+   },
+   "cpu74": {
+    "core": "18",
+    "package": "0",
+    "siblings": "74"
+   },
+   "cpu75": {
+    "core": "19",
+    "package": "0",
+    "siblings": "75"
+   },
+   "cpu76": {
+    "core": "20",
+    "package": "0",
+    "siblings": "76"
+   },
+   "cpu77": {
+    "core": "21",
+    "package": "0",
+    "siblings": "77"
+   },
+   "cpu78": {
+    "core": "22",
+    "package": "0",
+    "siblings": "78"
+   },
+   "cpu79": {
+    "core": "23",
+    "package": "0",
+    "siblings": "79"
+   },
+   "cpu8": {
+    "core": "64",
+    "package": "0",
+    "siblings": "8"
+   },
+   "cpu80": {
+    "core": "80",
+    "package": "0",
+    "siblings": "80"
+   },
+   "cpu81": {
+    "core": "81",
+    "package": "0",
+    "siblings": "81"
+   },
+   "cpu82": {
+    "core": "82",
+    "package": "0",
+    "siblings": "82"
+   },
+   "cpu83": {
+    "core": "83",
+    "package": "0",
+    "siblings": "83"
+   },
+   "cpu84": {
+    "core": "84",
+    "package": "0",
+    "siblings": "84"
+   },
+   "cpu85": {
+    "core": "85",
+    "package": "0",
+    "siblings": "85"
+   },
+   "cpu86": {
+    "core": "86",
+    "package": "0",
+    "siblings": "86"
+   },
+   "cpu87": {
+    "core": "87",
+    "package": "0",
+    "siblings": "87"
+   },
+   "cpu88": {
+    "core": "144",
+    "package": "0",
+    "siblings": "88"
+   },
+   "cpu89": {
+    "core": "145",
+    "package": "0",
+    "siblings": "89"
+   },
+   "cpu9": {
+    "core": "65",
+    "package": "0",
+    "siblings": "9"
+   },
+   "cpu90": {
+    "core": "146",
+    "package": "0",
+    "siblings": "90"
+   },
+   "cpu91": {
+    "core": "147",
+    "package": "0",
+    "siblings": "91"
+   },
+   "cpu92": {
+    "core": "148",
+    "package": "0",
+    "siblings": "92"
+   },
+   "cpu93": {
+    "core": "149",
+    "package": "0",
+    "siblings": "93"
+   },
+   "cpu94": {
+    "core": "150",
+    "package": "0",
+    "siblings": "94"
+   },
+   "cpu95": {
+    "core": "151",
+    "package": "0",
+    "siblings": "95"
+   },
+   "cpu96": {
+    "core": "0",
+    "package": "1",
+    "siblings": "96"
+   },
+   "cpu97": {
+    "core": "1",
+    "package": "1",
+    "siblings": "97"
+   },
+   "cpu98": {
+    "core": "2",
+    "package": "1",
+    "siblings": "98"
+   },
+   "cpu99": {
+    "core": "3",
+    "package": "1",
+    "siblings": "99"
+   }
+  }
+ }
+}

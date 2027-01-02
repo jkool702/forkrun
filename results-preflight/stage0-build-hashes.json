@@ -1,0 +1,7 @@
+{
+ "prefault_pipeline_sha256": "c5de8183856dc4b2762c6eddabc17af9e8792ce47d35ae6060bcab592d758567",
+ "distributed_faa_sha256": "5542cf597f6f14a54d055b434bf4eee1f6ebcf53503dfa0f71b60051b8f38190",
+ "built_at": "2027-01-02T17:30Z",
+ "how": "make -C stage0/dist_ingest/prefault_pipeline && make -C stage0/dist_ingest/prefault_pipeline/distributed_faa",
+ "host": "i-0373f8bff2fec991c c7a.metal-48xl"
+}
