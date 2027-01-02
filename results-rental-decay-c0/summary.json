@@ -1,0 +1,13 @@
+{
+ "discard-pylocked-w1-large-dpl-n4-w14-q2M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 8725447331.0,
+   "min_Bps": 8443180449.0,
+   "max_Bps": 9473484344.0,
+   "mad_Bps": 189262764.0
+  }
+ }
+}
