@@ -1,0 +1,9 @@
+PERF_RECORD_BEGIN=2027-01-02T18:30:42+00:00
+[perf 2027-01-02T18:30:42Z] perf=/usr/bin/perf version=perf version 7.0.14 privilege=direct paranoid=1 flamegraph=/home/ubuntu/FlameGraph
+plugin ml_process_medium_yyjson -> /mnt/ramdisk/forkrun/results-rental-perf/tmp/plugins/ml_plugin_yyjson.so xxh3_128=9c8283666daee54e…
+[perf 2027-01-02T18:30:59Z] record discard-dpl-aware r0: record_ok=True rc=0 map_ms=6963.112 raw_bytes=879795724 errors=[]
+[perf 2027-01-02T18:31:08Z] record discard-dpl-aware r1: record_ok=True rc=0 map_ms=7582.268 raw_bytes=1055688732 errors=[]
+[perf 2027-01-02T18:31:17Z] record discard-dpl-aware r2: record_ok=True rc=0 map_ms=7257.048 raw_bytes=850943708 errors=[]
+[perf 2027-01-02T18:31:30Z] record discard-dpl-blind r0: record_ok=True rc=0 map_ms=9840.588 raw_bytes=1411043364 errors=[]
+[perf 2027-01-02T18:31:42Z] record discard-dpl-blind r1: record_ok=True rc=0 map_ms=9532.614 raw_bytes=1341940876 errors=[]
+[perf 2027-01-02T18:31:54Z] record discard-dpl-blind r2: record_ok=True rc=0 map_ms=9180.28 raw_bytes=1414137740 errors=[]

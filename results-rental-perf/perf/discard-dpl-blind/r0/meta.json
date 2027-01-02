@@ -1,0 +1,33 @@
+{
+ "dpl_report": {
+  "Q": 2097152,
+  "attach_mode": 0,
+  "executor_count": 8,
+  "failed": 0,
+  "mode": "distributed-pwrite-lazy",
+  "num_nodes": 8,
+  "placement_degraded": false,
+  "placement_mode": "numa-blind",
+  "total_acquired": 42949672960,
+  "total_materialized": 42949672960,
+  "transfer": "read_pwrite",
+  "zero_copy": false
+ },
+ "errors": [],
+ "folded_gz": null,
+ "map_ms": 9840.588,
+ "output_bytes": 0,
+ "perf_data_bytes": 1411043364,
+ "perf_data_sha256": "3cb0c6c8db8d185ae3306e5ff47eecf281443e8de3fdc4a57331e304968f5751",
+ "raw_perf_data": "/mnt/ramdisk/forkrun/results-rental-perf/tmp/raw/discard-dpl-blind-r0.perf.data",
+ "rc": 0,
+ "record_ok": true,
+ "rep": 0,
+ "report": null,
+ "samples": null,
+ "stderr": "/mnt/ramdisk/forkrun/results-rental-perf/logs/discard-dpl-blind-r0.stderr",
+ "stdout": "/mnt/ramdisk/forkrun/results-rental-perf/logs/discard-dpl-blind-r0.stdout",
+ "valid": false,
+ "wall_s": 11.568543,
+ "warnings": []
+}
