@@ -1,0 +1,501 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 20K of event 'cycles'
+# Event count (approx.): 48345953747
+#
+# Overhead  Command      Pid:Command  Shared Object                            Symbol                                IPC   [IPC Coverage]
+# ........  .......  ...............  .......................................  ....................................  ....................
+#
+     1.48%  python3    47370:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     1.44%  python3    47367:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     1.24%  python3    47341:python3  [unknown]                                [k] 0xffffffffa623786a                -      -            
+            |
+            ---0xffffffffa623786a
+               0xffffffffa623da68
+               0xffffffffa6243319
+               0xffffffffa624479c
+               |          
+                --0.69%--0xffffffffa6286c58
+
+     1.22%  python3    47368:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     1.14%  python3    47364:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     1.02%  python3    47341:python3  [unknown]                                [k] 0xffffffffa5a00b90                -      -            
+            |
+            ---0xffffffffa5a00b90
+               |          
+                --0.87%--0x790db47bc5a8
+                          PyBuffer_ToContiguous
+                          0x70bd9b
+                          0x6352fb
+                          _PyObject_MakeTpCall
+                          _PyEval_EvalFrameDefault
+                          0x5cd5e3
+                          0x5c9f03
+                          PySequence_List
+                          PySequence_Fast
+                          0x6306f6
+                          PyObject_Vectorcall
+                          _PyEval_EvalFrameDefault
+                          PyEval_EvalCode
+                          0x6c9730
+                          0x6c62d0
+                          0x6c597a
+                          0x6c5448
+                          Py_RunMain
+                          Py_BytesMain
+                          0x790db462a8c0
+                          __libc_start_main
+                          _start
+
+     0.97%  python3    47371:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     0.96%  python3    47342:python3  [unknown]                                [k] 0xffffffffa71400a8                -      -            
+            |
+            ---0xffffffffa71400a8
+               0xffffffffa618ce84
+               0xffffffffa61c183d
+               0xffffffffa634fc5d
+               0xffffffffa634e4e6
+               0xffffffffa634f25b
+               0xffffffffa634f52e
+               0xffffffffa62eff72
+               0xffffffffa62f04b9
+               0xffffffffa5d4cd0f
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               sendfile64
+               forkrun_emit_with_fallback
+               ring_order_main
+               fr_py_orderer
+               0x790db3cf9055
+               0x790db3cf4d12
+               ffi_call
+               0x790db451c8ba
+               0x790db451d314
+               _PyObject_MakeTpCall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.94%  python3    47365:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     0.93%  python3    47341:python3  [unknown]                                [k] 0xffffffffa61c8296                -      -            
+            |
+            ---0xffffffffa61c8296
+               0xffffffffa61c947d
+               0xffffffffa618cf38
+               0xffffffffa61c183d
+               0xffffffffa62f1eeb
+               0xffffffffa62f24d1
+               0xffffffffa62f2579
+               0xffffffffa5d4ad4f
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46a84d6
+               write
+               0x61099a
+               PyObject_VectorcallMethod
+               0x6c675b
+               0x612071
+               PyObject_Vectorcall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.93%  python3    47341:python3  [unknown]                                [k] 0xffffffffa6289ece                -      -            
+            |
+            ---0xffffffffa6289ece
+               0xffffffffa6207369
+               0xffffffffa62077c2
+               0xffffffffa6208bc0
+               0xffffffffa6209093
+               0xffffffffa620941e
+               0xffffffffa5e1c3ae
+               0xffffffffa713e4c3
+               0xffffffffa5a00bb7
+               0x790db47bc5a2
+               PyBuffer_ToContiguous
+               0x70bd9b
+               0x6352fb
+               _PyObject_MakeTpCall
+               _PyEval_EvalFrameDefault
+               0x5cd5e3
+               0x5c9f03
+               PySequence_List
+               PySequence_Fast
+               0x6306f6
+               PyObject_Vectorcall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.83%  python3    47341:python3  [unknown]                                [k] 0xffffffffa6289ecb                -      -            
+            |
+            ---0xffffffffa6289ecb
+               0xffffffffa6207369
+               0xffffffffa62077c2
+               0xffffffffa6208bc0
+               0xffffffffa6209093
+               0xffffffffa620941e
+               0xffffffffa5e1c3ae
+               0xffffffffa713e4c3
+               0xffffffffa5a00bb7
+               0x790db47bc5af
+               PyBuffer_ToContiguous
+               0x70bd9b
+               0x6352fb
+               _PyObject_MakeTpCall
+               _PyEval_EvalFrameDefault
+               0x5cd5e3
+               0x5c9f03
+               PySequence_List
+               PySequence_Fast
+               0x6306f6
+               PyObject_Vectorcall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.77%  python3    47342:python3  [unknown]                                [k] 0xffffffffa625a12c                -      -            
+            |
+            ---0xffffffffa625a12c
+               0xffffffffa634f96c
+               0xffffffffa634e4e6
+               0xffffffffa634f25b
+               0xffffffffa634f52e
+               0xffffffffa62eff72
+               0xffffffffa62f04b9
+               0xffffffffa5d4cd0f
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               sendfile64
+               forkrun_emit_with_fallback
+               ring_order_main
+               fr_py_orderer
+               0x790db3cf9055
+               0x790db3cf4d12
+               ffi_call
+               0x790db451c8ba
+               0x790db451d314
+               _PyObject_MakeTpCall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.71%  python3    47372:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     0.62%  python3    47363:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     0.62%  python3    47343:python3  [unknown]                                [k] 0xffffffffa5f08244                -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61caa5a
+               0xffffffffa62ea238
+               0xffffffffa62eac8a
+               0xffffffffa5d4c355
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46a84d6
+               fallocate64
+               ring_fallow_phys_main
+               fr_py_fallow_phys
+               0x790db3cf9055
+               0x790db3cf4d12
+               ffi_call
+               0x790db451c8ba
+               0x790db451d314
+               _PyObject_MakeTpCall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.59%  python3    47341:python3  [unknown]                                [k] 0xffffffffa623fd83                -      -            
+            |
+            ---0xffffffffa623fd83
+               0xffffffffa624106d
+               0xffffffffa6243082
+               0xffffffffa624479c
+               0xffffffffa6286c58
+               0xffffffffa6289ecb
+               0xffffffffa6207369
+               0xffffffffa62077c2
+               0xffffffffa6208bc0
+               0xffffffffa6209093
+               0xffffffffa620941e
+               0xffffffffa5e1c3ae
+               0xffffffffa713e4c3
+               0xffffffffa5a00bb7
+               0x790db47bc5a2
+               PyBuffer_ToContiguous
+               0x70bd9b
+               0x6352fb
+               _PyObject_MakeTpCall
+               _PyEval_EvalFrameDefault
+               0x5cd5e3
+               0x5c9f03
+               PySequence_List
+               PySequence_Fast
+               0x6306f6
+               PyObject_Vectorcall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.57%  python3    47341:python3  [unknown]                                [k] 0xffffffffa61c4640                -      -            
+            |
+            ---0xffffffffa61c4640
+               0xffffffffa61c183d
+               0xffffffffa62f1eeb
+               0xffffffffa62f24d1
+               0xffffffffa62f2579
+               0xffffffffa5d4ad4f
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46a84d6
+               write
+               0x61099a
+               PyObject_VectorcallMethod
+               0x6c675b
+               0x612071
+               PyObject_Vectorcall
+               _PyEval_EvalFrameDefault
+               PyEval_EvalCode
+               0x6c9730
+               0x6c62d0
+               0x6c597a
+               0x6c5448
+               Py_RunMain
+               Py_BytesMain
+               0x790db462a8c0
+               __libc_start_main
+               _start
+
+     0.54%  python3    47365:python3  [unknown]                                [k] 0xffffffffa623786a                -      -            
+            |
+            ---0xffffffffa623786a
+               0xffffffffa623da68
+               0xffffffffa6243319
+               0xffffffffa624479c
+               0xffffffffa6286caa
+               0xffffffffa628a544
+               0xffffffffa61c350f
+               0xffffffffa61c71c7
+               0xffffffffa61c840b
+               0xffffffffa61c947d
+               0xffffffffa618cf38
+               0xffffffffa61c183d
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x790db46b4892
+               0x790db46a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x790db46abf6a
+               0x790db473f69b
+
+     0.51%  python3    47471:python3  ml_plugin_yyjson.so                      [.] raw_span                          -      -            
+            |
+            ---raw_span
+               emit_medium_yyjson
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

@@ -7,3 +7,30 @@ plugin ml_process_medium_yyjson -> /mnt/ramdisk/forkrun/results-rental-perf/tmp/
 [perf 2027-01-02T18:31:30Z] record discard-dpl-blind r0: record_ok=True rc=0 map_ms=9840.588 raw_bytes=1411043364 errors=[]
 [perf 2027-01-02T18:31:42Z] record discard-dpl-blind r1: record_ok=True rc=0 map_ms=9532.614 raw_bytes=1341940876 errors=[]
 [perf 2027-01-02T18:31:54Z] record discard-dpl-blind r2: record_ok=True rc=0 map_ms=9180.28 raw_bytes=1414137740 errors=[]
+[perf 2027-01-02T18:32:05Z] record discard-legacy r0: record_ok=True rc=0 map_ms=7275.248 raw_bytes=2323066996 errors=[]
+[perf 2027-01-02T18:32:16Z] record discard-legacy r1: record_ok=True rc=0 map_ms=7090.704 raw_bytes=2137350020 errors=[]
+[perf 2027-01-02T18:32:28Z] record discard-legacy r2: record_ok=True rc=0 map_ms=7141.459 raw_bytes=2321592924 errors=[]
+[perf 2027-01-02T18:32:31Z] record yyjson-dpl-aware r0: record_ok=True rc=0 map_ms=2087.53 raw_bytes=306786196 errors=[]
+[perf 2027-01-02T18:32:35Z] record yyjson-dpl-aware r1: record_ok=True rc=0 map_ms=2116.819 raw_bytes=329979748 errors=[]
+[perf 2027-01-02T18:32:39Z] record yyjson-dpl-aware r2: record_ok=True rc=0 map_ms=2370.815 raw_bytes=343461164 errors=[]
+[perf 2027-01-02T18:32:39Z] record complete: {'elapsed_s': 109.245, 'reps': 12, 'recorded_reps': 12, 'workloads_total': 4} -> /mnt/ramdisk/forkrun/results-rental-perf/summary.json
+PERF_RECORD_RC=0
+PERF_RECORD_DONE=2027-01-02T18:32:39+00:00
+[perf 2027-01-02T18:32:45Z] perf=/usr/bin/perf version=perf version 7.0.14 privilege=direct paranoid=1 flamegraph=/home/ubuntu/FlameGraph
+[perf 2027-01-02T18:32:52Z] fold discard-dpl-aware r0: valid=True samples=50407 errors=[]
+[perf 2027-01-02T18:33:00Z] fold discard-dpl-aware r1: valid=True samples=60887 errors=[]
+[perf 2027-01-02T18:33:06Z] fold discard-dpl-aware r2: valid=True samples=48672 errors=[]
+[perf 2027-01-02T18:33:06Z] fold discard-dpl-aware: valid=True reps=3/3
+[perf 2027-01-02T18:33:16Z] fold discard-dpl-blind r0: valid=True samples=82282 errors=[]
+[perf 2027-01-02T18:33:25Z] fold discard-dpl-blind r1: valid=True samples=78194 errors=[]
+[perf 2027-01-02T18:33:35Z] fold discard-dpl-blind r2: valid=True samples=82492 errors=[]
+[perf 2027-01-02T18:33:35Z] fold discard-dpl-blind: valid=True reps=3/3
+[perf 2027-01-02T18:33:52Z] fold discard-legacy r0: valid=True samples=137509 errors=[]
+[perf 2027-01-02T18:34:07Z] fold discard-legacy r1: valid=True samples=126326 errors=[]
+[perf 2027-01-02T18:34:25Z] fold discard-legacy r2: valid=True samples=137409 errors=[]
+[perf 2027-01-02T18:34:25Z] fold discard-legacy: valid=True reps=3/3
+[perf 2027-01-02T18:34:28Z] fold yyjson-dpl-aware r0: valid=True samples=18042 errors=[]
+[perf 2027-01-02T18:34:30Z] fold yyjson-dpl-aware r1: valid=True samples=19437 errors=[]
+[perf 2027-01-02T18:34:33Z] fold yyjson-dpl-aware r2: valid=True samples=20242 errors=[]
+[perf 2027-01-02T18:34:33Z] fold yyjson-dpl-aware: valid=True reps=3/3
+[perf 2027-01-02T18:34:33Z] fold complete: {'elapsed_fold_s': 108.211, 'reps': 12, 'valid_reps': 12, 'samples': 861899, 'workloads_valid': 4, 'workloads_total': 4} -> /mnt/ramdisk/forkrun/results-rental-perf/summary.json

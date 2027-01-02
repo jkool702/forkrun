@@ -1,0 +1,230 @@
+# To display the perf.data header info, please use --header/--header-only options.
+#
+#
+# Total Lost Samples: 0
+#
+# Samples: 50K of event 'cycles'
+# Event count (approx.): 529105330551
+#
+# Overhead  Command      Pid:Command  Shared Object                            Symbol                                   IPC   [IPC Coverage]
+# ........  .......  ...............  .......................................  .......................................  ....................
+#
+     2.10%  python3    44855:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     2.03%  python3    44858:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     1.95%  python3    44851:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     1.86%  python3    44827:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61caa5a
+               0xffffffffa62ea238
+               0xffffffffa62eac8a
+               0xffffffffa5d4c355
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6a84d6
+               fallocate64
+               ring_fallow_phys_main
+               fr_py_fallow_phys
+               0x78260b833055
+               0x78260b82ed12
+               ffi_call
+               0x78260aebc8ba
+
+     1.82%  python3    44849:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     1.78%  python3    44848:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     1.69%  python3    44854:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     1.62%  python3    44857:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     1.55%  python3    44847:python3  [unknown]                                [k] 0xffffffffa5f08244                   -      -            
+            |
+            ---0xffffffffa5f08244
+               0xffffffffa714a8fb
+               0xffffffffa714ae2e
+               0xffffffffa61c17e1
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+     0.75%  python3    44827:python3  [unknown]                                [k] 0xffffffffa5f07388                   -      -            
+            |
+            ---0xffffffffa5f07388
+               0xffffffffa714a913
+               0xffffffffa714ae2e
+               0xffffffffa61caa5a
+               0xffffffffa62ea238
+               0xffffffffa62eac8a
+               0xffffffffa5d4c355
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6a84d6
+               fallocate64
+               ring_fallow_phys_main
+               fr_py_fallow_phys
+               0x78260b833055
+               0x78260b82ed12
+               ffi_call
+               0x78260aebc8ba
+
+     0.54%  python3    44858:python3  [unknown]                                [k] 0xffffffffa5f07388                   -      -            
+            |
+            ---0xffffffffa5f07388
+
+     0.53%  python3    44854:python3  [unknown]                                [k] 0xffffffffa623786a                   -      -            
+            |
+            ---0xffffffffa623786a
+               0xffffffffa623da68
+               0xffffffffa6243319
+               0xffffffffa624479c
+               0xffffffffa6286caa
+               0xffffffffa628a544
+               0xffffffffa61c350f
+               0xffffffffa61c71c7
+               0xffffffffa61c840b
+               0xffffffffa61c947d
+               0xffffffffa618cf38
+               0xffffffffa61c183d
+               0xffffffffa62f1eeb
+               0xffffffffa62f21c3
+               0xffffffffa5d4c832
+               0xffffffffa7135b85
+               0xffffffffa5a0012b
+               0x78260b6b4892
+               0x78260b6a848b
+               __libc_pwrite
+               fr_dist_executor
+               0x78260b6abf6a
+               0x78260b73f69b
+
+
+
+#
+# (Cannot load tips.txt file, please install perf!)
+#

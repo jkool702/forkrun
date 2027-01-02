@@ -1,0 +1,22 @@
+{
+ "dpl_report": null,
+ "errors": [],
+ "folded_gz": "/mnt/ramdisk/forkrun/results-rental-perf/perf/discard-legacy/r0/stacks.folded.gz",
+ "map_ms": 7275.248,
+ "output_bytes": 0,
+ "perf_data_bytes": 2323066996,
+ "perf_data_sha256": "ee77fcc29485befc539d41ad54cab37c334a1ee1ae0b40fb0318a1e8cc4fcee6",
+ "raw_perf_data": null,
+ "rc": 0,
+ "record_ok": true,
+ "rep": 0,
+ "report": "/mnt/ramdisk/forkrun/results-rental-perf/perf/discard-legacy/r0/stacks.perf.report.self.txt",
+ "report_error": null,
+ "report_ok": true,
+ "samples": 137509,
+ "stderr": "/mnt/ramdisk/forkrun/results-rental-perf/logs/discard-legacy-r0.stderr",
+ "stdout": "/mnt/ramdisk/forkrun/results-rental-perf/logs/discard-legacy-r0.stdout",
+ "valid": true,
+ "wall_s": 10.095599,
+ "warnings": []
+}
