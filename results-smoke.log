@@ -24,3 +24,7 @@ fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
 histml-comp-polars-w28 warmup#1 rc=0 Bps=1984513354.1284611 ok=True
 histml-comp-polars-w28 warmup#2 rc=0 Bps=1610456064.042261 ok=True
 histml-comp-polars-w28 measured#1 rc=0 Bps=2119162035.0744832 ok=True
+histml-comp-polars-w28 measured#2 rc=0 Bps=1601701562.5083027 ok=True
+SUMMARY cells=3 -> results-smoke/summary.json
+SMOKE3_RC=0
+SMOKE_DONE=2027-01-02T17:34:32+00:00
