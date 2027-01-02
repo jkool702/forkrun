@@ -1,0 +1,20 @@
+{
+ "qsweep2-pylocked-discard-dpl-blind-n8-w192-q1024K": 2204.986535,
+ "qsweep2-pylocked-discard-dpl-blind-n8-w192-q16384K": 6606.853812,
+ "qsweep2-pylocked-discard-dpl-blind-n8-w192-q2048K": 4500.28923,
+ "qsweep2-pylocked-discard-dpl-blind-n8-w192-q256K": 1636.017275,
+ "qsweep2-pylocked-discard-dpl-blind-n8-w192-q4096K": 6458.377594,
+ "qsweep2-pylocked-discard-dpl-blind-n8-w192-q8192K": 6500.389611,
+ "qsweep2-pylocked-discard-dpl-n8-w192-q1024K": 2384.098516,
+ "qsweep2-pylocked-discard-dpl-n8-w192-q16384K": 8960.00158,
+ "qsweep2-pylocked-discard-dpl-n8-w192-q2048K": 5646.99637,
+ "qsweep2-pylocked-discard-dpl-n8-w192-q256K": 1640.150743,
+ "qsweep2-pylocked-discard-dpl-n8-w192-q4096K": 8442.749583,
+ "qsweep2-pylocked-discard-dpl-n8-w192-q8192K": 8354.660163,
+ "qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q16384K": 2064.221324,
+ "qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q2048K": 1970.067644,
+ "qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q256K": 996.318507,
+ "qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K": 2149.389493,
+ "qsweep2-pylocked-yyjson-dpl-n8-w192-q2048K": 2027.925694,
+ "qsweep2-pylocked-yyjson-dpl-n8-w192-q256K": 1052.776268
+}

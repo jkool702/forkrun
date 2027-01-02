@@ -87,3 +87,12 @@ qsweep2-pylocked-discard-dpl-blind-n8-w192-q4096K warmup#1 rc=0 Bps=6639516112.0
 qsweep2-pylocked-discard-dpl-blind-n8-w192-q4096K warmup#2 rc=0 Bps=6692022966.0 ok=True
 qsweep2-pylocked-discard-dpl-blind-n8-w192-q4096K measured#1 rc=0 Bps=6485296282.0 ok=True
 qsweep2-pylocked-discard-dpl-blind-n8-w192-q4096K measured#2 rc=0 Bps=6458377594.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n8-w192-q4096K measured#3 rc=0 Bps=6198954666.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K warmup#1 rc=0 Bps=2153491502.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K warmup#2 rc=0 Bps=2104791261.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#1 rc=0 Bps=2154875215.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#2 rc=0 Bps=2149389493.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#3 rc=0 Bps=2101515076.0 ok=True
+SUMMARY cells=18 -> results-rental-qsweep/summary.json
+QSWEEP_RC=0
+QSWEEP_DONE=2027-01-02T20:18:10+00:00

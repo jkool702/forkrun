@@ -1,0 +1,40 @@
+{
+ "created_utc": "2027-01-02T20:18:45.769278+00:00",
+ "description": "W4 burn compute with compact summary output (no giant join)",
+ "events_requested": "cycles,instructions,task-clock,cache-misses,cache-references,context-switches,cpu-migrations,page-faults",
+ "rc": 0,
+ "wall_s": 4.74,
+ "driver_phases": {
+  "map_s": 4.647061,
+  "join_s": 0.001673,
+  "write_s": 6.8e-05,
+  "n_blobs": 21226,
+  "lines_out": 21226,
+  "records": 83886080,
+  "bytes": 10737418240,
+  "hsum": 751752552
+ },
+ "expected_bytes": 10737418240,
+ "expected_records": 83886080,
+ "exactness_ok": true,
+ "perf": {
+  "elapsed_s": 4.71399921,
+  "user_s": 836.504042,
+  "sys_s": 9.827824,
+  "events": {
+   "cycles": 2195534600571,
+   "instructions": 10126950754368,
+   "cache-misses": 514810545,
+   "cache-references": 8906201654,
+   "context-switches": 496164,
+   "cpu-migrations": 30797,
+   "page-faults": 252766
+  }
+ },
+ "busy_cores_process": 179.53585231933036,
+ "pct_of_192_process": 93.5082564163179,
+ "busy_cores_map_est": 182.12196181629636,
+ "pct_of_192_map_est": 94.85518844598768,
+ "ipc": 4.612521593480809,
+ "input_MBps_map": 2310.5825897271416
+}

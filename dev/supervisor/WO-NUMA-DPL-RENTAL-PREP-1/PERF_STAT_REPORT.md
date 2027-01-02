@@ -139,11 +139,32 @@ Run: cell `supp-w4-burn-dpl-n8-w192-t10g`, rc=0, wall=11.5961 s, G8_MAP_NS=11.46
 | 6 | 1 | 741 | 1553989632 | 243222585 | 319046412 |
 | 7 | 1 | 704 | 1476395008 | 260785517 | 339819102 |
 
+## Supplemental compact-summary W4 diagnostic (external-review follow-up)
+
+Same W4 per-line compute as the heavy run, but worker payload returns a compact `records:bytes:hash` summary instead of echoing the 10 GiB input; explicit phase boundaries and `task-clock` in perf stat. Output collection is therefore tiny and map-phase utilization is measured directly.
+
+| phase | seconds |
+|---|---:|
+| forkrun.map() | 4.647061 |
+| result materialization (`b"".join(out)`) | 0.001673 |
+| sink write (/dev/null) | 6.8e-05 |
+
+- rc=0, exactness_ok=True (records=83886080 vs expected 83886080; bytes=10737418240 vs expected 10737418240; blobs=21226)
+- perf: elapsed=4.71399921 s, user=836.504042 s, sys=9.827824 s, IPC=4.61, busy cores whole-process=179.54 (93.5% of 192), map-phase est=182.12 (94.9% of 192), map input throughput=2310.6 MB/s
+
+## External-review follow-ups and shard-imbalance analysis
+
+- **Harness double copy:** the G8 Python driver builds output with `b"".join(bytes(_x) for _x in _out)`, which copies every result once into `bytes` and again into the joined buffer. Verified on this box's Python 3.14 that `b"".join(memoryviews)` works directly (`b'abcd'` test), so the `bytes(_x)` copy can be removed for future harness runs. Official protocol machinery was NOT edited mid-campaign; the full-output collection path is kept as its own legitimate cost.
+- **Compact-summary saturation:** with the 10 GiB echo replaced by a tiny summary, W4 w192 reaches ~179.5–182 busy cores (93.5–94.9% of 192 physical CPUs), IPC 4.61, ~2.31 GB/s input throughput, with exact coverage of all 83,886,080 records and 10,737,418,240 bytes. The earlier ~77% map-phase estimate was therefore a lower bound: even inside `forkrun.map()`, echoing/allocating the 10 GiB output costs additional worker/parent memory work.
+- **Shard-imbalance investigation (code facts + data):** Python workers claim only from their own logical shard: `do_lockfree_claim` uses `local_state = &state[my_numa_node]` and a per-node escrow pipe; there is no cross-shard work stealing. DPL ingest runs `num_nodes=8` executor threads which dynamically acquire global chunks via FAA and assign `target_node = own logical node` (M1), publishing into that node's queue; `fr_dist_publish_locked` is single-flight so one thread can spend its time as the publisher walker rather than acquiring claims. DPL reports intermittently show one logical node acquiring ~1/10th the claims of its peers (e.g. W4 w192 63–68 claims vs ~700–745; 81/122 core-02 DPL reports had min/max claim ratio <0.25; spot n2 node0 2,093 vs node1 18,387). A starved shard's 24 workers cannot take work from the other shards, capping utilization near 168/192 = 87.5% while it lasts. In the compact-summary run 182.1 busy cores were observed (>168), so that run was not shard-starved. Fix direction (not applied mid-campaign): fair target-node assignment independent of claiming thread, or cross-shard stealing/fallback.
+- **Future methodology:** preserve three timings independently (forkrun.map wall, output materialization, sink write); add a summary-output mode plus an integrity check for CPU-saturation tests and keep full-output tests separate; use `perf stat` control FIFO/task-clock for phase-scoped counters; add static 192-way partitioning / GNU Parallel / xargs -P baselines on identical W4/heavy-JSON work without giant output joins before claiming a scheduler advantage.
+
 ## Key findings (computed)
 
 - Flamegraph workloads: discard-dpl-aware avg busy cores 31.6 (16.5% of 192); discard-dpl-blind avg busy cores 32.0 (16.7% of 192); discard-legacy avg busy cores 57.3 (29.9% of 192); yyjson-dpl-aware avg busy cores 10.6 (5.5% of 192)
 - Heavy JSON tokenization: heavy-json-w14 busy cores 11.5 (6.0%), IPC 2.52; heavy-json-w192-t20g busy cores 35.2 (18.3%), IPC 2.25
 - W4 CPU burn: w4-burn-w14-py-t512m busy cores 11.0 (5.7%); w4-burn-w192-t10g busy cores 58.8 (30.6%)
+- Compact-summary W4 w192 (no giant output): map=4.647061 s, join=0.001673 s, busy cores=179.5 (93.5% of 192), exactness_ok=True
 - W4 estimated **map-phase** busy cores (excluding single-threaded `bytes()+join` collection): w4-burn-w14-py-t512m: 12.8 (6.7% of 192); w4-burn-w192-t10g: 147.7 (76.9% of 192)
 - Key mechanism: the G8 Python driver timed region (`G8_MAP_NS`) includes `_data = b"".join(bytes(_x) for _x in _out)`, which copies every output record twice and joins them single-threaded. For verbose outputs (W4 echoes its whole 10 GiB input; ML plugin outputs several GiB) this collection step dominates wall time and depresses whole-process CPU utilization; during `forkrun.map()` itself W4 w192 drives ~3/4 of the box busy. Worker config is not clamped: 192 requested = 192 effective, 24 per logical node, all 192 forked within ~200 ms; worker batches are 512 KiB (4096 lines) for most claims (Q=2 MiB is the DPL claim granularity, subdivided for Python workers).
 - Interpretations and constraints are discussed in STATUS.md; profile/counter numbers are diagnostic only and are not used as headline throughput.

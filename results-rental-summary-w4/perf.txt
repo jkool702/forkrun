@@ -1,0 +1,20 @@
+# started on Sat Jan  2 20:18:41 2027
+
+
+ Performance counter stats for '/usr/bin/python3 /mnt/ramdisk/forkrun/results-rental-summary-w4/driver.py':
+
+     2195534600571      cycles                                                                
+    10126950754368      instructions                                                          
+         845748.79 msec task-clock                                                            
+         514810545      cache-misses                                                          
+        8906201654      cache-references                                                      
+            496164      context-switches                                                      
+             30797      cpu-migrations                                                        
+            252766      page-faults                                                           
+
+       4.713999210 seconds time elapsed
+
+     836.504042000 seconds user
+       9.827824000 seconds sys
+
+
