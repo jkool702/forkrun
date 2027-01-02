@@ -1,0 +1,12 @@
+Q2M_SMOKE_BEGIN=2027-01-02T20:28:41+00:00
+fixture W1-t4g xxh3_128=4ff1716911be5226…
+prod-bash-w1-large-dpl-n4-w14-q2M warmup#1 rc=0 Bps=185708322.0 ok=True
+prod-bash-w1-large-dpl-n4-w14-q2M warmup#2 rc=0 Bps=185226105.0 ok=True
+prod-bash-w1-large-dpl-n4-w14-q2M measured#1 rc=0 Bps=185466836.0 ok=True
+prod-bash-w1-large-dpl-n4-w14-q2M measured#2 rc=0 Bps=185096335.0 ok=True
+prod-bash-w1-large-dpl-n4-w14-q2M measured#3 rc=0 Bps=186730428.0 ok=True
+prod-bash-w1-large-dpl-n4-w14-q2M measured#4 rc=0 Bps=185776424.0 ok=True
+prod-bash-w1-large-dpl-n4-w14-q2M measured#5 rc=0 Bps=185551380.0 ok=True
+SUMMARY cells=1 -> results-rental-bash-q2m-smoke/summary.json
+Q2M_SMOKE_RC=0
+Q2M_SMOKE_DONE=2027-01-02T20:31:33+00:00

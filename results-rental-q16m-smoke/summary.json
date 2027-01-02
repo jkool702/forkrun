@@ -1,0 +1,13 @@
+{
+ "prod-bash-w1-large-dpl-n4-w14-q2M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 184756632.0,
+   "min_Bps": 183951734.0,
+   "max_Bps": 185174668.0,
+   "mad_Bps": 268795.0
+  }
+ }
+}
