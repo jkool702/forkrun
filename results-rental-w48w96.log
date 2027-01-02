@@ -1,0 +1,23 @@
+SUPP_BEGIN=2027-01-02T19:29:48+00:00
+fixture ML-MEDIUM-t4g xxh3_128=89452f50e3e6fee7…
+fixture W1-t20g xxh3_128=9697253a1c056008…
+fixture W1-t40g xxh3_128=55be67b7a0ea7cae…
+plugin ml_process_medium_yyjson -> results-rental-w48w96/plugins/ml_plugin_yyjson.so xxh3_128=9c8283666daee54e…
+wscale-pylocked-discard-legacy-n4-w96 warmup#1 rc=0 Bps=3429836092.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 warmup#2 rc=0 Bps=2918358027.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#1 rc=0 Bps=3297414495.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#2 rc=0 Bps=3293337472.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#3 rc=0 Bps=3402709336.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w48 warmup#1 rc=0 Bps=2126439707.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w48 warmup#2 rc=0 Bps=2113876752.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w48 measured#1 rc=0 Bps=2239419426.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w48 measured#2 rc=0 Bps=2138998971.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w48 measured#3 rc=0 Bps=2203577536.0 ok=True
+wscale-pylocked-discard-dpl-n8-w96 warmup#1 rc=0 Bps=7149879459.0 ok=True
+wscale-pylocked-discard-dpl-n8-w96 warmup#2 rc=0 Bps=6475369743.0 ok=True
+wscale-pylocked-discard-dpl-n8-w96 measured#1 rc=0 Bps=7339290864.0 ok=True
+wscale-pylocked-discard-dpl-n8-w96 measured#2 rc=0 Bps=6851634668.0 ok=True
+wscale-pylocked-discard-dpl-n8-w96 measured#3 rc=0 Bps=7245234642.0 ok=True
+wscale-pylocked-discard-legacy-n4-w48 warmup#1 rc=0 Bps=2772672032.0 ok=True
+wscale-pylocked-discard-legacy-n4-w48 warmup#2 rc=0 Bps=2895760296.0 ok=True
+wscale-pylocked-discard-legacy-n4-w48 measured#1 rc=0 Bps=2543343357.0 ok=True
