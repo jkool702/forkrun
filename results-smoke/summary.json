@@ -1,7 +1,13 @@
 {
- "histml-comp-polars-w28": {
-  "measured_valid": 0,
-  "measured_total": 2,
-  "stats": {}
+ "discard-pylocked-w1-large-dpl-blind-n4-w14-q2M": {
+  "measured_valid": 5,
+  "measured_total": 5,
+  "stats": {
+   "n": 5,
+   "median_Bps": 3438649729.0,
+   "min_Bps": 3230437221.0,
+   "max_Bps": 4290610829.0,
+   "mad_Bps": 208212508.0
+  }
  }
 }
