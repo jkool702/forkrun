@@ -81,3 +81,11 @@ spot-yyjson-legacy-n2-w192 warmup#1 rc=0 Bps=1640391641.0 ok=True
 spot-yyjson-legacy-n2-w192 warmup#2 rc=0 Bps=1656451342.0 ok=True
 spot-yyjson-legacy-n2-w192 measured#1 rc=0 Bps=1611273994.0 ok=True
 spot-yyjson-legacy-n2-w192 measured#2 rc=0 Bps=1669067647.0 ok=True
+spot-yyjson-legacy-n2-w192 measured#3 rc=0 Bps=1589048911.0 ok=True
+spot-yyjson-dpl-n2-w192 warmup#1 rc=0 Bps=1910734415.0 ok=True
+spot-yyjson-dpl-n2-w192 warmup#2 rc=0 Bps=1808113930.0 ok=True
+spot-yyjson-dpl-n2-w192 measured#1 rc=0 Bps=1932300878.0 ok=True
+spot-yyjson-dpl-n2-w192 measured#2 rc=0 Bps=1925919939.0 ok=True
+spot-yyjson-dpl-n2-w192 measured#3 rc=0 Bps=1811354667.0 ok=True
+spot-yyjson-legacy-n8-w192 warmup#1 rc=0 Bps=1714870317.0 ok=True
+spot-yyjson-legacy-n8-w192 warmup#2 rc=0 Bps=1678883750.0 ok=True
