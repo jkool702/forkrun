@@ -21,3 +21,28 @@ wscale-pylocked-discard-dpl-n8-w96 measured#3 rc=0 Bps=7245234642.0 ok=True
 wscale-pylocked-discard-legacy-n4-w48 warmup#1 rc=0 Bps=2772672032.0 ok=True
 wscale-pylocked-discard-legacy-n4-w48 warmup#2 rc=0 Bps=2895760296.0 ok=True
 wscale-pylocked-discard-legacy-n4-w48 measured#1 rc=0 Bps=2543343357.0 ok=True
+wscale-pylocked-discard-legacy-n4-w48 measured#2 rc=0 Bps=2753239163.0 ok=True
+wscale-pylocked-discard-legacy-n4-w48 measured#3 rc=0 Bps=4216145108.0 ok=True
+wscale-pylocked-discard-dpl-n8-w48 warmup#1 rc=0 Bps=8417190820.0 ok=True
+wscale-pylocked-discard-dpl-n8-w48 warmup#2 rc=0 Bps=7838366325.0 ok=True
+wscale-pylocked-discard-dpl-n8-w48 measured#1 rc=0 Bps=8163345540.0 ok=True
+wscale-pylocked-discard-dpl-n8-w48 measured#2 rc=0 Bps=8415322342.0 ok=True
+wscale-pylocked-discard-dpl-n8-w48 measured#3 rc=0 Bps=8073012596.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w48 warmup#1 rc=0 Bps=6502036942.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w48 warmup#2 rc=0 Bps=6384057602.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w48 measured#1 rc=0 Bps=6062808510.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w48 measured#2 rc=0 Bps=6277489633.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w48 measured#3 rc=0 Bps=7197284065.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 warmup#1 rc=0 Bps=5464490474.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 warmup#2 rc=0 Bps=6228169733.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 measured#1 rc=0 Bps=4850527556.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 measured#2 rc=0 Bps=6017948627.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w96 measured#3 rc=0 Bps=6031184656.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 warmup#1 rc=0 Bps=2056425130.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 warmup#2 rc=0 Bps=2126884497.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 measured#1 rc=0 Bps=2139102490.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 measured#2 rc=0 Bps=2130095094.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 measured#3 rc=0 Bps=2153929028.0 ok=True
+SUMMARY cells=8 -> results-rental-w48w96/summary.json
+SUPP_RC=0
+SUPP_DONE=2027-01-02T19:35:06+00:00

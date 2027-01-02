@@ -1,0 +1,19 @@
+# started on Sat Jan  2 19:35:25 2027
+
+
+ Performance counter stats for '/usr/bin/python3 /mnt/ramdisk/forkrun/results-rental-perf-stat-heavy/tmp/drivers/plugin-pylocked-ml-heavy-p2g-dpl-n4-w14-q2M.py':
+
+      169327839854      cycles                                                                
+      426172792236      instructions                                                          
+         159146530      cache-misses                                                          
+        4560972056      cache-references                                                      
+            174687      context-switches                                                      
+              9306      cpu-migrations                                                        
+            274205      page-faults                                                           
+
+       4.074379745 seconds time elapsed
+
+      41.743342000 seconds user
+       4.965949000 seconds sys
+
+

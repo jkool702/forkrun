@@ -1,0 +1,19 @@
+# started on Sat Jan  2 19:35:56 2027
+
+
+ Performance counter stats for '/usr/bin/python3 /mnt/ramdisk/forkrun/results-rental-perf-stat-heavy/tmp/drivers/supp-heavy-json-dpl-n8-w192-t20g.py':
+
+      951774971173      cycles                                                                
+     2145568885464      instructions                                                          
+        1071852938      cache-misses                                                          
+       21595454956      cache-references                                                      
+            316825      context-switches                                                      
+             19820      cpu-migrations                                                        
+           1446373      page-faults                                                           
+
+       7.583103016 seconds time elapsed
+
+     215.043327000 seconds user
+      52.562339000 seconds sys
+
+

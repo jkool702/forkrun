@@ -1,0 +1,8 @@
+[2027-01-02T19:35:13.684183+00:00] START perf stat diagnostic cells=2 reps=2 warmup=1
+[2027-01-02T19:35:18.701484+00:00] heavy-json-w14 warmup#0 rc=0 wall=4.02s perf=
+[2027-01-02T19:35:23.948912+00:00] heavy-json-w14 measured#0 rc=0 wall=4.13s perf={'cache-misses': 156819136, 'cache-references': 4388763272, 'context-switches': 172951, 'cpu-migrations': 10309, 'cycles': 169442475419, 'instructions': 426379889779, 'page-faults': 274137}
+[2027-01-02T19:35:29.203932+00:00] heavy-json-w14 measured#1 rc=0 wall=4.14s perf={'cache-misses': 159146530, 'cache-references': 4560972056, 'context-switches': 174687, 'cpu-migrations': 9306, 'cycles': 169327839854, 'instructions': 426172792236, 'page-faults': 274205}
+[2027-01-02T19:35:45.756097+00:00] heavy-json-w192-t20g warmup#0 rc=0 wall=8.76s perf=
+[2027-01-02T19:35:55.029770+00:00] heavy-json-w192-t20g measured#0 rc=0 wall=7.72s perf={'cache-misses': 1080505343, 'cache-references': 21780610771, 'context-switches': 325320, 'cpu-migrations': 21040, 'cycles': 955863869463, 'instructions': 2146446430969, 'page-faults': 1438025}
+[2027-01-02T19:36:04.248659+00:00] heavy-json-w192-t20g measured#1 rc=0 wall=7.64s perf={'cache-misses': 1071852938, 'cache-references': 21595454956, 'context-switches': 316825, 'cpu-migrations': 19820, 'cycles': 951774971173, 'instructions': 2145568885464, 'page-faults': 1446373}
+[2027-01-02T19:36:04.832703+00:00] DONE -> /mnt/ramdisk/forkrun/results-rental-perf-stat-heavy/summary.json

@@ -1,0 +1,66 @@
+{
+ "heavy-json-w14": [
+  {
+   "rep": 0,
+   "elapsed_s": 4.073405662,
+   "user_s": 41.686359,
+   "sys_s": 4.948315,
+   "busy_cores": 11.448571016396846,
+   "pct_of_192": 5.962797404373357,
+   "effective_ghz": 3.6334010916212254,
+   "ipc": 2.5163695745393304,
+   "throughput_MBps": 1054.3922340136423,
+   "user_share_pct": 89.38919354298477,
+   "cache_miss_pct": 3.5731965084673174,
+   "ctx_switches": 172951,
+   "page_faults": 274137
+  },
+  {
+   "rep": 1,
+   "elapsed_s": 4.074379745,
+   "user_s": 41.743342,
+   "sys_s": 4.965949,
+   "busy_cores": 11.464147655191134,
+   "pct_of_192": 5.970910237078716,
+   "effective_ghz": 3.6251425836029068,
+   "ipc": 2.5168501092523243,
+   "throughput_MBps": 1054.1401550188593,
+   "user_share_pct": 89.36839139776282,
+   "cache_miss_pct": 3.4893116652762934,
+   "ctx_switches": 174687,
+   "page_faults": 274205
+  }
+ ],
+ "heavy-json-w192-t20g": [
+  {
+   "rep": 0,
+   "elapsed_s": 7.657850984,
+   "user_s": 214.628567,
+   "sys_s": 54.069605,
+   "busy_cores": 35.08793427312792,
+   "pct_of_192": 18.274965767254127,
+   "effective_ghz": 3.557388806735165,
+   "ipc": 2.2455566106655582,
+   "throughput_MBps": 2804.290201633414,
+   "user_share_pct": 79.87719655941686,
+   "cache_miss_pct": 4.960858785643647,
+   "ctx_switches": 325320,
+   "page_faults": 1438025
+  },
+  {
+   "rep": 1,
+   "elapsed_s": 7.583103016,
+   "user_s": 215.043327,
+   "sys_s": 52.562339,
+   "busy_cores": 35.2897310553957,
+   "pct_of_192": 18.380068258018593,
+   "effective_ghz": 3.5566323590958646,
+   "ipc": 2.2542816846924727,
+   "throughput_MBps": 2831.9325788782085,
+   "user_share_pct": 80.35828621057672,
+   "cache_miss_pct": 4.963326497097948,
+   "ctx_switches": 316825,
+   "page_faults": 1446373
+  }
+ ]
+}
