@@ -2,3 +2,15 @@ SPOT_BEGIN=2027-01-02T17:35:58+00:00
 fixture ML-MEDIUM-t40g xxh3_128=8476b6e8356856e6…
 fixture W1-t40g xxh3_128=55be67b7a0ea7cae…
 plugin ml_process_medium_yyjson -> results-rental-spot/plugins/ml_plugin_yyjson.so xxh3_128=9c8283666daee54e…
+spot-yyjson-dplzc-n4-w192 warmup#1 rc=0 Bps=1929865976.0 ok=True
+spot-yyjson-dplzc-n4-w192 warmup#2 rc=0 Bps=1927302421.0 ok=True
+spot-yyjson-dplzc-n4-w192 measured#1 rc=0 Bps=1910880530.0 ok=True
+spot-yyjson-dplzc-n4-w192 measured#2 rc=0 Bps=1903852660.0 ok=True
+spot-yyjson-dplzc-n4-w192 measured#3 rc=0 Bps=1908172619.0 ok=True
+spot-discard-dpl-n2-w192 warmup#1 rc=0 Bps=1942915454.0 ok=True
+spot-discard-dpl-n2-w192 warmup#2 rc=0 Bps=1894595274.0 ok=True
+spot-discard-dpl-n2-w192 measured#1 rc=0 Bps=1817637455.0 ok=True
+spot-discard-dpl-n2-w192 measured#2 rc=0 Bps=1902832269.0 ok=True
+spot-discard-dpl-n2-w192 measured#3 rc=0 Bps=1920884221.0 ok=True
+spot-discard-dplzc-n8-w192 warmup#1 rc=0 Bps=5048922583.0 ok=True
+spot-discard-dplzc-n8-w192 warmup#2 rc=0 Bps=4862835252.0 ok=True
