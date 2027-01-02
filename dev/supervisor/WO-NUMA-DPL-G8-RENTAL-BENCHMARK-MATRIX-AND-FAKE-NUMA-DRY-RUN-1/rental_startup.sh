@@ -72,7 +72,12 @@ die() { printf 'FATAL: %s\n' "$*" >&2; exit 1; }
 
 [ -n "${GH_TOKEN:-}" ] || die "GH_TOKEN is required (repo-scoped GitHub token)"
 command -v sudo >/dev/null 2>&1 || die "sudo is required"
-sudo -v || die "sudo is required (passwordless sudo expected on the rental box)"
+# Probe passwordless sudo with `sudo -n true`, NOT `sudo -v`: on the
+# Ubuntu 24.04 cloud image the user matches both the `%sudo` group rule
+# (password) and cloud-init's later `NOPASSWD: ALL`; `sudo -v` still
+# demands a password there, while every actual `sudo <cmd>` succeeds.
+sudo -n true 2>/dev/null || \
+    die "passwordless sudo is required on the rental box (sudo -n true failed)"
 
 # Preserve original T0 across reruns.
 if [ -f "$ENV_FILE" ]; then
