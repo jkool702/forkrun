@@ -1,1 +1,2 @@
 [ckpt 2027-01-02T17:16:37+00:00] spot_checkpoint start branch=WO-NUMA-DISTRIBUTED-PWRITE-LAZY-FORKRUN-IMPLEMENTATION-1 interval=300s poll=30s
+[ckpt 2027-01-02T17:21:38+00:00] interval: pushed a20ed29a

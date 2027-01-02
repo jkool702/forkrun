@@ -1,0 +1,46 @@
+FATAL: scratch budget insufficient for /mnt/ramdisk/forkrun/results-smoke/tmp (backing fs={'source': 'tmpfs', 'mount': '/mnt/ramdisk', 'fstype': 'tmpfs', 'options': ['rw', 'relatime', 'size=16777216k', 'mode=755', 'uid=1000', 'gid=1000', 'inode64']}: ['free bytes 6087725056 (5.67 GiB) < required 13421772800 (12.5 GiB)']); free space via df is not proof of usable quota — clear space or reduce the selected cells before this batch starts.
+SMOKE1_RC=1
+fixture W1-large xxh3_128=c8472ff045b0da8a…
+Traceback (most recent call last):
+  File "/mnt/ramdisk/forkrun/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/run_g8_benchmarks.py", line 1512, in <module>
+    main()
+    ~~~~^^
+  File "/mnt/ramdisk/forkrun/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/run_g8_benchmarks.py", line 1474, in main
+    rec = run_one(cell, kind, rep, ctx)
+  File "/mnt/ramdisk/forkrun/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/run_g8_benchmarks.py", line 870, in run_one
+    proc = subprocess.run(argv, stdin=fin, capture_output=True,
+                          timeout=cell["timeout_s"])
+  File "/usr/lib/python3.14/subprocess.py", line 555, in run
+    with Popen(*popenargs, **kwargs) as process:
+         ~~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1039, in __init__
+    self._execute_child(args, executable, preexec_fn, close_fds,
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        pass_fds, cwd, env,
+                        ^^^^^^^^^^^^^^^^^^^
+    ...<5 lines>...
+                        gid, gids, uid, umask,
+                        ^^^^^^^^^^^^^^^^^^^^^^
+                        start_new_session, process_group)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1875, in _execute_child
+    self._posix_spawn(args, executable, env, restore_signals, close_fds,
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                      p2cread, p2cwrite,
+                      ^^^^^^^^^^^^^^^^^^
+                      c2pread, c2pwrite,
+                      ^^^^^^^^^^^^^^^^^^
+                      errread, errwrite)
+                      ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 1819, in _posix_spawn
+    self.pid = os.posix_spawn(executable, args, env, **kwargs)
+               ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/mnt/ramdisk/forkrun/stage0/dist_ingest/prefault_pipeline/prefault_pipeline'
+SMOKE2_RC=1
+fixture ML-LIGHT-p2g xxh3_128=159712659f19b08d…
+histml-comp-polars-w28 warmup#1 rc=1 Bps=64916149.0 ok=False
+histml-comp-polars-w28 warmup#2 rc=1 Bps=65693784.0 ok=False
+histml-comp-polars-w28 measured#1 rc=1 Bps=65685528.0 ok=False
+histml-comp-polars-w28 measured#2 rc=1 Bps=65650597.0 ok=False
+SUMMARY cells=1 -> results-smoke/summary.json
+SMOKE3_RC=0
