@@ -1,0 +1,442 @@
+{
+ "schema": "g8-perf-stat-diagnostic/1",
+ "created_utc": "2027-01-02T20:01:06.410857+00:00",
+ "manifest": "/mnt/ramdisk/forkrun/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/BENCHMARK_MANIFEST_RENTAL.json",
+ "perf_wrap": "/mnt/ramdisk/forkrun/dev/supervisor/WO-NUMA-DPL-G8-RENTAL-BENCHMARK-MATRIX-AND-FAKE-NUMA-DRY-RUN-1/diag/perf_wrap.sh",
+ "events": "cycles,instructions,cache-misses,cache-references,context-switches,cpu-migrations,page-faults",
+ "note": "diagnostic counters only; not headline throughput; run in measurement gap",
+ "reps": 2,
+ "warmup": 1,
+ "workloads": [
+  {
+   "label": "w4-burn-w14-py-t512m",
+   "benchmark_id": "prod-pylocked-w4-medium-dpl-n4-w14-q2M",
+   "cell": {
+    "mode": "dpl",
+    "frontend": "python-locked",
+    "workload": "W4",
+    "size_class": "t512m",
+    "input_bytes": 536870912,
+    "workers": 14,
+    "global_nodes": 8,
+    "selected_nodes": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "q_bytes": 2097152,
+    "placement": "aware",
+    "payload_kind": null
+   },
+   "runs": [
+    {
+     "kind": "warmup",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 2.6923,
+     "stderr_tail": "",
+     "g8_map_ns": 2629784925,
+     "g8_map_s": 2.6298,
+     "stdout_tail": "G8_MAP_NS=2629784925\n",
+     "instr_log": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/instr/w4-burn-w14-py-t512m-warmup0.log",
+     "forkrun_map_s": 2.280495,
+     "spawn_summary": {
+      "n_spawns": 15,
+      "first_spawn_ms": 15.178,
+      "last_spawn_ms": 1974.933,
+      "total_fork_ms": 10.619
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 536870912,
+      "total_materialized": 536870912,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": null
+    },
+    {
+     "kind": "measured",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 2.7078,
+     "stderr_tail": "",
+     "g8_map_ns": 2563643530,
+     "g8_map_s": 2.5636,
+     "stdout_tail": "G8_MAP_NS=2563643530\n",
+     "instr_log": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/instr/w4-burn-w14-py-t512m-measured0.log",
+     "forkrun_map_s": 2.21927,
+     "spawn_summary": {
+      "n_spawns": 14,
+      "first_spawn_ms": 15.545,
+      "last_spawn_ms": 26.604,
+      "total_fork_ms": 9.352
+     },
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w14-py-t512m-measured0.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w14-py-t512m-measured0.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 36680557,
+       "cache-references": 811286944,
+       "context-switches": 95632,
+       "cpu-migrations": 1409,
+       "cycles": 106344181462,
+       "instructions": 500852378035,
+       "page-faults": 166340
+      },
+      "ipc": 4.71
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 536870912,
+      "total_materialized": 536870912,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": null
+    },
+    {
+     "kind": "measured",
+     "rep": 1,
+     "rc": 0,
+     "wall_s": 2.7544,
+     "stderr_tail": "",
+     "g8_map_ns": 2610117623,
+     "g8_map_s": 2.6101,
+     "stdout_tail": "G8_MAP_NS=2610117623\n",
+     "instr_log": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/instr/w4-burn-w14-py-t512m-measured1.log",
+     "forkrun_map_s": 2.276682,
+     "spawn_summary": {
+      "n_spawns": 14,
+      "first_spawn_ms": 15.317,
+      "last_spawn_ms": 26.03,
+      "total_fork_ms": 9.128
+     },
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w14-py-t512m-measured1.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w14-py-t512m-measured1.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 36681408,
+       "cache-references": 812785000,
+       "context-switches": 95087,
+       "cpu-migrations": 1729,
+       "cycles": 105609694679,
+       "instructions": 500840107035,
+       "page-faults": 166561
+      },
+      "ipc": 4.742
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 536870912,
+      "total_materialized": 536870912,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": null
+    }
+   ],
+   "measured_summary": {
+    "n": 2,
+    "rc_all_zero": true,
+    "wall_s_median": 2.7311,
+    "events": {
+     "cycles": {
+      "values": [
+       106344181462,
+       105609694679
+      ],
+      "median": 105976938070.5
+     },
+     "instructions": {
+      "values": [
+       500852378035,
+       500840107035
+      ],
+      "median": 500846242535.0
+     },
+     "cache-misses": {
+      "values": [
+       36680557,
+       36681408
+      ],
+      "median": 36680982.5
+     },
+     "cache-references": {
+      "values": [
+       811286944,
+       812785000
+      ],
+      "median": 812035972.0
+     },
+     "context-switches": {
+      "values": [
+       95632,
+       95087
+      ],
+      "median": 95359.5
+     },
+     "cpu-migrations": {
+      "values": [
+       1409,
+       1729
+      ],
+      "median": 1569.0
+     },
+     "page-faults": {
+      "values": [
+       166340,
+       166561
+      ],
+      "median": 166450.5
+     }
+    }
+   }
+  },
+  {
+   "label": "w4-burn-w192-t10g",
+   "benchmark_id": "supp-w4-burn-dpl-n8-w192-t10g",
+   "cell": {
+    "mode": "dpl",
+    "frontend": "python-locked",
+    "workload": "W4",
+    "size_class": "t10g",
+    "input_bytes": 10737418240,
+    "workers": 192,
+    "global_nodes": 8,
+    "selected_nodes": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "q_bytes": 2097152,
+    "placement": "aware",
+    "payload_kind": null
+   },
+   "runs": [
+    {
+     "kind": "warmup",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 14.7634,
+     "stderr_tail": "",
+     "g8_map_ns": 14222137780,
+     "g8_map_s": 14.2221,
+     "stdout_tail": "G8_MAP_NS=14222137780\n",
+     "instr_log": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/instr/w4-burn-w192-t10g-warmup0.log",
+     "forkrun_map_s": 5.464035,
+     "spawn_summary": {
+      "n_spawns": 192,
+      "first_spawn_ms": 15.807,
+      "last_spawn_ms": 182.671,
+      "total_fork_ms": 137.276
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 10737418240,
+      "total_materialized": 10737418240,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": null
+    },
+    {
+     "kind": "measured",
+     "rep": 0,
+     "rc": 0,
+     "wall_s": 16.8253,
+     "stderr_tail": "",
+     "g8_map_ns": 15984840911,
+     "g8_map_s": 15.9848,
+     "stdout_tail": "G8_MAP_NS=15984840911\n",
+     "instr_log": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/instr/w4-burn-w192-t10g-measured0.log",
+     "forkrun_map_s": 5.45768,
+     "spawn_summary": {
+      "n_spawns": 192,
+      "first_spawn_ms": 16.356,
+      "last_spawn_ms": 199.567,
+      "total_fork_ms": 151.112
+     },
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w192-t10g-measured0.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w192-t10g-measured0.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 884378530,
+       "cache-references": 14399375663,
+       "context-switches": 429838,
+       "cpu-migrations": 18498,
+       "cycles": 2264932928375,
+       "instructions": 10019488275550,
+       "page-faults": 5483051
+      },
+      "ipc": 4.424
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 10737418240,
+      "total_materialized": 10737418240,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": null
+    },
+    {
+     "kind": "measured",
+     "rep": 1,
+     "rc": 0,
+     "wall_s": 11.9813,
+     "stderr_tail": "",
+     "g8_map_ns": 11760613539,
+     "g8_map_s": 11.7606,
+     "stdout_tail": "G8_MAP_NS=11760613539\n",
+     "instr_log": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/instr/w4-burn-w192-t10g-measured1.log",
+     "forkrun_map_s": 5.504286,
+     "spawn_summary": {
+      "n_spawns": 192,
+      "first_spawn_ms": 15.934,
+      "last_spawn_ms": 200.475,
+      "total_fork_ms": 150.697
+     },
+     "perf_json": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w192-t10g-measured1.perf.json",
+     "perf_txt": "/mnt/ramdisk/forkrun/results-rental-perf-stat-w4/perf/w4-burn-w192-t10g-measured1.perf.txt",
+     "perf": {
+      "available": true,
+      "cmd_rc": 0,
+      "events": {
+       "cache-misses": 827605409,
+       "cache-references": 14356589014,
+       "context-switches": 427529,
+       "cpu-migrations": 18236,
+       "cycles": 2255914613208,
+       "instructions": 10003104742552,
+       "page-faults": 2972660
+      },
+      "ipc": 4.434
+     },
+     "dpl_report": {
+      "mode": "distributed-pwrite-lazy",
+      "numa_blind": false,
+      "placement_mode": "numa-aware",
+      "placement_degraded": false,
+      "transfer": "read_pwrite",
+      "zero_copy": false,
+      "zc_fallbacks": 0,
+      "total_acquired": 10737418240,
+      "total_materialized": 10737418240,
+      "failed": 0,
+      "executor_count": 8,
+      "num_nodes": 8
+     },
+     "output_bytes": null
+    }
+   ],
+   "measured_summary": {
+    "n": 2,
+    "rc_all_zero": true,
+    "wall_s_median": 14.403299999999998,
+    "events": {
+     "cycles": {
+      "values": [
+       2264932928375,
+       2255914613208
+      ],
+      "median": 2260423770791.5
+     },
+     "instructions": {
+      "values": [
+       10019488275550,
+       10003104742552
+      ],
+      "median": 10011296509051.0
+     },
+     "cache-misses": {
+      "values": [
+       884378530,
+       827605409
+      ],
+      "median": 855991969.5
+     },
+     "cache-references": {
+      "values": [
+       14399375663,
+       14356589014
+      ],
+      "median": 14377982338.5
+     },
+     "context-switches": {
+      "values": [
+       429838,
+       427529
+      ],
+      "median": 428683.5
+     },
+     "cpu-migrations": {
+      "values": [
+       18498,
+       18236
+      ],
+      "median": 18367.0
+     },
+     "page-faults": {
+      "values": [
+       5483051,
+       2972660
+      ],
+      "median": 4227855.5
+     }
+    }
+   }
+  }
+ ]
+}

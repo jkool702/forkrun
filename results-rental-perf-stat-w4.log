@@ -1,0 +1,8 @@
+[2027-01-02T20:01:06.410925+00:00] START perf stat diagnostic cells=2 reps=2 warmup=1
+[2027-01-02T20:01:10.107979+00:00] w4-burn-w14-py-t512m warmup#0 rc=0 wall=2.69s perf=
+[2027-01-02T20:01:13.817106+00:00] w4-burn-w14-py-t512m measured#0 rc=0 wall=2.71s perf={'cache-misses': 36680557, 'cache-references': 811286944, 'context-switches': 95632, 'cpu-migrations': 1409, 'cycles': 106344181462, 'instructions': 500852378035, 'page-faults': 166340}
+[2027-01-02T20:01:17.572767+00:00] w4-burn-w14-py-t512m measured#1 rc=0 wall=2.75s perf={'cache-misses': 36681408, 'cache-references': 812785000, 'context-switches': 95087, 'cpu-migrations': 1729, 'cycles': 105609694679, 'instructions': 500840107035, 'page-faults': 166561}
+[2027-01-02T20:01:33.342398+00:00] w4-burn-w192-t10g warmup#0 rc=0 wall=14.76s perf=
+[2027-01-02T20:01:51.171270+00:00] w4-burn-w192-t10g measured#0 rc=0 wall=16.83s perf={'cache-misses': 884378530, 'cache-references': 14399375663, 'context-switches': 429838, 'cpu-migrations': 18498, 'cycles': 2264932928375, 'instructions': 10019488275550, 'page-faults': 5483051}
+[2027-01-02T20:02:04.156498+00:00] w4-burn-w192-t10g measured#1 rc=0 wall=11.98s perf={'cache-misses': 827605409, 'cache-references': 14356589014, 'context-switches': 427529, 'cpu-migrations': 18236, 'cycles': 2255914613208, 'instructions': 10003104742552, 'page-faults': 2972660}
+[2027-01-02T20:02:04.156985+00:00] DONE -> /mnt/ramdisk/forkrun/results-rental-perf-stat-w4/summary.json
