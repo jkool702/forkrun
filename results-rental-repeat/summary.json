@@ -1,0 +1,101 @@
+{
+ "qsweep2-pylocked-discard-dpl-n8-w192-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 8703093960.0,
+   "min_Bps": 8665027993.0,
+   "max_Bps": 8735288160.0,
+   "mad_Bps": 32194200.0
+  }
+ },
+ "qsweep2-pylocked-discard-dpl-blind-n8-w192-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6457904192.0,
+   "min_Bps": 6217534456.0,
+   "max_Bps": 6476997930.0,
+   "mad_Bps": 19093738.0
+  }
+ },
+ "wscale-pylocked-discard-legacy-n4-w96": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 3359473686.0,
+   "min_Bps": 2877172539.0,
+   "max_Bps": 3577058054.0,
+   "mad_Bps": 217584368.0
+  }
+ },
+ "wscale-pylocked-yyjson-dpl-blind-n8-w96": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 2079682203.0,
+   "min_Bps": 2051315026.0,
+   "max_Bps": 2116587809.0,
+   "mad_Bps": 28367177.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 2139903252.0,
+   "min_Bps": 2139451653.0,
+   "max_Bps": 2184139391.0,
+   "mad_Bps": 451599.0
+  }
+ },
+ "wscale-pylocked-yyjson-dpl-n8-w96": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 2132378111.0,
+   "min_Bps": 2114246233.0,
+   "max_Bps": 2166420930.0,
+   "mad_Bps": 18131878.0
+  }
+ },
+ "qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q16384K": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 2039546233.0,
+   "min_Bps": 1983933325.0,
+   "max_Bps": 2074401241.0,
+   "mad_Bps": 34855008.0
+  }
+ },
+ "wscale-pylocked-discard-dpl-n8-w28": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 7937052051.0,
+   "min_Bps": 7676646519.0,
+   "max_Bps": 7967236624.0,
+   "mad_Bps": 30184573.0
+  }
+ },
+ "wscale-pylocked-discard-dpl-blind-n8-w28": {
+  "measured_valid": 3,
+  "measured_total": 3,
+  "stats": {
+   "n": 3,
+   "median_Bps": 6564920740.0,
+   "min_Bps": 5704032521.0,
+   "max_Bps": 6712414576.0,
+   "mad_Bps": 147493836.0
+  }
+ }
+}

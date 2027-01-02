@@ -27,3 +27,27 @@ qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K warmup#1 rc=0 Bps=2087029250.0 ok=Tr
 qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K warmup#2 rc=0 Bps=2144892003.0 ok=True
 qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#1 rc=0 Bps=2139451653.0 ok=True
 qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#2 rc=0 Bps=2184139391.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#3 rc=0 Bps=2139903252.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 warmup#1 rc=0 Bps=2098591358.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 warmup#2 rc=0 Bps=2172633934.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 measured#1 rc=0 Bps=2166420930.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 measured#2 rc=0 Bps=2132378111.0 ok=True
+wscale-pylocked-yyjson-dpl-n8-w96 measured#3 rc=0 Bps=2114246233.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q16384K warmup#1 rc=0 Bps=2048435119.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q16384K warmup#2 rc=0 Bps=2070724657.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q16384K measured#1 rc=0 Bps=2039546233.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q16384K measured#2 rc=0 Bps=2074401241.0 ok=True
+qsweep2-pylocked-yyjson-dpl-blind-n8-w192-q16384K measured#3 rc=0 Bps=1983933325.0 ok=True
+wscale-pylocked-discard-dpl-n8-w28 warmup#1 rc=0 Bps=8358053023.0 ok=True
+wscale-pylocked-discard-dpl-n8-w28 warmup#2 rc=0 Bps=8220296627.0 ok=True
+wscale-pylocked-discard-dpl-n8-w28 measured#1 rc=0 Bps=7676646519.0 ok=True
+wscale-pylocked-discard-dpl-n8-w28 measured#2 rc=0 Bps=7967236624.0 ok=True
+wscale-pylocked-discard-dpl-n8-w28 measured#3 rc=0 Bps=7937052051.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w28 warmup#1 rc=0 Bps=7276951280.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w28 warmup#2 rc=0 Bps=7500189398.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w28 measured#1 rc=0 Bps=6564920740.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w28 measured#2 rc=0 Bps=5704032521.0 ok=True
+wscale-pylocked-discard-dpl-blind-n8-w28 measured#3 rc=0 Bps=6712414576.0 ok=True
+SUMMARY cells=9 -> results-rental-repeat/summary.json
+REPEAT_RC=0
+REPEAT_DONE=2027-01-02T20:24:54+00:00
