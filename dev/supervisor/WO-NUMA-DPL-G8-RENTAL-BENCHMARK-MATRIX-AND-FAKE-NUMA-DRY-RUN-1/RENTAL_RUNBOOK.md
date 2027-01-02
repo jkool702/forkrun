@@ -214,9 +214,20 @@ limit-current). Over
   fixtures, with a suggested `--target-s`; it never resizes silently
   and never auto-raises limits. If it refuses, regenerate with the
   suggested smaller target (or lower `--rate-scale`) and record which.
-  At 192 cores the STREAM ratio overstates cell scaling (FULLDRY
-  Finding 6 class); the hour-1 smoke verifies rep times land in 2–10 s,
-  adjust `--rate-scale` once if off by >2×.
+  **C7a note (dry-run tested):** the refreshed-rates preview at
+  `--cores 192 --target-s 5 --rate-scale 1.0` is already ~130 GiB
+  (40% budget on a 384 GiB host is ~150 GiB); higher rate-scale at
+  target-s 5 hits the bucket cap and can exceed it (scale 1.5 → ~149 GiB,
+  scale 2 → ~183 GiB, scale 8 → ~331 GiB). Because bucket quantization
+  makes the linear `suggested_target_s` non-convergent near the cap,
+  prefer lowering `--rate-scale` (keep `--target-s 5`, try 1.0 first,
+  then halve/increase as needed) until the guard accepts; record every
+  refused and accepted invocation plus `fixture_live_gib` and manifest
+  sha256 in STATUS. The Phase 0.5 spot-test manifest is separate and
+  fits (80 GiB even at high scale: W1-t40g + ML-MEDIUM-t40g). At 192
+  cores the STREAM ratio overstates cell scaling (FULLDRY Finding 6
+  class); the hour-1 smoke verifies rep times land in 2–10 s, adjust
+  `--rate-scale` once if off by >2× (still within the memory guard).
 
 ## 3. Build & artifact verification
 

@@ -313,7 +313,15 @@ mkdir `results-preflight/` first if needed; commit+push the log.
 - **memory budget:** preflight prints available memory (MemAvailable
   and cgroup limit, whichever is lower) and the 40% fixture budget.
   Generator/runner REFUSE over-budget fixtures with a suggested
-  `--target-s`; never resize silently.
+  `--target-s`; never resize silently. **Final-manifest C7a note:**
+  at `--cores 192 --target-s 5`, refreshed rates give ~130 GiB live set
+  at `--rate-scale 1.0` (fits 384 GiB box ~150 GiB 40% budget), while
+  scale 1.5/2/8 give ~149/183/331 GiB and refuse (bucket cap +
+  quantization makes the linear target-s suggestion non-convergent).
+  If the STREAM-ratio scale refuses, lower `--rate-scale` (keep
+  target-s 5; try 1.0) until accepted, record refused+accepted commands
+  and `fixture_live_gib`/sha256 in STATUS; never bypass the guard.
+  Phase 0.5 spot-test manifest fits (80 GiB max: W1-t40g+ML-MEDIUM-t40g).
 - **Fallow environment:** check `env | grep '^FORKRUN_'` in EVERY
   launch shell/tmux session — expected empty for the baseline campaign
   (unset `FORKRUN_FALLOW_QUANTUM` selects the 8 MiB default; keep

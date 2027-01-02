@@ -28,13 +28,19 @@ def expected(phys, dpl, leg):
     ]
 
 
+import json  # noqa: E402
+_RATES = json.load(open(G8 / "fulldry_cell_rates.json"))
 for phys, dpl, leg in [(2, 2, 2), (4, 4, 4), (2, 4, 2), (8, 8, 8)]:
+    # Exercise the exact rental-shaped runtime-targeted manifest too:
+    # size_class becomes t* buckets and must not affect preset selection.
     m = gm.build_rental(cores=192, phys_nodes=phys,
-                        dpl_nodes=dpl, legacy_nodes=leg)
+                        dpl_nodes=dpl, legacy_nodes=leg,
+                        runtime_target=True, rates=_RATES,
+                        rate_scale=1.0, target_s=5.0)
     got = [c["benchmark_id"] for _, c in
            pf.select_cells(m, 192, dpl, leg)]
     assert got == expected(phys, dpl, leg), (phys, dpl, leg, got)
-print("preset selection PASSED")
+print("preset selection (fixed + runtime-targeted) PASSED")
 
 # pregenerate_fixtures tag/explicit selection
 m = gm.build_rental(cores=192, phys_nodes=2)

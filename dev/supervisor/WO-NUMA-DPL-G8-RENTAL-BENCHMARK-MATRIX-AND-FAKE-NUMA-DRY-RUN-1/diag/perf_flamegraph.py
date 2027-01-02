@@ -125,6 +125,8 @@ def _cell_matches(c, cores, dpl_nodes, legacy_nodes, kind):
     cid = c.get("benchmark_id", "")
     dpl_suffix = f"-n{dpl_nodes}-w{cores}"
     legacy_suffix = f"-n{legacy_nodes}-w{cores}"
+    # NOTE: do not filter on size_class here -- runtime-targeted rental
+    # manifests rewrite large/p2g into t* buckets (e.g. t10g/t2g).
     if kind == "discard_dpl_aware":
         return (cid.startswith("wscale-pylocked-discard-dpl-n")
                 and cid.endswith(dpl_suffix)
@@ -132,7 +134,6 @@ def _cell_matches(c, cores, dpl_nodes, legacy_nodes, kind):
                 and c.get("placement", "aware") == "aware"
                 and c.get("payload_kind") == "discard"
                 and c.get("workload") == "W1"
-                and c.get("size_class") == "large"
                 and c.get("global_nodes") == dpl_nodes
                 and c.get("selected_nodes") == list(range(dpl_nodes))
                 and not c.get("zero_copy") and not c.get("pread_only"))
@@ -143,7 +144,6 @@ def _cell_matches(c, cores, dpl_nodes, legacy_nodes, kind):
                 and c.get("placement") == "blind"
                 and c.get("payload_kind") == "discard"
                 and c.get("workload") == "W1"
-                and c.get("size_class") == "large"
                 and c.get("global_nodes") == dpl_nodes
                 and c.get("selected_nodes") == list(range(dpl_nodes))
                 and not c.get("zero_copy") and not c.get("pread_only"))
@@ -154,7 +154,6 @@ def _cell_matches(c, cores, dpl_nodes, legacy_nodes, kind):
                 and c.get("placement", "aware") == "aware"
                 and c.get("payload_kind") == "discard"
                 and c.get("workload") == "W1"
-                and c.get("size_class") == "large"
                 and c.get("global_nodes") == legacy_nodes
                 and c.get("selected_nodes") == list(range(legacy_nodes)))
     if kind == "yyjson_dpl_aware":
@@ -164,7 +163,6 @@ def _cell_matches(c, cores, dpl_nodes, legacy_nodes, kind):
                 and c.get("placement", "aware") == "aware"
                 and c.get("payload_kind") == "plugin"
                 and c.get("workload") == "ML-MEDIUM"
-                and c.get("size_class") == "p2g"
                 and c.get("global_nodes") == dpl_nodes
                 and c.get("selected_nodes") == list(range(dpl_nodes))
                 and not c.get("zero_copy") and not c.get("pread_only"))
