@@ -1,0 +1,29 @@
+REPEAT_BEGIN=2027-01-02T20:19:42+00:00
+fixture ML-MEDIUM-t4g xxh3_128=89452f50e3e6fee7…
+fixture W1-t20g xxh3_128=9697253a1c056008…
+fixture W1-t40g xxh3_128=55be67b7a0ea7cae…
+plugin ml_process_medium_yyjson -> results-rental-repeat/plugins/ml_plugin_yyjson.so xxh3_128=9c8283666daee54e…
+qsweep2-pylocked-discard-dpl-n8-w192-q16384K warmup#1 rc=0 Bps=8304126183.0 ok=True
+qsweep2-pylocked-discard-dpl-n8-w192-q16384K warmup#2 rc=0 Bps=8728584682.0 ok=True
+qsweep2-pylocked-discard-dpl-n8-w192-q16384K measured#1 rc=0 Bps=8703093960.0 ok=True
+qsweep2-pylocked-discard-dpl-n8-w192-q16384K measured#2 rc=0 Bps=8735288160.0 ok=True
+qsweep2-pylocked-discard-dpl-n8-w192-q16384K measured#3 rc=0 Bps=8665027993.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n8-w192-q16384K warmup#1 rc=0 Bps=6881782789.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n8-w192-q16384K warmup#2 rc=0 Bps=6255195459.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n8-w192-q16384K measured#1 rc=0 Bps=6457904192.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n8-w192-q16384K measured#2 rc=0 Bps=6476997930.0 ok=True
+qsweep2-pylocked-discard-dpl-blind-n8-w192-q16384K measured#3 rc=0 Bps=6217534456.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 warmup#1 rc=0 Bps=3477288505.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 warmup#2 rc=0 Bps=3347695599.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#1 rc=0 Bps=2877172539.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#2 rc=0 Bps=3577058054.0 ok=True
+wscale-pylocked-discard-legacy-n4-w96 measured#3 rc=0 Bps=3359473686.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w96 warmup#1 rc=0 Bps=2016993797.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w96 warmup#2 rc=0 Bps=2077799504.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w96 measured#1 rc=0 Bps=2079682203.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w96 measured#2 rc=0 Bps=2116587809.0 ok=True
+wscale-pylocked-yyjson-dpl-blind-n8-w96 measured#3 rc=0 Bps=2051315026.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K warmup#1 rc=0 Bps=2087029250.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K warmup#2 rc=0 Bps=2144892003.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#1 rc=0 Bps=2139451653.0 ok=True
+qsweep2-pylocked-yyjson-dpl-n8-w192-q16384K measured#2 rc=0 Bps=2184139391.0 ok=True
