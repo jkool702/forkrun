@@ -1,0 +1,10 @@
+Stage0 n4 topology failure diagnostic (2027-01-02)
+Host online NUMA nodes: 0-1
+Failing cells: all stage0-dist-*-n4-* (selected_nodes=[0,1,2,3], global_nodes=4) rc=2 in ~2ms.
+Repro (failing n4 args, /dev/null stdin):
+$ ./stage0/dist_ingest/prefault_pipeline/distributed_faa/distributed_faa --dest pwrite --prep lazy --claim-size 1M --nodes 0,1,2,3 --json-out /tmp/opencode/s0-test.json --integrity-mode diagnostic < /dev/null
+node 2 not online
+rc=2
+Repro (n2 args same binary, /dev/null stdin):
+$ ./stage0/dist_ingest/prefault_pipeline/distributed_faa/distributed_faa --dest pwrite --prep lazy --claim-size 1M --nodes 0,1 --json-out /tmp/opencode/s0-test.json --integrity-mode diagnostic < /dev/null
+rc=0
